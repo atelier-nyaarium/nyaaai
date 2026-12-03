@@ -9,10 +9,7 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::provider::{
-    EntryFields, KeyState, KeyStateChecking, KeyStateInsecure, KeyStateInvalid, KeyStateRejected,
-    KeyStateUnreachable, ProviderEntry, ProviderKindName,
-};
+use nyaaai_contract::shapes::provider::{EntryFields, KeyState, ProviderEntry, ProviderKindName};
 use nyaaai_contract::text::trim_text;
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
@@ -459,87 +456,6 @@ impl ProviderEdits {
             _ => Refusal::Unreachable,
         }
         .into())
-    }
-}
-
-fn state_of(error: &EditError) -> KeyState {
-    match error {
-        EditError::Refused(Refusal::Rejected) => KeyState::Rejected(KeyStateRejected {}),
-        EditError::Refused(Refusal::Insecure) => KeyState::Insecure(KeyStateInsecure {}),
-        EditError::Refused(Refusal::Invalid | Refusal::Changed | Refusal::Missing) => {
-            KeyState::Invalid(KeyStateInvalid {})
-        }
-        _ => KeyState::Unreachable(KeyStateUnreachable {}),
-    }
-}
-
-#[derive(Default)]
-struct Shown {
-    state: Option<KeyState>,
-    added: Option<String>,
-}
-
-/// One page's add line: checking, then any refusal.
-pub struct AddLine {
-    edits: Arc<ProviderEdits>,
-    changed: Box<dyn Fn() + Send + Sync>,
-    cancel: CancelToken,
-    shown: Mutex<Shown>,
-}
-
-impl AddLine {
-    pub fn new(edits: Arc<ProviderEdits>, changed: Box<dyn Fn() + Send + Sync>) -> Self {
-        Self {
-            edits,
-            changed,
-            cancel: CancelToken::new(),
-            shown: Mutex::default(),
-        }
-    }
-
-    /// None before any add and once added.
-    pub fn state(&self) -> Option<KeyState> {
-        locked(&self.shown).state.clone()
-    }
-
-    /// The last add's entry.
-    pub fn added(&self) -> Option<String> {
-        locked(&self.shown).added.clone()
-    }
-
-    pub fn checking(&self) -> bool {
-        matches!(locked(&self.shown).state, Some(KeyState::Checking(_)))
-    }
-
-    /// Ignored while an add is checking; run it to its end.
-    pub async fn add(&self, typed: &AddFields) {
-        {
-            let mut shown = locked(&self.shown);
-            if matches!(shown.state, Some(KeyState::Checking(_))) {
-                return;
-            }
-            shown.state = Some(KeyState::Checking(KeyStateChecking {}));
-        }
-        (self.changed)();
-        let outcome = self.edits.add(typed, &self.cancel).await;
-        if self.cancel.is_cancelled() {
-            return;
-        }
-        {
-            let mut shown = locked(&self.shown);
-            match outcome {
-                Ok(entry) => {
-                    shown.state = None;
-                    shown.added = Some(entry.id);
-                }
-                Err(error) => shown.state = Some(state_of(&error)),
-            }
-        }
-        (self.changed)();
-    }
-
-    pub fn dispose(&self) {
-        self.cancel.cancel();
     }
 }
 

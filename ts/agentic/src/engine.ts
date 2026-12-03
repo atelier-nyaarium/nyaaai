@@ -14,8 +14,10 @@ import { told } from "./kinds/join";
 import { RequestLifecycle } from "./lifecycle/lifecycle";
 import type { RetryPolicy } from "./lifecycle/retry";
 import { EntryRegistry } from "./provider/incarnation";
+import { Keyring } from "./provider/keyring";
 import { KINDS, type KindDeps, type ProviderKind } from "./provider/kind";
 import { ModelResolver } from "./provider/resolver";
+import { ProviderEdits, type ProviderEditsDeps, type ProviderStore } from "./settings/providerEdits";
 import { type Meter, providerMeter } from "./usage/meter";
 import { StatsQueue } from "./usage/stats";
 
@@ -72,7 +74,7 @@ export {
 	takesKey,
 } from "./provider/entry";
 export type { Incarnation } from "./provider/incarnation";
-export { checkTyped, Keyring, type VouchedRead, vouchedKeys } from "./provider/keyring";
+export { checkTyped, type VouchedRead, vouchedKeys } from "./provider/keyring";
 export { type Browser, kindLines, type Pins, providerView, type Tester } from "./provider/kind";
 export {
 	type Candidates,
@@ -108,14 +110,7 @@ export {
 	testRefusal,
 	testVerdict,
 } from "./settings/models";
-export {
-	AddLine,
-	type ProviderChange,
-	ProviderEdits,
-	type ProviderStorage,
-	type ProviderStore,
-	StoredProviders,
-} from "./settings/providerEdits";
+export { type ProviderChange, type ProviderStorage, StoredProviders } from "./settings/providerEdits";
 export { exportProviders, importProviders } from "./settings/providerFile";
 export type { Refusal } from "./settings/providerList";
 export { type SnapshotParts, settingsSnapshot, type UseChoices } from "./settings/snapshot";
@@ -125,7 +120,18 @@ export { price, stepCost, wantsLongCache } from "./usage/cost";
 export { type Feature, KNOWN_FEATURES, onBehalfOf } from "./usage/meter";
 export { callRecordOf, dayOf, linesOf, lineText, statsLineOf } from "./usage/record";
 export { type UsageName, usageView } from "./usage/view";
-export type { Engine, EntryRegistry, KindDeps, Meter, ModelResolver, ProviderHealth, ProviderKind, StatsQueue };
+export type {
+	Engine,
+	EntryRegistry,
+	KindDeps,
+	Meter,
+	ModelResolver,
+	ProviderEdits,
+	ProviderHealth,
+	ProviderKind,
+	ProviderStore,
+	StatsQueue,
+};
 export { KINDS, RequestLifecycle };
 
 ////////////////////////////////
@@ -144,7 +150,7 @@ export interface EngineDeps {
 	kindDeps(kind: ProviderKindName): KindDeps;
 	/** Read live. */
 	zdrOnly(): boolean;
-	/** Asked once, for the gate's name. */
+	/** Names the gate, then each added entry. */
 	ids: Ids;
 	/** Default `KINDS`. */
 	kinds?: Partial<Record<ProviderKindName, ProviderKind>>;
@@ -165,6 +171,7 @@ class Engine {
 	readonly meter: Meter;
 	readonly lifecycle: RequestLifecycle;
 	private readonly kinds: Partial<Record<ProviderKindName, ProviderKind>>;
+	private readonly editing: Omit<ProviderEditsDeps, "store">;
 	private readonly unsubscribe: Array<() => void>;
 	/** One holder per subscription. */
 	private readonly listeners = new Set<{ tell: () => void }>();
@@ -190,6 +197,14 @@ class Engine {
 			kindDeps,
 			budgets,
 		});
+		this.editing = {
+			list: d.list,
+			keyring: new Keyring({ keys: d.keys, entries: this.entries, kinds, kindDeps }),
+			kinds,
+			kindDeps,
+			ids: d.ids,
+			recheck: (id) => this.health.check(id),
+		};
 		this.resolver = new ModelResolver({
 			entries: this.entries,
 			keys: this.health.entryKeys,
@@ -255,6 +270,11 @@ class Engine {
 			await this.stats.idle();
 			if (begun === this.begun) return;
 		}
+	}
+
+	/** Edits of the engine's list, saved through `store`. */
+	providerEdits(store: ProviderStore): ProviderEdits {
+		return new ProviderEdits({ ...this.editing, store });
 	}
 
 	/** Told at least once after a change, never how often; returns unsubscribe. */

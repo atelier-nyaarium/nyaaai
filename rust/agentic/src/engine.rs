@@ -21,7 +21,9 @@ use tokio::sync::watch;
 
 use crate::health::health::{Gate, HealthDeps};
 use crate::lifecycle::lifecycle::LifecycleDeps;
+use crate::provider::keyring::{Keyring, KeyringDeps};
 use crate::provider::resolver::{ResolveError, ResolverDeps};
+use crate::settings::provider_edits::ProviderEditsDeps;
 use crate::transport::KeyAuth;
 use crate::usage::meter::{MeterDeps, provider_meter};
 use crate::usage::stats::{ReadStats, StatsQueueDeps};
@@ -39,7 +41,7 @@ pub use crate::models::row_key::parse_row_key_text;
 pub use crate::models::uses::CHAT;
 pub use crate::provider::entry::{KindField, is_entry_id, parse_entry};
 pub use crate::provider::incarnation::EntryRegistry;
-pub use crate::provider::keyring::{Keyring, KeyringDeps, VouchedRead, vouched_keys};
+pub use crate::provider::keyring::{VouchedRead, vouched_keys};
 pub use crate::provider::kind::{KINDS, KindDeps, ProviderKind, kind_lines, provider_view};
 pub use crate::provider::resolver::{ModelResolver, Planned, Resolved};
 pub use crate::settings::model_details::{DetailRead, ModelDetails};
@@ -53,8 +55,8 @@ pub use crate::settings::models::{
     test_refusal, test_verdict,
 };
 pub use crate::settings::provider_edits::{
-    AddLine, EditError, KeyChange, ProviderChange, ProviderEdits, ProviderEditsDeps,
-    ProviderStorage, ProviderStore, StoredProviders,
+    EditError, KeyChange, ProviderChange, ProviderEdits, ProviderStorage, ProviderStore,
+    StoredProviders,
 };
 pub use crate::settings::provider_file::{export_providers, import_providers};
 pub use crate::settings::provider_list::Refusal;
@@ -93,7 +95,10 @@ type Listener = Arc<dyn Fn() + Send + Sync>;
 /// What the hooks act on; each holds it weakly.
 struct Core {
     runtime: Handle,
+    list: Arc<dyn ProviderList>,
+    keyring: Arc<Keyring>,
     kinds: Vec<Arc<dyn ProviderKind>>,
+    kind_deps: Arc<dyn Fn(ProviderKindName) -> KindDeps + Send + Sync>,
     entries: Arc<EntryRegistry>,
     health: ProviderHealth,
     resolver: Arc<ModelResolver>,
@@ -255,6 +260,29 @@ impl Engine {
         }
     }
 
+    /// Edits of the engine's list, saved through `store`; `ids` names added entries.
+    pub fn provider_edits(
+        &self,
+        store: Arc<dyn ProviderStore>,
+        ids: Arc<dyn Ids + Send + Sync>,
+    ) -> ProviderEdits {
+        let core = &self.core;
+        let weak = Arc::downgrade(core);
+        ProviderEdits::new(ProviderEditsDeps {
+            list: Arc::clone(&core.list),
+            store,
+            keyring: Arc::clone(&core.keyring),
+            kinds: core.kinds.clone(),
+            kind_deps: Arc::clone(&core.kind_deps),
+            ids,
+            recheck: Arc::new(move |id| {
+                if let Some(core) = weak.upgrade() {
+                    core.health.check(id);
+                }
+            }),
+        })
+    }
+
     /// Told at least once after a change, never how often; a listener holds the engine weakly.
     pub fn on_routes_changed(&self, listener: Box<dyn Fn() + Send + Sync>) -> Unsubscribe {
         let id = self.core.next.fetch_add(1, Ordering::SeqCst);
@@ -325,6 +353,12 @@ pub fn compose_engine(d: EngineDeps, ids: &dyn Ids) -> Result<Engine, String> {
         }
     });
     let entries = Arc::new(EntryRegistry::new(Arc::clone(&d.list), &*d.keys));
+    let keyring = Arc::new(Keyring::new(KeyringDeps {
+        keys: Arc::clone(&d.keys),
+        entries: Arc::clone(&entries),
+        kinds: kinds.clone(),
+        kind_deps: Arc::clone(&kind_deps),
+    }));
     let health = ProviderHealth::new(
         HealthDeps {
             runtime: d.runtime.clone(),
@@ -345,7 +379,7 @@ pub fn compose_engine(d: EngineDeps, ids: &dyn Ids) -> Result<Engine, String> {
             keys: health.entry_keys(),
             registry: Arc::clone(&d.registry),
             kinds: kinds.clone(),
-            kind_deps,
+            kind_deps: Arc::clone(&kind_deps),
             zdr_only: d.zdr_only,
             refreshed: Some(Arc::new({
                 let weak = weak.clone();
@@ -364,7 +398,10 @@ pub fn compose_engine(d: EngineDeps, ids: &dyn Ids) -> Result<Engine, String> {
             budgets: Some(budgets.clone()),
         }),
         runtime: d.runtime,
+        list: Arc::clone(&d.list),
+        keyring,
         kinds,
+        kind_deps,
         entries,
         health,
         listeners: Mutex::default(),

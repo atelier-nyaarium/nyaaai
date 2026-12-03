@@ -482,10 +482,6 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "entry.edits" => {
             run::<shapes::EntryEditsInput, shapes::EntryEditsResult>(input, super::entry::edits)
         }
-        "entry.addLine" => run::<shapes::EntryAddLineInput, shapes::EntryAddLineResult>(
-            input,
-            super::entry::add_line,
-        ),
         "rowKey.build" => {
             run::<shapes::RowKeyBuildInput, shapes::RowKeyBuildResult>(input, super::row_key::build)
         }

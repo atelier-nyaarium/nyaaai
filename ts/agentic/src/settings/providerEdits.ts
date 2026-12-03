@@ -225,39 +225,3 @@ export class ProviderEdits {
 		return state.kind === "rejected" || state.kind === "none" ? "rejected" : "unreachable";
 	}
 }
-
-/** One page's add line: checking, then any refusal. */
-export class AddLine {
-	/** Null before any add and once added. */
-	state: KeyState | null = null;
-	/** The last add's entry. */
-	added: string | undefined;
-	private readonly abort = new AbortController();
-
-	constructor(
-		private readonly edits: Pick<ProviderEdits, "add">,
-		private readonly changed: () => void,
-	) {}
-
-	get checking(): boolean {
-		return this.state?.kind === "checking";
-	}
-
-	/** Ignored while an add is checking. */
-	async add(typed: AddFields): Promise<void> {
-		if (this.checking) return;
-		this.state = { kind: "checking" };
-		this.changed();
-		const outcome = await this.edits.add(typed, this.abort.signal).catch((): Refusal => "unreachable");
-		if (this.abort.signal.aborted) return;
-		if (typeof outcome !== "string") {
-			this.state = null;
-			this.added = outcome.id;
-		} else this.state = { kind: outcome === "missing" || outcome === "changed" ? "invalid" : outcome };
-		this.changed();
-	}
-
-	dispose(): void {
-		this.abort.abort();
-	}
-}

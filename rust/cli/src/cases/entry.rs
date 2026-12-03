@@ -18,7 +18,7 @@ use super::shapes::*;
 
 mod settings;
 
-pub use settings::{add_draft, add_line, add_state, change, edits, export_file, import_file, row};
+pub use settings::{add_draft, add_state, change, edits, export_file, import_file, row};
 
 pub fn parse(input: EntryParseInput) -> Outcome<EntryParseResult> {
     Ok(EntryParseResult {

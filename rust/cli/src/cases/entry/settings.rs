@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::future::{Future, ready};
-use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use nyaaai_agentic::codec::Codec;
 use nyaaai_agentic::provider::entry::{KeyKind, KindField, bound_key, read_bound_key};
@@ -12,7 +12,7 @@ use nyaaai_agentic::provider::kind::{
     CatalogDeps, EntryCatalog, KINDS, KindDeps, KindError, ProviderKind,
 };
 use nyaaai_agentic::settings::provider_edits::{
-    AddLine, EditError, ProviderEdits, ProviderEditsDeps, ProviderStorage, StoredProviders,
+    EditError, ProviderEdits, ProviderEditsDeps, ProviderStorage, StoredProviders,
 };
 use nyaaai_agentic::settings::provider_file::{export_providers, import_providers};
 use nyaaai_agentic::settings::provider_list::{
@@ -535,45 +535,4 @@ fn begin(
         }
         *locked(&other) = Some(ended);
     })
-}
-
-pub fn add_line(input: EntryAddLineInput) -> Outcome<EntryAddLineResult> {
-    block_on(add_lines(input))
-}
-
-async fn add_lines(input: EntryAddLineInput) -> EntryAddLineResult {
-    let (desk, edits) = desk_of(Vec::new(), &Record::new(), input.states);
-    let shown: Arc<Mutex<Vec<Option<KeyState>>>> = Arc::default();
-    let line = Arc::new_cyclic(|line: &Weak<AddLine>| {
-        let (line, shown) = (line.clone(), Arc::clone(&shown));
-        let changed = move || {
-            if let Some(line) = line.upgrade() {
-                locked(&shown).push(line.state());
-            }
-        };
-        AddLine::new(edits, Box::new(changed))
-    });
-    for add in input.adds {
-        let fields = fields_of(add.fields);
-        if add.fails.is_some() {
-            locked(&desk.next).fails = add.fails;
-        }
-        if let Some(during) = add.during {
-            let (line, fields) = (Arc::clone(&line), fields.clone());
-            locked(&desk.next).check = Some(Box::new(move || {
-                Box::pin(async move {
-                    match during {
-                        EntryAddLineInputAddsItemDuring::Add => line.add(&fields).await,
-                        EntryAddLineInputAddsItemDuring::Dispose => line.dispose(),
-                    }
-                })
-            }));
-        }
-        line.add(&fields).await;
-    }
-    EntryAddLineResult {
-        shown: std::mem::take(&mut *locked(&shown)),
-        added: line.added(),
-        entries: locked(&desk.entries).clone(),
-    }
 }

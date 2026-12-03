@@ -336,24 +336,4 @@ export const providerSettingsCases: CaseSource[] = [
 			{ edit: { kind: "remove", id: "or1" } },
 		],
 	}),
-
-	source("addLine")("each-refusal-then-an-entry", {
-		states: [REJECTED, UNREACHABLE, OK, OK],
-		adds: [
-			{ fields: { kind: "openrouter", label: "", secret: "fake-one" } },
-			{ fields: { kind: "openrouter", label: "", secret: "fake-one" } },
-			{ fields: { kind: "compatible", label: "", url: "no url" } },
-			{ fields: { kind: "compatible", label: "", url: "http://open.example/v1", secret: "fake-one" } },
-			{ fields: { kind: "openrouter", label: "", secret: "fake-one" }, fails: "unwritten" },
-			{ fields: { kind: "openrouter", label: "", secret: "fake-one" } },
-		],
-	}),
-	source("addLine")("an-add-while-one-is-checking", {
-		states: [OK],
-		adds: [{ fields: { kind: "openrouter", label: "First", secret: "fake-one" }, during: "add" }],
-	}),
-	source("addLine")("a-closed-page", {
-		states: [OK],
-		adds: [{ fields: { kind: "openrouter", label: "First", secret: "fake-one" }, during: "dispose" }],
-	}),
 ];

@@ -4,7 +4,7 @@ import { boundKey, readBoundKey } from "@nyaaai/agentic/provider/entry";
 import { EntryRegistry } from "@nyaaai/agentic/provider/incarnation";
 import { Keyring } from "@nyaaai/agentic/provider/keyring";
 import { KINDS } from "@nyaaai/agentic/provider/kind";
-import { AddLine, ProviderEdits, type ProviderStorage, StoredProviders } from "@nyaaai/agentic/settings/providerEdits";
+import { ProviderEdits, type ProviderStorage, StoredProviders } from "@nyaaai/agentic/settings/providerEdits";
 import { exportProviders, importProviders } from "@nyaaai/agentic/settings/providerFile";
 import * as list from "@nyaaai/agentic/settings/providerList";
 import { addDraft, addState, providerRow } from "@nyaaai/agentic/settings/providerRows";
@@ -354,40 +354,6 @@ export const settingsKinds = {
 				steps.push({ outcome, other: (await other) ?? null, log: held.log.splice(0) });
 			}
 			return { steps, ...held.end() };
-		},
-	),
-	/** The states one add line shows, over an empty list. */
-	addLine: kind(
-		z.object({
-			states: z.array(KeyState),
-			adds: z.array(
-				z.object({
-					fields: EntryAddFields,
-					/** At its check: the same add again, or the page closes. */
-					during: z.enum(["add", "dispose"]).exactOptional(),
-					fails: EntryWriteFails.exactOptional(),
-				}),
-			),
-		}),
-		z.object({
-			shown: z.array(KeyState.nullable()),
-			added: z.string().nullable(),
-			entries: z.array(ProviderEntry),
-		}),
-		async (input) => {
-			const held = desk({ entries: [], keys: {}, states: input.states });
-			const shown: Array<KeyState | null> = [];
-			const line = new AddLine(held.edits, () => shown.push(line.state));
-			for (const { fields, during, fails } of input.adds) {
-				if (fails !== undefined) held.next.fails = fails;
-				if (during !== undefined)
-					held.next.check = async () => {
-						if (during === "add") await line.add(fields);
-						else line.dispose();
-					};
-				await line.add(fields);
-			}
-			return { shown, added: line.added ?? null, entries: held.end().entries };
 		},
 	),
 };
