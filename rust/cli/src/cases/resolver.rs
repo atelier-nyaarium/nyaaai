@@ -30,7 +30,7 @@ use nyaaai_contract::json::{Value, parse_json, stringify_json};
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::model::{ModelRow, ModelUse, ModelView, ModelViewStatus, Via};
+use nyaaai_contract::shapes::model::{ModelRow, ModelStatus, ModelUse, ModelView, Via};
 use nyaaai_contract::shapes::provider::{
     EntryFields, ProviderEntry, ProviderKindName, ProviderPlan,
 };
@@ -323,7 +323,7 @@ async fn send_through(
 #[derive(Clone, Copy)]
 enum Listed {
     Unlisted,
-    Status(ModelViewStatus),
+    Status(ModelStatus),
 }
 
 #[derive(Clone, Copy)]
@@ -408,7 +408,7 @@ impl EntryCatalog for StubCatalog {
                     .get(&self.entry.id)
                     .and_then(|rows| rows.get(&row.key));
                 let status = match held {
-                    None => Listed::Status(ModelViewStatus::Ok),
+                    None => Listed::Status(ModelStatus::Ok),
                     Some(held) if zdr_only => held.status,
                     Some(held) => held.when_zdr_off.unwrap_or(held.status),
                 };
@@ -669,7 +669,7 @@ pub fn key_source(input: ResolverKeySourceInput) -> Outcome<ResolverKeySourceRes
 }
 
 struct Standing {
-    status: Option<ModelViewStatus>,
+    status: Option<ModelStatus>,
 }
 
 impl Catalog for Standing {
@@ -704,7 +704,7 @@ pub fn served_by(input: ResolverServedByInput) -> Outcome<ResolverServedByResult
     let live = Arc::clone(&zdr);
     let status = match &input.view {
         None => None,
-        Some(held) => Some(convert::<ResolverServedByInputView, ModelViewStatus>(held)?),
+        Some(held) => Some(convert::<ResolverServedByInputView, ModelStatus>(held)?),
     };
     let served = ServedByDeps {
         incarnation,
@@ -743,7 +743,7 @@ pub fn served_by(input: ResolverServedByInput) -> Outcome<ResolverServedByResult
 fn listed_of<T: Shape>(held: &T) -> Outcome<Listed> {
     match held.encode() {
         Value::String(text) if text == "unlisted" => Ok(Listed::Unlisted),
-        Value::String(text) => ModelViewStatus::parse(&text)
+        Value::String(text) => ModelStatus::parse(&text)
             .map(Listed::Status)
             .ok_or_else(|| format!("an unknown status {text}")),
         _ => Err("a listing status is text".to_owned()),
@@ -755,7 +755,7 @@ struct Candidate {
     entry: String,
     kind: ProviderKindName,
     binding: String,
-    status: ModelViewStatus,
+    status: ModelStatus,
     zdr_only: bool,
     path: String,
 }
@@ -1278,7 +1278,7 @@ impl EntryCatalog for Asking {
                 .iter()
                 .map(|row| {
                     let mut view = unknown_view(row);
-                    view.status = ModelViewStatus::Ok;
+                    view.status = ModelStatus::Ok;
                     view
                 })
                 .collect())

@@ -2,13 +2,10 @@
 
 use nyaaai_contract::number::fixed_text;
 use nyaaai_contract::shapes::model::{
-    BrowseDetail, BrowseDetailCache, BrowseModel, BrowseModelPrice, BrowseModelTools, ProviderRow,
-    TestRecordChecksSchema,
+    BrowseDetail, BrowseModel, BrowseModelPrice, BrowseModelTools, CacheFound, CacheMode,
+    CheckVerdict, ProviderRow, TestChecks,
 };
-use nyaaai_contract::shapes::settings::{
-    Check, RecordViewCache, RecordViewChecks, RecordViewChecksReasoning, RecordViewChecksRecovery,
-    RecordViewChecksSchema, RecordViewChecksToolPlus, TestVerdict, TestVerdictFailedGate,
-};
+use nyaaai_contract::shapes::settings::{Check, TestVerdict, TestVerdictFailedGate};
 use nyaaai_contract::shapes::step::ApiFamily;
 use nyaaai_contract::text::{ascii_lower, trim_text};
 
@@ -63,36 +60,20 @@ fn api_text(family: ApiFamily) -> &'static str {
     }
 }
 
-fn cache_text(cache: BrowseDetailCache) -> &'static str {
+fn cache_text(cache: CacheMode) -> &'static str {
     match cache {
-        BrowseDetailCache::Implicit => "Implicit",
-        BrowseDetailCache::Explicit => "Explicit",
+        CacheMode::Implicit => "Implicit",
+        CacheMode::Explicit => "Explicit",
     }
 }
 
-fn check_verdict(checks: &RecordViewChecks, check: Check) -> TestRecordChecksSchema {
+fn check_verdict(checks: &TestChecks, check: Check) -> CheckVerdict {
     match check {
-        Check::ToolPlus => match checks.tool_plus {
-            RecordViewChecksToolPlus::Pass => TestRecordChecksSchema::Pass,
-            RecordViewChecksToolPlus::Fail => TestRecordChecksSchema::Fail,
-            RecordViewChecksToolPlus::NA => TestRecordChecksSchema::NA,
-        },
-        Check::Recovery => match checks.recovery {
-            RecordViewChecksRecovery::Pass => TestRecordChecksSchema::Pass,
-            RecordViewChecksRecovery::Fail => TestRecordChecksSchema::Fail,
-            RecordViewChecksRecovery::NA => TestRecordChecksSchema::NA,
-        },
-        Check::Reasoning => match checks.reasoning {
-            RecordViewChecksReasoning::Pass => TestRecordChecksSchema::Pass,
-            RecordViewChecksReasoning::Fail => TestRecordChecksSchema::Fail,
-            RecordViewChecksReasoning::NA => TestRecordChecksSchema::NA,
-        },
-        Check::Schema => match checks.schema {
-            RecordViewChecksSchema::Pass => TestRecordChecksSchema::Pass,
-            RecordViewChecksSchema::Fail => TestRecordChecksSchema::Fail,
-            RecordViewChecksSchema::NA => TestRecordChecksSchema::NA,
-        },
-        Check::Cache => TestRecordChecksSchema::NA,
+        Check::ToolPlus => checks.tool_plus,
+        Check::Recovery => checks.recovery,
+        Check::Reasoning => checks.reasoning,
+        Check::Schema => checks.schema,
+        Check::Cache => CheckVerdict::NA,
     }
 }
 
@@ -116,7 +97,7 @@ pub struct ModelFact {
 pub struct RecordLine {
     pub check: Check,
     pub label: String,
-    pub verdict: TestRecordChecksSchema,
+    pub verdict: CheckVerdict,
     /// Blank when the verdict says it.
     pub note: String,
 }
@@ -276,16 +257,16 @@ pub fn model_hosts(hosts: &[ProviderRow]) -> Vec<ProviderRow> {
         .collect()
 }
 
-pub fn record_lines(checks: &RecordViewChecks, cache: RecordViewCache) -> Vec<RecordLine> {
+pub fn record_lines(checks: &TestChecks, cache: CacheFound) -> Vec<RecordLine> {
     CHECKS
         .iter()
         .map(|check| {
             let label = check_text(*check).to_owned();
             if *check == Check::Cache {
-                let verdict = if cache == RecordViewCache::None {
-                    TestRecordChecksSchema::NA
+                let verdict = if cache == CacheFound::None {
+                    CheckVerdict::NA
                 } else {
-                    TestRecordChecksSchema::Pass
+                    CheckVerdict::Pass
                 };
                 return RecordLine {
                     check: *check,
@@ -295,7 +276,7 @@ pub fn record_lines(checks: &RecordViewChecks, cache: RecordViewCache) -> Vec<Re
                 };
             }
             let verdict = check_verdict(checks, *check);
-            let note = if verdict == TestRecordChecksSchema::NA {
+            let note = if verdict == CheckVerdict::NA {
                 "n/a".to_owned()
             } else {
                 String::new()

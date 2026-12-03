@@ -128,14 +128,7 @@
 					"type": "boolean"
 				},
 				"status": {
-					"type": "string",
-					"enum": [
-						"ok",
-						"retired",
-						"noZdrHost",
-						"noTools",
-						"unknown"
-					]
+					"$ref": "model.input.json#/$defs/ModelStatus"
 				},
 				"warning": {
 					"type": "string"
@@ -181,12 +174,7 @@
 					"type": "boolean"
 				},
 				"cache": {
-					"type": "string",
-					"enum": [
-						"implicit",
-						"explicit",
-						"none"
-					]
+					"$ref": "model.input.json#/$defs/CacheFound"
 				}
 			},
 			"required": [
@@ -295,55 +283,10 @@
 			"type": "object",
 			"properties": {
 				"checks": {
-					"type": "object",
-					"properties": {
-						"toolPlus": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"recovery": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"reasoning": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"schema": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						}
-					},
-					"required": [
-						"toolPlus",
-						"recovery",
-						"reasoning",
-						"schema"
-					]
+					"$ref": "model.input.json#/$defs/TestChecks"
 				},
 				"cache": {
-					"type": "string",
-					"enum": [
-						"implicit",
-						"explicit",
-						"none"
-					]
+					"$ref": "model.input.json#/$defs/CacheFound"
 				},
 				"cost": {
 					"type": "number",
@@ -393,12 +336,7 @@
 					"maximum": 9007199254740991
 				},
 				"verdict": {
-					"type": "string",
-					"enum": [
-						"pass",
-						"fail",
-						"n/a"
-					]
+					"$ref": "model.input.json#/$defs/CheckVerdict"
 				}
 			},
 			"required": [
@@ -444,14 +382,7 @@
 							"const": "unavailable"
 						},
 						"status": {
-							"type": "string",
-							"enum": [
-								"ok",
-								"retired",
-								"noZdrHost",
-								"noTools",
-								"unknown"
-							]
+							"$ref": "model.input.json#/$defs/ModelStatus"
 						}
 					},
 					"required": [

@@ -1,0 +1,61 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "model-ModelStatus",
+	"input": {
+		"set": "model",
+		"shape": "ModelStatus",
+		"texts": [
+			"\"ok\"",
+			"\"retired\"",
+			"\"noZdrHost\"",
+			"\"noTools\"",
+			"\"unknown\"",
+			"\"other\"",
+			"",
+			"1",
+			"null"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"ok\""
+			},
+			{
+				"ok": true,
+				"text": "\"retired\""
+			},
+			{
+				"ok": true,
+				"text": "\"noZdrHost\""
+			},
+			{
+				"ok": true,
+				"text": "\"noTools\""
+			},
+			{
+				"ok": true,
+				"text": "\"unknown\""
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

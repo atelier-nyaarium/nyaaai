@@ -17703,7 +17703,7 @@ impl Shape for RegistryModelTableResultGroupsItem {
 pub struct RegistryModelTableResultRecordsValueValue {
     pub verdict: RegistryModelTableResultRecordsValueValueVerdict,
     pub added: bool,
-    pub checks: RegistryModelTableResultRecordsValueValueChecks,
+    pub checks: nyaaai_contract::shapes::model::TestChecks,
     pub cache: SettingsCache,
     pub cost: f64,
     pub estimated: bool,
@@ -17724,7 +17724,7 @@ impl Shape for RegistryModelTableResultRecordsValueValue {
             object,
             "checks",
             at,
-            RegistryModelTableResultRecordsValueValueChecks::decode_at,
+            nyaaai_contract::shapes::model::TestChecks::decode_at,
         )?;
         let cache = shape::required(object, "cache", at, SettingsCache::decode_at)?;
         let cost = shape::required(object, "cost", at, shape::number)?;
@@ -17785,59 +17785,6 @@ impl Shape for RegistryModelTableResultRecordsValueValueVerdict {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct RegistryModelTableResultRecordsValueValueChecks {
-    pub tool_plus: RegistryModelTableResultRecordsValueValueChecksToolPlus,
-    pub recovery: RegistryModelTableResultRecordsValueValueChecksRecovery,
-    pub reasoning: RegistryModelTableResultRecordsValueValueChecksReasoning,
-    pub schema: RegistryModelTableResultRecordsValueValueChecksSchema,
-}
-
-impl Shape for RegistryModelTableResultRecordsValueValueChecks {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let tool_plus = shape::required(
-            object,
-            "toolPlus",
-            at,
-            RegistryModelTableResultRecordsValueValueChecksToolPlus::decode_at,
-        )?;
-        let recovery = shape::required(
-            object,
-            "recovery",
-            at,
-            RegistryModelTableResultRecordsValueValueChecksRecovery::decode_at,
-        )?;
-        let reasoning = shape::required(
-            object,
-            "reasoning",
-            at,
-            RegistryModelTableResultRecordsValueValueChecksReasoning::decode_at,
-        )?;
-        let schema = shape::required(
-            object,
-            "schema",
-            at,
-            RegistryModelTableResultRecordsValueValueChecksSchema::decode_at,
-        )?;
-        Ok(Self {
-            tool_plus,
-            recovery,
-            reasoning,
-            schema,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("toolPlus", self.tool_plus.encode());
-        object.insert("recovery", self.recovery.encode());
-        object.insert("reasoning", self.reasoning.encode());
-        object.insert("schema", self.schema.encode());
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub struct RegistryModelTableResultRecordsValueValueVerdictPassed {}
 
 impl Shape for RegistryModelTableResultRecordsValueValueVerdictPassed {
@@ -17876,150 +17823,6 @@ impl Shape for RegistryModelTableResultRecordsValueValueVerdictFailed {
         object.insert("kind", Value::from("failed"));
         object.insert("gate", self.gate.encode());
         Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RegistryModelTableResultRecordsValueValueChecksToolPlus {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RegistryModelTableResultRecordsValueValueChecksToolPlus {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RegistryModelTableResultRecordsValueValueChecksToolPlus {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RegistryModelTableResultRecordsValueValueChecksRecovery {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RegistryModelTableResultRecordsValueValueChecksRecovery {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RegistryModelTableResultRecordsValueValueChecksRecovery {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RegistryModelTableResultRecordsValueValueChecksReasoning {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RegistryModelTableResultRecordsValueValueChecksReasoning {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RegistryModelTableResultRecordsValueValueChecksReasoning {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RegistryModelTableResultRecordsValueValueChecksSchema {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RegistryModelTableResultRecordsValueValueChecksSchema {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RegistryModelTableResultRecordsValueValueChecksSchema {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
     }
 }
 
@@ -23600,7 +23403,7 @@ impl Shape for CatalogOpencodeRunResultStepsItemAnswersItemThrown {
 pub struct BrowserRecord {
     pub verdict: BrowserRecordVerdict,
     pub added: bool,
-    pub checks: BrowserRecordChecks,
+    pub checks: nyaaai_contract::shapes::model::TestChecks,
     pub cache: BrowserRecordCache,
     pub cost: f64,
     pub estimated: bool,
@@ -23612,7 +23415,12 @@ impl Shape for BrowserRecord {
         let object = shape::object(value, at)?;
         let verdict = shape::required(object, "verdict", at, BrowserRecordVerdict::decode_at)?;
         let added = shape::required(object, "added", at, shape::flag)?;
-        let checks = shape::required(object, "checks", at, BrowserRecordChecks::decode_at)?;
+        let checks = shape::required(
+            object,
+            "checks",
+            at,
+            nyaaai_contract::shapes::model::TestChecks::decode_at,
+        )?;
         let cache = shape::required(object, "cache", at, BrowserRecordCache::decode_at)?;
         let cost = shape::required(object, "cost", at, shape::number)?;
         let estimated = shape::required(object, "estimated", at, shape::flag)?;
@@ -23662,54 +23470,6 @@ impl Shape for BrowserRecordVerdict {
             Self::Passed(held) => held.encode(),
             Self::Failed(held) => held.encode(),
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct BrowserRecordChecks {
-    pub tool_plus: BrowserRecordChecksToolPlus,
-    pub recovery: BrowserRecordChecksRecovery,
-    pub reasoning: BrowserRecordChecksReasoning,
-    pub schema: BrowserRecordChecksSchema,
-}
-
-impl Shape for BrowserRecordChecks {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let tool_plus = shape::required(
-            object,
-            "toolPlus",
-            at,
-            BrowserRecordChecksToolPlus::decode_at,
-        )?;
-        let recovery = shape::required(
-            object,
-            "recovery",
-            at,
-            BrowserRecordChecksRecovery::decode_at,
-        )?;
-        let reasoning = shape::required(
-            object,
-            "reasoning",
-            at,
-            BrowserRecordChecksReasoning::decode_at,
-        )?;
-        let schema = shape::required(object, "schema", at, BrowserRecordChecksSchema::decode_at)?;
-        Ok(Self {
-            tool_plus,
-            recovery,
-            reasoning,
-            schema,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("toolPlus", self.tool_plus.encode());
-        object.insert("recovery", self.recovery.encode());
-        object.insert("reasoning", self.reasoning.encode());
-        object.insert("schema", self.schema.encode());
-        Value::Object(object)
     }
 }
 
@@ -23793,150 +23553,6 @@ impl Shape for BrowserRecordVerdictFailed {
         object.insert("kind", Value::from("failed"));
         object.insert("gate", self.gate.encode());
         Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BrowserRecordChecksToolPlus {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl BrowserRecordChecksToolPlus {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for BrowserRecordChecksToolPlus {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BrowserRecordChecksRecovery {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl BrowserRecordChecksRecovery {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for BrowserRecordChecksRecovery {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BrowserRecordChecksReasoning {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl BrowserRecordChecksReasoning {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for BrowserRecordChecksReasoning {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BrowserRecordChecksSchema {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl BrowserRecordChecksSchema {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for BrowserRecordChecksSchema {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
     }
 }
 

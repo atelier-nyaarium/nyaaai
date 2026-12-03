@@ -39,7 +39,7 @@ use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::health::{ErrorStatus, GateWaiting, RetryOptions};
 use nyaaai_contract::shapes::lifecycle::TraceEntry;
 use nyaaai_contract::shapes::model::{
-    ModelRow, ModelUse, ModelView, ModelViewPrice, ModelViewStatus, RowIdentity,
+    ModelRow, ModelStatus, ModelUse, ModelView, ModelViewPrice, RowIdentity,
 };
 use nyaaai_contract::shapes::provider::{
     EntryFields, KeyState, KeyStateOk, ProviderEntry, ProviderKindName, ProviderPlan, Skip,
@@ -176,11 +176,11 @@ impl EntryCatalog for StubCatalog {
                     continue;
                 }
                 let mut view = unknown_view(&row);
-                view.status = ModelViewStatus::Ok;
+                view.status = ModelStatus::Ok;
                 if let Some(held) = held {
                     if held.keeps.is_some() {
                         if zdr_only {
-                            view.status = ModelViewStatus::NoZdrHost;
+                            view.status = ModelStatus::NoZdrHost;
                         } else {
                             view.data_kept = Some(());
                         }

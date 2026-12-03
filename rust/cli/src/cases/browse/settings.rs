@@ -13,10 +13,10 @@ use nyaaai_contract::entry_keys::KeyAnswer;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::model::{BrowseDetail, BrowseModel};
+use nyaaai_contract::shapes::model::{BrowseDetail, BrowseModel, CacheFound};
 use nyaaai_contract::shapes::provider::ProviderEntry;
 use nyaaai_contract::shapes::settings::{
-    RecordViewCache, RecordViewChecks, TestVerdictFailed, TestVerdictFailedGate, TestVerdictPassed,
+    TestVerdictFailed, TestVerdictFailedGate, TestVerdictPassed,
 };
 use nyaaai_testkit::cases::{Outcome, block_on, runtime};
 use nyaaai_testkit::scripted_ports::{ScriptedEntryKeys, ScriptedProviderList};
@@ -45,8 +45,8 @@ fn record_of(record: &BrowserRecord) -> Outcome<RecordView> {
             }),
         },
         added: record.added,
-        checks: convert::<_, RecordViewChecks>(&record.checks)?,
-        cache: convert::<_, RecordViewCache>(&record.cache)?,
+        checks: record.checks.clone(),
+        cache: convert::<_, CacheFound>(&record.cache)?,
         cost: record.cost,
         estimated: record.estimated,
         date: record.date.clone(),

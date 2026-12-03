@@ -6,7 +6,7 @@ use nyaaai_agentic::models::view::{
 };
 use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::model::{ModelView, ModelViewPrice, ModelViewStatus};
+use nyaaai_contract::shapes::model::{ModelStatus, ModelView, ModelViewPrice};
 use nyaaai_contract::shapes::step::{ApiFacts, Effort};
 use nyaaai_testkit::cases::Outcome;
 
@@ -20,7 +20,7 @@ fn convert<From: Shape, To: Shape>(held: &From) -> Outcome<To> {
 /// What the helpers read of a view; its row is made up.
 struct Spec {
     reasoning: bool,
-    status: ModelViewStatus,
+    status: ModelStatus,
     efforts: Vec<Effort>,
     output_limit: Option<f64>,
     price: Option<ModelViewPrice>,
@@ -110,7 +110,7 @@ pub fn output_limit(input: ViewOutputLimitInput) -> Outcome<ViewOutputLimitResul
             Some(Value::Number(limit)) => {
                 let view = view_of(Spec {
                     reasoning: false,
-                    status: ModelViewStatus::Ok,
+                    status: ModelStatus::Ok,
                     efforts: Vec::new(),
                     output_limit: Some(limit),
                     price: None,

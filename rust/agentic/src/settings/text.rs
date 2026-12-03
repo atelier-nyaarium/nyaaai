@@ -1,6 +1,6 @@
 //! Refusals and model states as a person reads them.
 
-use nyaaai_contract::shapes::model::ModelViewStatus;
+use nyaaai_contract::shapes::model::ModelStatus;
 use nyaaai_contract::shapes::provider::KindLineField;
 
 pub use nyaaai_contract::shapes::settings::RefusalCode;
@@ -85,15 +85,15 @@ pub fn refusal_text(code: RefusalCode, about: &RefusalAbout) -> String {
 }
 
 /// Blank when all is well.
-pub fn status_text(status: ModelViewStatus, data_kept: bool) -> &'static str {
+pub fn status_text(status: ModelStatus, data_kept: bool) -> &'static str {
     if data_kept {
         return "No zero-retention host";
     }
     match status {
-        ModelViewStatus::Ok => "",
-        ModelViewStatus::Retired => "Retired",
-        ModelViewStatus::NoZdrHost => "No zero-retention host",
-        ModelViewStatus::NoTools => "No tool support",
-        ModelViewStatus::Unknown => "Not in the catalog",
+        ModelStatus::Ok => "",
+        ModelStatus::Retired => "Retired",
+        ModelStatus::NoZdrHost => "No zero-retention host",
+        ModelStatus::NoTools => "No tool support",
+        ModelStatus::Unknown => "Not in the catalog",
     }
 }

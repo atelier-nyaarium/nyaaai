@@ -1,0 +1,51 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "model-CheckVerdict",
+	"input": {
+		"set": "model",
+		"shape": "CheckVerdict",
+		"texts": [
+			"\"pass\"",
+			"\"fail\"",
+			"\"n/a\"",
+			"\"other\"",
+			"",
+			"1",
+			"null"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"pass\""
+			},
+			{
+				"ok": true,
+				"text": "\"fail\""
+			},
+			{
+				"ok": true,
+				"text": "\"n/a\""
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

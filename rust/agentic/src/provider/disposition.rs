@@ -1,6 +1,6 @@
 //! What a run does with a failure.
 
-use nyaaai_contract::shapes::model::{ModelView, ModelViewStatus};
+use nyaaai_contract::shapes::model::{ModelStatus, ModelView};
 use nyaaai_contract::shapes::provider::{
     Disposition, DispositionFallThrough, DispositionRetry, DispositionStop, NoticeKind, SkipReason,
 };
@@ -36,8 +36,8 @@ pub fn disposition_of(failure: &Failure, view: Option<&ModelView>) -> Dispositio
         // Resets are hours away.
         FailureCategory::Allowance => fall_through(NoticeKind::SpendLimit),
         FailureCategory::NotFound => match view.map(|held| held.status) {
-            Some(ModelViewStatus::NoZdrHost) => fall_through(NoticeKind::NoZdrHost),
-            Some(ModelViewStatus::Retired) => fall_through(NoticeKind::ModelRetired),
+            Some(ModelStatus::NoZdrHost) => fall_through(NoticeKind::NoZdrHost),
+            Some(ModelStatus::Retired) => fall_through(NoticeKind::ModelRetired),
             _ => fall_through(NoticeKind::BadRequest),
         },
         FailureCategory::RateLimited

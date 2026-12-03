@@ -1,8 +1,6 @@
 //! What a catalog says of one model, and what a run reads of it.
 
-use nyaaai_contract::shapes::model::{
-    ModelRow, ModelView, ModelViewPrice, ModelViewStatus, PriceTier,
-};
+use nyaaai_contract::shapes::model::{ModelRow, ModelStatus, ModelView, ModelViewPrice, PriceTier};
 use nyaaai_contract::shapes::step::{ApiFacts, ApiFamily, CodecFacts, Effort};
 
 use crate::effort::resolve_effort;
@@ -22,7 +20,7 @@ fn no_api() -> ApiFacts {
 pub fn unknown_view(row: &ModelRow) -> ModelView {
     ModelView {
         row: row.clone(),
-        status: ModelViewStatus::Unknown,
+        status: ModelStatus::Unknown,
         retired_on: None,
         efforts: Vec::new(),
         prompt_limit: None,
@@ -63,7 +61,7 @@ pub fn codec_facts_of(view: Option<&ModelView>) -> Option<CodecFacts> {
 /// None for missing inputs; unknown rows pass the wish only if reasoning; others resolve offers.
 pub fn run_effort(view: Option<&ModelView>, wanted: Option<Effort>) -> Option<Effort> {
     let (view, wanted) = (view?, wanted?);
-    if view.status == ModelViewStatus::Unknown {
+    if view.status == ModelStatus::Unknown {
         return view.row.reasoning.then_some(wanted);
     }
     let offered: Vec<&str> = view.efforts.iter().map(|effort| effort.as_str()).collect();

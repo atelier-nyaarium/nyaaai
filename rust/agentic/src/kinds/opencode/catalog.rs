@@ -9,10 +9,9 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::Value;
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::shapes::model::{
-    BrowseDetail, BrowseDetailCache, BrowseDetailRetention, BrowseModel, BrowseModelPrice,
-    BrowseModelPriceObject, BrowseModelTools, ModelRow, ModelRowCache, ModelUse, ModelView,
-    ModelViewCache, ModelViewPrice, ModelViewStatus, Price, PriceTier, RowIdentity,
-    RowIdentityHosted,
+    BrowseDetail, BrowseDetailRetention, BrowseModel, BrowseModelPrice, BrowseModelPriceObject,
+    BrowseModelTools, CacheMode, ModelRow, ModelStatus, ModelUse, ModelView, ModelViewPrice, Price,
+    PriceTier, RowIdentity, RowIdentityHosted,
 };
 use nyaaai_contract::shapes::provider::{ProviderKindName, ProviderPlan};
 use nyaaai_contract::shapes::step::{ApiFacts, ApiFamily};
@@ -179,20 +178,20 @@ fn family_of(model: &OpenCodeModel) -> Option<ApiFamily> {
 }
 
 /// API-specific caching defaults.
-fn cache_of(model: &OpenCodeModel, family: ApiFamily) -> ModelRowCache {
+fn cache_of(model: &OpenCodeModel, family: ApiFamily) -> CacheMode {
     match &model.cache {
         None => {
             if family == ApiFamily::Messages {
-                ModelRowCache::Explicit
+                CacheMode::Explicit
             } else {
-                ModelRowCache::Implicit
+                CacheMode::Implicit
             }
         }
         Some(cache) => {
             if cache.implicit != Some(true) && cache.explicit {
-                ModelRowCache::Explicit
+                CacheMode::Explicit
             } else {
-                ModelRowCache::Implicit
+                CacheMode::Implicit
             }
         }
     }
@@ -239,10 +238,10 @@ fn view_of(
     let mut view = unknown_view(row);
     view.efforts = efforts;
     if zdr_only && !zdr {
-        view.status = ModelViewStatus::NoZdrHost;
+        view.status = ModelStatus::NoZdrHost;
         return Some(view);
     }
-    view.status = ModelViewStatus::Ok;
+    view.status = ModelStatus::Ok;
     view.prompt_limit = model.input_limit.or(model.context);
     view.output_limit = model.output_limit;
     if let Some((input, output)) = model.price {
@@ -263,10 +262,7 @@ fn view_of(
         view.data_kept = Some(());
     }
     view.api = Some(facts_of(model, family));
-    view.cache = Some(match cache_of(model, family) {
-        ModelRowCache::Explicit => ModelViewCache::Explicit,
-        ModelRowCache::Implicit => ModelViewCache::Implicit,
-    });
+    view.cache = Some(cache_of(model, family));
     Some(view)
 }
 
@@ -282,7 +278,7 @@ fn unlisted(row: &ModelRow, plan: ProviderPlan, zdr_only: bool, now: i64) -> Mod
         return view;
     }
     if zdr_only {
-        view.status = ModelViewStatus::NoZdrHost;
+        view.status = ModelStatus::NoZdrHost;
     } else {
         view.data_kept = Some(());
     }
@@ -362,10 +358,7 @@ fn detail_of(model: &OpenCodeModel, plan: ProviderPlan, now: i64) -> BrowseDetai
         max_output: model.output_limit,
         efforts: Some(model.efforts.clone().unwrap_or_default()),
         choice: family.map(|held| facts_of(model, held).choice),
-        cache: family.map(|held| match cache_of(model, held) {
-            ModelRowCache::Explicit => BrowseDetailCache::Explicit,
-            ModelRowCache::Implicit => BrowseDetailCache::Implicit,
-        }),
+        cache: family.map(|held| cache_of(model, held)),
         retention: Some(BrowseDetailRetention {
             zdr: is_zdr(plan, &model.id, now),
             until: until.map(str::to_owned),
@@ -475,14 +468,14 @@ impl OpenCodeCatalog {
             };
             let Some(model) = models.get(id) else {
                 let mut view = unknown_view(&row);
-                view.status = ModelViewStatus::Retired;
+                view.status = ModelStatus::Retired;
                 return Ok(view);
             };
             let now = shared.scheduler.now_ms();
             Ok(
                 view_of(&row, model, shared.plan, true, now).unwrap_or_else(|| {
                     let mut view = unknown_view(&row);
-                    view.status = ModelViewStatus::NoZdrHost;
+                    view.status = ModelStatus::NoZdrHost;
                     view
                 }),
             )

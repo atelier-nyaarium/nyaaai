@@ -13,7 +13,7 @@ use nyaaai_agentic::provider::kind::{
     CatalogDeps, KINDS, ProviderKind, Route, kind_lines, provider_view as view_of,
 };
 use nyaaai_contract::model_registry::ModelRegistry;
-use nyaaai_contract::shapes::model::{ModelViewPrice, ModelViewStatus};
+use nyaaai_contract::shapes::model::{ModelStatus, ModelViewPrice};
 use nyaaai_contract::shapes::provider::{
     EntryFields, ProviderEntry, ProviderKindName, ProviderPlan,
 };
@@ -326,7 +326,7 @@ pub fn codec(input: KindCodecInput) -> Outcome<KindCodecResult> {
         None => None,
         Some(held) => {
             let mut view = unknown_view(&row_of_key("openai/gpt-6-luna")?);
-            view.status = ModelViewStatus::Ok;
+            view.status = ModelStatus::Ok;
             view.efforts = held.efforts.clone();
             view.api = held.api.clone();
             view.output_limit = held.output_limit;
@@ -385,11 +385,11 @@ pub fn disposition(input: KindDispositionInput) -> Outcome<KindDispositionResult
                 let view = each.status.as_ref().map(|status| {
                     let mut view = unknown_view(&row);
                     view.status = match status {
-                        KindDispositionInputRowsItemStatus::Ok => ModelViewStatus::Ok,
-                        KindDispositionInputRowsItemStatus::Retired => ModelViewStatus::Retired,
-                        KindDispositionInputRowsItemStatus::NoZdrHost => ModelViewStatus::NoZdrHost,
-                        KindDispositionInputRowsItemStatus::NoTools => ModelViewStatus::NoTools,
-                        KindDispositionInputRowsItemStatus::Unknown => ModelViewStatus::Unknown,
+                        KindDispositionInputRowsItemStatus::Ok => ModelStatus::Ok,
+                        KindDispositionInputRowsItemStatus::Retired => ModelStatus::Retired,
+                        KindDispositionInputRowsItemStatus::NoZdrHost => ModelStatus::NoZdrHost,
+                        KindDispositionInputRowsItemStatus::NoTools => ModelStatus::NoTools,
+                        KindDispositionInputRowsItemStatus::Unknown => ModelStatus::Unknown,
                     };
                     view
                 });

@@ -46,6 +46,62 @@
 				"hides"
 			]
 		},
+		"CheckVerdict": {
+			"type": "string",
+			"enum": [
+				"pass",
+				"fail",
+				"n/a"
+			]
+		},
+		"TestChecks": {
+			"type": "object",
+			"properties": {
+				"toolPlus": {
+					"$ref": "#/$defs/CheckVerdict"
+				},
+				"recovery": {
+					"$ref": "#/$defs/CheckVerdict"
+				},
+				"reasoning": {
+					"$ref": "#/$defs/CheckVerdict"
+				},
+				"schema": {
+					"$ref": "#/$defs/CheckVerdict"
+				}
+			},
+			"required": [
+				"toolPlus",
+				"recovery",
+				"reasoning",
+				"schema"
+			]
+		},
+		"CacheMode": {
+			"type": "string",
+			"enum": [
+				"implicit",
+				"explicit"
+			]
+		},
+		"CacheFound": {
+			"type": "string",
+			"enum": [
+				"implicit",
+				"explicit",
+				"none"
+			]
+		},
+		"ModelStatus": {
+			"type": "string",
+			"enum": [
+				"ok",
+				"retired",
+				"noZdrHost",
+				"noTools",
+				"unknown"
+			]
+		},
 		"Binding": {
 			"type": "object",
 			"properties": {
@@ -146,11 +202,7 @@
 					"type": "boolean"
 				},
 				"cache": {
-					"type": "string",
-					"enum": [
-						"implicit",
-						"explicit"
-					]
+					"$ref": "#/$defs/CacheMode"
 				},
 				"verified": {
 					"type": "string"
@@ -266,14 +318,7 @@
 					"$ref": "#/$defs/ModelRow"
 				},
 				"status": {
-					"type": "string",
-					"enum": [
-						"ok",
-						"retired",
-						"noZdrHost",
-						"noTools",
-						"unknown"
-					]
+					"$ref": "#/$defs/ModelStatus"
 				},
 				"retiredOn": {
 					"type": "string"
@@ -323,11 +368,7 @@
 					"$ref": "step.input.json#/$defs/ApiFacts"
 				},
 				"cache": {
-					"type": "string",
-					"enum": [
-						"implicit",
-						"explicit"
-					]
+					"$ref": "#/$defs/CacheMode"
 				}
 			},
 			"required": [
@@ -369,58 +410,13 @@
 					"type": "boolean"
 				},
 				"checks": {
-					"type": "object",
-					"properties": {
-						"toolPlus": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"recovery": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"reasoning": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"schema": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						}
-					},
-					"required": [
-						"toolPlus",
-						"recovery",
-						"reasoning",
-						"schema"
-					]
+					"$ref": "#/$defs/TestChecks"
 				},
 				"reasoning": {
 					"type": "boolean"
 				},
 				"cache": {
-					"type": "string",
-					"enum": [
-						"implicit",
-						"explicit",
-						"none"
-					]
+					"$ref": "#/$defs/CacheFound"
 				},
 				"verifiedPrice": {
 					"type": "object",
@@ -675,11 +671,7 @@
 					}
 				},
 				"cache": {
-					"type": "string",
-					"enum": [
-						"implicit",
-						"explicit"
-					]
+					"$ref": "#/$defs/CacheMode"
 				},
 				"retention": {
 					"type": "object",

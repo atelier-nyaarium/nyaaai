@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "model-CacheFound",
+	"input": {
+		"set": "model",
+		"shape": "CacheFound",
+		"texts": [
+			"\"implicit\"",
+			"\"explicit\"",
+			"\"none\"",
+			"\"other\"",
+			"1",
+			"null"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"implicit\""
+			},
+			{
+				"ok": true,
+				"text": "\"explicit\""
+			},
+			{
+				"ok": true,
+				"text": "\"none\""
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

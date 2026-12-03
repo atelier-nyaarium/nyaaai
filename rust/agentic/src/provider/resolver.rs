@@ -14,8 +14,8 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::{Record, Value};
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::shapes::model::{
-    Binding, ModelRow, ModelRowCache, ModelRowVerifiedPrice, ModelUse, ModelView, ModelViewStatus,
-    Refusal, RowIdentity, RowIdentityHosted, Unresolved, Via,
+    Binding, CacheMode, ModelRow, ModelRowVerifiedPrice, ModelStatus, ModelUse, ModelView, Refusal,
+    RowIdentity, RowIdentityHosted, Unresolved, Via,
 };
 use nyaaai_contract::shapes::provider::{
     EntryFields, KeyReach, Passed, ProviderEntry, ProviderKindName, SkipReason,
@@ -272,7 +272,7 @@ impl KeySource for EntryKeySource {
 
 /// Unknown views remain eligible.
 fn usable(view: &ModelView) -> bool {
-    matches!(view.status, ModelViewStatus::Ok | ModelViewStatus::Unknown)
+    matches!(view.status, ModelStatus::Ok | ModelStatus::Unknown)
 }
 
 fn raised(worst: Unserved, next: Refusal, behind: Option<ModelView>, label: &str) -> Unserved {
@@ -295,8 +295,8 @@ fn raised(worst: Unserved, next: Refusal, behind: Option<ModelView>, label: &str
 
 fn refusal_of(view: Option<&ModelView>) -> Refusal {
     match view.map(|held| held.status) {
-        Some(ModelViewStatus::Retired) => Refusal::ModelRetired,
-        Some(ModelViewStatus::NoZdrHost) => Refusal::NoZdrHost,
+        Some(ModelStatus::Retired) => Refusal::ModelRetired,
+        Some(ModelStatus::NoZdrHost) => Refusal::NoZdrHost,
         _ => Refusal::NoModel,
     }
 }
@@ -333,7 +333,7 @@ fn adhoc_row(key: &str, kind: ProviderKindName) -> ModelRow {
         label: key.to_owned(),
         reasoning: false,
         schema: false,
-        cache: ModelRowCache::Implicit,
+        cache: CacheMode::Implicit,
         verified: String::new(),
         verified_price: ModelRowVerifiedPrice {
             prompt: 0.0,

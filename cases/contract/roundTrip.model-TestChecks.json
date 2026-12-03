@@ -1,0 +1,69 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "model-TestChecks",
+	"input": {
+		"set": "model",
+		"shape": "TestChecks",
+		"texts": [
+			"{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"}",
+			"{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\",\"extra\":1}",
+			"{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\"}",
+			"{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"other\"}",
+			"{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":1}",
+			"{}",
+			"pass",
+			"1",
+			"null"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"schema"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"schema"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"schema"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"toolPlus"
+				]
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

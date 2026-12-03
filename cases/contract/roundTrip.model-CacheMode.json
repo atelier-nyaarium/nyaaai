@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "model-CacheMode",
+	"input": {
+		"set": "model",
+		"shape": "CacheMode",
+		"texts": [
+			"\"implicit\"",
+			"\"explicit\"",
+			"\"none\"",
+			"\"other\"",
+			"1",
+			"null"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"implicit\""
+			},
+			{
+				"ok": true,
+				"text": "\"explicit\""
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

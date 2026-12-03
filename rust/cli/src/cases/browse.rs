@@ -209,7 +209,7 @@ pub fn openrouter_hop(input: BrowseOpenrouterHopInput) -> Outcome<BrowseOpenrout
         .pins()
         .ok_or_else(|| "The tester has no pins.".to_owned())?;
     let mut view = unknown_view(&row_of_key("openai/gpt-6-luna")?);
-    view.status = nyaaai_contract::shapes::model::ModelViewStatus::Ok;
+    view.status = nyaaai_contract::shapes::model::ModelStatus::Ok;
     view.hosts = input.view_hosts.clone();
     let token = caller_token(
         &net.wheel,

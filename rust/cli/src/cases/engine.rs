@@ -27,7 +27,7 @@ use nyaaai_contract::json::{Object, Record, Value, stringify_json};
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::order::compare_text;
 use nyaaai_contract::provider_list::ProviderList;
-use nyaaai_contract::shapes::model::{ModelRow, ModelUse, ModelView, ModelViewStatus};
+use nyaaai_contract::shapes::model::{ModelRow, ModelStatus, ModelUse, ModelView};
 use nyaaai_contract::shapes::provider::{
     Disposition, EntryFields, KeyState, KeyStateOk, Limits, ProviderEntry, ProviderKindName,
     ProviderPlan,
@@ -167,7 +167,7 @@ impl EntryCatalog for HostedCatalog {
                 .iter()
                 .filter(|row| row.bindings.get(self.name.as_str()).is_some())
                 .map(|row| ModelView {
-                    status: ModelViewStatus::Ok,
+                    status: ModelStatus::Ok,
                     ..unknown_view(row)
                 })
                 .collect())

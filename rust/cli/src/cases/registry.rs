@@ -10,9 +10,8 @@ use nyaaai_agentic::models::view::unknown_view;
 use nyaaai_contract::json::{Record, Value};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::model::{
-    ModelRow, ModelRowCache, ModelRowVerifiedPrice, ModelView, ModelViewPrice, ModelViewStatus,
-    RowIdentity, RowIdentityCurated, TestRecord, TestRecordCache, TestRecordChecks,
-    TestRecordVerifiedPrice,
+    CacheFound, CacheMode, ModelRow, ModelRowVerifiedPrice, ModelStatus, ModelView, ModelViewPrice,
+    RowIdentity, RowIdentityCurated, TestChecks, TestRecord, TestRecordVerifiedPrice,
 };
 use nyaaai_contract::shapes::provider::ProviderKindName;
 use nyaaai_testkit::cases::Outcome;
@@ -159,7 +158,7 @@ pub fn list(input: RegistryListInput) -> Outcome<RegistryListResult> {
                 .find(|each| each.key == view.key)
                 .ok_or_else(|| format!("No row {}.", view.key))?;
             let mut made = unknown_view(row);
-            made.status = convert::<_, ModelViewStatus>(&view.status)?;
+            made.status = convert::<_, ModelStatus>(&view.status)?;
             Ok(made)
         })
         .collect::<Outcome<Vec<ModelView>>>()?;
@@ -183,7 +182,7 @@ pub fn select(input: RegistrySelectInput) -> Outcome<RegistrySelectResult> {
                 label: item.key.clone(),
                 reasoning: false,
                 schema: true,
-                cache: ModelRowCache::Implicit,
+                cache: CacheMode::Implicit,
                 verified: "2026-01-01".to_owned(),
                 verified_price: ModelRowVerifiedPrice {
                     prompt: 0.0,
@@ -194,7 +193,7 @@ pub fn select(input: RegistrySelectInput) -> Outcome<RegistrySelectResult> {
                 }),
             };
             let mut view = unknown_view(&row);
-            view.status = ModelViewStatus::Ok;
+            view.status = ModelStatus::Ok;
             view.price = match &item.price {
                 None => None,
                 Some(price) => Some(convert::<_, ModelViewPrice>(price)?),
@@ -214,7 +213,7 @@ pub fn passed(input: RegistryPassedInput) -> Outcome<RegistryPassedResult> {
         .rows
         .iter()
         .map(|row| {
-            Ok(TestRecordChecks {
+            Ok(TestChecks {
                 tool_plus: convert(&row.tool_plus)?,
                 recovery: convert(&row.recovery)?,
                 reasoning: convert(&row.reasoning)?,
@@ -222,14 +221,14 @@ pub fn passed(input: RegistryPassedInput) -> Outcome<RegistryPassedResult> {
             })
         })
         .collect::<Outcome<Vec<_>>>()?;
-    let record = |checks: &TestRecordChecks| TestRecord {
+    let record = |checks: &TestChecks| TestRecord {
         label: "L".to_owned(),
         date: "2026-01-01".to_owned(),
         cost: 0.0,
         estimated: None,
         checks: checks.clone(),
         reasoning: true,
-        cache: TestRecordCache::None,
+        cache: CacheFound::None,
         verified_price: TestRecordVerifiedPrice {
             prompt: 0.0,
             completion: 0.0,

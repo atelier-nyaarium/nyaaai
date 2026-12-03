@@ -6,10 +6,9 @@ use std::sync::LazyLock;
 use nyaaai_contract::json::{Object, Record, Value};
 use nyaaai_contract::pattern::Pattern;
 use nyaaai_contract::shapes::model::{
-    Ability, Binding, ModelRow, ModelRowCache, ModelUse, ModelView, ModelViewPrice,
-    ModelViewStatus, RowIdentity, StoredRegistry, TestRecord, TestRecordCache, TestRecordChecks,
-    TestRecordChecksReasoning, TestRecordChecksRecovery, TestRecordChecksSchema,
-    TestRecordChecksToolPlus, TestRecordVerifiedPrice,
+    Ability, Binding, CacheFound, CacheMode, CheckVerdict, ModelRow, ModelStatus, ModelUse,
+    ModelView, ModelViewPrice, RowIdentity, StoredRegistry, TestChecks, TestRecord,
+    TestRecordVerifiedPrice,
 };
 use nyaaai_contract::shapes::provider::ProviderKindName;
 use nyaaai_contract::text::trim_text;
@@ -139,12 +138,12 @@ pub fn parse_test_record(value: &Value) -> Option<TestRecord> {
         Some(Value::Bool(held)) => Some(*held),
         Some(_) => return None,
     };
-    let tool_plus = TestRecordChecksToolPlus::parse(verdict("toolPlus")?)?;
-    let recovery = TestRecordChecksRecovery::parse(verdict("recovery")?)?;
-    let reasoning_check = TestRecordChecksReasoning::parse(verdict("reasoning")?)?;
-    let schema = TestRecordChecksSchema::parse(verdict("schema")?)?;
+    let tool_plus = CheckVerdict::parse(verdict("toolPlus")?)?;
+    let recovery = CheckVerdict::parse(verdict("recovery")?)?;
+    let reasoning_check = CheckVerdict::parse(verdict("reasoning")?)?;
+    let schema = CheckVerdict::parse(verdict("schema")?)?;
     let reasoning = raw.get("reasoning").and_then(Value::as_bool)?;
-    let cache = TestRecordCache::parse(raw.get("cache").and_then(Value::as_str)?)?;
+    let cache = CacheFound::parse(raw.get("cache").and_then(Value::as_str)?)?;
     let prompt = is_cost(price.and_then(|held| held.get("prompt")))?;
     let completion = is_cost(price.and_then(|held| held.get("completion")))?;
     Some(TestRecord {
@@ -152,7 +151,7 @@ pub fn parse_test_record(value: &Value) -> Option<TestRecord> {
         date: date.to_owned(),
         cost,
         estimated,
-        checks: TestRecordChecks {
+        checks: TestChecks {
             tool_plus,
             recovery,
             reasoning: reasoning_check,
@@ -181,14 +180,14 @@ fn local_to(entry: Option<&str>, key: &str) -> bool {
 }
 
 /// The first gate a Chat model fails; Schema is optional.
-pub fn failed_gate(checks: &TestRecordChecks) -> Option<Gate> {
-    if checks.tool_plus != TestRecordChecksToolPlus::Pass {
+pub fn failed_gate(checks: &TestChecks) -> Option<Gate> {
+    if checks.tool_plus != CheckVerdict::Pass {
         return Some(Gate::ToolPlus);
     }
-    if checks.recovery == TestRecordChecksRecovery::Fail {
+    if checks.recovery == CheckVerdict::Fail {
         return Some(Gate::Recovery);
     }
-    if checks.reasoning == TestRecordChecksReasoning::Fail {
+    if checks.reasoning == CheckVerdict::Fail {
         return Some(Gate::Reasoning);
     }
     None
@@ -359,11 +358,11 @@ pub fn row_of(
         bindings,
         label: record.label.clone(),
         reasoning: record.reasoning,
-        schema: record.checks.schema == TestRecordChecksSchema::Pass,
-        cache: if record.cache == TestRecordCache::Explicit {
-            ModelRowCache::Explicit
+        schema: record.checks.schema == CheckVerdict::Pass,
+        cache: if record.cache == CacheFound::Explicit {
+            CacheMode::Explicit
         } else {
-            ModelRowCache::Implicit
+            CacheMode::Implicit
         },
         verified: record.date.clone(),
         verified_price: nyaaai_contract::shapes::model::ModelRowVerifiedPrice {
@@ -430,8 +429,8 @@ pub fn model_list<'a>(
         .iter()
         .filter(|view| {
             offered(&view.row, settings)
-                && view.status != ModelViewStatus::Retired
-                && view.status != ModelViewStatus::NoZdrHost
+                && view.status != ModelStatus::Retired
+                && view.status != ModelStatus::NoZdrHost
                 && fits(&view.row)
         })
         .collect()

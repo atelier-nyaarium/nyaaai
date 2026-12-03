@@ -1,7 +1,7 @@
 // Settings screen data, and the messages between a page and its host.
 
 import { shapeSet, z } from "../shape";
-import { BrowseDetail, BrowseModel, ModelView, Price, TestRecord, Via } from "./model";
+import { BrowseDetail, BrowseModel, CacheFound, CheckVerdict, ModelStatus, Price, TestRecord, Via } from "./model";
 import { EntryFields, KindLine, ProviderView } from "./provider";
 import { Effort } from "./step";
 import { UsageAsk, UsageView } from "./usage";
@@ -80,7 +80,7 @@ export const TableRow = z.object({
 	addedBy: z.string().exactOptional(),
 	/** Its family is not hidden. */
 	shown: z.boolean(),
-	status: ModelView.shape.status,
+	status: ModelStatus,
 	/** Why it may not serve. */
 	warning: z.string().exactOptional(),
 	context: z.number().exactOptional(),
@@ -91,7 +91,7 @@ export const TableRow = z.object({
 	tools: z.boolean(),
 	schema: z.boolean(),
 	reasoning: z.boolean(),
-	cache: TestRecord.shape.cache,
+	cache: CacheFound,
 });
 export type TableRow = z.infer<typeof TableRow>;
 
@@ -133,7 +133,7 @@ export const CheckState = z.object({
 	done: z.int().min(0),
 	passed: z.int().min(0),
 	/** Set when the check ends. */
-	verdict: z.enum(["pass", "fail", "n/a"]).exactOptional(),
+	verdict: CheckVerdict.exactOptional(),
 });
 export type CheckState = z.infer<typeof CheckState>;
 
@@ -141,7 +141,7 @@ export const TestOutcome = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("tested"), verdict: TestVerdict }),
 	z.object({ kind: z.literal("cancelled") }),
 	/** The model stopped being served. */
-	z.object({ kind: z.literal("unavailable"), status: ModelView.shape.status }),
+	z.object({ kind: z.literal("unavailable"), status: ModelStatus }),
 	z.object({ kind: z.literal("refused"), code: RefusalCode }),
 	/** The host logs why. */
 	z.object({ kind: z.literal("error") }),

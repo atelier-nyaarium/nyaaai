@@ -9077,47 +9077,7 @@
 									"type": "boolean"
 								},
 								"checks": {
-									"type": "object",
-									"properties": {
-										"toolPlus": {
-											"type": "string",
-											"enum": [
-												"pass",
-												"fail",
-												"n/a"
-											]
-										},
-										"recovery": {
-											"type": "string",
-											"enum": [
-												"pass",
-												"fail",
-												"n/a"
-											]
-										},
-										"reasoning": {
-											"type": "string",
-											"enum": [
-												"pass",
-												"fail",
-												"n/a"
-											]
-										},
-										"schema": {
-											"type": "string",
-											"enum": [
-												"pass",
-												"fail",
-												"n/a"
-											]
-										}
-									},
-									"required": [
-										"toolPlus",
-										"recovery",
-										"reasoning",
-										"schema"
-									]
+									"$ref": "model.input.json#/$defs/TestChecks"
 								},
 								"cache": {
 									"$ref": "#/$defs/SettingsCache"
@@ -12065,47 +12025,7 @@
 					"type": "boolean"
 				},
 				"checks": {
-					"type": "object",
-					"properties": {
-						"toolPlus": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"recovery": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"reasoning": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						},
-						"schema": {
-							"type": "string",
-							"enum": [
-								"pass",
-								"fail",
-								"n/a"
-							]
-						}
-					},
-					"required": [
-						"toolPlus",
-						"recovery",
-						"reasoning",
-						"schema"
-					]
+					"$ref": "model.input.json#/$defs/TestChecks"
 				},
 				"cache": {
 					"type": "string",

@@ -12,8 +12,8 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::{Object, Value};
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::shapes::model::{
-    BrowseDetail, BrowseModel, BrowseModelPrice, BrowseModelTools, ModelRow, ModelUse, ModelView,
-    ModelViewCache, ModelViewPrice, ModelViewStatus, RowIdentity, RowIdentityLocal,
+    BrowseDetail, BrowseModel, BrowseModelPrice, BrowseModelTools, CacheMode, ModelRow,
+    ModelStatus, ModelUse, ModelView, ModelViewPrice, RowIdentity, RowIdentityLocal,
 };
 use nyaaai_contract::shapes::step::{ApiFacts, ApiFamily, Effort};
 use nyaaai_contract::text::{head_of, trim_text};
@@ -200,17 +200,17 @@ pub fn local_view(
         cache: None,
     };
     if !model.tools {
-        return plain(ModelViewStatus::NoTools);
+        return plain(ModelStatus::NoTools);
     }
     if zdr_only && terms.kept {
-        return plain(ModelViewStatus::NoZdrHost);
+        return plain(ModelStatus::NoZdrHost);
     }
     ModelView {
         prompt_limit: context_of(model, loaded),
         api: Some(api_of(model)),
-        cache: Some(ModelViewCache::Implicit),
+        cache: Some(CacheMode::Implicit),
         data_kept: terms.kept.then_some(()),
-        ..plain(ModelViewStatus::Ok)
+        ..plain(ModelStatus::Ok)
     }
 }
 

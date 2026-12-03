@@ -10,7 +10,7 @@ use nyaaai_contract::fetch::{BudgetName, Span, span};
 use nyaaai_contract::json::{Object, Value};
 use nyaaai_contract::number::{number_of_text, round_half_up};
 use nyaaai_contract::shapes::model::{
-    Ability, ModelRow, ModelUse, ModelView, ModelViewPrice, ModelViewStatus, Price, PriceTier,
+    Ability, ModelRow, ModelStatus, ModelUse, ModelView, ModelViewPrice, Price, PriceTier,
 };
 use nyaaai_contract::text::text_length;
 use nyaaai_contract::time::parse_iso_time;
@@ -504,7 +504,7 @@ fn join_row(
     };
     let Some(entry) = entries.get(&binding.id) else {
         let mut view = unknown_view(row);
-        view.status = ModelViewStatus::Retired;
+        view.status = ModelStatus::Retired;
         return view;
     };
     let retired_on = entry.expiration_date.clone();
@@ -538,8 +538,8 @@ fn join_row(
     );
     if standing != Standing::Ok {
         view.status = match standing {
-            Standing::Retired => ModelViewStatus::Retired,
-            _ => ModelViewStatus::NoZdrHost,
+            Standing::Retired => ModelStatus::Retired,
+            _ => ModelStatus::NoZdrHost,
         };
         return view;
     }
@@ -576,7 +576,7 @@ fn join_row(
             })
             .collect::<Vec<_>>(),
     );
-    view.status = ModelViewStatus::Ok;
+    view.status = ModelStatus::Ok;
     view.prompt_limit = limits.iter().copied().reduce(f64::min);
     if let (Some(prompt), Some(completion)) = (prompt, completion) {
         view.price = Some(ModelViewPrice::Price(Price {

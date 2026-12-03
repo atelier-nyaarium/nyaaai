@@ -40,9 +40,8 @@ use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::model::{
-    ModelRow, ModelView, ModelViewPrice, ModelViewStatus, RowIdentity, TestRecord, TestRecordCache,
-    TestRecordChecks, TestRecordChecksReasoning, TestRecordChecksRecovery, TestRecordChecksSchema,
-    TestRecordChecksToolPlus, TestRecordVerifiedPrice,
+    CacheFound, CheckVerdict, ModelRow, ModelStatus, ModelView, ModelViewPrice, RowIdentity,
+    TestChecks, TestRecord, TestRecordVerifiedPrice,
 };
 use nyaaai_contract::shapes::provider::{EntryFields, KeyState, ProviderEntry, ProviderKindName};
 use nyaaai_contract::shapes::step::CanonicalRequest;
@@ -203,14 +202,14 @@ fn passing(label: &str) -> TestRecord {
         date: "2026-01-01".to_owned(),
         cost: 0.0,
         estimated: None,
-        checks: TestRecordChecks {
-            tool_plus: TestRecordChecksToolPlus::Pass,
-            recovery: TestRecordChecksRecovery::Pass,
-            reasoning: TestRecordChecksReasoning::Pass,
-            schema: TestRecordChecksSchema::Pass,
+        checks: TestChecks {
+            tool_plus: CheckVerdict::Pass,
+            recovery: CheckVerdict::Pass,
+            reasoning: CheckVerdict::Pass,
+            schema: CheckVerdict::Pass,
         },
         reasoning: true,
-        cache: TestRecordCache::None,
+        cache: CacheFound::None,
         verified_price: TestRecordVerifiedPrice {
             prompt: 0.0,
             completion: 0.0,
@@ -1286,7 +1285,7 @@ fn view_of_facts(held: &Option<LocalKindCodecInputView>) -> Outcome<Option<Model
         .first()
         .ok_or_else(|| "The curated list is empty.".to_owned())?;
     let mut view = unknown_view(row);
-    view.status = ModelViewStatus::Ok;
+    view.status = ModelStatus::Ok;
     view.efforts = held.efforts.clone();
     view.api = held.api.clone();
     view.output_limit = held.output_limit;
@@ -1348,19 +1347,13 @@ pub fn kind_disposition(input: LocalKindDispositionInput) -> Outcome<LocalKindDi
                 let view = each.status.as_ref().map(|status| {
                     let mut view = unknown_view(row);
                     view.status = match status {
-                        LocalKindDispositionInputRowsItemStatus::Ok => ModelViewStatus::Ok,
-                        LocalKindDispositionInputRowsItemStatus::Retired => {
-                            ModelViewStatus::Retired
-                        }
+                        LocalKindDispositionInputRowsItemStatus::Ok => ModelStatus::Ok,
+                        LocalKindDispositionInputRowsItemStatus::Retired => ModelStatus::Retired,
                         LocalKindDispositionInputRowsItemStatus::NoZdrHost => {
-                            ModelViewStatus::NoZdrHost
+                            ModelStatus::NoZdrHost
                         }
-                        LocalKindDispositionInputRowsItemStatus::NoTools => {
-                            ModelViewStatus::NoTools
-                        }
-                        LocalKindDispositionInputRowsItemStatus::Unknown => {
-                            ModelViewStatus::Unknown
-                        }
+                        LocalKindDispositionInputRowsItemStatus::NoTools => ModelStatus::NoTools,
+                        LocalKindDispositionInputRowsItemStatus::Unknown => ModelStatus::Unknown,
                     };
                     view
                 });

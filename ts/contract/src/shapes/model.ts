@@ -35,6 +35,31 @@ export const ModelUse = z.object({
 });
 export type ModelUse = z.infer<typeof ModelUse>;
 
+/** How one test check ended. */
+export const CheckVerdict = z.enum(["pass", "fail", "n/a"]);
+export type CheckVerdict = z.infer<typeof CheckVerdict>;
+
+/** The four checks of a test. */
+export const TestChecks = z.object({
+	toolPlus: CheckVerdict,
+	recovery: CheckVerdict,
+	reasoning: CheckVerdict,
+	schema: CheckVerdict,
+});
+export type TestChecks = z.infer<typeof TestChecks>;
+
+/** How a model caches. */
+export const CacheMode = z.enum(["implicit", "explicit"]);
+export type CacheMode = z.infer<typeof CacheMode>;
+
+/** The cache a test found. */
+export const CacheFound = z.enum(["implicit", "explicit", "none"]);
+export type CacheFound = z.infer<typeof CacheFound>;
+
+/** A model's standing. */
+export const ModelStatus = z.enum(["ok", "retired", "noZdrHost", "noTools", "unknown"]);
+export type ModelStatus = z.infer<typeof ModelStatus>;
+
 /** The kind's own model id. */
 export const Binding = z.object({ id: z.string() });
 export type Binding = z.infer<typeof Binding>;
@@ -61,7 +86,7 @@ export const ModelRow = z.object({
 	/** The reasoning effort applies. */
 	reasoning: z.boolean(),
 	schema: z.boolean(),
-	cache: z.enum(["implicit", "explicit"]),
+	cache: CacheMode,
 	verified: z.string(),
 	/** USD per million tokens. */
 	verifiedPrice: z.object({ prompt: z.number(), completion: z.number() }),
@@ -87,7 +112,7 @@ export type Price = z.infer<typeof Price>;
 
 export const ModelView = z.object({
 	row: ModelRow,
-	status: z.enum(["ok", "retired", "noZdrHost", "noTools", "unknown"]),
+	status: ModelStatus,
 	retiredOn: z.string().exactOptional(),
 	/** Lowest first. */
 	efforts: z.array(Effort),
@@ -105,7 +130,7 @@ export const ModelView = z.object({
 	/** The serving binding's API; absent on OpenRouter. */
 	api: ApiFacts.exactOptional(),
 	/** The binding's caching, over the row's. */
-	cache: z.enum(["implicit", "explicit"]).exactOptional(),
+	cache: CacheMode.exactOptional(),
 });
 export type ModelView = z.infer<typeof ModelView>;
 
@@ -116,15 +141,10 @@ export const TestRecord = z.object({
 	cost: z.number().min(0),
 	/** Estimated from tokens. */
 	estimated: z.boolean().exactOptional(),
-	checks: z.object({
-		toolPlus: z.enum(["pass", "fail", "n/a"]),
-		recovery: z.enum(["pass", "fail", "n/a"]),
-		reasoning: z.enum(["pass", "fail", "n/a"]),
-		schema: z.enum(["pass", "fail", "n/a"]),
-	}),
+	checks: TestChecks,
 	/** The effort parameter is supported. */
 	reasoning: z.boolean(),
-	cache: z.enum(["implicit", "explicit", "none"]),
+	cache: CacheFound,
 	/** USD per million tokens. */
 	verifiedPrice: z.object({ prompt: z.number().min(0), completion: z.number().min(0) }),
 });
@@ -187,7 +207,7 @@ export const BrowseDetail = z.object({
 	efforts: z.array(z.string()).exactOptional(),
 	/** Tool choice modes. */
 	choice: z.array(z.string()).exactOptional(),
-	cache: z.enum(["implicit", "explicit"]).exactOptional(),
+	cache: CacheMode.exactOptional(),
 	/** The ZDR end date. */
 	retention: z.object({ zdr: z.boolean(), until: z.string().exactOptional() }).exactOptional(),
 });
@@ -214,6 +234,11 @@ export type Unresolved = z.infer<typeof Unresolved>;
 export const modelSet = shapeSet("model", {
 	Ability,
 	ModelUse,
+	CheckVerdict,
+	TestChecks,
+	CacheMode,
+	CacheFound,
+	ModelStatus,
 	Binding,
 	RowIdentity,
 	ModelRow,

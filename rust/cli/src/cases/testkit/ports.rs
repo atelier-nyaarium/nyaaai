@@ -9,10 +9,8 @@ use nyaaai_contract::json::Record;
 use nyaaai_contract::model_registry::{ModelRegistry, Recorded};
 use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shapes::model::{
-    Binding, ModelRow, ModelRowCache, ModelRowVerifiedPrice, RowIdentity, RowIdentityCurated,
-    TestRecord, TestRecordCache, TestRecordChecks, TestRecordChecksReasoning,
-    TestRecordChecksRecovery, TestRecordChecksSchema, TestRecordChecksToolPlus,
-    TestRecordVerifiedPrice,
+    Binding, CacheFound, CacheMode, CheckVerdict, ModelRow, ModelRowVerifiedPrice, RowIdentity,
+    RowIdentityCurated, TestChecks, TestRecord, TestRecordVerifiedPrice,
 };
 use nyaaai_contract::shapes::provider::{ProviderEntry, ProviderKindName};
 use nyaaai_contract::shapes::usage::{CallTag, Cost, GenerationStats, MeteredCall};
@@ -65,7 +63,7 @@ fn row_of(key: &str) -> ModelRow {
         label: key.to_owned(),
         reasoning: false,
         schema: false,
-        cache: ModelRowCache::Implicit,
+        cache: CacheMode::Implicit,
         verified: "2026-01-01".to_owned(),
         verified_price: ModelRowVerifiedPrice {
             prompt: 1.0,
@@ -84,14 +82,14 @@ fn record_of(label: &str) -> TestRecord {
         date: "2026-01-01".to_owned(),
         cost: 0.01,
         estimated: None,
-        checks: TestRecordChecks {
-            tool_plus: TestRecordChecksToolPlus::Pass,
-            recovery: TestRecordChecksRecovery::Pass,
-            reasoning: TestRecordChecksReasoning::NA,
-            schema: TestRecordChecksSchema::NA,
+        checks: TestChecks {
+            tool_plus: CheckVerdict::Pass,
+            recovery: CheckVerdict::Pass,
+            reasoning: CheckVerdict::NA,
+            schema: CheckVerdict::NA,
         },
         reasoning: false,
-        cache: TestRecordCache::Implicit,
+        cache: CacheFound::Implicit,
         verified_price: TestRecordVerifiedPrice {
             prompt: 1.0,
             completion: 2.0,

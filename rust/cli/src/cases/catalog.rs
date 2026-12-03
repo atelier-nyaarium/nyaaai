@@ -25,9 +25,8 @@ use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::model::{
-    ModelRow, ModelUse, ModelView, RowIdentity, StoredRegistry, TestRecord, TestRecordCache,
-    TestRecordChecks, TestRecordChecksReasoning, TestRecordChecksRecovery, TestRecordChecksSchema,
-    TestRecordChecksToolPlus, TestRecordVerifiedPrice,
+    CacheFound, CheckVerdict, ModelRow, ModelUse, ModelView, RowIdentity, StoredRegistry,
+    TestChecks, TestRecord, TestRecordVerifiedPrice,
 };
 use nyaaai_testkit::cases::{Outcome, block_on};
 use nyaaai_testkit::keys::FakeKeys;
@@ -55,14 +54,14 @@ fn passing() -> TestRecord {
         date: "2026-01-01".to_owned(),
         cost: 0.0,
         estimated: None,
-        checks: TestRecordChecks {
-            tool_plus: TestRecordChecksToolPlus::Pass,
-            recovery: TestRecordChecksRecovery::Pass,
-            reasoning: TestRecordChecksReasoning::Pass,
-            schema: TestRecordChecksSchema::Pass,
+        checks: TestChecks {
+            tool_plus: CheckVerdict::Pass,
+            recovery: CheckVerdict::Pass,
+            reasoning: CheckVerdict::Pass,
+            schema: CheckVerdict::Pass,
         },
         reasoning: true,
-        cache: TestRecordCache::None,
+        cache: CacheFound::None,
         verified_price: TestRecordVerifiedPrice {
             prompt: 1.0,
             completion: 2.0,

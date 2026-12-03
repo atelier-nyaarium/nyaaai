@@ -266,7 +266,7 @@ pub struct TableRow {
     pub via: Option<crate::shapes::model::Via>,
     pub added_by: Option<String>,
     pub shown: bool,
-    pub status: TableRowStatus,
+    pub status: crate::shapes::model::ModelStatus,
     pub warning: Option<String>,
     pub context: Option<f64>,
     pub prompt: Option<(f64, f64)>,
@@ -274,7 +274,7 @@ pub struct TableRow {
     pub tools: bool,
     pub schema: bool,
     pub reasoning: bool,
-    pub cache: TableRowCache,
+    pub cache: crate::shapes::model::CacheFound,
 }
 
 impl Shape for TableRow {
@@ -286,7 +286,12 @@ impl Shape for TableRow {
         let via = shape::optional(object, "via", at, crate::shapes::model::Via::decode_at)?;
         let added_by = shape::optional(object, "addedBy", at, shape::text)?;
         let shown = shape::required(object, "shown", at, shape::flag)?;
-        let status = shape::required(object, "status", at, TableRowStatus::decode_at)?;
+        let status = shape::required(
+            object,
+            "status",
+            at,
+            crate::shapes::model::ModelStatus::decode_at,
+        )?;
         let warning = shape::optional(object, "warning", at, shape::text)?;
         let context = shape::optional(object, "context", at, shape::number)?;
         let prompt = shape::optional(object, "prompt", at, |value, at| {
@@ -308,7 +313,12 @@ impl Shape for TableRow {
         let tools = shape::required(object, "tools", at, shape::flag)?;
         let schema = shape::required(object, "schema", at, shape::flag)?;
         let reasoning = shape::required(object, "reasoning", at, shape::flag)?;
-        let cache = shape::required(object, "cache", at, TableRowCache::decode_at)?;
+        let cache = shape::required(
+            object,
+            "cache",
+            at,
+            crate::shapes::model::CacheFound::decode_at,
+        )?;
         Ok(Self {
             key,
             display,
@@ -364,88 +374,6 @@ impl Shape for TableRow {
         object.insert("reasoning", Value::Bool(self.reasoning));
         object.insert("cache", self.cache.encode());
         Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum TableRowStatus {
-    Ok,
-    Retired,
-    NoZdrHost,
-    NoTools,
-    Unknown,
-}
-
-impl TableRowStatus {
-    pub const ALL: [Self; 5] = [
-        Self::Ok,
-        Self::Retired,
-        Self::NoZdrHost,
-        Self::NoTools,
-        Self::Unknown,
-    ];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Ok => "ok",
-            Self::Retired => "retired",
-            Self::NoZdrHost => "noZdrHost",
-            Self::NoTools => "noTools",
-            Self::Unknown => "unknown",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for TableRowStatus {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum TableRowCache {
-    Implicit,
-    Explicit,
-    None,
-}
-
-impl TableRowCache {
-    pub const ALL: [Self; 3] = [Self::Implicit, Self::Explicit, Self::None];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Implicit => "implicit",
-            Self::Explicit => "explicit",
-            Self::None => "none",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for TableRowCache {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
     }
 }
 
@@ -663,8 +591,8 @@ impl Shape for TestVerdictFailedGate {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RecordView {
-    pub checks: RecordViewChecks,
-    pub cache: RecordViewCache,
+    pub checks: crate::shapes::model::TestChecks,
+    pub cache: crate::shapes::model::CacheFound,
     pub cost: f64,
     pub date: String,
     pub verdict: TestVerdict,
@@ -675,8 +603,18 @@ pub struct RecordView {
 impl Shape for RecordView {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
-        let checks = shape::required(object, "checks", at, RecordViewChecks::decode_at)?;
-        let cache = shape::required(object, "cache", at, RecordViewCache::decode_at)?;
+        let checks = shape::required(
+            object,
+            "checks",
+            at,
+            crate::shapes::model::TestChecks::decode_at,
+        )?;
+        let cache = shape::required(
+            object,
+            "cache",
+            at,
+            crate::shapes::model::CacheFound::decode_at,
+        )?;
         let cost = shape::required(object, "cost", at, |value, at| {
             shape::number(value, at).and_then(|held| shape::at_least(held, 0.0, at))
         })?;
@@ -712,230 +650,10 @@ impl Shape for RecordView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct RecordViewChecks {
-    pub tool_plus: RecordViewChecksToolPlus,
-    pub recovery: RecordViewChecksRecovery,
-    pub reasoning: RecordViewChecksReasoning,
-    pub schema: RecordViewChecksSchema,
-}
-
-impl Shape for RecordViewChecks {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let tool_plus =
-            shape::required(object, "toolPlus", at, RecordViewChecksToolPlus::decode_at)?;
-        let recovery =
-            shape::required(object, "recovery", at, RecordViewChecksRecovery::decode_at)?;
-        let reasoning = shape::required(
-            object,
-            "reasoning",
-            at,
-            RecordViewChecksReasoning::decode_at,
-        )?;
-        let schema = shape::required(object, "schema", at, RecordViewChecksSchema::decode_at)?;
-        Ok(Self {
-            tool_plus,
-            recovery,
-            reasoning,
-            schema,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("toolPlus", self.tool_plus.encode());
-        object.insert("recovery", self.recovery.encode());
-        object.insert("reasoning", self.reasoning.encode());
-        object.insert("schema", self.schema.encode());
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RecordViewCache {
-    Implicit,
-    Explicit,
-    None,
-}
-
-impl RecordViewCache {
-    pub const ALL: [Self; 3] = [Self::Implicit, Self::Explicit, Self::None];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Implicit => "implicit",
-            Self::Explicit => "explicit",
-            Self::None => "none",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RecordViewCache {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RecordViewChecksToolPlus {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RecordViewChecksToolPlus {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RecordViewChecksToolPlus {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RecordViewChecksRecovery {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RecordViewChecksRecovery {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RecordViewChecksRecovery {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RecordViewChecksReasoning {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RecordViewChecksReasoning {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RecordViewChecksReasoning {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RecordViewChecksSchema {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl RecordViewChecksSchema {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for RecordViewChecksSchema {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub struct CheckState {
     pub done: u64,
     pub passed: u64,
-    pub verdict: Option<CheckStateVerdict>,
+    pub verdict: Option<crate::shapes::model::CheckVerdict>,
 }
 
 impl Shape for CheckState {
@@ -943,7 +661,12 @@ impl Shape for CheckState {
         let object = shape::object(value, at)?;
         let done = shape::required(object, "done", at, shape::natural)?;
         let passed = shape::required(object, "passed", at, shape::natural)?;
-        let verdict = shape::optional(object, "verdict", at, CheckStateVerdict::decode_at)?;
+        let verdict = shape::optional(
+            object,
+            "verdict",
+            at,
+            crate::shapes::model::CheckVerdict::decode_at,
+        )?;
         Ok(Self {
             done,
             passed,
@@ -959,42 +682,6 @@ impl Shape for CheckState {
             object.insert("verdict", held.encode());
         }
         Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum CheckStateVerdict {
-    Pass,
-    Fail,
-    NA,
-}
-
-impl CheckStateVerdict {
-    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Fail => "fail",
-            Self::NA => "n/a",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for CheckStateVerdict {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
     }
 }
 
@@ -1075,7 +762,7 @@ impl Shape for TestOutcomeCancelled {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TestOutcomeUnavailable {
-    pub status: TestOutcomeUnavailableStatus,
+    pub status: crate::shapes::model::ModelStatus,
 }
 
 impl Shape for TestOutcomeUnavailable {
@@ -1088,7 +775,7 @@ impl Shape for TestOutcomeUnavailable {
             object,
             "status",
             at,
-            TestOutcomeUnavailableStatus::decode_at,
+            crate::shapes::model::ModelStatus::decode_at,
         )?;
         Ok(Self { status })
     }
@@ -1140,52 +827,6 @@ impl Shape for TestOutcomeError {
         let mut object = Object::new();
         object.insert("kind", Value::from("error"));
         Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum TestOutcomeUnavailableStatus {
-    Ok,
-    Retired,
-    NoZdrHost,
-    NoTools,
-    Unknown,
-}
-
-impl TestOutcomeUnavailableStatus {
-    pub const ALL: [Self; 5] = [
-        Self::Ok,
-        Self::Retired,
-        Self::NoZdrHost,
-        Self::NoTools,
-        Self::Unknown,
-    ];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Ok => "ok",
-            Self::Retired => "retired",
-            Self::NoZdrHost => "noZdrHost",
-            Self::NoTools => "noTools",
-            Self::Unknown => "unknown",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for TestOutcomeUnavailableStatus {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
     }
 }
 

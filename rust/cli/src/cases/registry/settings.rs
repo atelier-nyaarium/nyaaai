@@ -13,13 +13,11 @@ use nyaaai_agentic::settings::text::{self, RefusalAbout, RefusalCode};
 use nyaaai_contract::json::Record;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::model::{
-    BrowseModel, BrowseModelPrice, BrowseModelTools, ModelViewPrice, ModelViewStatus,
-    StoredRegistry, TestRecord, TestRecordCache, TestRecordChecks, TestRecordChecksReasoning,
-    TestRecordChecksRecovery, TestRecordChecksSchema, TestRecordChecksToolPlus,
-    TestRecordVerifiedPrice,
+    BrowseModel, BrowseModelPrice, BrowseModelTools, CacheFound, CacheMode, CheckVerdict,
+    ModelStatus, ModelViewPrice, StoredRegistry, TestChecks, TestRecord, TestRecordVerifiedPrice,
 };
 use nyaaai_contract::shapes::provider::{KindLineField, ProviderKindName};
-use nyaaai_contract::shapes::settings::{TableRowStatus, TestVerdictFailedGate};
+use nyaaai_contract::shapes::settings::TestVerdictFailedGate;
 use nyaaai_testkit::cases::Outcome;
 
 use super::super::shapes::*;
@@ -68,7 +66,7 @@ pub(super) fn options_of(
             .ok_or_else(|| format!("No row {}.", item.key))?;
         let mut view = unknown_view(row);
         view.efforts = item.efforts.clone().unwrap_or_default();
-        view.status = convert::<_, ModelViewStatus>(&item.status)?;
+        view.status = convert::<_, ModelStatus>(&item.status)?;
         view.price = item
             .price
             .as_ref()
@@ -79,7 +77,7 @@ pub(super) fn options_of(
         view.cache = item
             .cache
             .as_ref()
-            .map(convert::<_, nyaaai_contract::shapes::model::ModelViewCache>)
+            .map(convert::<_, CacheMode>)
             .transpose()?;
         views.push(view);
     }
@@ -102,12 +100,12 @@ fn code_of(code: SettingsRefusal) -> Outcome<RefusalCode> {
     RefusalCode::parse(code.as_str()).ok_or_else(|| format!("No refusal {}.", code.as_str()))
 }
 
-fn status_result(status: TableRowStatus) -> Outcome<SettingsStatus> {
+fn status_result(status: ModelStatus) -> Outcome<SettingsStatus> {
     SettingsStatus::parse(status.as_str()).ok_or_else(|| format!("No status {}.", status.as_str()))
 }
 
-fn view_status(status: SettingsStatus) -> Outcome<ModelViewStatus> {
-    ModelViewStatus::parse(status.as_str()).ok_or_else(|| format!("No status {}.", status.as_str()))
+fn view_status(status: SettingsStatus) -> Outcome<ModelStatus> {
+    ModelStatus::parse(status.as_str()).ok_or_else(|| format!("No status {}.", status.as_str()))
 }
 
 fn gate_result(gate: TestVerdictFailedGate) -> Outcome<SettingsGate> {
@@ -215,9 +213,7 @@ fn records_result(
                 RegistryModelTableResultRecordsValueValue {
                     verdict: verdict_result(&view.verdict)?,
                     added: view.added,
-                    checks: convert::<_, RegistryModelTableResultRecordsValueValueChecks>(
-                        &view.checks,
-                    )?,
+                    checks: view.checks.clone(),
                     cache: convert::<_, SettingsCache>(&view.cache)?,
                     cost: view.cost,
                     estimated: view.estimated,
@@ -259,17 +255,17 @@ fn record_of(held: &SettingsEditRecord) -> TestRecord {
         date: "2026-01-01".to_owned(),
         cost: 0.01,
         estimated: None,
-        checks: TestRecordChecks {
+        checks: TestChecks {
             tool_plus: match held.tool_plus {
-                SettingsEditRecordToolPlus::Pass => TestRecordChecksToolPlus::Pass,
-                SettingsEditRecordToolPlus::Fail => TestRecordChecksToolPlus::Fail,
+                SettingsEditRecordToolPlus::Pass => CheckVerdict::Pass,
+                SettingsEditRecordToolPlus::Fail => CheckVerdict::Fail,
             },
-            recovery: TestRecordChecksRecovery::Pass,
-            reasoning: TestRecordChecksReasoning::NA,
-            schema: TestRecordChecksSchema::Pass,
+            recovery: CheckVerdict::Pass,
+            reasoning: CheckVerdict::NA,
+            schema: CheckVerdict::Pass,
         },
         reasoning: false,
-        cache: TestRecordCache::None,
+        cache: CacheFound::None,
         verified_price: TestRecordVerifiedPrice {
             prompt: 1.0,
             completion: 2.0,
