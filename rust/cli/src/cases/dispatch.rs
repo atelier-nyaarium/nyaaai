@@ -654,6 +654,18 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::BrowseOpencodeBrowserInput,
             shapes::BrowseOpencodeBrowserResult,
         >(input, super::browse::opencode_browser),
+        "browse.modelSearch" => run::<
+            shapes::BrowseModelSearchInput,
+            shapes::BrowseModelSearchResult,
+        >(input, super::browse::model_search),
+        "browse.modelCard" => run::<shapes::BrowseModelCardInput, shapes::BrowseModelCardResult>(
+            input,
+            super::browse::model_card,
+        ),
+        "browse.modelDetails" => run::<
+            shapes::BrowseModelDetailsInput,
+            shapes::BrowseModelDetailsResult,
+        >(input, super::browse::model_details),
         "kind.openrouterKey" => run::<
             shapes::KindOpenrouterKeyInput,
             shapes::KindOpenrouterKeyResult,

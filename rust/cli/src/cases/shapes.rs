@@ -23426,6 +23426,522 @@ impl Shape for CatalogOpencodeRunResultStepsItemAnswersItemThrown {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct BrowserRecord {
+    pub verdict: BrowserRecordVerdict,
+    pub added: bool,
+    pub checks: BrowserRecordChecks,
+    pub cache: BrowserRecordCache,
+    pub cost: f64,
+    pub estimated: bool,
+    pub date: String,
+}
+
+impl Shape for BrowserRecord {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let verdict = shape::required(object, "verdict", at, BrowserRecordVerdict::decode_at)?;
+        let added = shape::required(object, "added", at, shape::flag)?;
+        let checks = shape::required(object, "checks", at, BrowserRecordChecks::decode_at)?;
+        let cache = shape::required(object, "cache", at, BrowserRecordCache::decode_at)?;
+        let cost = shape::required(object, "cost", at, shape::number)?;
+        let estimated = shape::required(object, "estimated", at, shape::flag)?;
+        let date = shape::required(object, "date", at, shape::text)?;
+        Ok(Self {
+            verdict,
+            added,
+            checks,
+            cache,
+            cost,
+            estimated,
+            date,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("verdict", self.verdict.encode());
+        object.insert("added", Value::Bool(self.added));
+        object.insert("checks", self.checks.encode());
+        object.insert("cache", self.cache.encode());
+        object.insert("cost", Value::Number(self.cost));
+        object.insert("estimated", Value::Bool(self.estimated));
+        object.insert("date", Value::from(self.date.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum BrowserRecordVerdict {
+    Passed(BrowserRecordVerdictPassed),
+    Failed(BrowserRecordVerdictFailed),
+}
+
+impl Shape for BrowserRecordVerdict {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "passed" => BrowserRecordVerdictPassed::decode_at(value, at).map(Self::Passed),
+            "failed" => BrowserRecordVerdictFailed::decode_at(value, at).map(Self::Failed),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Passed(held) => held.encode(),
+            Self::Failed(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowserRecordChecks {
+    pub tool_plus: BrowserRecordChecksToolPlus,
+    pub recovery: BrowserRecordChecksRecovery,
+    pub reasoning: BrowserRecordChecksReasoning,
+    pub schema: BrowserRecordChecksSchema,
+}
+
+impl Shape for BrowserRecordChecks {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tool_plus = shape::required(
+            object,
+            "toolPlus",
+            at,
+            BrowserRecordChecksToolPlus::decode_at,
+        )?;
+        let recovery = shape::required(
+            object,
+            "recovery",
+            at,
+            BrowserRecordChecksRecovery::decode_at,
+        )?;
+        let reasoning = shape::required(
+            object,
+            "reasoning",
+            at,
+            BrowserRecordChecksReasoning::decode_at,
+        )?;
+        let schema = shape::required(object, "schema", at, BrowserRecordChecksSchema::decode_at)?;
+        Ok(Self {
+            tool_plus,
+            recovery,
+            reasoning,
+            schema,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("toolPlus", self.tool_plus.encode());
+        object.insert("recovery", self.recovery.encode());
+        object.insert("reasoning", self.reasoning.encode());
+        object.insert("schema", self.schema.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowserRecordCache {
+    Implicit,
+    Explicit,
+    None,
+}
+
+impl BrowserRecordCache {
+    pub const ALL: [Self; 3] = [Self::Implicit, Self::Explicit, Self::None];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Implicit => "implicit",
+            Self::Explicit => "explicit",
+            Self::None => "none",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowserRecordCache {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowserRecordVerdictPassed {}
+
+impl Shape for BrowserRecordVerdictPassed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "passed")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("passed"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowserRecordVerdictFailed {
+    pub gate: BrowserRecordVerdictFailedGate,
+}
+
+impl Shape for BrowserRecordVerdictFailed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "failed")
+        })?;
+        let gate = shape::required(
+            object,
+            "gate",
+            at,
+            BrowserRecordVerdictFailedGate::decode_at,
+        )?;
+        Ok(Self { gate })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("failed"));
+        object.insert("gate", self.gate.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowserRecordChecksToolPlus {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl BrowserRecordChecksToolPlus {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowserRecordChecksToolPlus {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowserRecordChecksRecovery {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl BrowserRecordChecksRecovery {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowserRecordChecksRecovery {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowserRecordChecksReasoning {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl BrowserRecordChecksReasoning {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowserRecordChecksReasoning {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowserRecordChecksSchema {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl BrowserRecordChecksSchema {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowserRecordChecksSchema {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowserRecordVerdictFailedGate {
+    ToolPlus,
+    Recovery,
+    Reasoning,
+}
+
+impl BrowserRecordVerdictFailedGate {
+    pub const ALL: [Self; 3] = [Self::ToolPlus, Self::Recovery, Self::Reasoning];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ToolPlus => "toolPlus",
+            Self::Recovery => "recovery",
+            Self::Reasoning => "reasoning",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowserRecordVerdictFailedGate {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowserState {
+    pub tone: Option<BrowserStateTone>,
+    pub text: Option<String>,
+}
+
+impl Shape for BrowserState {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tone = shape::optional(object, "tone", at, BrowserStateTone::decode_at)?;
+        let text = shape::optional(object, "text", at, shape::text)?;
+        Ok(Self { tone, text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.tone {
+            object.insert("tone", held.encode());
+        }
+        if let Some(held) = &self.text {
+            object.insert("text", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowserStateTone {
+    Ok,
+    Warn,
+    Bad,
+}
+
+impl BrowserStateTone {
+    pub const ALL: [Self; 3] = [Self::Ok, Self::Warn, Self::Bad];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::Warn => "warn",
+            Self::Bad => "bad",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowserStateTone {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowserAction {
+    pub state: Option<BrowserState>,
+    pub spent: Option<String>,
+    pub add: bool,
+    pub test: Option<BrowserActionTest>,
+}
+
+impl Shape for BrowserAction {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let state = shape::optional(object, "state", at, BrowserState::decode_at)?;
+        let spent = shape::optional(object, "spent", at, shape::text)?;
+        let add = shape::required(object, "add", at, shape::flag)?;
+        let test = shape::optional(object, "test", at, BrowserActionTest::decode_at)?;
+        Ok(Self {
+            state,
+            spent,
+            add,
+            test,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.state {
+            object.insert("state", held.encode());
+        }
+        if let Some(held) = &self.spent {
+            object.insert("spent", Value::from(held.as_str()));
+        }
+        object.insert("add", Value::Bool(self.add));
+        if let Some(held) = &self.test {
+            object.insert("test", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowserActionTest {
+    pub text: String,
+    pub free: bool,
+    pub ready: bool,
+    pub note: Option<BrowserState>,
+}
+
+impl Shape for BrowserActionTest {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let free = shape::required(object, "free", at, shape::flag)?;
+        let ready = shape::required(object, "ready", at, shape::flag)?;
+        let note = shape::optional(object, "note", at, BrowserState::decode_at)?;
+        Ok(Self {
+            text,
+            free,
+            ready,
+            note,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("free", Value::Bool(self.free));
+        object.insert("ready", Value::Bool(self.ready));
+        if let Some(held) = &self.note {
+            object.insert("note", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct BrowseOpenrouterModelsInput {
     pub raw: Vec<Value>,
     pub zdr: Value,
@@ -25141,6 +25657,610 @@ impl Shape for BrowseOpencodeBrowserResultStepsItemAnswerListedListed {
         object.insert("label", Value::from(self.label.as_str()));
         object.insert("reasoning", Value::Bool(self.reasoning));
         Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelSearchInput {
+    pub models: Vec<nyaaai_contract::shapes::model::BrowseModel>,
+    pub searches: Vec<BrowseModelSearchInputSearchesItem>,
+}
+
+impl Shape for BrowseModelSearchInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let models = shape::required(object, "models", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::model::BrowseModel::decode_at,
+            )
+        })?;
+        let searches = shape::required(object, "searches", at, |value, at| {
+            shape::list(value, at, BrowseModelSearchInputSearchesItem::decode_at)
+        })?;
+        Ok(Self { models, searches })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "models",
+            Value::Array(self.models.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "searches",
+            Value::Array(self.searches.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelSearchInputSearchesItem {
+    pub query: String,
+    pub tools: bool,
+}
+
+impl Shape for BrowseModelSearchInputSearchesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let query = shape::required(object, "query", at, shape::text)?;
+        let tools = shape::required(object, "tools", at, shape::flag)?;
+        Ok(Self { query, tools })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("query", Value::from(self.query.as_str()));
+        object.insert("tools", Value::Bool(self.tools));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelSearchResult {
+    pub found: Vec<Vec<String>>,
+}
+
+impl Shape for BrowseModelSearchResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let found = shape::required(object, "found", at, |value, at| {
+            shape::list(value, at, |value, at| shape::list(value, at, shape::text))
+        })?;
+        Ok(Self { found })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "found",
+            Value::Array(
+                self.found
+                    .iter()
+                    .map(|held| {
+                        Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect())
+                    })
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelCardInput {
+    pub model: nyaaai_contract::shapes::model::BrowseModel,
+    pub detail: Option<nyaaai_contract::shapes::model::BrowseDetail>,
+    pub record: Option<BrowserRecord>,
+    pub testing: bool,
+    pub running: Option<String>,
+}
+
+impl Shape for BrowseModelCardInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let model = shape::required(
+            object,
+            "model",
+            at,
+            nyaaai_contract::shapes::model::BrowseModel::decode_at,
+        )?;
+        let detail = shape::required(object, "detail", at, |value, at| {
+            shape::nullable(
+                value,
+                at,
+                nyaaai_contract::shapes::model::BrowseDetail::decode_at,
+            )
+        })?;
+        let record = shape::optional(object, "record", at, BrowserRecord::decode_at)?;
+        let testing = shape::required(object, "testing", at, shape::flag)?;
+        let running = shape::optional(object, "running", at, shape::text)?;
+        Ok(Self {
+            model,
+            detail,
+            record,
+            testing,
+            running,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("model", self.model.encode());
+        object.insert(
+            "detail",
+            self.detail
+                .as_ref()
+                .map_or(Value::Null, |held| held.encode()),
+        );
+        if let Some(held) = &self.record {
+            object.insert("record", held.encode());
+        }
+        object.insert("testing", Value::Bool(self.testing));
+        if let Some(held) = &self.running {
+            object.insert("running", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelCardResult {
+    pub tag: String,
+    pub row: String,
+    pub facts: Vec<BrowseModelCardResultFactsItem>,
+    pub hosts: Vec<String>,
+    pub lines: Vec<BrowseModelCardResultLinesItem>,
+    pub action: BrowserAction,
+}
+
+impl Shape for BrowseModelCardResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tag = shape::required(object, "tag", at, shape::text)?;
+        let row = shape::required(object, "row", at, shape::text)?;
+        let facts = shape::required(object, "facts", at, |value, at| {
+            shape::list(value, at, BrowseModelCardResultFactsItem::decode_at)
+        })?;
+        let hosts = shape::required(object, "hosts", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let lines = shape::required(object, "lines", at, |value, at| {
+            shape::list(value, at, BrowseModelCardResultLinesItem::decode_at)
+        })?;
+        let action = shape::required(object, "action", at, BrowserAction::decode_at)?;
+        Ok(Self {
+            tag,
+            row,
+            facts,
+            hosts,
+            lines,
+            action,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("tag", Value::from(self.tag.as_str()));
+        object.insert("row", Value::from(self.row.as_str()));
+        object.insert(
+            "facts",
+            Value::Array(self.facts.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "hosts",
+            Value::Array(
+                self.hosts
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "lines",
+            Value::Array(self.lines.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("action", self.action.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelCardResultFactsItem {
+    pub label: String,
+    pub text: String,
+    pub date: Option<String>,
+}
+
+impl Shape for BrowseModelCardResultFactsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let date = shape::optional(object, "date", at, shape::text)?;
+        Ok(Self { label, text, date })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("label", Value::from(self.label.as_str()));
+        object.insert("text", Value::from(self.text.as_str()));
+        if let Some(held) = &self.date {
+            object.insert("date", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelCardResultLinesItem {
+    pub check: String,
+    pub label: String,
+    pub verdict: BrowseModelCardResultLinesItemVerdict,
+    pub note: String,
+}
+
+impl Shape for BrowseModelCardResultLinesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let check = shape::required(object, "check", at, shape::text)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let verdict = shape::required(
+            object,
+            "verdict",
+            at,
+            BrowseModelCardResultLinesItemVerdict::decode_at,
+        )?;
+        let note = shape::required(object, "note", at, shape::text)?;
+        Ok(Self {
+            check,
+            label,
+            verdict,
+            note,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("check", Value::from(self.check.as_str()));
+        object.insert("label", Value::from(self.label.as_str()));
+        object.insert("verdict", self.verdict.encode());
+        object.insert("note", Value::from(self.note.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowseModelCardResultLinesItemVerdict {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl BrowseModelCardResultLinesItemVerdict {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowseModelCardResultLinesItemVerdict {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelDetailsInput {
+    pub entries: Vec<nyaaai_contract::shapes::provider::ProviderEntry>,
+    pub models: Vec<nyaaai_contract::shapes::model::BrowseModel>,
+    pub steps: Vec<BrowseModelDetailsInputStepsItem>,
+}
+
+impl Shape for BrowseModelDetailsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::ProviderEntry::decode_at,
+            )
+        })?;
+        let models = shape::required(object, "models", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::model::BrowseModel::decode_at,
+            )
+        })?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(value, at, BrowseModelDetailsInputStepsItem::decode_at)
+        })?;
+        Ok(Self {
+            entries,
+            models,
+            steps,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "models",
+            Value::Array(self.models.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum BrowseModelDetailsInputStepsItem {
+    List(BrowseModelDetailsInputStepsItemList),
+    Rekey(BrowseModelDetailsInputStepsItemRekey),
+    Read(BrowseModelDetailsInputStepsItemRead),
+}
+
+impl Shape for BrowseModelDetailsInputStepsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "list" => BrowseModelDetailsInputStepsItemList::decode_at(value, at).map(Self::List),
+            "rekey" => BrowseModelDetailsInputStepsItemRekey::decode_at(value, at).map(Self::Rekey),
+            "read" => BrowseModelDetailsInputStepsItemRead::decode_at(value, at).map(Self::Read),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::List(held) => held.encode(),
+            Self::Rekey(held) => held.encode(),
+            Self::Read(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelDetailsInputStepsItemList {
+    pub entries: Vec<nyaaai_contract::shapes::provider::ProviderEntry>,
+}
+
+impl Shape for BrowseModelDetailsInputStepsItemList {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "list")
+        })?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::ProviderEntry::decode_at,
+            )
+        })?;
+        Ok(Self { entries })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("list"));
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelDetailsInputStepsItemRekey {
+    pub entry: String,
+}
+
+impl Shape for BrowseModelDetailsInputStepsItemRekey {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "rekey")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        Ok(Self { entry })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("rekey"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelDetailsInputStepsItemRead {
+    pub entry: String,
+    pub key: String,
+    pub detail: Option<nyaaai_contract::shapes::model::BrowseDetail>,
+    pub meanwhile: Option<Vec<nyaaai_contract::shapes::provider::ProviderEntry>>,
+}
+
+impl Shape for BrowseModelDetailsInputStepsItemRead {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "read")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let detail = shape::required(object, "detail", at, |value, at| {
+            shape::nullable(
+                value,
+                at,
+                nyaaai_contract::shapes::model::BrowseDetail::decode_at,
+            )
+        })?;
+        let meanwhile = shape::optional(object, "meanwhile", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::ProviderEntry::decode_at,
+            )
+        })?;
+        Ok(Self {
+            entry,
+            key,
+            detail,
+            meanwhile,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("read"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        object.insert("key", Value::from(self.key.as_str()));
+        object.insert(
+            "detail",
+            self.detail
+                .as_ref()
+                .map_or(Value::Null, |held| held.encode()),
+        );
+        if let Some(held) = &self.meanwhile {
+            object.insert(
+                "meanwhile",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelDetailsResult {
+    pub reads: Vec<BrowseModelDetailsResultReadsItem>,
+}
+
+impl Shape for BrowseModelDetailsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let reads = shape::required(object, "reads", at, |value, at| {
+            shape::list(value, at, BrowseModelDetailsResultReadsItem::decode_at)
+        })?;
+        Ok(Self { reads })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "reads",
+            Value::Array(self.reads.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseModelDetailsResultReadsItem {
+    pub answer: BrowseModelDetailsResultReadsItemAnswer,
+    pub detail: Option<nyaaai_contract::shapes::model::BrowseDetail>,
+    pub asked: Option<String>,
+}
+
+impl Shape for BrowseModelDetailsResultReadsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let answer = shape::required(
+            object,
+            "answer",
+            at,
+            BrowseModelDetailsResultReadsItemAnswer::decode_at,
+        )?;
+        let detail = shape::optional(
+            object,
+            "detail",
+            at,
+            nyaaai_contract::shapes::model::BrowseDetail::decode_at,
+        )?;
+        let asked = shape::optional(object, "asked", at, shape::text)?;
+        Ok(Self {
+            answer,
+            detail,
+            asked,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("answer", self.answer.encode());
+        if let Some(held) = &self.detail {
+            object.insert("detail", held.encode());
+        }
+        if let Some(held) = &self.asked {
+            object.insert("asked", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowseModelDetailsResultReadsItemAnswer {
+    Shown,
+    Failed,
+    Gone,
+}
+
+impl BrowseModelDetailsResultReadsItemAnswer {
+    pub const ALL: [Self; 3] = [Self::Shown, Self::Failed, Self::Gone];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Shown => "shown",
+            Self::Failed => "failed",
+            Self::Gone => "gone",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowseModelDetailsResultReadsItemAnswer {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
     }
 }
 

@@ -85,6 +85,8 @@ export {
 	servedBy,
 } from "./provider/resolver";
 export { cleanSchema, nullableOptionals, withoutNulls } from "./schemaProjection";
+export type { RecordView, TestVerdict } from "./settings/browser";
+export { ModelDetails } from "./settings/modelDetails";
 export {
 	addModel,
 	editEffort,
@@ -102,14 +104,12 @@ export {
 	modelOption,
 	modelTable,
 	pickOf,
-	type RecordView,
 	reachRefusal,
 	recordViews,
 	type StoredPick,
 	servedList,
 	type TableGroup,
 	type TableRow,
-	type TestVerdict,
 	testRefusal,
 	testVerdict,
 } from "./settings/models";

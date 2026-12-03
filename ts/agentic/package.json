@@ -63,6 +63,8 @@
 		"./responses/codec": "./src/responses/codec.ts",
 		"./responses/wire": "./src/responses/wire.ts",
 		"./schemaProjection": "./src/schemaProjection.ts",
+		"./settings/browser": "./src/settings/browser.ts",
+		"./settings/modelDetails": "./src/settings/modelDetails.ts",
 		"./settings/modelEdits": "./src/settings/modelEdits.ts",
 		"./settings/models": "./src/settings/models.ts",
 		"./settings/providerEdits": "./src/settings/providerEdits.ts",

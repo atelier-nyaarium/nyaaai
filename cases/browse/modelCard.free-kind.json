@@ -1,0 +1,54 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelCard",
+	"name": "free-kind",
+	"input": {
+		"model": {
+			"id": "openrouter:acme/rocket-1",
+			"display": "acme/rocket-1",
+			"label": "Rocket 1",
+			"curated": false,
+			"description": "",
+			"context": 200000,
+			"inputs": [
+				"text",
+				"image"
+			],
+			"outputs": [
+				"text"
+			],
+			"parameters": [
+				"tools"
+			],
+			"price": "free",
+			"tools": "ok"
+		},
+		"detail": null,
+		"testing": false
+	},
+	"expected": {
+		"tag": "",
+		"row": "200k",
+		"facts": [
+			{
+				"label": "Context",
+				"text": "200k"
+			},
+			{
+				"label": "Modality",
+				"text": "text + image → text"
+			}
+		],
+		"hosts": [],
+		"lines": [],
+		"action": {
+			"add": false,
+			"test": {
+				"text": "Test and Add",
+				"free": true,
+				"ready": true
+			}
+		}
+	}
+}

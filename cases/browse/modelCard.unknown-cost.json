@@ -1,0 +1,58 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelCard",
+	"name": "unknown-cost",
+	"input": {
+		"model": {
+			"id": "openrouter:acme/rocket-1",
+			"display": "acme/rocket-1",
+			"label": "Rocket 1",
+			"curated": false,
+			"description": "",
+			"context": 200000,
+			"inputs": [
+				"text",
+				"image"
+			],
+			"outputs": [
+				"text"
+			],
+			"parameters": [
+				"tools"
+			],
+			"price": "unknown",
+			"tools": "ok"
+		},
+		"detail": null,
+		"testing": false
+	},
+	"expected": {
+		"tag": "",
+		"row": "200k",
+		"facts": [
+			{
+				"label": "Context",
+				"text": "200k"
+			},
+			{
+				"label": "Modality",
+				"text": "text + image → text"
+			}
+		],
+		"hosts": [],
+		"lines": [],
+		"action": {
+			"add": false,
+			"test": {
+				"text": "$ Test and Add",
+				"free": false,
+				"ready": true,
+				"note": {
+					"tone": "warn",
+					"text": "Testing will cost an unknown amount"
+				}
+			}
+		}
+	}
+}

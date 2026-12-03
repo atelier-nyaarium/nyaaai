@@ -2,15 +2,14 @@
 
 use nyaaai_contract::json::Record;
 use nyaaai_contract::shapes::model::{
-    BrowseModel, BrowseModelTools, ModelRowCache, ModelUse, ModelView, ModelViewCache,
-    ModelViewPrice, ModelViewStatus, RowIdentity, StoredRegistry, TestRecordCache,
-    TestRecordChecks, Via,
+    BrowseModel, ModelRowCache, ModelUse, ModelView, ModelViewCache, ModelViewPrice,
+    ModelViewStatus, RowIdentity, StoredRegistry, TestRecordCache, TestRecordChecks, Via,
 };
 use nyaaai_contract::shapes::provider::KeyReach;
 use nyaaai_contract::shapes::step::Effort;
 
 use crate::models::registry::{
-    Gate, RegistrySettings, failed_gate, model_list, passed, registry_for, registry_of, select,
+    Gate, RegistrySettings, failed_gate, model_list, registry_for, registry_of, select,
 };
 use crate::models::row_key::{parse_row_key_text, shown_id};
 use crate::models::view::run_effort;
@@ -347,19 +346,12 @@ pub fn test_refusal(
     let Some(model) = model else {
         return Some(RefusalCode::Untestable);
     };
-    if model.curated {
-        return Some(RefusalCode::Untestable);
-    }
-    if let Some((_, record)) = registry.tested.iter().find(|(key, _)| *key == model.id)
-        && (model.retestable.is_none() || passed(record))
-    {
-        return Some(RefusalCode::Untestable);
-    }
-    match model.tools {
-        BrowseModelTools::None => Some(RefusalCode::NoTools),
-        BrowseModelTools::NoZdrHost => Some(RefusalCode::NoZdrHost),
-        BrowseModelTools::Ok => None,
-    }
+    let verdict = registry
+        .tested
+        .iter()
+        .find(|(key, _)| *key == model.id)
+        .map(|(_, record)| test_verdict(&record.checks));
+    super::browser::test_block(model, verdict.as_ref())
 }
 
 /// Why a key cannot pay for a test.

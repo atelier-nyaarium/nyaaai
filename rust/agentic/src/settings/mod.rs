@@ -1,3 +1,5 @@
+pub mod browser;
+pub mod model_details;
 pub mod model_edits;
 pub mod models;
 pub mod provider_edits;

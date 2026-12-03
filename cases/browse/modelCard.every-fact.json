@@ -1,0 +1,108 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelCard",
+	"name": "every-fact",
+	"input": {
+		"model": {
+			"id": "openrouter:acme/rocket-1",
+			"display": "acme/rocket-1",
+			"label": "Rocket 1",
+			"curated": false,
+			"description": "",
+			"context": 200000,
+			"inputs": [],
+			"outputs": [
+				"text"
+			],
+			"parameters": [
+				"tools"
+			],
+			"price": {
+				"prompt": [
+					0,
+					0
+				],
+				"completion": [
+					0,
+					0
+				]
+			},
+			"tools": "ok",
+			"family": "messages"
+		},
+		"detail": {
+			"maxOutput": 64000,
+			"efforts": [
+				"low",
+				"high"
+			],
+			"choice": [
+				"auto",
+				"none"
+			],
+			"cache": "implicit",
+			"retention": {
+				"zdr": true,
+				"until": "2026-03-04"
+			}
+		},
+		"testing": false
+	},
+	"expected": {
+		"tag": "",
+		"row": "free · 200k",
+		"facts": [
+			{
+				"label": "Context",
+				"text": "200k"
+			},
+			{
+				"label": "In $/M",
+				"text": "0.00"
+			},
+			{
+				"label": "Out $/M",
+				"text": "0.00"
+			},
+			{
+				"label": "API",
+				"text": "Messages"
+			},
+			{
+				"label": "Max out",
+				"text": "64k"
+			},
+			{
+				"label": "Efforts",
+				"text": "low, high"
+			},
+			{
+				"label": "Tool choice",
+				"text": "auto, none"
+			},
+			{
+				"label": "Cache",
+				"text": "Implicit"
+			},
+			{
+				"label": "ZDR",
+				"text": "Until",
+				"date": "2026-03-04"
+			}
+		],
+		"hosts": [],
+		"lines": [],
+		"action": {
+			"add": false,
+			"test": {
+				"text": "Test and Add",
+				"free": true,
+				"ready": true,
+				"note": {
+					"text": "Testing is free"
+				}
+			}
+		}
+	}
+}

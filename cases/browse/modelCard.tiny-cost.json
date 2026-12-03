@@ -1,0 +1,75 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelCard",
+	"name": "tiny-cost",
+	"input": {
+		"model": {
+			"id": "openrouter:acme/rocket-1",
+			"display": "acme/rocket-1",
+			"label": "Rocket 1",
+			"curated": false,
+			"description": "",
+			"context": 200000,
+			"inputs": [
+				"text",
+				"image"
+			],
+			"outputs": [
+				"text"
+			],
+			"parameters": [
+				"tools"
+			],
+			"price": {
+				"prompt": [
+					0.001,
+					0.001
+				],
+				"completion": [
+					0.002,
+					0.002
+				]
+			},
+			"tools": "ok"
+		},
+		"detail": null,
+		"testing": false
+	},
+	"expected": {
+		"tag": "",
+		"row": "$0.00 / $0.00 · 200k",
+		"facts": [
+			{
+				"label": "Context",
+				"text": "200k"
+			},
+			{
+				"label": "In $/M",
+				"text": "0.00"
+			},
+			{
+				"label": "Out $/M",
+				"text": "0.00"
+			},
+			{
+				"label": "Modality",
+				"text": "text + image → text"
+			}
+		],
+		"hosts": [],
+		"lines": [],
+		"action": {
+			"add": false,
+			"test": {
+				"text": "$ Test and Add",
+				"free": false,
+				"ready": true,
+				"note": {
+					"tone": "warn",
+					"text": "Testing will cost less than $0.01"
+				}
+			}
+		}
+	}
+}

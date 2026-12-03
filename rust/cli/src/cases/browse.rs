@@ -29,6 +29,10 @@ use nyaaai_agentic::models::uses::CHAT;
 
 use super::shapes::*;
 
+mod settings;
+
+pub use settings::{model_card, model_details, model_search};
+
 pub fn openrouter_models(
     input: BrowseOpenrouterModelsInput,
 ) -> Outcome<BrowseOpenrouterModelsResult> {

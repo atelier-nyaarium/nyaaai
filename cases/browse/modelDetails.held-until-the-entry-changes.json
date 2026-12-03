@@ -1,0 +1,280 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelDetails",
+	"name": "held-until-the-entry-changes",
+	"input": {
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "box1",
+				"kind": "ollama",
+				"label": "Desk",
+				"url": "http://127.0.0.1:11434"
+			}
+		],
+		"models": [
+			{
+				"id": "openrouter:acme/rocket-1",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			},
+			{
+				"id": "local:box1/acme:7b",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			},
+			{
+				"id": "anthropic/claude-sonnet-5.5",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			}
+		],
+		"steps": [
+			{
+				"kind": "read",
+				"entry": "box1",
+				"key": "local:box1/acme:7b",
+				"detail": {
+					"maxOutput": 1
+				}
+			},
+			{
+				"kind": "read",
+				"entry": "or1",
+				"key": "openrouter:acme/rocket-1",
+				"detail": {
+					"maxOutput": 2
+				}
+			},
+			{
+				"kind": "read",
+				"entry": "box1",
+				"key": "local:box1/acme:7b",
+				"detail": {
+					"maxOutput": 3
+				}
+			},
+			{
+				"kind": "rekey",
+				"entry": "box1"
+			},
+			{
+				"kind": "list",
+				"entries": [
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Renamed",
+						"url": "http://127.0.0.1:11434"
+					},
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					}
+				]
+			},
+			{
+				"kind": "read",
+				"entry": "box1",
+				"key": "local:box1/acme:7b",
+				"detail": {
+					"maxOutput": 4
+				}
+			},
+			{
+				"kind": "list",
+				"entries": [
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk",
+						"url": "http://127.0.0.1:11435"
+					},
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					}
+				]
+			},
+			{
+				"kind": "read",
+				"entry": "box1",
+				"key": "local:box1/acme:7b",
+				"detail": {
+					"maxOutput": 5
+				}
+			},
+			{
+				"kind": "list",
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					}
+				]
+			},
+			{
+				"kind": "list",
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk",
+						"url": "http://127.0.0.1:11435"
+					}
+				]
+			},
+			{
+				"kind": "read",
+				"entry": "box1",
+				"key": "local:box1/acme:7b",
+				"detail": {
+					"maxOutput": 6
+				}
+			},
+			{
+				"kind": "read",
+				"entry": "or1",
+				"key": "openrouter:acme/rocket-1",
+				"detail": {
+					"maxOutput": 7
+				}
+			}
+		]
+	},
+	"expected": {
+		"reads": [
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 1
+				},
+				"asked": "acme:7b"
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 2
+				},
+				"asked": "acme/rocket-1"
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 1
+				}
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 1
+				}
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 5
+				},
+				"asked": "acme:7b"
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 6
+				},
+				"asked": "acme:7b"
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 2
+				}
+			}
+		]
+	}
+}

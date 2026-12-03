@@ -1,0 +1,107 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelCard",
+	"name": "failed-and-tests-again",
+	"input": {
+		"model": {
+			"id": "openrouter:acme/rocket-1",
+			"display": "acme/rocket-1",
+			"label": "Rocket 1",
+			"curated": false,
+			"description": "",
+			"context": 200000,
+			"inputs": [
+				"text",
+				"image"
+			],
+			"outputs": [
+				"text"
+			],
+			"parameters": [
+				"tools"
+			],
+			"price": "free",
+			"tools": "ok",
+			"retestable": true
+		},
+		"detail": null,
+		"testing": false,
+		"record": {
+			"verdict": {
+				"kind": "failed",
+				"gate": "recovery"
+			},
+			"added": false,
+			"checks": {
+				"toolPlus": "pass",
+				"recovery": "fail",
+				"reasoning": "n/a",
+				"schema": "pass"
+			},
+			"cache": "none",
+			"cost": 0.0214,
+			"estimated": false,
+			"date": "2026-01-02"
+		}
+	},
+	"expected": {
+		"tag": "tested, failed",
+		"row": "200k",
+		"facts": [
+			{
+				"label": "Context",
+				"text": "200k"
+			},
+			{
+				"label": "Modality",
+				"text": "text + image → text"
+			}
+		],
+		"hosts": [],
+		"lines": [
+			{
+				"check": "toolPlus",
+				"label": "Tool+",
+				"verdict": "pass",
+				"note": ""
+			},
+			{
+				"check": "recovery",
+				"label": "Bad-argument recovery",
+				"verdict": "fail",
+				"note": ""
+			},
+			{
+				"check": "reasoning",
+				"label": "Reasoning passed back",
+				"verdict": "n/a",
+				"note": "n/a"
+			},
+			{
+				"check": "schema",
+				"label": "Schema",
+				"verdict": "pass",
+				"note": ""
+			},
+			{
+				"check": "cache",
+				"label": "Cache",
+				"verdict": "n/a",
+				"note": "none"
+			}
+		],
+		"action": {
+			"state": {
+				"tone": "bad",
+				"text": "Not added: Bad-argument recovery failed"
+			},
+			"add": false,
+			"test": {
+				"text": "Test and Add",
+				"free": true,
+				"ready": true
+			}
+		}
+	}
+}

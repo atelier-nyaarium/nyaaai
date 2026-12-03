@@ -12,19 +12,12 @@ import type {
 } from "@nyaaai/contract/shapes/model";
 import type { KeyReach, ProviderEntry } from "@nyaaai/contract/shapes/provider";
 import type { Effort } from "@nyaaai/contract/shapes/step";
-import {
-	failedGate,
-	modelList,
-	passed,
-	type RegistrySettings,
-	registryFor,
-	registryOf,
-	select,
-} from "../models/registry";
+import { failedGate, modelList, type RegistrySettings, registryFor, registryOf, select } from "../models/registry";
 import { parseRowKey, shownId } from "../models/rowKey";
 import { runEffort } from "../models/view";
 import type { ResolvedOption, Served } from "../provider/resolver";
 import { tokensText, usd } from "../usage/text";
+import { type RecordView, type TestVerdict, testBlock } from "./browser";
 import { type RefusalCode, statusText } from "./text";
 
 ////////////////////////////////
@@ -83,16 +76,6 @@ export interface TableGroup {
 	entry?: string;
 	label: string;
 	rows: TableRow[];
-}
-
-/** A passed model is added. */
-export type TestVerdict = { kind: "passed" } | { kind: "failed"; gate: NonNullable<ReturnType<typeof failedGate>> };
-
-export interface RecordView extends Pick<TestRecord, "checks" | "cache" | "cost" | "date"> {
-	verdict: TestVerdict;
-	/** Still added. */
-	added: boolean;
-	estimated: boolean;
 }
 
 ////////////////////////////////
@@ -205,11 +188,9 @@ export function recordViews(
 
 /** Why a listed model cannot be tested, judged before its key; undefined: not listed. */
 export function testRefusal(model: BrowseModel | undefined, registry: RegistrySettings): RefusalCode | null {
-	if (model === undefined || model.curated) return "untestable";
+	if (model === undefined) return "untestable";
 	const record = registry.tested.get(model.id);
-	if (record !== undefined && (model.retestable !== true || passed(record))) return "untestable";
-	if (model.tools === "none") return "noTools";
-	return model.tools === "noZdrHost" ? "noZdrHost" : null;
+	return testBlock(model, record === undefined ? undefined : testVerdict(record));
 }
 
 /** Why a key cannot pay for a test. */

@@ -1,0 +1,176 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelDetails",
+	"name": "a-late-answer-is-not-shown",
+	"input": {
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "box1",
+				"kind": "ollama",
+				"label": "Desk",
+				"url": "http://127.0.0.1:11434"
+			}
+		],
+		"models": [
+			{
+				"id": "openrouter:acme/rocket-1",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			},
+			{
+				"id": "local:box1/acme:7b",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			},
+			{
+				"id": "anthropic/claude-sonnet-5.5",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			}
+		],
+		"steps": [
+			{
+				"kind": "read",
+				"entry": "box1",
+				"key": "local:box1/acme:7b",
+				"detail": {
+					"maxOutput": 1
+				},
+				"meanwhile": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk",
+						"url": "http://127.0.0.1:11435"
+					}
+				]
+			},
+			{
+				"kind": "read",
+				"entry": "box1",
+				"key": "local:box1/acme:7b",
+				"detail": {
+					"maxOutput": 2
+				}
+			},
+			{
+				"kind": "read",
+				"entry": "or1",
+				"key": "openrouter:acme/rocket-1",
+				"detail": {
+					"maxOutput": 3
+				},
+				"meanwhile": [
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk",
+						"url": "http://127.0.0.1:11435"
+					}
+				]
+			}
+		]
+	},
+	"expected": {
+		"reads": [
+			{
+				"answer": "gone",
+				"asked": "acme:7b"
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 2
+				},
+				"asked": "acme:7b"
+			},
+			{
+				"answer": "gone",
+				"asked": "acme/rocket-1"
+			}
+		]
+	}
+}

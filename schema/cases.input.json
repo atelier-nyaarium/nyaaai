@@ -11921,6 +11921,176 @@
 				"saw"
 			]
 		},
+		"BrowserRecord": {
+			"type": "object",
+			"properties": {
+				"verdict": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "passed"
+								}
+							},
+							"required": [
+								"kind"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "failed"
+								},
+								"gate": {
+									"type": "string",
+									"enum": [
+										"toolPlus",
+										"recovery",
+										"reasoning"
+									]
+								}
+							},
+							"required": [
+								"kind",
+								"gate"
+							]
+						}
+					],
+					"x-tag": "kind"
+				},
+				"added": {
+					"type": "boolean"
+				},
+				"checks": {
+					"type": "object",
+					"properties": {
+						"toolPlus": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						},
+						"recovery": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						},
+						"reasoning": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						},
+						"schema": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						}
+					},
+					"required": [
+						"toolPlus",
+						"recovery",
+						"reasoning",
+						"schema"
+					]
+				},
+				"cache": {
+					"type": "string",
+					"enum": [
+						"implicit",
+						"explicit",
+						"none"
+					]
+				},
+				"cost": {
+					"type": "number"
+				},
+				"estimated": {
+					"type": "boolean"
+				},
+				"date": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"verdict",
+				"added",
+				"checks",
+				"cache",
+				"cost",
+				"estimated",
+				"date"
+			]
+		},
+		"BrowserState": {
+			"type": "object",
+			"properties": {
+				"tone": {
+					"type": "string",
+					"enum": [
+						"ok",
+						"warn",
+						"bad"
+					]
+				},
+				"text": {
+					"type": "string"
+				}
+			}
+		},
+		"BrowserAction": {
+			"type": "object",
+			"properties": {
+				"state": {
+					"$ref": "#/$defs/BrowserState"
+				},
+				"spent": {
+					"type": "string"
+				},
+				"add": {
+					"type": "boolean"
+				},
+				"test": {
+					"type": "object",
+					"properties": {
+						"text": {
+							"type": "string"
+						},
+						"free": {
+							"type": "boolean"
+						},
+						"ready": {
+							"type": "boolean"
+						},
+						"note": {
+							"$ref": "#/$defs/BrowserState"
+						}
+					},
+					"required": [
+						"text",
+						"free",
+						"ready"
+					]
+				}
+			},
+			"required": [
+				"add"
+			]
+		},
 		"BrowseOpenrouterModelsInput": {
 			"type": "object",
 			"properties": {
@@ -12847,6 +13017,303 @@
 				"requests",
 				"read",
 				"waiting"
+			]
+		},
+		"BrowseModelSearchInput": {
+			"type": "object",
+			"properties": {
+				"models": {
+					"type": "array",
+					"items": {
+						"$ref": "model.input.json#/$defs/BrowseModel"
+					}
+				},
+				"searches": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"query": {
+								"type": "string"
+							},
+							"tools": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"query",
+							"tools"
+						]
+					}
+				}
+			},
+			"required": [
+				"models",
+				"searches"
+			]
+		},
+		"BrowseModelSearchResult": {
+			"type": "object",
+			"properties": {
+				"found": {
+					"type": "array",
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"required": [
+				"found"
+			]
+		},
+		"BrowseModelCardInput": {
+			"type": "object",
+			"properties": {
+				"model": {
+					"$ref": "model.input.json#/$defs/BrowseModel"
+				},
+				"detail": {
+					"anyOf": [
+						{
+							"$ref": "model.input.json#/$defs/BrowseDetail"
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"record": {
+					"$ref": "#/$defs/BrowserRecord"
+				},
+				"testing": {
+					"type": "boolean"
+				},
+				"running": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"model",
+				"detail",
+				"testing"
+			]
+		},
+		"BrowseModelCardResult": {
+			"type": "object",
+			"properties": {
+				"tag": {
+					"type": "string"
+				},
+				"row": {
+					"type": "string"
+				},
+				"facts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"label": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							},
+							"date": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"label",
+							"text"
+						]
+					}
+				},
+				"hosts": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"check": {
+								"type": "string"
+							},
+							"label": {
+								"type": "string"
+							},
+							"verdict": {
+								"type": "string",
+								"enum": [
+									"pass",
+									"fail",
+									"n/a"
+								]
+							},
+							"note": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"check",
+							"label",
+							"verdict",
+							"note"
+						]
+					}
+				},
+				"action": {
+					"$ref": "#/$defs/BrowserAction"
+				}
+			},
+			"required": [
+				"tag",
+				"row",
+				"facts",
+				"hosts",
+				"lines",
+				"action"
+			]
+		},
+		"BrowseModelDetailsInput": {
+			"type": "object",
+			"properties": {
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				},
+				"models": {
+					"type": "array",
+					"items": {
+						"$ref": "model.input.json#/$defs/BrowseModel"
+					}
+				},
+				"steps": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "list"
+									},
+									"entries": {
+										"type": "array",
+										"items": {
+											"$ref": "provider.input.json#/$defs/ProviderEntry"
+										}
+									}
+								},
+								"required": [
+									"kind",
+									"entries"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "rekey"
+									},
+									"entry": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"kind",
+									"entry"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "read"
+									},
+									"entry": {
+										"type": "string"
+									},
+									"key": {
+										"type": "string"
+									},
+									"detail": {
+										"anyOf": [
+											{
+												"$ref": "model.input.json#/$defs/BrowseDetail"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"meanwhile": {
+										"type": "array",
+										"items": {
+											"$ref": "provider.input.json#/$defs/ProviderEntry"
+										}
+									}
+								},
+								"required": [
+									"kind",
+									"entry",
+									"key",
+									"detail"
+								]
+							}
+						],
+						"x-tag": "kind"
+					}
+				}
+			},
+			"required": [
+				"entries",
+				"models",
+				"steps"
+			]
+		},
+		"BrowseModelDetailsResult": {
+			"type": "object",
+			"properties": {
+				"reads": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"answer": {
+								"type": "string",
+								"enum": [
+									"shown",
+									"failed",
+									"gone"
+								]
+							},
+							"detail": {
+								"$ref": "model.input.json#/$defs/BrowseDetail"
+							},
+							"asked": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"answer"
+						]
+					}
+				}
+			},
+			"required": [
+				"reads"
 			]
 		},
 		"KindOpenrouterKeyInput": {

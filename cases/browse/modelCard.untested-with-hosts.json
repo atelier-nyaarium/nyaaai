@@ -1,0 +1,102 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelCard",
+	"name": "untested-with-hosts",
+	"input": {
+		"model": {
+			"id": "openrouter:acme/rocket-1",
+			"display": "acme/rocket-1",
+			"label": "Rocket 1",
+			"curated": false,
+			"description": "",
+			"context": 200000,
+			"inputs": [
+				"text",
+				"image"
+			],
+			"outputs": [
+				"text"
+			],
+			"parameters": [
+				"tools"
+			],
+			"price": {
+				"prompt": [
+					1,
+					1
+				],
+				"completion": [
+					2,
+					3.5
+				]
+			},
+			"tools": "ok",
+			"family": "chat-completions"
+		},
+		"detail": {
+			"hosts": [
+				{
+					"name": "Keeps",
+					"tag": "keeps",
+					"zdr": false
+				},
+				{
+					"name": "One",
+					"tag": "one",
+					"zdr": true
+				},
+				{
+					"name": "Two",
+					"tag": "two",
+					"zdr": true
+				}
+			]
+		},
+		"testing": false
+	},
+	"expected": {
+		"tag": "",
+		"row": "$1.00 / $2.00 · 200k",
+		"facts": [
+			{
+				"label": "Context",
+				"text": "200k"
+			},
+			{
+				"label": "In $/M",
+				"text": "1.00"
+			},
+			{
+				"label": "Out $/M",
+				"text": "2.00 to 3.50"
+			},
+			{
+				"label": "Modality",
+				"text": "text + image → text"
+			},
+			{
+				"label": "API",
+				"text": "Chat Completions"
+			}
+		],
+		"hosts": [
+			"One",
+			"Two",
+			"Keeps"
+		],
+		"lines": [],
+		"action": {
+			"add": false,
+			"test": {
+				"text": "$ Test and Add",
+				"free": false,
+				"ready": true,
+				"note": {
+					"tone": "warn",
+					"text": "Testing will cost about $0.43"
+				}
+			}
+		}
+	}
+}

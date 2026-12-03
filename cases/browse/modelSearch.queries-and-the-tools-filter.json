@@ -1,0 +1,158 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelSearch",
+	"name": "queries-and-the-tools-filter",
+	"input": {
+		"models": [
+			{
+				"id": "openrouter:acme/rocket-1",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			},
+			{
+				"id": "openrouter:acme/plain",
+				"display": "acme/PLAIN",
+				"label": "Éclair",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "none"
+			},
+			{
+				"id": "openrouter:other/kept",
+				"display": "other/kept",
+				"label": "Kept",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "noZdrHost"
+			}
+		],
+		"searches": [
+			{
+				"query": "",
+				"tools": false
+			},
+			{
+				"query": " ",
+				"tools": true
+			},
+			{
+				"query": " ROCKET ",
+				"tools": true
+			},
+			{
+				"query": "plain",
+				"tools": false
+			},
+			{
+				"query": "acme/",
+				"tools": false
+			},
+			{
+				"query": "ÉCLAIR",
+				"tools": false
+			},
+			{
+				"query": "éclair",
+				"tools": false
+			},
+			{
+				"query": "kept",
+				"tools": true
+			}
+		]
+	},
+	"expected": {
+		"found": [
+			[
+				"openrouter:acme/rocket-1",
+				"openrouter:acme/plain",
+				"openrouter:other/kept"
+			],
+			[
+				"openrouter:acme/rocket-1"
+			],
+			[
+				"openrouter:acme/rocket-1"
+			],
+			[
+				"openrouter:acme/plain"
+			],
+			[
+				"openrouter:acme/rocket-1",
+				"openrouter:acme/plain"
+			],
+			[
+				"openrouter:acme/plain"
+			],
+			[],
+			[]
+		]
+	}
+}

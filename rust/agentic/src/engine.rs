@@ -42,6 +42,7 @@ pub use crate::provider::incarnation::EntryRegistry;
 pub use crate::provider::keyring::{Keyring, KeyringDeps, VouchedRead, vouched_keys};
 pub use crate::provider::kind::{KINDS, KindDeps, ProviderKind, kind_lines, provider_view};
 pub use crate::provider::resolver::{ModelResolver, Planned, Resolved};
+pub use crate::settings::model_details::{DetailRead, ModelDetails};
 pub use crate::settings::model_edits::{
     EffortChange, ModelChange, PickChange, RecordPlan, add_model, edit_effort, edit_pick,
     edit_shown, edit_zdr_only, plan_record, remove_model,

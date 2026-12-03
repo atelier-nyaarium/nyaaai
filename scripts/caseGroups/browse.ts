@@ -14,8 +14,10 @@ import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { scriptedModelRegistry } from "@nyaaai/testkit/scriptedPorts";
 import { browseCases } from "../caseSources/browse";
 import { browseOpenCodeCases } from "../caseSources/browseOpenCode";
+import { modelBrowserCases } from "../caseSources/modelBrowser";
 import { withUses } from "../caseSources/uses";
 import { abortOptions, callerSignal, NetExchange, networkOf, rowOfKey, ViewLine, viewLine } from "./catalogKit";
+import { modelBrowserKinds, modelBrowserShapes } from "./modelBrowserKit";
 
 ////////////////////////////////
 //  Shapes
@@ -104,7 +106,7 @@ async function drive(
 //  Group
 
 export const browse = caseGroup("browse", {
-	shapes: { NetExchange, ViewLine },
+	shapes: { NetExchange, ViewLine, ...modelBrowserShapes },
 	kinds: {
 		/** A fetch's listing at a time. */
 		openrouterModels: kind(
@@ -276,6 +278,7 @@ export const browse = caseGroup("browse", {
 				return drive(net, browser, tester, input.steps);
 			},
 		),
+		...modelBrowserKinds,
 	},
-	sources: withUses(casesFor("browse", browseCases, browseOpenCodeCases)),
+	sources: withUses(casesFor("browse", browseCases, browseOpenCodeCases, modelBrowserCases)),
 });

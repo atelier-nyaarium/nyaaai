@@ -1,0 +1,155 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.modelDetails",
+	"name": "a-failed-read-retries",
+	"input": {
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "box1",
+				"kind": "ollama",
+				"label": "Desk",
+				"url": "http://127.0.0.1:11434"
+			}
+		],
+		"models": [
+			{
+				"id": "openrouter:acme/rocket-1",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			},
+			{
+				"id": "local:box1/acme:7b",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			},
+			{
+				"id": "anthropic/claude-sonnet-5.5",
+				"display": "acme/rocket-1",
+				"label": "Rocket 1",
+				"curated": false,
+				"description": "",
+				"context": 200000,
+				"inputs": [
+					"text",
+					"image"
+				],
+				"outputs": [
+					"text"
+				],
+				"parameters": [
+					"tools"
+				],
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						3.5
+					]
+				},
+				"tools": "ok"
+			}
+		],
+		"steps": [
+			{
+				"kind": "read",
+				"entry": "or1",
+				"key": "openrouter:acme/rocket-1",
+				"detail": null
+			},
+			{
+				"kind": "read",
+				"entry": "or1",
+				"key": "openrouter:acme/rocket-1",
+				"detail": {
+					"maxOutput": 1
+				}
+			},
+			{
+				"kind": "read",
+				"entry": "or1",
+				"key": "openrouter:acme/rocket-1",
+				"detail": {
+					"maxOutput": 2
+				}
+			}
+		]
+	},
+	"expected": {
+		"reads": [
+			{
+				"answer": "failed",
+				"asked": "acme/rocket-1"
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 1
+				},
+				"asked": "acme/rocket-1"
+			},
+			{
+				"answer": "shown",
+				"detail": {
+					"maxOutput": 1
+				}
+			}
+		]
+	}
+}
