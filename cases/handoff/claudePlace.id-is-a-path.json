@@ -1,0 +1,13 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.claudePlace",
+	"name": "id-is-a-path",
+	"input": {
+		"folder": "/work",
+		"sessionId": "../s1"
+	},
+	"expected": {
+		"place": null
+	}
+}

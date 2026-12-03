@@ -44,6 +44,7 @@
 					"version": "1.0.117",
 					"path": "/sessions/old.jsonl"
 				},
+				"summary": "The unredacted original transcript: /sessions/old.jsonl",
 				"entries": [
 					{
 						"kind": "call",

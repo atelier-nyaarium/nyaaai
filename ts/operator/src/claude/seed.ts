@@ -4,8 +4,8 @@ import type { Ids } from "@nyaaai/contract/id";
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { Handoff } from "@nyaaai/contract/shapes/handoff";
 import { type Clock, isoTime } from "@nyaaai/contract/time";
-import { seedMessages } from "../handoff";
-import { handoffTitle } from "../prompts";
+import { seedMessages, seedTitle } from "../handoff";
+import { isFileName } from "./sessionRow";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -43,7 +43,7 @@ const isPlain = (char: string): boolean =>
 
 /** A resolved folder's session file, below `projects`; absent when the place is not known. */
 export function claudeSessionPlace(folder: string, sessionId: string): string | undefined {
-	if (folder.length > PROJECT_NAME_MAX) return undefined;
+	if (folder.length > PROJECT_NAME_MAX || !isFileName(sessionId)) return undefined;
 	const name = folder
 		.split("")
 		.map((char) => (isPlain(char) ? char : "-"))
@@ -72,6 +72,6 @@ export function claudeSeed(handoff: Handoff, { ids, clock, folder }: ClaudeSeedO
 		});
 		parentUuid = uuid;
 	}
-	rows.push({ type: "custom-title", customTitle: handoffTitle({ cli: handoff.from.cli }), sessionId });
+	rows.push({ type: "custom-title", customTitle: seedTitle(handoff), sessionId });
 	return { sessionId, text: rows.map((row) => `${stringifyJson(row)}\n`).join("") };
 }

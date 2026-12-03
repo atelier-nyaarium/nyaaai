@@ -15,6 +15,10 @@ export const parseRow = (text: string): Row | null => {
 	return row && typeof row === "object" && !Array.isArray(row) ? (row as Row) : null;
 };
 
+/** A session id names its file. */
+export const isFileName = (id: string): boolean =>
+	id !== "" && !id.includes("/") && !id.includes("\\") && id !== "." && id !== "..";
+
 export const isBoundary = (row: Row) => row["type"] === "system" && row["subtype"] === "compact_boundary";
 
 /** Plain text is one part. */

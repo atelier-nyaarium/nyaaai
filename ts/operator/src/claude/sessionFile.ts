@@ -7,6 +7,7 @@ import { randomIds } from "@nyaaai/contract/id";
 import { systemClock } from "@nyaaai/contract/time";
 import { isInside } from "@nyaaai/process/paths";
 import type { Summarizer } from "./sessionCut";
+import { isFileName } from "./sessionRow";
 import type { ClonePorts } from "./sessionSummary";
 
 ////////////////////////////////
@@ -63,14 +64,7 @@ export async function* sessionLines(file: string): AsyncGenerator<string> {
 }
 
 export function builtFile(out: string, sessionId: string): string {
-	if (
-		sessionId.length === 0 ||
-		sessionId.includes("/") ||
-		sessionId.includes("\\") ||
-		sessionId === "." ||
-		sessionId === ".."
-	)
-		throw new Error("the session id is not a file name");
+	if (!isFileName(sessionId)) throw new Error("the session id is not a file name");
 	return path.join(out, `${sessionId}.jsonl`);
 }
 

@@ -20,6 +20,11 @@ pub fn parse_row(text: &str) -> Option<Object> {
     }
 }
 
+/// A session id names its file.
+pub fn is_file_name(id: &str) -> bool {
+    !id.is_empty() && !id.contains(['/', '\\']) && id != "." && id != ".."
+}
+
 /// A compaction row.
 pub fn is_boundary(row: &Object) -> bool {
     text_of_key(row, "type") == Some("system")

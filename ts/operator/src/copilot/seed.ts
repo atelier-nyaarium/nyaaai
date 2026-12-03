@@ -4,8 +4,7 @@ import type { Ids } from "@nyaaai/contract/id";
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { Handoff } from "@nyaaai/contract/shapes/handoff";
 import { type Clock, isoTime } from "@nyaaai/contract/time";
-import { seedMessages } from "../handoff";
-import { handoffTitle } from "../prompts";
+import { seedMessages, seedTitle } from "../handoff";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -32,7 +31,7 @@ export function copilotSeed(handoff: Handoff, { ids, clock }: CopilotSeedOptions
 		version: 1,
 		externalId: ids.newId(),
 		createdAt: timestamp,
-		title: handoffTitle({ cli: handoff.from.cli }),
+		title: seedTitle(handoff),
 	};
 	const messages = seedMessages(handoff).map(({ kind, text }) => ({
 		type: "message",

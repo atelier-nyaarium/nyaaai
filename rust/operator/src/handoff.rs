@@ -213,16 +213,32 @@ pub fn handoff_notes(handoff: &Handoff) -> Vec<String> {
     notes
 }
 
+/// No line of it can be a tag.
+fn one_line(text: &str) -> String {
+    text.replace('\r', "\\r").replace('\n', "\\n")
+}
+
+fn frame_text(handoff: &Handoff) -> String {
+    prompts::handoff_frame(&one_line(&handoff.from.cli))
+}
+
+fn source_text(handoff: &Handoff) -> String {
+    prompts::handoff_source(&one_line(&handoff.from.path))
+}
+
+pub fn seed_title(handoff: &Handoff) -> String {
+    prompts::handoff_title(&one_line(&handoff.from.cli))
+}
+
 /// The marked block, then what a later move keeps.
 fn opening_text(handoff: &Handoff) -> String {
-    let frame = prompts::handoff_frame(&handoff.from.cli);
-    let source = prompts::handoff_source(&handoff.from.path);
-    let block = format!("{OPENING_START}{frame}\n{source}{OPENING_END}");
-    let mut parts = vec![block];
+    let frame = frame_text(handoff);
+    let mut parts = vec![format!("{OPENING_START}{frame}{OPENING_END}")];
     if let Some(summary) = &handoff.summary {
         parts.push(summary.clone());
     }
     parts.extend(handoff_notes(handoff));
+    parts.push(source_text(handoff));
     paragraphs(&parts)
 }
 
@@ -310,7 +326,7 @@ pub fn seed_messages(handoff: &Handoff) -> Vec<SeedMessage> {
 /// Markdown for a CLI that takes no seed.
 pub fn handoff_text(handoff: &Handoff) -> String {
     let mut parts: Vec<String> = Vec::new();
-    parts.push(prompts::handoff_frame(&handoff.from.cli));
+    parts.push(frame_text(handoff));
     if let Some(summary) = &handoff.summary {
         parts.push(prompts::handoff_summary(summary));
     }
@@ -322,6 +338,6 @@ pub fn handoff_text(handoff: &Handoff) -> String {
     } else {
         prompts::HANDOFF_FINISHED.to_owned()
     });
-    parts.push(prompts::handoff_source(&handoff.from.path));
+    parts.push(source_text(handoff));
     paragraphs(&parts)
 }

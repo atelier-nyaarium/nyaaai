@@ -9,6 +9,7 @@ import { copilotSeed } from "@nyaaai/operator/copilot/seed";
 import { handoffText } from "@nyaaai/operator/handoff";
 import { handoffOfOpenCode } from "@nyaaai/operator/opencode/handoff";
 import { openCodeSeed } from "@nyaaai/operator/opencode/seed";
+import { handoffSource } from "@nyaaai/operator/prompts";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { handoffCases } from "../caseSources/handoff";
 import { BODIES, BodyOf } from "./sessionCut";
@@ -129,13 +130,16 @@ export const handoff = caseGroup("handoff", {
 		thereAndBack: kind(
 			z.object({ cli: HandoffCli, handoff: Handoff }),
 			readResult().extend({
-				/** Whether a second move changes nothing. */
+				/** Whether a second move adds its source alone. */
 				settled: z.boolean(),
 			}),
 			async ({ cli, handoff }) => {
 				const result = await moved(cli, handoff);
-				const again = result.ok ? await moved(cli, result.handoff) : undefined;
-				return { result, settled: JSON.stringify(again) === JSON.stringify(result) };
+				if (!result.ok) return { result, settled: false };
+				const again = await moved(cli, result.handoff);
+				const summary = `${result.handoff.summary}\n\n${handoffSource({ path: PATH })}`;
+				const expected = { ...result, handoff: { ...result.handoff, summary } };
+				return { result, settled: JSON.stringify(again) === JSON.stringify(expected) };
 			},
 		),
 	},

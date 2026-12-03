@@ -66,6 +66,8 @@ const COPILOT_SESSIONS = path.join(process.env["COPILOT_HOME"] ?? path.join(home
 
 const PORTS = { ids: randomIds, clock: systemClock };
 
+const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -98,7 +100,8 @@ function installed(command: string): { bin: string; version: string } | undefine
 function ran(bin: string, args: (held: string) => string[], cwd?: string): string {
 	const held = privateFolder();
 	// The folder outlives no signal.
-	for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {});
+	const ignore = () => {};
+	for (const signal of SIGNALS) process.on(signal, ignore);
 	try {
 		// A service it starts would hold a pipe open.
 		const [said, failed] = [path.join(held, "said.txt"), path.join(held, "failed.txt")];
@@ -111,6 +114,7 @@ function ran(bin: string, args: (held: string) => string[], cwd?: string): strin
 		return printed;
 	} finally {
 		rmSync(held, { recursive: true, force: true });
+		for (const signal of SIGNALS) process.off(signal, ignore);
 	}
 }
 

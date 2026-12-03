@@ -5,8 +5,7 @@ use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::time::Clock;
 
-use crate::handoff::{SeedKind, seed_messages};
-use crate::prompts;
+use crate::handoff::{SeedKind, seed_messages, seed_title};
 
 pub struct OpenCodeModel {
     pub provider_id: String,
@@ -116,10 +115,7 @@ pub fn open_code_seed(handoff: &Handoff, options: &OpenCodeSeedOptions<'_>) -> S
     let mut info = Object::new();
     info.insert("id", Value::from(session_id.as_str()));
     info.insert("projectID", Value::from("global"));
-    info.insert(
-        "title",
-        Value::from(prompts::handoff_title(&handoff.from.cli).as_str()),
-    );
+    info.insert("title", Value::from(seed_title(handoff)));
     info.insert("agent", Value::from(agent));
     if let Some(model) = options.model {
         info.insert("model", model_json(model));

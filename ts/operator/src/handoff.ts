@@ -18,6 +18,7 @@ import {
 	handoffReady,
 	handoffSource,
 	handoffSummary,
+	handoffTitle,
 	handoffUnfinished,
 	handoffUser,
 } from "./prompts";
@@ -154,12 +155,22 @@ export const handoffNotes = (handoff: Handoff): string[] => [
 	...(handoff.left > 0 ? [handoffLeft({ left: numberText(handoff.left) })] : []),
 ];
 
+/** No line of it can be a tag. */
+const oneLine = (text: string): string => text.replaceAll("\r", "\\r").replaceAll("\n", "\\n");
+
+const frameText = ({ from }: Handoff): string => handoffFrame({ cli: oneLine(from.cli) });
+
+const sourceText = ({ from }: Handoff): string => handoffSource({ path: oneLine(from.path) });
+
+export const seedTitle = ({ from }: Handoff): string => handoffTitle({ cli: oneLine(from.cli) });
+
 /** The marked block, then what a later move keeps. */
 const openingText = (handoff: Handoff): string =>
 	paragraphs([
-		`${OPENING_START}${handoffFrame({ cli: handoff.from.cli })}\n${handoffSource({ path: handoff.from.path })}${OPENING_END}`,
+		`${OPENING_START}${frameText(handoff)}${OPENING_END}`,
 		...(handoff.summary === undefined ? [] : [handoff.summary]),
 		...handoffNotes(handoff),
+		sourceText(handoff),
 	]);
 
 /** No result can close the tag. */
@@ -201,12 +212,12 @@ export function seedMessages(handoff: Handoff): SeedMessage[] {
 /** Markdown for a CLI that takes no seed. */
 export function handoffText(handoff: Handoff): string {
 	return paragraphs([
-		handoffFrame({ cli: handoff.from.cli }),
+		frameText(handoff),
 		...(handoff.summary === undefined ? [] : [handoffSummary({ summary: handoff.summary })]),
 		...turnTexts(handoff.entries),
 		handoffEnd,
 		...handoffNotes(handoff),
 		handoff.unfinished ? handoffUnfinished : handoffFinished,
-		handoffSource({ path: handoff.from.path }),
+		sourceText(handoff),
 	]);
 }

@@ -9,6 +9,7 @@ use nyaaai_contract::time::{Clock, SystemClock};
 use nyaaai_process::paths::is_inside;
 
 use super::session_cut::{CutPorts, Lines};
+use super::session_row::is_file_name;
 use super::session_summary::BuiltPorts;
 
 const READ_CHUNK_BYTES: usize = 1 << 20;
@@ -62,11 +63,7 @@ impl FileCutPorts {
 
     /// Filename-only session id.
     fn target(&self, session_id: &str) -> io::Result<PathBuf> {
-        let named = !session_id.is_empty()
-            && !session_id.contains(['/', '\\'])
-            && session_id != "."
-            && session_id != "..";
-        if !named {
+        if !is_file_name(session_id) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "the session id is not a file name",

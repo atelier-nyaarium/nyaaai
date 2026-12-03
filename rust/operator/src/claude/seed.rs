@@ -6,8 +6,9 @@ use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::text::text_length;
 use nyaaai_contract::time::{Clock, iso_time};
 
-use crate::handoff::{SeedKind, seed_messages};
-use crate::prompts;
+use crate::handoff::{SeedKind, seed_messages, seed_title};
+
+use super::session_row::is_file_name;
 
 pub struct ClaudeSeedOptions<'a> {
     /// Claude Code takes UUIDs only.
@@ -38,7 +39,7 @@ fn is_plain(unit: u16) -> bool {
 
 /// A resolved folder's session file, below `projects`; absent when the place is not known.
 pub fn claude_session_place(folder: &str, session_id: &str) -> Option<String> {
-    if text_length(folder) > PROJECT_NAME_MAX {
+    if text_length(folder) > PROJECT_NAME_MAX || !is_file_name(session_id) {
         return None;
     }
     let mut name = String::new();
@@ -96,10 +97,7 @@ pub fn claude_seed(handoff: &Handoff, options: &ClaudeSeedOptions<'_>) -> Claude
     }
     let mut title = Object::new();
     title.insert("type", Value::from("custom-title"));
-    title.insert(
-        "customTitle",
-        Value::from(prompts::handoff_title(&handoff.from.cli)),
-    );
+    title.insert("customTitle", Value::from(seed_title(handoff)));
     title.insert("sessionId", Value::from(session_id.as_str()));
     rows.push(Value::Object(title));
     ClaudeSeed {

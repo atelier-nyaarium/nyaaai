@@ -5,8 +5,7 @@ use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::time::{Clock, iso_time};
 
-use crate::handoff::{SeedKind, seed_messages};
-use crate::prompts;
+use crate::handoff::{SeedKind, seed_messages, seed_title};
 
 pub struct CopilotSeedOptions<'a> {
     pub ids: &'a dyn Ids,
@@ -33,10 +32,7 @@ pub fn copilot_seed(handoff: &Handoff, options: &CopilotSeedOptions<'_>) -> Stri
     session.insert("version", Value::Number(1.0));
     session.insert("externalId", Value::from(options.ids.new_id()));
     session.insert_some("createdAt", timestamp.clone().map(Value::from));
-    session.insert(
-        "title",
-        Value::from(prompts::handoff_title(&handoff.from.cli)),
-    );
+    session.insert("title", Value::from(seed_title(handoff)));
     rows.push(Value::Object(session));
 
     for message in seed_messages(handoff) {

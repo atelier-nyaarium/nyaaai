@@ -34,6 +34,7 @@
 					"sessionId": "id-1",
 					"path": "/sessions/old.jsonl"
 				},
+				"summary": "The unredacted original transcript: /sessions/old.jsonl",
 				"entries": [
 					{
 						"kind": "message",

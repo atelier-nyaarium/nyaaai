@@ -17,6 +17,7 @@ use nyaaai_operator::handoff_reader::HandoffOptions;
 use nyaaai_operator::opencode::handoff::handoff_of_open_code;
 use nyaaai_operator::opencode::seed;
 use nyaaai_operator::opencode::seed::{OpenCodeModel, OpenCodeSeedOptions};
+use nyaaai_operator::prompts;
 use nyaaai_testkit::cases::{Outcome, failed};
 
 use super::shapes::*;
@@ -216,7 +217,13 @@ pub fn copilot_seed(input: HandoffCopilotSeedInput) -> Outcome<HandoffCopilotSee
 pub fn there_and_back(input: HandoffThereAndBackInput) -> Outcome<HandoffThereAndBackResult> {
     let first = moved(input.cli, &input.handoff).map_err(failed)?;
     let settled = match &first {
-        Ok(made) => moved(input.cli, &made.handoff).map_err(failed)? == first,
+        Ok(made) => {
+            let again = moved(input.cli, &made.handoff).map_err(failed)?;
+            let mut expected = made.clone();
+            let summary = expected.handoff.summary.get_or_insert_default();
+            *summary = format!("{summary}\n\n{}", prompts::handoff_source(PATH));
+            again == Ok(expected)
+        }
         Err(_) => false,
     };
     let result = match first {
