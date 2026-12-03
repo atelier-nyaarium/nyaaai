@@ -7,6 +7,7 @@ import { ISSUE_MESSAGES } from "@nyaaai/contract/issues";
 import { CONTRACT_VERSION } from "@nyaaai/contract/shape";
 import * as strict from "@nyaaai/contract/strictSchema";
 import * as httpDates from "@nyaaai/contract/time";
+import "@nyaaai/contract/shapes/handoff";
 import "@nyaaai/contract/shapes/health";
 import "@nyaaai/contract/shapes/lifecycle";
 import "@nyaaai/contract/shapes/model";
@@ -33,6 +34,7 @@ import { engine } from "./scripts/caseGroups/engine";
 import { entry } from "./scripts/caseGroups/entry";
 import { failure } from "./scripts/caseGroups/failure";
 import { gate } from "./scripts/caseGroups/gate";
+import { handoff } from "./scripts/caseGroups/handoff";
 import { headers } from "./scripts/caseGroups/headers";
 import { health } from "./scripts/caseGroups/health";
 import { js } from "./scripts/caseGroups/js";
@@ -182,6 +184,7 @@ export default project({
 			module: "shapes::session_cut",
 			file: "rust/contract/src/shapes/session_cut.rs",
 		},
+		handoff: { crate: "nyaaai_contract", module: "shapes::handoff", file: "rust/contract/src/shapes/handoff.rs" },
 		provider: {
 			crate: "nyaaai_contract",
 			module: "shapes::provider",
@@ -217,6 +220,7 @@ export default project({
 		strictSchema,
 		sessionCut,
 		sessionFile,
+		handoff,
 		paths,
 		claude,
 		testkit,

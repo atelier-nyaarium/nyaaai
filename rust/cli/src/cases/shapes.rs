@@ -3711,6 +3711,243 @@ impl Shape for SessionFileLinesOfResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfClaudeInput {
+    pub lines: Vec<String>,
+    pub secrets: Option<Vec<String>>,
+    pub body_of: Option<BodyOf>,
+    pub max_bytes: Option<u64>,
+}
+
+impl Shape for HandoffOfClaudeInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let lines = shape::required(object, "lines", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let secrets = shape::optional(object, "secrets", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let body_of = shape::optional(object, "bodyOf", at, BodyOf::decode_at)?;
+        let max_bytes = shape::optional(object, "maxBytes", at, shape::natural)?;
+        Ok(Self {
+            lines,
+            secrets,
+            body_of,
+            max_bytes,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "lines",
+            Value::Array(
+                self.lines
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.secrets {
+            object.insert(
+                "secrets",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.body_of {
+            object.insert("bodyOf", held.encode());
+        }
+        if let Some(held) = &self.max_bytes {
+            object.insert("maxBytes", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfClaudeResult {
+    pub result: HandoffOfClaudeResultResult,
+}
+
+impl Shape for HandoffOfClaudeResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let result = shape::required(object, "result", at, HandoffOfClaudeResultResult::decode_at)?;
+        Ok(Self { result })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("result", self.result.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HandoffOfClaudeResultResult {
+    HandoffMade(nyaaai_contract::shapes::handoff::HandoffMade),
+    HandoffRefused(nyaaai_contract::shapes::handoff::HandoffRefused),
+}
+
+impl Shape for HandoffOfClaudeResultResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffMade::decode_at(value, at) {
+            return Ok(Self::HandoffMade(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffRefused::decode_at(value, at) {
+            return Ok(Self::HandoffRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::HandoffMade(held) => held.encode(),
+            Self::HandoffRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffTextInput {
+    pub handoff: nyaaai_contract::shapes::handoff::Handoff,
+}
+
+impl Shape for HandoffTextInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let handoff = shape::required(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        Ok(Self { handoff })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("handoff", self.handoff.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffTextResult {
+    pub text: String,
+}
+
+impl Shape for HandoffTextResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOpenCodeSeedInput {
+    pub handoff: nyaaai_contract::shapes::handoff::Handoff,
+    pub id_prefix: String,
+    pub now_ms: i64,
+    pub folder: String,
+    pub model: Option<HandoffOpenCodeSeedInputModel>,
+    pub agent: Option<String>,
+}
+
+impl Shape for HandoffOpenCodeSeedInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let handoff = shape::required(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        let id_prefix = shape::required(object, "idPrefix", at, shape::text)?;
+        let now_ms = shape::required(object, "nowMs", at, shape::integer)?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        let model = shape::optional(
+            object,
+            "model",
+            at,
+            HandoffOpenCodeSeedInputModel::decode_at,
+        )?;
+        let agent = shape::optional(object, "agent", at, shape::text)?;
+        Ok(Self {
+            handoff,
+            id_prefix,
+            now_ms,
+            folder,
+            model,
+            agent,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("handoff", self.handoff.encode());
+        object.insert("idPrefix", Value::from(self.id_prefix.as_str()));
+        object.insert("nowMs", Value::Number(self.now_ms as f64));
+        object.insert("folder", Value::from(self.folder.as_str()));
+        if let Some(held) = &self.model {
+            object.insert("model", held.encode());
+        }
+        if let Some(held) = &self.agent {
+            object.insert("agent", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOpenCodeSeedInputModel {
+    pub provider_id: String,
+    pub id: String,
+}
+
+impl Shape for HandoffOpenCodeSeedInputModel {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let provider_id = shape::required(object, "providerID", at, shape::text)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { provider_id, id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("providerID", Value::from(self.provider_id.as_str()));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOpenCodeSeedResult {
+    pub text: String,
+}
+
+impl Shape for HandoffOpenCodeSeedResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct PathsIsInsideInput {
     pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
     pub checks: Vec<PathsIsInsideInputChecksItem>,

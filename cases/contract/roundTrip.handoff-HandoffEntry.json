@@ -1,0 +1,69 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "handoff-HandoffEntry",
+	"input": {
+		"set": "handoff",
+		"shape": "HandoffEntry",
+		"texts": [
+			"{\"kind\":\"message\",\"text\":\"a\"}",
+			"{\"kind\":\"message\",\"text\":\"a\",\"time\":\"2026-11-13T00:00:01.000Z\",\"origin\":\"channel\"}",
+			"{\"kind\":\"message\",\"text\":\"a\",\"origin\":null}",
+			"{\"kind\":\"answer\",\"text\":\"a\"}",
+			"{\"kind\":\"answer\"}",
+			"{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}",
+			"{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\",\"result\":\"\"}",
+			"{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\",\"result\":null}",
+			"{\"kind\":\"thought\",\"text\":\"a\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"text\":\"a\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"text\":\"a\",\"time\":\"2026-11-13T00:00:01.000Z\",\"origin\":\"channel\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"origin"
+				]
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"answer\",\"text\":\"a\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"text"
+				]
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\",\"result\":\"\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"result"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"kind"
+				]
+			}
+		]
+	}
+}

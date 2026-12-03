@@ -59,7 +59,7 @@ async function* each(rows: string[]): AsyncGenerator<string> {
 const streamOf = (source: SessionSource) =>
 	source.file !== undefined ? sessionLines(source.file) : each(rowsOf(source));
 
-const BODIES: Record<BodyOf, (text: string) => string> = {
+export const BODIES: Record<BodyOf, (text: string) => string> = {
 	whole: (text) => text,
 	afterFirstLine: (text) => text.slice(text.indexOf("\n") + 1),
 };

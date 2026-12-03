@@ -1,6 +1,7 @@
 // Contract round-trip cases.
 
 import type { CaseSource } from "../caseAdapter";
+import { handoffShapeCases } from "./handoffShapes";
 import { healthShapeCases } from "./healthShapes";
 import { lifecycleShapeCases } from "./lifecycleShapes";
 import { modelShapeCases } from "./modelShapes";
@@ -97,6 +98,7 @@ export const contractCases: CaseSource[] = [
 	...usageShapeCases,
 	...healthShapeCases,
 	...lifecycleShapeCases,
+	...handoffShapeCases,
 	cut("CutRequest", [
 		{ mode: "trim" },
 		{ mode: "compact", targetUuid: "u", throughUuid: "v", endBefore: "e", summaryText: "s", liveTail: true },

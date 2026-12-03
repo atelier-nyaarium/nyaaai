@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "handoff-HandoffSource",
+	"input": {
+		"set": "handoff",
+		"shape": "HandoffSource",
+		"texts": [
+			"{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"}",
+			"{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\",\"sessionId\":\"s1\",\"version\":\"2.1.323\",\"extra\":1}",
+			"{\"cli\":\"a\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"cli\":\"Claude Code\",\"sessionId\":\"s1\",\"version\":\"2.1.323\",\"path\":\"/sessions/old.jsonl\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"path"
+				]
+			}
+		]
+	}
+}

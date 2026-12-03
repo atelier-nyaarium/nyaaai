@@ -1,0 +1,175 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "handoff.input.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"HandoffSource": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"type": "string"
+				},
+				"sessionId": {
+					"type": "string"
+				},
+				"version": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"cli",
+				"path"
+			]
+		},
+		"HandoffEntry": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "message"
+						},
+						"text": {
+							"type": "string"
+						},
+						"time": {
+							"type": "string"
+						},
+						"origin": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"text"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "answer"
+						},
+						"text": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"text"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "call"
+						},
+						"name": {
+							"type": "string"
+						},
+						"input": {
+							"type": "string"
+						},
+						"result": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"name",
+						"input"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"Handoff": {
+			"type": "object",
+			"properties": {
+				"from": {
+					"$ref": "#/$defs/HandoffSource"
+				},
+				"summary": {
+					"type": "string"
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/HandoffEntry"
+					}
+				},
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"left": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"unfinished": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"from",
+				"entries",
+				"files",
+				"left",
+				"unfinished"
+			]
+		},
+		"HandoffRefusal": {
+			"type": "string",
+			"enum": [
+				"no_conversation",
+				"unreadable_rows"
+			]
+		},
+		"HandoffRefused": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"reason": {
+					"$ref": "#/$defs/HandoffRefusal"
+				},
+				"detail": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"ok",
+				"reason",
+				"detail"
+			]
+		},
+		"HandoffMade": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"handoff": {
+					"$ref": "#/$defs/Handoff"
+				}
+			},
+			"required": [
+				"ok",
+				"handoff"
+			]
+		}
+	}
+}

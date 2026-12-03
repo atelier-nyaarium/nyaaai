@@ -2001,6 +2001,128 @@
 				"rows"
 			]
 		},
+		"HandoffOfClaudeInput": {
+			"type": "object",
+			"properties": {
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"secrets": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"bodyOf": {
+					"$ref": "#/$defs/BodyOf"
+				},
+				"maxBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"lines"
+			]
+		},
+		"HandoffOfClaudeResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffRefused"
+						}
+					]
+				}
+			},
+			"required": [
+				"result"
+			]
+		},
+		"HandoffTextInput": {
+			"type": "object",
+			"properties": {
+				"handoff": {
+					"$ref": "handoff.input.json#/$defs/Handoff"
+				}
+			},
+			"required": [
+				"handoff"
+			]
+		},
+		"HandoffTextResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"HandoffOpenCodeSeedInput": {
+			"type": "object",
+			"properties": {
+				"handoff": {
+					"$ref": "handoff.input.json#/$defs/Handoff"
+				},
+				"idPrefix": {
+					"type": "string"
+				},
+				"nowMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"folder": {
+					"type": "string"
+				},
+				"model": {
+					"type": "object",
+					"properties": {
+						"providerID": {
+							"type": "string"
+						},
+						"id": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"providerID",
+						"id"
+					]
+				},
+				"agent": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"handoff",
+				"idPrefix",
+				"nowMs",
+				"folder"
+			]
+		},
+		"HandoffOpenCodeSeedResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
 		"PathsIsInsideInput": {
 			"type": "object",
 			"properties": {

@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "handoff-HandoffRefusal",
+	"input": {
+		"set": "handoff",
+		"shape": "HandoffRefusal",
+		"texts": [
+			"\"no_conversation\"",
+			"\"unreadable_rows\"",
+			"\"no_rows\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"no_conversation\""
+			},
+			{
+				"ok": true,
+				"text": "\"unreadable_rows\""
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

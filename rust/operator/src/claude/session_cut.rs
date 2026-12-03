@@ -7,7 +7,7 @@ use std::io;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::js::{strict_equal, to_js_string};
-use nyaaai_contract::json::{Object, Record, Value, parse_json, quote_json, stringify_json};
+use nyaaai_contract::json::{Object, Record, Value, quote_json, stringify_json};
 pub use nyaaai_contract::shapes::session_cut::{
     BoundaryMeta, CutDone, CutMode, CutPlan, CutRefusal, CutRefused, CutRequest, KeptFrom,
     PickedTurn, Preserved, RowMeta, SessionIndex, TurnPick,
@@ -16,6 +16,10 @@ use nyaaai_contract::text::{collapse_space, trim_text};
 use nyaaai_contract::time::{Clock, iso_time, parse_iso_time};
 
 use crate::prompts;
+
+use super::session_row::{
+    absorbed_text, calls_of, is_boundary, is_true, parse_row, text_of, text_of_key,
+};
 
 pub const CUT_CLI_VERSIONS: &[&str] = &["2.1.323"];
 
@@ -149,95 +153,6 @@ fn refused(reason: CutRefusal, detail: &str) -> CutRefused {
     }
 }
 
-fn parse(text: &str) -> Option<Object> {
-    match parse_json(text)? {
-        Value::Object(row) => Some(row),
-        _ => None,
-    }
-}
-
-fn text_of_key<'a>(row: &'a Object, key: &str) -> Option<&'a str> {
-    row.get(key).and_then(Value::as_str)
-}
-
-fn is_true(row: &Object, key: &str) -> bool {
-    row.get(key).and_then(Value::as_bool) == Some(true)
-}
-
-fn is_boundary(row: &Object) -> bool {
-    text_of_key(row, "type") == Some("system")
-        && text_of_key(row, "subtype") == Some("compact_boundary")
-}
-
-fn content_of(row: &Object) -> Option<&Value> {
-    row.get("message")
-        .and_then(|message| message.get("content"))
-}
-
-fn parts_of(row: &Object) -> Vec<&Value> {
-    match content_of(row) {
-        Some(Value::Array(parts)) => parts
-            .iter()
-            .filter(|part| matches!(part, Value::Object(_) | Value::Array(_)))
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
-fn part_ids<'a>(row: &'a Object, kind: &str, key: &str) -> Vec<&'a str> {
-    parts_of(row)
-        .into_iter()
-        .filter(|part| part.get("type").and_then(Value::as_str) == Some(kind))
-        .filter_map(|part| part.get(key).and_then(Value::as_str))
-        .collect()
-}
-
-fn opened_by(row: &Object) -> Vec<&str> {
-    if text_of_key(row, "type") == Some("assistant") {
-        part_ids(row, "tool_use", "id")
-    } else {
-        Vec::new()
-    }
-}
-
-fn answered_by(row: &Object) -> Vec<&str> {
-    if text_of_key(row, "type") == Some("user") {
-        part_ids(row, "tool_result", "tool_use_id")
-    } else {
-        Vec::new()
-    }
-}
-
-fn text_of(row: &Object) -> Option<String> {
-    if let Some(Value::String(content)) = content_of(row) {
-        return Some(content.clone());
-    }
-    let parts = parts_of(row);
-    let answers = |part: &&Value| part.get("type").and_then(Value::as_str) == Some("tool_result");
-    if parts.is_empty() || parts.iter().any(answers) {
-        return None;
-    }
-    let texts: Vec<&str> = parts
-        .iter()
-        .map(|part| part.get("text").and_then(Value::as_str).unwrap_or(""))
-        .collect();
-    Some(texts.join("\n"))
-}
-
-/// Queued prompt text.
-fn absorbed_text(row: &Object) -> Option<String> {
-    if text_of_key(row, "type") != Some("attachment") {
-        return None;
-    }
-    let held = row.get("attachment")?;
-    if held.get("type").and_then(Value::as_str) != Some("queued_command") {
-        return None;
-    }
-    held.get("prompt")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
-}
-
 fn points_of(row: &Object) -> Vec<String> {
     POINTER_KEYS
         .iter()
@@ -359,7 +274,7 @@ where
         if text.is_empty() {
             continue;
         }
-        let Some(row) = parse(&text) else {
+        let Some(row) = parse_row(&text) else {
             unparsed += 1;
             unreadable.push(line);
             continue;
@@ -453,10 +368,11 @@ where
         }
 
         let open_tools = open.len() as u64;
-        for id in opened_by(&row) {
+        let calls = calls_of(&row);
+        for id in calls.opened {
             open.insert(id.to_owned());
         }
-        for id in answered_by(&row) {
+        for id in calls.answered {
             open.remove(id);
         }
         let opens = if kind == "user"
@@ -734,7 +650,7 @@ where
             continue;
         }
         body.push(rehomed(&text, inputs.session_id));
-        if let Some(row) = parse(&text) {
+        if let Some(row) = parse_row(&text) {
             if let Some(held) = row.get("turnPosition") {
                 position = Some(held.clone());
             }
@@ -841,7 +757,7 @@ where
     for (at, text) in lines.into_iter().enumerate() {
         let text = text?;
         let line = at + 1;
-        let Some(row) = parse(&text) else {
+        let Some(row) = parse_row(&text) else {
             problems.push(format!("line {line} does not parse"));
             continue;
         };
@@ -862,10 +778,11 @@ where
         if let Some(uuid) = text_of_key(&row, "uuid") {
             seen.insert(uuid.to_owned(), line);
         }
-        for id in opened_by(&row) {
+        let held = calls_of(&row);
+        for id in held.opened {
             calls.insert(id.to_owned());
         }
-        if paired && answered_by(&row).iter().any(|id| !calls.contains(*id)) {
+        if paired && held.answered.iter().any(|id| !calls.contains(*id)) {
             problems.push(format!(
                 "line {line} answers a call that is not in the file"
             ));

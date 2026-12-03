@@ -1,0 +1,16 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofClaude",
+	"name": "no-rows",
+	"input": {
+		"lines": []
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "no_conversation",
+			"detail": "The session file holds no conversation."
+		}
+	}
+}

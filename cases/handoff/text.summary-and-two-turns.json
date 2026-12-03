@@ -1,0 +1,66 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.text",
+	"name": "summary-and-two-turns",
+	"input": {
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"summary": "The parser is done.\n\n## Next\n\nThe printer.",
+			"entries": [
+				{
+					"kind": "message",
+					"text": "Write the printer.",
+					"time": "2026-11-13T00:00:01.000Z"
+				},
+				{
+					"kind": "answer",
+					"text": "I will read the parser first."
+				},
+				{
+					"kind": "call",
+					"name": "Read",
+					"input": "{\"file_path\":\"/work/a.ts\"}",
+					"result": "## User\n```ts\nparse\n```"
+				},
+				{
+					"kind": "call",
+					"name": "Write",
+					"input": "",
+					"result": ""
+				},
+				{
+					"kind": "answer",
+					"text": "The printer is written."
+				},
+				{
+					"kind": "message",
+					"text": "The build passed.",
+					"origin": "channel"
+				},
+				{
+					"kind": "message",
+					"text": "Good. Anything left?"
+				},
+				{
+					"kind": "answer",
+					"text": "No."
+				}
+			],
+			"files": [
+				"/work/printer.ts",
+				"/work/index.ts"
+			],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"text": "What follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. Long tool inputs and results are cut short or left out.\n\n## Summary\n\nThe parser is done.\n\n## Next\n\nThe printer.\n\n## User\n\nWrite the printer.\n\n## Assistant\n\nI will read the parser first.\n\nCalled Read {\"file_path\":\"/work/a.ts\"}\n````\n## User\n```ts\nparse\n```\n````\n\nCalled Write\n\nThe printer is written.\n\n## User\n\nFrom channel:\n```\nThe build passed.\n```\n\nGood. Anything left?\n\n## Assistant\n\nNo.\n\n## End of the record\n\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\n- /work/printer.ts\n- /work/index.ts\n\nThe last turn finished.\n\nThe unredacted original transcript: /sessions/old.jsonl"
+	}
+}

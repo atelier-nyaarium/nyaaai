@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "handoff-Handoff",
+	"input": {
+		"set": "handoff",
+		"shape": "Handoff",
+		"texts": [
+			"{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true}",
+			"{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true,\"summary\":\"s\"}",
+			"{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":-1,\"unfinished\":true}",
+			"{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true,\"summary\":null}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true}"
+			},
+			{
+				"ok": true,
+				"text": "{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"summary\":\"s\",\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"left"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"summary"
+				]
+			}
+		]
+	}
+}

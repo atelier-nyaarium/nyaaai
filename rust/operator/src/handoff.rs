@@ -1,0 +1,199 @@
+//! Conversation handoffs, from any backend.
+
+use nyaaai_contract::number::number_text;
+pub use nyaaai_contract::shapes::handoff::{
+    Handoff, HandoffEntry, HandoffMade, HandoffRefusal, HandoffRefused, HandoffSource,
+};
+use nyaaai_contract::text::{cut_utf8, utf8_length};
+
+use crate::prompts;
+
+/// Messages in a row, then what followed.
+pub struct HandoffTurn {
+    pub asked: Vec<String>,
+    pub replied: Vec<String>,
+}
+
+pub const HANDOFF_MAX_BYTES: usize = 400_000;
+const INPUT_BYTES: usize = 500;
+const RESULT_BYTES: usize = 2000;
+
+fn short(text: &str, max_bytes: usize) -> String {
+    cut_utf8(text, max_bytes).to_owned()
+}
+
+pub fn short_input(text: &str) -> String {
+    short(text, INPUT_BYTES)
+}
+
+pub fn short_result(text: &str) -> String {
+    short(text, RESULT_BYTES)
+}
+
+fn text_bytes(entry: &HandoffEntry) -> usize {
+    match entry {
+        HandoffEntry::Call(call) => {
+            utf8_length(&call.name)
+                + utf8_length(&call.input)
+                + utf8_length(call.result.as_deref().unwrap_or(""))
+        }
+        HandoffEntry::Message(held) => utf8_length(&held.text),
+        HandoffEntry::Answer(held) => utf8_length(&held.text),
+    }
+}
+
+/// Shortens inputs and results; the last message stays.
+pub fn capped_handoff(handoff: Handoff, max_bytes: usize) -> Handoff {
+    let mut entries = handoff.entries.clone();
+    let last = entries
+        .iter()
+        .rposition(|entry| matches!(entry, HandoffEntry::Message(_)));
+    let free = last.unwrap_or(entries.len());
+    let mut bytes = entries.iter().map(text_bytes).sum::<usize>()
+        + handoff.summary.as_deref().map(utf8_length).unwrap_or(0);
+
+    for entry in &mut entries[..free] {
+        if bytes <= max_bytes {
+            break;
+        }
+        if let HandoffEntry::Call(call) = entry
+            && let Some(result) = &mut call.result
+        {
+            bytes -= utf8_length(result);
+            *result = String::new();
+        }
+    }
+    for entry in &mut entries[..free] {
+        if bytes <= max_bytes {
+            break;
+        }
+        if let HandoffEntry::Call(call) = entry {
+            bytes -= utf8_length(&call.input);
+            call.input = String::new();
+        }
+    }
+    let mut left = 0usize;
+    for entry in &entries[..free] {
+        if bytes <= max_bytes {
+            break;
+        }
+        bytes -= text_bytes(entry);
+        left += 1;
+    }
+    let kept = entries.split_off(left);
+    Handoff {
+        entries: kept,
+        left: handoff.left + left as u64,
+        ..handoff
+    }
+}
+
+/// Its text cannot close the fence.
+fn fenced(text: &str) -> String {
+    let mut longest = 2usize;
+    let mut run = 0usize;
+    for char in text.chars() {
+        run = if char == '`' { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    let fence = "`".repeat(longest + 1);
+    format!("{fence}\n{text}\n{fence}")
+}
+
+fn entry_text(entry: &HandoffEntry) -> String {
+    match entry {
+        HandoffEntry::Answer(held) => held.text.clone(),
+        HandoffEntry::Message(held) => match &held.origin {
+            None => held.text.clone(),
+            Some(origin) => prompts::handoff_origin(origin, &fenced(&held.text)),
+        },
+        HandoffEntry::Call(call) => {
+            let named = if call.input.is_empty() {
+                call.name.clone()
+            } else {
+                format!("{} {}", call.name, call.input)
+            };
+            match &call.result {
+                None => prompts::handoff_open_call(&named),
+                Some(result) if result.is_empty() => prompts::handoff_call(&named),
+                Some(result) => {
+                    format!("{}\n{}", prompts::handoff_call(&named), fenced(result))
+                }
+            }
+        }
+    }
+}
+
+/// The first turn may hold no message.
+pub fn handoff_turns(entries: &[HandoffEntry]) -> Vec<HandoffTurn> {
+    let mut turns = vec![HandoffTurn {
+        asked: Vec::new(),
+        replied: Vec::new(),
+    }];
+    for entry in entries {
+        let message = matches!(entry, HandoffEntry::Message(_));
+        if message && turns.last().is_some_and(|turn| !turn.replied.is_empty()) {
+            turns.push(HandoffTurn {
+                asked: Vec::new(),
+                replied: Vec::new(),
+            });
+        }
+        let text = entry_text(entry);
+        if let Some(turn) = turns.last_mut() {
+            if message {
+                turn.asked.push(text);
+            } else {
+                turn.replied.push(text);
+            }
+        }
+    }
+    turns
+}
+
+pub fn paragraphs(texts: &[String]) -> String {
+    texts.join("\n\n")
+}
+
+/// Changed files and dropped entries.
+pub fn handoff_notes(handoff: &Handoff) -> Vec<String> {
+    let mut notes = Vec::new();
+    if !handoff.files.is_empty() {
+        let files = handoff
+            .files
+            .iter()
+            .map(|file| format!("- {file}"))
+            .collect::<Vec<String>>()
+            .join("\n");
+        notes.push(prompts::handoff_files(&files));
+    }
+    if handoff.left > 0 {
+        notes.push(prompts::handoff_left(&number_text(handoff.left as f64)));
+    }
+    notes
+}
+
+/// Markdown for a CLI that takes no seed.
+pub fn handoff_text(handoff: &Handoff) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    parts.push(prompts::handoff_frame(&handoff.from.cli));
+    if let Some(summary) = &handoff.summary {
+        parts.push(prompts::handoff_summary(summary));
+    }
+    for turn in handoff_turns(&handoff.entries) {
+        if !turn.asked.is_empty() {
+            parts.push(prompts::handoff_user(&paragraphs(&turn.asked)));
+        }
+        if !turn.replied.is_empty() {
+            parts.push(prompts::handoff_assistant(&paragraphs(&turn.replied)));
+        }
+    }
+    parts.push(prompts::HANDOFF_END.to_owned());
+    parts.extend(handoff_notes(handoff));
+    parts.push(if handoff.unfinished {
+        prompts::HANDOFF_UNFINISHED.to_owned()
+    } else {
+        prompts::HANDOFF_FINISHED.to_owned()
+    });
+    parts.push(prompts::handoff_source(&handoff.from.path));
+    paragraphs(&parts)
+}

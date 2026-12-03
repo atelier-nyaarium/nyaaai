@@ -1,5 +1,5 @@
 import type { Ids } from "@nyaaai/contract/id";
-import { jsString, parseJson, stringifyJson } from "@nyaaai/contract/json";
+import { jsString, stringifyJson } from "@nyaaai/contract/json";
 import { numberText, roundHalfUp } from "@nyaaai/contract/number";
 import type {
 	BoundaryMeta,
@@ -16,6 +16,7 @@ import type {
 import { collapseSpace, trimText, utf8Length } from "@nyaaai/contract/text";
 import { type Clock, isoTime, parseIsoTime } from "@nyaaai/contract/time";
 import { clearedNote, compactedSummary as compactedPrompt } from "../prompts";
+import { absorbedText, callsOf, isBoundary, parseRow, type Row, textOf } from "./sessionRow";
 
 export type {
 	BoundaryMeta,
@@ -62,8 +63,6 @@ export interface CutPorts {
 	cliVersion: () => Promise<string>;
 	summarize?: Summarizer;
 }
-
-type Row = Record<string, unknown>;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -112,46 +111,6 @@ const ENVELOPE_KEYS = ["userType", "entrypoint", "cwd", "version", "gitBranch", 
 const PICK_SLACK_MS = 2000;
 
 const refused = (reason: CutRefusal, detail: string): CutRefused => ({ ok: false, reason, detail });
-
-const parse = (text: string): Row | null => {
-	const row = parseJson(text);
-	return row && typeof row === "object" && !Array.isArray(row) ? (row as Row) : null;
-};
-
-const isBoundary = (row: Row) => row["type"] === "system" && row["subtype"] === "compact_boundary";
-
-const partsOf = (row: Row): Row[] => {
-	const content = (row["message"] as { content?: unknown } | undefined)?.content;
-	return Array.isArray(content) ? (content.filter((part) => part && typeof part === "object") as Row[]) : [];
-};
-
-/** Excludes request-log duplicates. */
-const callsOf = (row: Row): { opened: string[]; answered: string[] } => {
-	const ids = (kind: string, key: string) =>
-		partsOf(row)
-			.filter((part) => part["type"] === kind)
-			.map((part) => part[key])
-			.filter((id): id is string => typeof id === "string");
-	return {
-		opened: row["type"] === "assistant" ? ids("tool_use", "id") : [],
-		answered: row["type"] === "user" ? ids("tool_result", "tool_use_id") : [],
-	};
-};
-
-const textOf = (row: Row): string | undefined => {
-	const content = (row["message"] as { content?: unknown } | undefined)?.content;
-	if (typeof content === "string") return content;
-	const parts = partsOf(row);
-	if (parts.length === 0 || parts.some((part) => part["type"] === "tool_result")) return undefined;
-	return parts.map((part) => (typeof part["text"] === "string" ? part["text"] : "")).join("\n");
-};
-
-/** Queued prompt text. */
-function absorbedText(row: Row): string | undefined {
-	if (row["type"] !== "attachment") return undefined;
-	const held = row["attachment"] as Row | undefined;
-	return held?.["type"] === "queued_command" && typeof held["prompt"] === "string" ? held["prompt"] : undefined;
-}
 
 const pointsOf = (row: Row): string[] =>
 	POINTER_KEYS.map((key) => row[key]).filter((id): id is string => typeof id === "string");
@@ -216,7 +175,7 @@ export async function indexSession(lines: AsyncIterable<string>): Promise<Sessio
 	for await (const text of lines) {
 		line += 1;
 		if (text.length === 0) continue;
-		const row = parse(text);
+		const row = parseRow(text);
 		if (!row) {
 			unparsed += 1;
 			unreadable.push(line);
@@ -436,7 +395,7 @@ export async function* buildCut(
 		if (header.has(line)) headers.push(rehomed(text, inputs.sessionId));
 		if (!kept.has(line)) continue;
 		body.push(rehomed(text, inputs.sessionId));
-		const row = parse(text);
+		const row = parseRow(text);
 		if (typeof row?.["uuid"] === "string") envelope = row;
 		if (row?.["turnPosition"] !== undefined) position = row["turnPosition"];
 	}
@@ -512,7 +471,7 @@ export async function verifyCut(lines: AsyncIterable<string>, sessionId: string,
 	let line = 0;
 	for await (const text of lines) {
 		line += 1;
-		const row = parse(text);
+		const row = parseRow(text);
 		if (!row) {
 			problems.push(`line ${line} does not parse`);
 			continue;

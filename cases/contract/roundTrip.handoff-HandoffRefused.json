@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "handoff-HandoffRefused",
+	"input": {
+		"set": "handoff",
+		"shape": "HandoffRefused",
+		"texts": [
+			"{\"ok\":false,\"reason\":\"unreadable_rows\",\"detail\":\"\"}",
+			"{\"ok\":true,\"reason\":\"unreadable_rows\",\"detail\":\"\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"ok\":false,\"reason\":\"unreadable_rows\",\"detail\":\"\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"ok"
+				]
+			}
+		]
+	}
+}

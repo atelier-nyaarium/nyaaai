@@ -1,6 +1,7 @@
 //! Generated shapes, one module per set.
 
 pub mod frames;
+pub mod handoff;
 pub mod health;
 pub mod lifecycle;
 pub mod model;

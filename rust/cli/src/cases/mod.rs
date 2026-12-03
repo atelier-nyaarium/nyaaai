@@ -19,6 +19,7 @@ pub mod engine;
 pub mod entry;
 pub mod failure;
 pub mod gate;
+pub mod handoff;
 pub mod headers;
 pub mod health;
 pub mod js;

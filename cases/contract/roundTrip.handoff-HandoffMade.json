@@ -1,0 +1,35 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "handoff-HandoffMade",
+	"input": {
+		"set": "handoff",
+		"shape": "HandoffMade",
+		"texts": [
+			"{\"ok\":true,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true}}",
+			"{\"ok\":false,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true}}",
+			"{\"ok\":true}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"ok\":true,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"call\",\"name\":\"Bash\",\"input\":\"{}\"}],\"files\":[\"/work/a.ts\"],\"left\":0,\"unfinished\":true}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"ok"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"handoff"
+				]
+			}
+		]
+	}
+}

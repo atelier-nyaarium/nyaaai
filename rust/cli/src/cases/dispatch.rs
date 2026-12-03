@@ -175,6 +175,17 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SessionFileLinesOfInput,
             shapes::SessionFileLinesOfResult,
         >(input, super::session_file::lines_of),
+        "handoff.ofClaude" => run::<shapes::HandoffOfClaudeInput, shapes::HandoffOfClaudeResult>(
+            input,
+            super::handoff::of_claude,
+        ),
+        "handoff.text" => {
+            run::<shapes::HandoffTextInput, shapes::HandoffTextResult>(input, super::handoff::text)
+        }
+        "handoff.openCodeSeed" => run::<
+            shapes::HandoffOpenCodeSeedInput,
+            shapes::HandoffOpenCodeSeedResult,
+        >(input, super::handoff::open_code_seed),
         "paths.isInside" => run_with::<shapes::PathsIsInsideInput, shapes::PathsIsInsideResult>(
             input,
             root,
