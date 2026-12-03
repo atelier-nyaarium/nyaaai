@@ -52,7 +52,7 @@ export function settingsHosts(
 	let tail: Promise<unknown> = Promise.resolve();
 	const change: SettingsHostDeps["change"] = (plan) => {
 		const turn = tail.then(async () => {
-			const planned = await plan(settings.read());
+			const planned = plan(settings.read());
 			if (typeof planned === "string") return planned;
 			await settings.write(planned);
 			return null;
