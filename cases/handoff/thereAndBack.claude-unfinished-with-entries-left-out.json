@@ -1,0 +1,69 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "claude-unfinished-with-entries-left-out",
+	"input": {
+		"cli": "claude",
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"summary": "The parser is done.",
+			"entries": [
+				{
+					"kind": "answer",
+					"text": "The printer is written."
+				},
+				{
+					"kind": "message",
+					"text": "Run the tests."
+				},
+				{
+					"kind": "call",
+					"name": "Bash",
+					"input": "{\"command\":\"test\"}"
+				}
+			],
+			"files": [],
+			"left": 12,
+			"unfinished": true
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Claude Code",
+					"sessionId": "id-1",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The parser is done.\n\nOldest entries left out for size: 12.",
+				"entries": [
+					{
+						"kind": "answer",
+						"text": "The printer is written."
+					},
+					{
+						"kind": "message",
+						"text": "Run the tests.",
+						"time": "2026-11-13T02:00:00.000Z"
+					},
+					{
+						"kind": "call",
+						"name": "Bash",
+						"input": "{\"command\":\"test\"}"
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": true
+			}
+		},
+		"settled": true
+	}
+}

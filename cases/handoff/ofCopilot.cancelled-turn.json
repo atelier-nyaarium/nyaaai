@@ -1,0 +1,43 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCopilot",
+	"name": "cancelled-turn",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{\"sessionId\":\"s1\",\"copilotVersion\":\"1.0.117\"},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"Count\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.turn_start\",\"data\":{},\"id\":\"e2\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"One, two\"},\"id\":\"e3\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"abort\",\"data\":{\"reason\":\"user_initiated\"},\"id\":\"e4\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.turn_end\",\"data\":{},\"id\":\"e5\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "GitHub Copilot CLI",
+					"sessionId": "s1",
+					"version": "1.0.117",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Count",
+						"time": "2026-11-13T00:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "One, two"
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": true
+			}
+		}
+	}
+}

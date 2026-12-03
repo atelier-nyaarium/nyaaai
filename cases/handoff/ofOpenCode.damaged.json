@@ -1,0 +1,16 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofOpenCode",
+	"name": "damaged",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"id\""
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "unreadable_rows",
+			"detail": "The session file has a damaged row."
+		}
+	}
+}

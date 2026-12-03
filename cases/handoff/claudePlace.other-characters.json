@@ -1,0 +1,13 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.claudePlace",
+	"name": "other-characters",
+	"input": {
+		"folder": "/work/My_app.v2/😀",
+		"sessionId": "s1"
+	},
+	"expected": {
+		"place": "-work-My-app-v2---/s1.jsonl"
+	}
+}

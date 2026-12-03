@@ -1,11 +1,13 @@
 // Conversation handoffs, from any backend.
 
+import { stringifyJson } from "@nyaaai/contract/json";
 import { numberText } from "@nyaaai/contract/number";
 import type { Handoff, HandoffEntry } from "@nyaaai/contract/shapes/handoff";
 import { cutUtf8, utf8Length } from "@nyaaai/contract/text";
 import {
 	handoffAssistant,
 	handoffCall,
+	handoffCalls,
 	handoffEnd,
 	handoffFiles,
 	handoffFinished,
@@ -13,6 +15,7 @@ import {
 	handoffLeft,
 	handoffOpenCall,
 	handoffOrigin,
+	handoffReady,
 	handoffSource,
 	handoffSummary,
 	handoffUnfinished,
@@ -32,9 +35,15 @@ export type {
 //  Interfaces & Types
 
 /** Messages in a row, then what followed. */
-export interface HandoffTurn {
+interface HandoffTurn {
 	asked: string[];
 	replied: string[];
+}
+
+/** An answer is the assistant's; the rest is the user's. */
+export interface SeedMessage {
+	kind: "opening" | "message" | "answer" | "calls";
+	text: string;
 }
 
 ////////////////////////////////
@@ -43,6 +52,13 @@ export interface HandoffTurn {
 export const HANDOFF_MAX_BYTES = 400_000;
 const INPUT_BYTES = 500;
 const RESULT_BYTES = 2000;
+
+export const GAP = "\n\n";
+/** Tags no person types. */
+export const OPENING_START = "<nyaaai-handoff>\n";
+export const OPENING_END = "\n</nyaaai-handoff>";
+export const CALLS_START = "<nyaaai-calls>\n";
+export const CALLS_END = "\n</nyaaai-calls>";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -110,9 +126,9 @@ function entryText(entry: HandoffEntry): string {
 }
 
 /** The first turn may hold no message. */
-export function handoffTurns(entries: readonly HandoffEntry[]): [HandoffTurn, ...HandoffTurn[]] {
+function handoffTurns(entries: readonly HandoffEntry[]): HandoffTurn[] {
 	let turn: HandoffTurn = { asked: [], replied: [] };
-	const turns: [HandoffTurn, ...HandoffTurn[]] = [turn];
+	const turns = [turn];
 	for (const entry of entries) {
 		if (entry.kind === "message" && turn.replied.length > 0) {
 			turn = { asked: [], replied: [] };
@@ -123,7 +139,7 @@ export function handoffTurns(entries: readonly HandoffEntry[]): [HandoffTurn, ..
 	return turns;
 }
 
-export const paragraphs = (texts: readonly string[]): string => texts.join("\n\n");
+export const paragraphs = (texts: readonly string[]): string => texts.join(GAP);
 
 /** Each turn under its headings. */
 export const turnTexts = (entries: readonly HandoffEntry[]): string[] =>
@@ -137,6 +153,50 @@ export const handoffNotes = (handoff: Handoff): string[] => [
 	...(handoff.files.length > 0 ? [handoffFiles({ files: handoff.files.map((file) => `- ${file}`).join("\n") })] : []),
 	...(handoff.left > 0 ? [handoffLeft({ left: numberText(handoff.left) })] : []),
 ];
+
+/** The marked block, then what a later move keeps. */
+const openingText = (handoff: Handoff): string =>
+	paragraphs([
+		`${OPENING_START}${handoffFrame({ cli: handoff.from.cli })}\n${handoffSource({ path: handoff.from.path })}${OPENING_END}`,
+		...(handoff.summary === undefined ? [] : [handoff.summary]),
+		...handoffNotes(handoff),
+	]);
+
+/** No result can close the tag. */
+const callLine = ({ name, input, result }: Extract<HandoffEntry, { kind: "call" }>): string =>
+	stringifyJson({ name, input, ...(result === undefined ? {} : { result }) }).replaceAll("<", "\\u003c");
+
+/** What a seeded session says, opening first; it ends on an answer. */
+export function seedMessages(handoff: Handoff): SeedMessage[] {
+	const messages: SeedMessage[] = [{ kind: "opening", text: openingText(handoff) }];
+	const answer = (text: string) => {
+		const last = messages.at(-1);
+		// Some providers refuse two in a row.
+		if (last?.kind === "answer") last.text = paragraphs([last.text, text]);
+		else messages.push({ kind: "answer", text });
+	};
+	let calls: string[] = [];
+	const record = () => {
+		if (calls.length === 0) return;
+		const lines = [handoffCalls, ...calls].join("\n");
+		messages.push({ kind: "calls", text: `${CALLS_START}${lines}${CALLS_END}` });
+		calls = [];
+	};
+
+	if (handoff.entries[0]?.kind !== "answer") answer(handoffReady);
+	for (const entry of handoff.entries) {
+		if (entry.kind === "call") {
+			calls.push(callLine(entry));
+			continue;
+		}
+		record();
+		if (entry.kind === "answer") answer(entry.text);
+		else messages.push({ kind: "message", text: entryText(entry) });
+	}
+	record();
+	if (handoff.unfinished || messages.at(-1)?.kind !== "answer") answer(handoffUnfinished);
+	return messages;
+}
 
 /** Markdown for a CLI that takes no seed. */
 export function handoffText(handoff: Handoff): string {

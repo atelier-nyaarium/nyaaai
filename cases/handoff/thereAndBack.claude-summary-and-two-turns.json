@@ -1,0 +1,122 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "claude-summary-and-two-turns",
+	"input": {
+		"cli": "claude",
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"summary": "The parser is done.\n\n## Next\n\nThe printer.",
+			"entries": [
+				{
+					"kind": "message",
+					"text": "Write the printer.",
+					"time": "2026-11-13T00:00:01.000Z"
+				},
+				{
+					"kind": "answer",
+					"text": "I will read the parser first."
+				},
+				{
+					"kind": "call",
+					"name": "Read",
+					"input": "{\"file_path\":\"/work/a.ts\"}",
+					"result": "## User\n```ts\nparse\n```"
+				},
+				{
+					"kind": "call",
+					"name": "Write",
+					"input": "",
+					"result": ""
+				},
+				{
+					"kind": "answer",
+					"text": "The printer is written."
+				},
+				{
+					"kind": "message",
+					"text": "The build passed.",
+					"origin": "channel"
+				},
+				{
+					"kind": "message",
+					"text": "Good. Anything left?"
+				},
+				{
+					"kind": "answer",
+					"text": "No."
+				}
+			],
+			"files": [
+				"/work/printer.ts",
+				"/work/index.ts"
+			],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Claude Code",
+					"sessionId": "id-1",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The parser is done.\n\n## Next\n\nThe printer.\n\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\n- /work/printer.ts\n- /work/index.ts",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Write the printer.",
+						"time": "2026-11-13T02:00:00.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "I will read the parser first."
+					},
+					{
+						"kind": "call",
+						"name": "Read",
+						"input": "{\"file_path\":\"/work/a.ts\"}",
+						"result": "## User\n```ts\nparse\n```"
+					},
+					{
+						"kind": "call",
+						"name": "Write",
+						"input": "",
+						"result": ""
+					},
+					{
+						"kind": "answer",
+						"text": "The printer is written."
+					},
+					{
+						"kind": "message",
+						"text": "From channel:\n```\nThe build passed.\n```",
+						"time": "2026-11-13T02:00:00.000Z"
+					},
+					{
+						"kind": "message",
+						"text": "Good. Anything left?",
+						"time": "2026-11-13T02:00:00.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "No."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		},
+		"settled": true
+	}
+}

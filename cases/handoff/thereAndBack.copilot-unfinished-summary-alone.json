@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "copilot-unfinished-summary-alone",
+	"input": {
+		"cli": "copilot",
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"summary": "The parser is done.",
+			"entries": [],
+			"files": [],
+			"left": 0,
+			"unfinished": true
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "GitHub Copilot CLI",
+					"sessionId": "id-1",
+					"version": "1.0.117",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The parser is done.",
+				"entries": [],
+				"files": [],
+				"left": 0,
+				"unfinished": true
+			}
+		},
+		"settled": true
+	}
+}

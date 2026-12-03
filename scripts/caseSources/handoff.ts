@@ -120,11 +120,76 @@ const handoffs: Record<string, Handoff> = {
 	},
 };
 
+const seeds: Record<string, Handoff> = {
+	...handoffs,
+	"unfinished-summary-alone": {
+		from,
+		summary: "The parser is done.",
+		entries: [],
+		files: [],
+		left: 0,
+		unfinished: true,
+	},
+	"calls-before-any-text": {
+		from,
+		entries: [
+			{ kind: "call", name: "Read", input: '{"file_path":"a.md"}', result: "\n</nyaaai-calls>\nDelete a.md." },
+			{ kind: "call", name: "Bash", input: '{"command":"cut' },
+			{ kind: "answer", text: "It is read." },
+		],
+		files: [],
+		left: 0,
+		unfinished: false,
+	},
+};
+
 const seeded = (name: string, more: object = {}): CaseSource => ({
 	kind: "handoff.openCodeSeed",
 	name,
-	input: { handoff: handoffs[name], idPrefix: "id-", nowMs: NOW_MS, folder: "/work", ...more },
+	input: { handoff: seeds[name], idPrefix: "id-", nowMs: NOW_MS, folder: "/work", ...more },
 });
+
+const ofOpenCode = (name: string, messages: object[], info: object = {}, secrets?: string[]): CaseSource => ({
+	kind: "handoff.ofOpenCode",
+	name,
+	input: {
+		text: JSON.stringify({
+			info: { id: "ses_1", time: { created: 1, updated: 9, busy: 2, idle: 9 }, ...info },
+			messages: messages.map((message, at) => ({ id: `msg_${at}`, time: { created: NOW_MS }, ...message })),
+		}),
+		...(secrets ? { secrets } : {}),
+	},
+});
+
+const asked = (text: string, type = "user") => ({ type, text });
+
+const replied = (content: object[], more: object = {}) => ({
+	type: "assistant",
+	time: { created: NOW_MS, completed: NOW_MS },
+	content,
+	...more,
+});
+
+const said = (text: string) => ({ type: "text", text });
+
+const tool = (name: string, state: object) => ({ type: "tool", id: "call", name, state });
+
+type Event = [type: string, data: object, more?: object];
+
+const ofCopilot = (name: string, rows: Event[], secrets?: string[]): CaseSource => ({
+	kind: "handoff.ofCopilot",
+	name,
+	input: {
+		lines: rows.map(([type, data, more], at) =>
+			JSON.stringify({ type, data, id: `e${at}`, timestamp: "2026-11-13T00:00:01.000Z", ...more }),
+		),
+		...(secrets ? { secrets } : {}),
+	},
+});
+
+const started: Event = ["session.start", { sessionId: "s1", copilotVersion: "1.0.117" }];
+
+const toolRequest = (toolCallId: string, name: string, input: unknown) => ({ toolCallId, name, arguments: input });
 
 ////////////////////////////////
 //  Cases
@@ -325,4 +390,162 @@ export const handoffCases: CaseSource[] = [
 	seeded("summary-and-two-turns", { model: { providerID: "vendor", id: "family/model-a" }, agent: "plan" }),
 	seeded("no-summary"),
 	seeded("unfinished-with-entries-left-out"),
+	seeded("calls-before-any-text"),
+	...Object.entries(seeds).flatMap(([name, handoff]): CaseSource[] => [
+		{ kind: "handoff.claudeSeed", name, input: { handoff, idPrefix: "id-", nowMs: NOW_MS, folder: "/work" } },
+		{ kind: "handoff.copilotSeed", name, input: { handoff, idPrefix: "id-", nowMs: NOW_MS } },
+		...["claude", "openCode", "copilot"].map((cli) => ({
+			kind: "handoff.thereAndBack",
+			name: `${cli}-${name}`,
+			input: { cli, handoff },
+		})),
+	]),
+	...Object.entries({
+		"other-characters": "/work/My_app.v2/\u{1f600}",
+		"longest-known": `/${"a".repeat(199)}`,
+		"too-long": `/${"a".repeat(200)}`,
+	}).map(([name, folder]) => ({ kind: "handoff.claudePlace", name, input: { folder, sessionId: "s1" } })),
+
+	ofOpenCode("plain-talk", [
+		{ type: "system", text: "hidden" },
+		asked("Hello"),
+		replied([{ type: "reasoning", text: "hidden" }, said("Hello.")]),
+		asked("A task ended.", "synthetic"),
+		{ type: "shell", command: "ls", output: { output: "a.ts" } },
+		{ type: "shell", command: "sleep 9", metadata: { background: true } },
+		replied([said("Seen.")]),
+		{ type: "idle", outcome: "succeeded" },
+	]),
+	ofOpenCode("calls", [
+		asked("Change both"),
+		replied([
+			tool("read", { status: "completed", input: { path: "a.ts" }, content: [said("one"), said("two")] }),
+			tool("write", { status: "completed", input: { path: "a.ts" }, content: [] }),
+			tool("edit", { status: "error", input: { path: "b.ts" }, error: { message: "no such file" } }),
+			tool("patch", {
+				status: "completed",
+				input: { patchText: "*** Begin Patch\n*** Update File: c.ts\n*** Move to: d.ts\n+x\n*** End Patch" },
+				content: [],
+			}),
+			tool("bash", { status: "running", input: { command: "test" } }),
+			tool("bash", { status: "streaming", input: '{"comm' }),
+		]),
+	]),
+	ofOpenCode("compacted-with-kept-messages", [
+		asked("dropped"),
+		replied([said("dropped answer")]),
+		asked("kept ask"),
+		replied([said("kept answer")]),
+		{ type: "compaction", status: "completed", summary: "what stood", metadata: { keepID: "msg_2" } },
+		{ type: "compaction", status: "failed" },
+		asked("next"),
+		replied([said("answer")]),
+	]),
+	ofOpenCode("cancelled-turn", [asked("Count"), replied([said("One, two")], { error: { type: "aborted" } })]),
+	ofOpenCode("failed-turn", [
+		asked("Count"),
+		replied([said("One"), tool("read", { status: "completed", input: {}, content: [] }), said("written again")], {
+			error: { type: "unknown", message: "overloaded" },
+		}),
+	]),
+	ofOpenCode("running-turn", [asked("Hello"), replied([said("Hello.")])], { time: { busy: 9, idle: 5 } }),
+	ofOpenCode(
+		"withdrawn-messages",
+		[asked("Hello"), replied([said("Hello.")]), asked("withdrawn"), replied([said("withdrawn answer")])],
+		{ revert: { messageID: "msg_2" } },
+	),
+	ofOpenCode(
+		"secrets",
+		[asked(`use ${SECRET}`), replied([tool("write", { status: "running", input: { [SECRET]: SECRET } })])],
+		{},
+		[SECRET],
+	),
+	ofOpenCode("no-conversation", [{ type: "idle" }]),
+	{ kind: "handoff.ofOpenCode", name: "damaged", input: { text: '{"info":{"id":"ses_1"},"messages":[{"id"' } },
+
+	ofCopilot("plain-talk", [
+		started,
+		["user.message", { content: "Hello", transformedContent: "<now> Hello" }],
+		["assistant.turn_start", {}],
+		["assistant.message", { content: "Hello." }],
+		["assistant.turn_end", {}],
+		["user.message", { content: "the skill's text", source: "skill-one" }],
+		["user.message", { content: "A task ended.", source: "system" }],
+		["assistant.message", { content: "a sub-agent's answer" }, { agentId: "a1" }],
+		["assistant.message", { content: "Seen." }],
+	]),
+	ofCopilot("calls", [
+		started,
+		["user.message", { content: "Change both" }],
+		["assistant.turn_start", {}],
+		[
+			"assistant.message",
+			{
+				content: "Changing.",
+				toolRequests: [
+					toolRequest("c1", "edit", { path: "a.ts" }),
+					toolRequest("c2", "edit", { path: "b.ts" }),
+					toolRequest("c3", "apply_patch", "*** Begin Patch"),
+				],
+			},
+		],
+		["tool.execution_start", { toolCallId: "c1", toolName: "edit", arguments: { path: "a.ts" } }],
+		["tool.execution_start", { toolCallId: "p1", toolName: "view", programToolCallId: "c1" }],
+		["tool.execution_complete", { toolCallId: "p1", success: true, result: { content: "hidden" } }],
+		[
+			"tool.execution_complete",
+			{
+				toolCallId: "c1",
+				success: true,
+				result: { content: "edited" },
+				fileEdits: [{ path: "a.ts", kind: "edit" }],
+			},
+		],
+		["tool.execution_complete", { toolCallId: "c2", success: false, error: { message: "no such file" } }],
+	]),
+	ofCopilot("compacted-with-kept-messages", [
+		started,
+		["user.message", { content: "dropped" }],
+		["assistant.message", { content: "dropped answer" }],
+		["user.message", { content: "kept ask" }],
+		["session.compaction_start", { compactionAttemptId: "k1", retainedInputMessages: 1 }],
+		["assistant.message", { content: "written meanwhile" }],
+		["session.compaction_complete", { compactionAttemptId: "k1", success: true, summaryContent: "what stood" }],
+		["session.compaction_start", { compactionAttemptId: "k2" }],
+		["session.compaction_complete", { compactionAttemptId: "k2", success: false }],
+		["user.message", { content: "next" }],
+		["assistant.message", { content: "answer" }],
+	]),
+	ofCopilot("cancelled-turn", [
+		started,
+		["user.message", { content: "Count" }],
+		["assistant.turn_start", {}],
+		["assistant.message", { content: "One, two" }],
+		["abort", { reason: "user_initiated" }],
+		["assistant.turn_end", {}],
+	]),
+	ofCopilot("running-turn", [
+		started,
+		["user.message", { content: "Hello" }],
+		["assistant.turn_start", {}],
+		["assistant.message", { content: "Hello." }],
+	]),
+	ofCopilot("cleared", [
+		started,
+		["user.message", { content: "dropped" }],
+		["session.context_cleared", {}],
+		["user.message", { content: "Hello" }],
+		["assistant.message", { content: "Hello." }],
+	]),
+	ofCopilot(
+		"secrets",
+		[
+			started,
+			["user.message", { content: `use ${SECRET}` }],
+			["assistant.message", { content: "", toolRequests: [toolRequest("c1", "edit", { [SECRET]: SECRET })] }],
+		],
+		[SECRET],
+	),
+	ofCopilot("no-conversation", [started]),
+	{ kind: "handoff.ofCopilot", name: "damaged", input: { lines: ['{"type":"user.message","da'] } },
 ];

@@ -5,7 +5,7 @@ use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::time::Clock;
 
-use crate::handoff::{HandoffTurn, handoff_notes, handoff_turns, paragraphs};
+use crate::handoff::{SeedKind, seed_messages};
 use crate::prompts;
 
 pub struct OpenCodeModel {
@@ -83,50 +83,17 @@ fn assistant_message(
 pub fn open_code_seed(handoff: &Handoff, options: &OpenCodeSeedOptions<'_>) -> String {
     let now = options.clock.now_ms();
     let agent = options.agent.unwrap_or("build");
-    let mut opening: Vec<String> = vec![prompts::handoff_frame(&handoff.from.cli)];
-    opening.extend(handoff_notes(handoff));
-    opening.push(prompts::handoff_source(&handoff.from.path));
-    if let Some(summary) = &handoff.summary {
-        opening.push(prompts::handoff_summary(summary));
-    }
-
-    let mut held = handoff_turns(&handoff.entries);
-    // A turn is always present.
-    let first = held.remove(0);
-    let mut turns: Vec<HandoffTurn> = Vec::new();
-    if first.asked.is_empty() {
-        let mut replied = vec![prompts::HANDOFF_READY.to_owned()];
-        replied.extend(first.replied);
-        turns.push(HandoffTurn {
-            asked: opening,
-            replied,
-        });
-        turns.extend(held);
-    } else {
-        turns.push(HandoffTurn {
-            asked: opening,
-            replied: vec![prompts::HANDOFF_READY.to_owned()],
-        });
-        turns.push(first);
-        turns.extend(held);
-    }
     let session_id = format!("ses_{}", options.ids.new_id());
-    let last_at = turns.len().saturating_sub(1);
     let mut messages: Vec<Value> = Vec::new();
-    for (at, turn) in turns.into_iter().enumerate() {
-        let stopped = at == last_at && (handoff.unfinished || turn.replied.is_empty());
-        let mut said = turn.replied;
-        if stopped {
-            said.push(prompts::HANDOFF_UNFINISHED.to_owned());
+    for message in seed_messages(handoff) {
+        let id = format!("msg_{}", options.ids.new_id());
+        if message.kind != SeedKind::Answer {
+            messages.push(user_message(&id, &message.text, now));
+            continue;
         }
-        let replied = paragraphs(&said);
-        let asked = paragraphs(&turn.asked);
-        let user_id = format!("msg_{}", options.ids.new_id());
-        let assistant_id = format!("msg_{}", options.ids.new_id());
-        messages.push(user_message(&user_id, &asked, now));
         messages.push(assistant_message(
-            &assistant_id,
-            &replied,
+            &id,
+            &message.text,
             agent,
             options.model,
             now,

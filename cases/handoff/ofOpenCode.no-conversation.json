@@ -1,0 +1,16 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofOpenCode",
+	"name": "no-conversation",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\",\"time\":{\"created\":1,\"updated\":9,\"busy\":2,\"idle\":9}},\"messages\":[{\"id\":\"msg_0\",\"time\":{\"created\":1794535200000},\"type\":\"idle\"}]}"
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "no_conversation",
+			"detail": "The session file holds no conversation."
+		}
+	}
+}

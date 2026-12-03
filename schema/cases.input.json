@@ -2185,6 +2185,79 @@
 				"result"
 			]
 		},
+		"HandoffOfOpenCodeInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"secrets": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"HandoffOfOpenCodeResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffRefused"
+						}
+					]
+				}
+			},
+			"required": [
+				"result"
+			]
+		},
+		"HandoffOfCopilotInput": {
+			"type": "object",
+			"properties": {
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"secrets": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"lines"
+			]
+		},
+		"HandoffOfCopilotResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffRefused"
+						}
+					]
+				}
+			},
+			"required": [
+				"result"
+			]
+		},
 		"HandoffTextInput": {
 			"type": "object",
 			"properties": {
@@ -2259,6 +2332,149 @@
 			},
 			"required": [
 				"text"
+			]
+		},
+		"HandoffClaudeSeedInput": {
+			"type": "object",
+			"properties": {
+				"handoff": {
+					"$ref": "handoff.input.json#/$defs/Handoff"
+				},
+				"idPrefix": {
+					"type": "string"
+				},
+				"nowMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"folder": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"handoff",
+				"idPrefix",
+				"nowMs",
+				"folder"
+			]
+		},
+		"HandoffClaudeSeedResult": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"sessionId",
+				"text"
+			]
+		},
+		"HandoffClaudePlaceInput": {
+			"type": "object",
+			"properties": {
+				"folder": {
+					"type": "string"
+				},
+				"sessionId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"folder",
+				"sessionId"
+			]
+		},
+		"HandoffClaudePlaceResult": {
+			"type": "object",
+			"properties": {
+				"place": {
+					"type": [
+						"string",
+						"null"
+					]
+				}
+			},
+			"required": [
+				"place"
+			]
+		},
+		"HandoffCopilotSeedInput": {
+			"type": "object",
+			"properties": {
+				"handoff": {
+					"$ref": "handoff.input.json#/$defs/Handoff"
+				},
+				"idPrefix": {
+					"type": "string"
+				},
+				"nowMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"handoff",
+				"idPrefix",
+				"nowMs"
+			]
+		},
+		"HandoffCopilotSeedResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"HandoffThereAndBackInput": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"type": "string",
+					"enum": [
+						"claude",
+						"openCode",
+						"copilot"
+					]
+				},
+				"handoff": {
+					"$ref": "handoff.input.json#/$defs/Handoff"
+				}
+			},
+			"required": [
+				"cli",
+				"handoff"
+			]
+		},
+		"HandoffThereAndBackResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.input.json#/$defs/HandoffRefused"
+						}
+					]
+				},
+				"settled": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"result",
+				"settled"
 			]
 		},
 		"PathsIsInsideInput": {

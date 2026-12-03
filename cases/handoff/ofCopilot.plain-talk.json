@@ -1,0 +1,56 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCopilot",
+	"name": "plain-talk",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{\"sessionId\":\"s1\",\"copilotVersion\":\"1.0.117\"},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"Hello\",\"transformedContent\":\"<now> Hello\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.turn_start\",\"data\":{},\"id\":\"e2\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Hello.\"},\"id\":\"e3\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.turn_end\",\"data\":{},\"id\":\"e4\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"the skill's text\",\"source\":\"skill-one\"},\"id\":\"e5\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"A task ended.\",\"source\":\"system\"},\"id\":\"e6\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"a sub-agent's answer\"},\"id\":\"e7\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"agentId\":\"a1\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Seen.\"},\"id\":\"e8\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "GitHub Copilot CLI",
+					"sessionId": "s1",
+					"version": "1.0.117",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Hello",
+						"time": "2026-11-13T00:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "Hello."
+					},
+					{
+						"kind": "message",
+						"text": "A task ended.",
+						"time": "2026-11-13T00:00:01.000Z",
+						"origin": "system"
+					},
+					{
+						"kind": "answer",
+						"text": "Seen."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

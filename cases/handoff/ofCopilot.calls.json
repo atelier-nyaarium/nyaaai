@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCopilot",
+	"name": "calls",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{\"sessionId\":\"s1\",\"copilotVersion\":\"1.0.117\"},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"Change both\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.turn_start\",\"data\":{},\"id\":\"e2\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Changing.\",\"toolRequests\":[{\"toolCallId\":\"c1\",\"name\":\"edit\",\"arguments\":{\"path\":\"a.ts\"}},{\"toolCallId\":\"c2\",\"name\":\"edit\",\"arguments\":{\"path\":\"b.ts\"}},{\"toolCallId\":\"c3\",\"name\":\"apply_patch\",\"arguments\":\"*** Begin Patch\"}]},\"id\":\"e3\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"tool.execution_start\",\"data\":{\"toolCallId\":\"c1\",\"toolName\":\"edit\",\"arguments\":{\"path\":\"a.ts\"}},\"id\":\"e4\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"tool.execution_start\",\"data\":{\"toolCallId\":\"p1\",\"toolName\":\"view\",\"programToolCallId\":\"c1\"},\"id\":\"e5\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"p1\",\"success\":true,\"result\":{\"content\":\"hidden\"}},\"id\":\"e6\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"c1\",\"success\":true,\"result\":{\"content\":\"edited\"},\"fileEdits\":[{\"path\":\"a.ts\",\"kind\":\"edit\"}]},\"id\":\"e7\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"c2\",\"success\":false,\"error\":{\"message\":\"no such file\"}},\"id\":\"e8\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "GitHub Copilot CLI",
+					"sessionId": "s1",
+					"version": "1.0.117",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Change both",
+						"time": "2026-11-13T00:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "Changing."
+					},
+					{
+						"kind": "call",
+						"name": "edit",
+						"input": "{\"path\":\"a.ts\"}",
+						"result": "edited"
+					},
+					{
+						"kind": "call",
+						"name": "edit",
+						"input": "{\"path\":\"b.ts\"}",
+						"result": "no such file"
+					},
+					{
+						"kind": "call",
+						"name": "apply_patch",
+						"input": "*** Begin Patch"
+					}
+				],
+				"files": [
+					"a.ts"
+				],
+				"left": 0,
+				"unfinished": true
+			}
+		}
+	}
+}

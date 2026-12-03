@@ -1,0 +1,58 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCopilot",
+	"name": "compacted-with-kept-messages",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{\"sessionId\":\"s1\",\"copilotVersion\":\"1.0.117\"},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"dropped\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"dropped answer\"},\"id\":\"e2\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"kept ask\"},\"id\":\"e3\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"session.compaction_start\",\"data\":{\"compactionAttemptId\":\"k1\",\"retainedInputMessages\":1},\"id\":\"e4\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"written meanwhile\"},\"id\":\"e5\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"session.compaction_complete\",\"data\":{\"compactionAttemptId\":\"k1\",\"success\":true,\"summaryContent\":\"what stood\"},\"id\":\"e6\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"session.compaction_start\",\"data\":{\"compactionAttemptId\":\"k2\"},\"id\":\"e7\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"session.compaction_complete\",\"data\":{\"compactionAttemptId\":\"k2\",\"success\":false},\"id\":\"e8\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"next\"},\"id\":\"e9\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"answer\"},\"id\":\"e10\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "GitHub Copilot CLI",
+					"sessionId": "s1",
+					"version": "1.0.117",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "what stood",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "kept ask",
+						"time": "2026-11-13T00:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "written meanwhile"
+					},
+					{
+						"kind": "message",
+						"text": "next",
+						"time": "2026-11-13T00:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "answer"
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

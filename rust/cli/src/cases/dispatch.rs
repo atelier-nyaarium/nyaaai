@@ -187,6 +187,16 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::handoff::of_claude,
         ),
+        "handoff.ofOpenCode" => run::<
+            shapes::HandoffOfOpenCodeInput,
+            shapes::HandoffOfOpenCodeResult,
+        >(input, super::handoff::of_open_code),
+        "handoff.ofCopilot" => {
+            run::<shapes::HandoffOfCopilotInput, shapes::HandoffOfCopilotResult>(
+                input,
+                super::handoff::of_copilot,
+            )
+        }
         "handoff.text" => {
             run::<shapes::HandoffTextInput, shapes::HandoffTextResult>(input, super::handoff::text)
         }
@@ -194,6 +204,22 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::HandoffOpenCodeSeedInput,
             shapes::HandoffOpenCodeSeedResult,
         >(input, super::handoff::open_code_seed),
+        "handoff.claudeSeed" => run::<
+            shapes::HandoffClaudeSeedInput,
+            shapes::HandoffClaudeSeedResult,
+        >(input, super::handoff::claude_seed),
+        "handoff.claudePlace" => run::<
+            shapes::HandoffClaudePlaceInput,
+            shapes::HandoffClaudePlaceResult,
+        >(input, super::handoff::claude_place),
+        "handoff.copilotSeed" => run::<
+            shapes::HandoffCopilotSeedInput,
+            shapes::HandoffCopilotSeedResult,
+        >(input, super::handoff::copilot_seed),
+        "handoff.thereAndBack" => run::<
+            shapes::HandoffThereAndBackInput,
+            shapes::HandoffThereAndBackResult,
+        >(input, super::handoff::there_and_back),
         "paths.isInside" => run_with::<shapes::PathsIsInsideInput, shapes::PathsIsInsideResult>(
             input,
             root,

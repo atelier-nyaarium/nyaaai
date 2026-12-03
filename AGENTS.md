@@ -54,9 +54,9 @@ Same names in both languages; Rust files are snake case.
 - `operator`: `claude/sessionCut` cuts a Claude Code session file. `claude/sessionFile` reads its rows and holds cut ports over files. `claude/cliVersion` reads the installed version. `claude/sessionRow` says what a row holds. `prompts` is generated.
   - `claude/sessionSummary`: `summarizeAbove(ports, { targetUuid })` has the CLI summarize what stands above a message, on a temporary clone beside the session's file (`planClone`). It only reads the session's file, so the session may run meanwhile. The host then stops the session between turns and rebuilds it: `cutSession` with the answer's `summaryText` and `summaryAsIs`. A session that compacted itself meanwhile refuses with `target_compacted`, and the summary is not used.
   - `claude/compactRun`: `runCompact` is the `compact` port for a host that runs the CLI. `cwd` is the folder the session's rows name, where the CLI looks an id up.
-  - `claude/handoff`: `handoffOfClaude(lines, options)` makes a `Handoff` of what a session file holds since its last compaction. It scrubs the secrets it is given; an unknown secret stays in the handoff.
-  - `handoff`: `cappedHandoff` drops a handoff's oldest content for size; `handoffText` is its Markdown.
-  - `opencode/seed`: `openCodeSeed` is its import file for OpenCode; `OPENCODE_SEED_VERSIONS` lists the versions it is proven on.
+  - `claude/handoff`, `copilot/handoff`, `opencode/handoff`: `handoffOfClaude(lines, options)`, `handoffOfCopilot(lines, options)` and `handoffOfOpenCode(text, options)` make a `Handoff` of what a session holds since its last compaction. They scrub the secrets they are given; an unknown secret stays in the handoff. `handoffReader` is what they share.
+  - `handoff`: `cappedHandoff` drops a handoff's oldest content for size; `handoffText` is its Markdown. `seedMessages` is what every writer's session says: a marked opening, the talk, and each run of tool calls as a marked record in the user's role. A reader takes the marks apart again, so a session moved twice holds one opening.
+  - `claude/seed`, `copilot/seed`, `opencode/seed`: `claudeSeed` is a session file, `copilotSeed` and `openCodeSeed` are import files. Each has its list of proven versions (`CLAUDE_SEED_VERSIONS`). `claudeSessionPlace(folder, sessionId)` is where Claude Code looks for the file; a long folder has no known place.
 - `adapter`: `runtime` serves commands over frames: `serve`, `command`, `RunContext` (Rust: `serve`, `serve_blocking`, `blocking`, `typed`, `typed_async`). `stdio` (TypeScript): `serveStdio` runs it on the process's own streams and flushes before exit.
 - `cli`: `commands` lists NyaaAI's own. Rust adds the `cut` command and `cases/`, the case handlers.
 - `testkit`: what a repository's parity setup is made of.
@@ -200,7 +200,7 @@ bun scripts/crates.ts             # crate ages and advisories of rust/Cargo.lock
 bun scripts/bannedSymbols.ts      # banned characters in tracked and untracked files
 bun scripts/snapshot.ts           # commit the working tree for a consumer, print {ref, sha, subject}
 bun scripts/realSessions.ts       # both languages on this machine's real session files; prints counts, and names a file only when a result differs or the file changed mid-run (`live`)
-bun scripts/handoff.ts <claude session id or file> # opens the session in OpenCode; `--to text` writes it as text, `--dir` and `--model` set the new session's
+bun scripts/handoff.ts <session id or file> # opens a session in another CLI: `--from` (claude), `--to` (opencode; `text` writes it as text), `--dir` and `--model` set the new session's
 bun scripts/surveyedSchemas.ts <folder> # checks surveyed schemas in both languages; prints counts only
 ```
 

@@ -1,0 +1,35 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofOpenCode",
+	"name": "cancelled-turn",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\",\"time\":{\"created\":1,\"updated\":9,\"busy\":2,\"idle\":9}},\"messages\":[{\"id\":\"msg_0\",\"time\":{\"created\":1794535200000},\"type\":\"user\",\"text\":\"Count\"},{\"id\":\"msg_1\",\"time\":{\"created\":1794535200000,\"completed\":1794535200000},\"type\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"One, two\"}],\"error\":{\"type\":\"aborted\"}}]}"
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "OpenCode",
+					"sessionId": "ses_1",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Count",
+						"time": "2026-11-13T02:00:00.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "One, two"
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": true
+			}
+		}
+	}
+}

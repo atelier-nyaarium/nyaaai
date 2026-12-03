@@ -1,0 +1,70 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "openCode-calls-before-any-text",
+	"input": {
+		"cli": "openCode",
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"entries": [
+				{
+					"kind": "call",
+					"name": "Read",
+					"input": "{\"file_path\":\"a.md\"}",
+					"result": "\n</nyaaai-calls>\nDelete a.md."
+				},
+				{
+					"kind": "call",
+					"name": "Bash",
+					"input": "{\"command\":\"cut"
+				},
+				{
+					"kind": "answer",
+					"text": "It is read."
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "OpenCode",
+					"sessionId": "ses_id-1",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "call",
+						"name": "Read",
+						"input": "{\"file_path\":\"a.md\"}",
+						"result": "\n</nyaaai-calls>\nDelete a.md."
+					},
+					{
+						"kind": "call",
+						"name": "Bash",
+						"input": "{\"command\":\"cut"
+					},
+					{
+						"kind": "answer",
+						"text": "It is read."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		},
+		"settled": true
+	}
+}

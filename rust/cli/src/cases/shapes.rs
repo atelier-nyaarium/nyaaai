@@ -4083,6 +4083,172 @@ impl Shape for HandoffOfClaudeResultResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfOpenCodeInput {
+    pub text: String,
+    pub secrets: Option<Vec<String>>,
+}
+
+impl Shape for HandoffOfOpenCodeInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let secrets = shape::optional(object, "secrets", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { text, secrets })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        if let Some(held) = &self.secrets {
+            object.insert(
+                "secrets",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfOpenCodeResult {
+    pub result: HandoffOfOpenCodeResultResult,
+}
+
+impl Shape for HandoffOfOpenCodeResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let result = shape::required(
+            object,
+            "result",
+            at,
+            HandoffOfOpenCodeResultResult::decode_at,
+        )?;
+        Ok(Self { result })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("result", self.result.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HandoffOfOpenCodeResultResult {
+    HandoffMade(nyaaai_contract::shapes::handoff::HandoffMade),
+    HandoffRefused(nyaaai_contract::shapes::handoff::HandoffRefused),
+}
+
+impl Shape for HandoffOfOpenCodeResultResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffMade::decode_at(value, at) {
+            return Ok(Self::HandoffMade(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffRefused::decode_at(value, at) {
+            return Ok(Self::HandoffRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::HandoffMade(held) => held.encode(),
+            Self::HandoffRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfCopilotInput {
+    pub lines: Vec<String>,
+    pub secrets: Option<Vec<String>>,
+}
+
+impl Shape for HandoffOfCopilotInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let lines = shape::required(object, "lines", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let secrets = shape::optional(object, "secrets", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { lines, secrets })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "lines",
+            Value::Array(
+                self.lines
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.secrets {
+            object.insert(
+                "secrets",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfCopilotResult {
+    pub result: HandoffOfCopilotResultResult,
+}
+
+impl Shape for HandoffOfCopilotResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let result = shape::required(
+            object,
+            "result",
+            at,
+            HandoffOfCopilotResultResult::decode_at,
+        )?;
+        Ok(Self { result })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("result", self.result.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HandoffOfCopilotResultResult {
+    HandoffMade(nyaaai_contract::shapes::handoff::HandoffMade),
+    HandoffRefused(nyaaai_contract::shapes::handoff::HandoffRefused),
+}
+
+impl Shape for HandoffOfCopilotResultResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffMade::decode_at(value, at) {
+            return Ok(Self::HandoffMade(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffRefused::decode_at(value, at) {
+            return Ok(Self::HandoffRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::HandoffMade(held) => held.encode(),
+            Self::HandoffRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct HandoffTextInput {
     pub handoff: nyaaai_contract::shapes::handoff::Handoff,
 }
@@ -4218,6 +4384,282 @@ impl Shape for HandoffOpenCodeSeedResult {
         let mut object = Object::new();
         object.insert("text", Value::from(self.text.as_str()));
         Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffClaudeSeedInput {
+    pub handoff: nyaaai_contract::shapes::handoff::Handoff,
+    pub id_prefix: String,
+    pub now_ms: i64,
+    pub folder: String,
+}
+
+impl Shape for HandoffClaudeSeedInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let handoff = shape::required(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        let id_prefix = shape::required(object, "idPrefix", at, shape::text)?;
+        let now_ms = shape::required(object, "nowMs", at, shape::integer)?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        Ok(Self {
+            handoff,
+            id_prefix,
+            now_ms,
+            folder,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("handoff", self.handoff.encode());
+        object.insert("idPrefix", Value::from(self.id_prefix.as_str()));
+        object.insert("nowMs", Value::Number(self.now_ms as f64));
+        object.insert("folder", Value::from(self.folder.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffClaudeSeedResult {
+    pub session_id: String,
+    pub text: String,
+}
+
+impl Shape for HandoffClaudeSeedResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let session_id = shape::required(object, "sessionId", at, shape::text)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { session_id, text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("sessionId", Value::from(self.session_id.as_str()));
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffClaudePlaceInput {
+    pub folder: String,
+    pub session_id: String,
+}
+
+impl Shape for HandoffClaudePlaceInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        let session_id = shape::required(object, "sessionId", at, shape::text)?;
+        Ok(Self { folder, session_id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("folder", Value::from(self.folder.as_str()));
+        object.insert("sessionId", Value::from(self.session_id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffClaudePlaceResult {
+    pub place: Option<String>,
+}
+
+impl Shape for HandoffClaudePlaceResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let place = shape::required(object, "place", at, |value, at| {
+            shape::nullable(value, at, shape::text)
+        })?;
+        Ok(Self { place })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "place",
+            self.place
+                .as_ref()
+                .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffCopilotSeedInput {
+    pub handoff: nyaaai_contract::shapes::handoff::Handoff,
+    pub id_prefix: String,
+    pub now_ms: i64,
+}
+
+impl Shape for HandoffCopilotSeedInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let handoff = shape::required(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        let id_prefix = shape::required(object, "idPrefix", at, shape::text)?;
+        let now_ms = shape::required(object, "nowMs", at, shape::integer)?;
+        Ok(Self {
+            handoff,
+            id_prefix,
+            now_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("handoff", self.handoff.encode());
+        object.insert("idPrefix", Value::from(self.id_prefix.as_str()));
+        object.insert("nowMs", Value::Number(self.now_ms as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffCopilotSeedResult {
+    pub text: String,
+}
+
+impl Shape for HandoffCopilotSeedResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffThereAndBackInput {
+    pub cli: HandoffThereAndBackInputCli,
+    pub handoff: nyaaai_contract::shapes::handoff::Handoff,
+}
+
+impl Shape for HandoffThereAndBackInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let cli = shape::required(object, "cli", at, HandoffThereAndBackInputCli::decode_at)?;
+        let handoff = shape::required(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        Ok(Self { cli, handoff })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("cli", self.cli.encode());
+        object.insert("handoff", self.handoff.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HandoffThereAndBackInputCli {
+    Claude,
+    OpenCode,
+    Copilot,
+}
+
+impl HandoffThereAndBackInputCli {
+    pub const ALL: [Self; 3] = [Self::Claude, Self::OpenCode, Self::Copilot];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::OpenCode => "openCode",
+            Self::Copilot => "copilot",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for HandoffThereAndBackInputCli {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffThereAndBackResult {
+    pub result: HandoffThereAndBackResultResult,
+    pub settled: bool,
+}
+
+impl Shape for HandoffThereAndBackResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let result = shape::required(
+            object,
+            "result",
+            at,
+            HandoffThereAndBackResultResult::decode_at,
+        )?;
+        let settled = shape::required(object, "settled", at, shape::flag)?;
+        Ok(Self { result, settled })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("result", self.result.encode());
+        object.insert("settled", Value::Bool(self.settled));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HandoffThereAndBackResultResult {
+    HandoffMade(nyaaai_contract::shapes::handoff::HandoffMade),
+    HandoffRefused(nyaaai_contract::shapes::handoff::HandoffRefused),
+}
+
+impl Shape for HandoffThereAndBackResultResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffMade::decode_at(value, at) {
+            return Ok(Self::HandoffMade(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffRefused::decode_at(value, at) {
+            return Ok(Self::HandoffRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::HandoffMade(held) => held.encode(),
+            Self::HandoffRefused(held) => held.encode(),
+        }
     }
 }
 

@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCopilot",
+	"name": "no-conversation",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{\"sessionId\":\"s1\",\"copilotVersion\":\"1.0.117\"},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "no_conversation",
+			"detail": "The session file holds no conversation."
+		}
+	}
+}

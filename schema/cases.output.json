@@ -2300,6 +2300,83 @@
 			],
 			"additionalProperties": false
 		},
+		"HandoffOfOpenCodeInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"secrets": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"HandoffOfOpenCodeResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffRefused"
+						}
+					]
+				}
+			},
+			"required": [
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"HandoffOfCopilotInput": {
+			"type": "object",
+			"properties": {
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"secrets": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"lines"
+			],
+			"additionalProperties": false
+		},
+		"HandoffOfCopilotResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffRefused"
+						}
+					]
+				}
+			},
+			"required": [
+				"result"
+			],
+			"additionalProperties": false
+		},
 		"HandoffTextInput": {
 			"type": "object",
 			"properties": {
@@ -2378,6 +2455,157 @@
 			},
 			"required": [
 				"text"
+			],
+			"additionalProperties": false
+		},
+		"HandoffClaudeSeedInput": {
+			"type": "object",
+			"properties": {
+				"handoff": {
+					"$ref": "handoff.output.json#/$defs/Handoff"
+				},
+				"idPrefix": {
+					"type": "string"
+				},
+				"nowMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"folder": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"handoff",
+				"idPrefix",
+				"nowMs",
+				"folder"
+			],
+			"additionalProperties": false
+		},
+		"HandoffClaudeSeedResult": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"sessionId",
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"HandoffClaudePlaceInput": {
+			"type": "object",
+			"properties": {
+				"folder": {
+					"type": "string"
+				},
+				"sessionId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"folder",
+				"sessionId"
+			],
+			"additionalProperties": false
+		},
+		"HandoffClaudePlaceResult": {
+			"type": "object",
+			"properties": {
+				"place": {
+					"type": [
+						"string",
+						"null"
+					]
+				}
+			},
+			"required": [
+				"place"
+			],
+			"additionalProperties": false
+		},
+		"HandoffCopilotSeedInput": {
+			"type": "object",
+			"properties": {
+				"handoff": {
+					"$ref": "handoff.output.json#/$defs/Handoff"
+				},
+				"idPrefix": {
+					"type": "string"
+				},
+				"nowMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"handoff",
+				"idPrefix",
+				"nowMs"
+			],
+			"additionalProperties": false
+		},
+		"HandoffCopilotSeedResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"HandoffThereAndBackInput": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"type": "string",
+					"enum": [
+						"claude",
+						"openCode",
+						"copilot"
+					]
+				},
+				"handoff": {
+					"$ref": "handoff.output.json#/$defs/Handoff"
+				}
+			},
+			"required": [
+				"cli",
+				"handoff"
+			],
+			"additionalProperties": false
+		},
+		"HandoffThereAndBackResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffRefused"
+						}
+					]
+				},
+				"settled": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"result",
+				"settled"
 			],
 			"additionalProperties": false
 		},

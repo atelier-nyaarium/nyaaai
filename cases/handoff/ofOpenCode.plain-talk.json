@@ -1,0 +1,51 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofOpenCode",
+	"name": "plain-talk",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\",\"time\":{\"created\":1,\"updated\":9,\"busy\":2,\"idle\":9}},\"messages\":[{\"id\":\"msg_0\",\"time\":{\"created\":1794535200000},\"type\":\"system\",\"text\":\"hidden\"},{\"id\":\"msg_1\",\"time\":{\"created\":1794535200000},\"type\":\"user\",\"text\":\"Hello\"},{\"id\":\"msg_2\",\"time\":{\"created\":1794535200000,\"completed\":1794535200000},\"type\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"hidden\"},{\"type\":\"text\",\"text\":\"Hello.\"}]},{\"id\":\"msg_3\",\"time\":{\"created\":1794535200000},\"type\":\"synthetic\",\"text\":\"A task ended.\"},{\"id\":\"msg_4\",\"time\":{\"created\":1794535200000},\"type\":\"shell\",\"command\":\"ls\",\"output\":{\"output\":\"a.ts\"}},{\"id\":\"msg_5\",\"time\":{\"created\":1794535200000},\"type\":\"shell\",\"command\":\"sleep 9\",\"metadata\":{\"background\":true}},{\"id\":\"msg_6\",\"time\":{\"created\":1794535200000,\"completed\":1794535200000},\"type\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Seen.\"}]},{\"id\":\"msg_7\",\"time\":{\"created\":1794535200000},\"type\":\"idle\",\"outcome\":\"succeeded\"}]}"
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "OpenCode",
+					"sessionId": "ses_1",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Hello",
+						"time": "2026-11-13T02:00:00.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "Hello."
+					},
+					{
+						"kind": "message",
+						"text": "A task ended.",
+						"time": "2026-11-13T02:00:00.000Z",
+						"origin": "synthetic"
+					},
+					{
+						"kind": "message",
+						"text": "ls\na.ts",
+						"time": "2026-11-13T02:00:00.000Z",
+						"origin": "shell"
+					},
+					{
+						"kind": "answer",
+						"text": "Seen."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

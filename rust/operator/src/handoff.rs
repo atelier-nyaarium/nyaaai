@@ -1,22 +1,46 @@
 //! Conversation handoffs, from any backend.
 
+use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::number::number_text;
 pub use nyaaai_contract::shapes::handoff::{
-    Handoff, HandoffEntry, HandoffMade, HandoffRefusal, HandoffRefused, HandoffSource,
+    Handoff, HandoffEntry, HandoffEntryCall, HandoffMade, HandoffRefusal, HandoffRefused,
+    HandoffSource,
 };
 use nyaaai_contract::text::{cut_utf8, utf8_length};
 
 use crate::prompts;
 
 /// Messages in a row, then what followed.
-pub struct HandoffTurn {
-    pub asked: Vec<String>,
-    pub replied: Vec<String>,
+struct HandoffTurn {
+    asked: Vec<String>,
+    replied: Vec<String>,
+}
+
+/// Who says a seeded message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SeedKind {
+    Opening,
+    Message,
+    Answer,
+    Calls,
+}
+
+/// One message of a seeded session.
+pub struct SeedMessage {
+    pub kind: SeedKind,
+    pub text: String,
 }
 
 pub const HANDOFF_MAX_BYTES: usize = 400_000;
 const INPUT_BYTES: usize = 500;
 const RESULT_BYTES: usize = 2000;
+
+pub const GAP: &str = "\n\n";
+/// Tags no person types.
+pub const OPENING_START: &str = "<nyaaai-handoff>\n";
+pub const OPENING_END: &str = "\n</nyaaai-handoff>";
+pub const CALLS_START: &str = "<nyaaai-calls>\n";
+pub const CALLS_END: &str = "\n</nyaaai-calls>";
 
 fn short(text: &str, max_bytes: usize) -> String {
     cut_utf8(text, max_bytes).to_owned()
@@ -125,7 +149,7 @@ fn entry_text(entry: &HandoffEntry) -> String {
 }
 
 /// The first turn may hold no message.
-pub fn handoff_turns(entries: &[HandoffEntry]) -> Vec<HandoffTurn> {
+fn handoff_turns(entries: &[HandoffEntry]) -> Vec<HandoffTurn> {
     let mut turns = vec![HandoffTurn {
         asked: Vec::new(),
         replied: Vec::new(),
@@ -151,7 +175,7 @@ pub fn handoff_turns(entries: &[HandoffEntry]) -> Vec<HandoffTurn> {
 }
 
 pub fn paragraphs(texts: &[String]) -> String {
-    texts.join("\n\n")
+    texts.join(GAP)
 }
 
 /// Each turn under its headings.
@@ -187,6 +211,100 @@ pub fn handoff_notes(handoff: &Handoff) -> Vec<String> {
         notes.push(prompts::handoff_left(&number_text(handoff.left as f64)));
     }
     notes
+}
+
+/// The marked block, then what a later move keeps.
+fn opening_text(handoff: &Handoff) -> String {
+    let frame = prompts::handoff_frame(&handoff.from.cli);
+    let source = prompts::handoff_source(&handoff.from.path);
+    let block = format!("{OPENING_START}{frame}\n{source}{OPENING_END}");
+    let mut parts = vec![block];
+    if let Some(summary) = &handoff.summary {
+        parts.push(summary.clone());
+    }
+    parts.extend(handoff_notes(handoff));
+    paragraphs(&parts)
+}
+
+/// No result can close the tag.
+fn call_line(call: &HandoffEntryCall) -> String {
+    let mut object = Object::new();
+    object.insert("name", Value::from(call.name.as_str()));
+    object.insert("input", Value::from(call.input.as_str()));
+    if let Some(result) = &call.result {
+        object.insert("result", Value::from(result.as_str()));
+    }
+    stringify_json(&Value::Object(object)).replace('<', "\\u003c")
+}
+
+/// Joins an answer onto the one above it.
+fn push_answer(messages: &mut Vec<SeedMessage>, text: String) {
+    if let Some(SeedMessage {
+        kind: SeedKind::Answer,
+        text: last,
+    }) = messages.last_mut()
+    {
+        *last = paragraphs(&[last.clone(), text]);
+        return;
+    }
+    messages.push(SeedMessage {
+        kind: SeedKind::Answer,
+        text,
+    });
+}
+
+/// Writes the calls held so far as one record.
+fn record_calls(messages: &mut Vec<SeedMessage>, calls: &mut Vec<String>) {
+    if calls.is_empty() {
+        return;
+    }
+    let mut lines = vec![prompts::HANDOFF_CALLS.to_owned()];
+    lines.append(calls);
+    messages.push(SeedMessage {
+        kind: SeedKind::Calls,
+        text: format!("{CALLS_START}{}{CALLS_END}", lines.join("\n")),
+    });
+}
+
+/// What a seeded session says, opening first; it ends on an answer.
+pub fn seed_messages(handoff: &Handoff) -> Vec<SeedMessage> {
+    let mut messages = vec![SeedMessage {
+        kind: SeedKind::Opening,
+        text: opening_text(handoff),
+    }];
+    let mut calls: Vec<String> = Vec::new();
+
+    if !matches!(handoff.entries.first(), Some(HandoffEntry::Answer(_))) {
+        push_answer(&mut messages, prompts::HANDOFF_READY.to_owned());
+    }
+    for entry in &handoff.entries {
+        match entry {
+            HandoffEntry::Call(call) => calls.push(call_line(call)),
+            HandoffEntry::Answer(held) => {
+                record_calls(&mut messages, &mut calls);
+                push_answer(&mut messages, held.text.clone());
+            }
+            HandoffEntry::Message(_) => {
+                record_calls(&mut messages, &mut calls);
+                messages.push(SeedMessage {
+                    kind: SeedKind::Message,
+                    text: entry_text(entry),
+                });
+            }
+        }
+    }
+    record_calls(&mut messages, &mut calls);
+    let ends_on_answer = matches!(
+        messages.last(),
+        Some(SeedMessage {
+            kind: SeedKind::Answer,
+            ..
+        })
+    );
+    if handoff.unfinished || !ends_on_answer {
+        push_answer(&mut messages, prompts::HANDOFF_UNFINISHED.to_owned());
+    }
+    messages
 }
 
 /// Markdown for a CLI that takes no seed.

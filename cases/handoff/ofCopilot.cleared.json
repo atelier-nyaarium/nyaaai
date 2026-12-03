@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCopilot",
+	"name": "cleared",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{\"sessionId\":\"s1\",\"copilotVersion\":\"1.0.117\"},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"dropped\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"session.context_cleared\",\"data\":{},\"id\":\"e2\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"Hello\"},\"id\":\"e3\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Hello.\"},\"id\":\"e4\",\"timestamp\":\"2026-11-13T00:00:01.000Z\"}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "GitHub Copilot CLI",
+					"sessionId": "s1",
+					"version": "1.0.117",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Hello",
+						"time": "2026-11-13T00:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "Hello."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

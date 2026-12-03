@@ -1,32 +1,26 @@
 // Claude Code sessions as handoffs.
 
-import { stringifyJson } from "@nyaaai/contract/json";
-import { scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
-import type {
-	Handoff,
-	HandoffEntry,
-	HandoffMade,
-	HandoffRefusal,
-	HandoffRefused,
-} from "@nyaaai/contract/shapes/handoff";
+import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { trimText } from "@nyaaai/contract/text";
-import { cappedHandoff, HANDOFF_MAX_BYTES, shortInput, shortResult } from "../handoff";
+import {
+	callInput,
+	callResult,
+	cleanerOf,
+	type HandoffOptions,
+	isCallRecord,
+	madeHandoff,
+	type TextEdit,
+	textAt,
+	unreadable,
+} from "../handoffReader";
 import { absorbedText, callPartsOf, isBoundary, parseRow, partsOf, type Row, resultText, textOf } from "./sessionRow";
 
 ////////////////////////////////
 //  Interfaces & Types
 
-type TextEdit = (text: string) => string;
-
-export interface ClaudeHandoffOptions {
-	/** The transcript's path. */
-	path: string;
-	/** Known secrets; each becomes `[key]` in every text. */
-	secrets?: readonly string[];
+export interface ClaudeHandoffOptions extends HandoffOptions {
 	/** Cleans a message's text; `sessionBody` when absent. */
 	bodyOf?: TextEdit;
-	/** `HANDOFF_MAX_BYTES` when absent. */
-	maxBytes?: number;
 }
 
 interface HeldEntry {
@@ -65,8 +59,6 @@ const LOCAL_COMMAND = "<command-name>";
 ////////////////////////////////
 //  Functions & Helpers
 
-const refused = (reason: HandoffRefusal, detail: string): HandoffRefused => ({ ok: false, reason, detail });
-
 /** An unclosed block stays. */
 function withoutBlocks(text: string, tag: string): string {
 	const [open, close] = [`<${tag}>`, `</${tag}>`];
@@ -89,25 +81,16 @@ export function sessionBody(text: string): string {
 	return said === text ? text : trimText(said);
 }
 
-/** Edits every text and key. */
-function edited(value: unknown, edit: TextEdit): unknown {
-	if (typeof value === "string") return edit(value);
-	if (Array.isArray(value)) return value.map((item) => edited(item, edit));
-	if (value === null || typeof value !== "object") return value;
-	return Object.fromEntries(Object.entries(value).map(([key, item]) => [edit(key), edited(item, edit)]));
-}
-
-const textAt = (row: unknown, key: string): string | undefined => {
-	const value = (row as Row | null | undefined)?.[key];
-	return typeof value === "string" ? value : undefined;
-};
-
 const originOf = (row: Row): string | undefined =>
 	textAt(row["origin"], "kind") ?? textAt((row["attachment"] as Row | undefined)?.["origin"], "kind");
 
 /** The CLI's own notes have no origin. */
-const messageOf = (row: Row): string | undefined =>
-	row["type"] === "user" && (row["isMeta"] !== true || originOf(row) !== undefined) ? textOf(row) : absorbedText(row);
+function messageOf(row: Row): string | undefined {
+	if (row["type"] !== "user") return absorbedText(row);
+	const text = textOf(row);
+	const own = row["isMeta"] === true && originOf(row) === undefined;
+	return own && !isCallRecord(text ?? "") ? undefined : text;
+}
 
 function answersOf(row: Row, clean: TextEdit): HeldEntry[] {
 	const { opened } = callPartsOf(row);
@@ -118,10 +101,9 @@ function answersOf(row: Row, clean: TextEdit): HeldEntry[] {
 		const name = textAt(part, "name") ?? "";
 		const key = EDIT_TOOLS.get(name);
 		const file = key === undefined ? undefined : textAt(part["input"], key);
-		const input = shortInput(stringifyJson(edited(part["input"] ?? {}, clean)));
 		return [
 			{
-				entry: { kind: "call", name: clean(name), input },
+				entry: { kind: "call", name: clean(name), input: callInput(part["input"], clean) },
 				id: part["id"] as string,
 				...(file === undefined ? {} : { file: clean(file) }),
 			},
@@ -192,14 +174,14 @@ class Standing {
 		const { answered } = callPartsOf(row);
 		for (const part of answered)
 			this.results.set(part["tool_use_id"] as string, {
-				text: shortResult(this.clean(resultText(part))),
+				text: callResult(resultText(part), this.clean),
 				failed: part["is_error"] === true,
 			});
 		if (answered.length > 0) return true;
 
 		const said = messageOf(row);
 		if (said === undefined) return false;
-		const text = this.clean(this.bodyOf(said));
+		const text = this.clean(isCallRecord(said) ? said : this.bodyOf(said));
 		if (trimText(text) === "") return this.dropsCommand(textAt(row, "parentUuid"));
 		const begins = row["type"] === "user";
 		if (begins) this.begin(above);
@@ -261,8 +243,7 @@ export async function handoffOfClaude(
 	lines: AsyncIterable<string>,
 	options: ClaudeHandoffOptions,
 ): Promise<HandoffMade | HandoffRefused> {
-	const spellings = (options.secrets ?? []).flatMap((secret) => secretSpellings(secret));
-	const clean: TextEdit = (text) => (spellings.length === 0 ? text : scrubSpellings(text, spellings));
+	const clean = cleanerOf(options.secrets);
 	const standing = new Standing(clean, options.bodyOf ?? sessionBody);
 	let sessionId: string | undefined;
 	let version: string | undefined;
@@ -279,15 +260,12 @@ export async function handoffOfClaude(
 		standing.read(row);
 	}
 
-	if (damaged) return refused("unreadable_rows", "The session file has a damaged row.");
-	const held = standing.end();
-	if (held.summary === undefined && held.entries.length === 0)
-		return refused("no_conversation", "The session file holds no conversation.");
+	if (damaged) return unreadable();
 	const from = {
 		cli: "Claude Code",
 		...(sessionId === undefined ? {} : { sessionId }),
 		...(version === undefined ? {} : { version }),
 		path: clean(options.path),
 	};
-	return { ok: true, handoff: cappedHandoff({ from, ...held, left: 0 }, options.maxBytes ?? HANDOFF_MAX_BYTES) };
+	return madeHandoff({ from, ...standing.end() }, clean, options.maxBytes);
 }

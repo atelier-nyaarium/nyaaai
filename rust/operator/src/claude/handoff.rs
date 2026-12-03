@@ -3,23 +3,21 @@
 use std::collections::{HashMap, HashSet};
 use std::io;
 
-use nyaaai_contract::json::{Object, Value, stringify_json};
-use nyaaai_contract::secret::{Spelling, scrub_spellings, secret_spellings};
+use nyaaai_contract::json::{Object, Value};
 use nyaaai_contract::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryAnswer, HandoffEntryCall, HandoffEntryMessage, HandoffMade,
-    HandoffRefusal, HandoffRefused, HandoffSource,
+    HandoffRefused, HandoffSource,
 };
 use nyaaai_contract::text::trim_text;
 
-use crate::handoff::{HANDOFF_MAX_BYTES, capped_handoff, short_input, short_result};
+use crate::handoff_reader::{
+    Cleaner, Edit, call_input, call_result, is_call_record, made_handoff, text_at, unreadable,
+};
 
 use super::session_row::{
     absorbed_text, call_parts_of, is_boundary, is_true, parse_row, parts_of, result_text, text_of,
     text_of_key,
 };
-
-/// Cleans one text.
-pub type Edit<'a> = &'a dyn Fn(&str) -> String;
 
 pub struct ClaudeHandoffOptions<'a> {
     /// The transcript's path.
@@ -64,19 +62,6 @@ const EDIT_TOOLS: &[(&str, &str)] = &[
 ];
 
 const LOCAL_COMMAND: &str = "<command-name>";
-const DAMAGED: &str = "The session file has a damaged row.";
-const NO_CONVERSATION: &str = "The session file holds no conversation.";
-
-fn refused(reason: HandoffRefusal, detail: &str) -> HandoffRefused {
-    HandoffRefused {
-        reason,
-        detail: detail.to_owned(),
-    }
-}
-
-fn text_at<'a>(row: Option<&'a Value>, key: &str) -> Option<&'a str> {
-    row.and_then(|held| held.get(key)).and_then(Value::as_str)
-}
 
 /// An unclosed block stays.
 fn without_blocks(text: &str, tag: &str) -> String {
@@ -116,22 +101,6 @@ pub fn session_body(text: &str) -> String {
     }
 }
 
-/// Edits every text and key.
-fn edited(value: &Value, edit: Edit<'_>) -> Value {
-    match value {
-        Value::String(text) => Value::String(edit(text)),
-        Value::Array(items) => Value::Array(items.iter().map(|item| edited(item, edit)).collect()),
-        Value::Object(object) => {
-            let mut out = Object::new();
-            for (key, item) in object.iter() {
-                out.insert(edit(key), edited(item, edit));
-            }
-            Value::Object(out)
-        }
-        other => other.clone(),
-    }
-}
-
 fn origin_of(row: &Object) -> Option<&str> {
     text_at(row.get("origin"), "kind").or_else(|| {
         text_at(
@@ -143,12 +112,15 @@ fn origin_of(row: &Object) -> Option<&str> {
 
 /// The CLI's own notes have no origin.
 fn message_of(row: &Object) -> Option<String> {
-    if text_of_key(row, "type") == Some("user")
-        && (!is_true(row, "isMeta") || origin_of(row).is_some())
-    {
-        text_of(row)
+    if text_of_key(row, "type") != Some("user") {
+        return absorbed_text(row);
+    }
+    let text = text_of(row);
+    let own = is_true(row, "isMeta") && origin_of(row).is_none();
+    if own && !is_call_record(text.as_deref().unwrap_or("")) {
+        None
     } else {
-        absorbed_text(row)
+        text
     }
 }
 
@@ -193,17 +165,11 @@ fn answers_of(row: &Object, clean: Edit<'_>) -> Vec<HeldEntry> {
             .find(|(held, _)| *held == name)
             .map(|(_, key)| *key);
         let file = key.and_then(|key| text_at(part.get("input"), key));
-        let input = part
-            .get("input")
-            .filter(|held| !held.is_null())
-            .cloned()
-            .unwrap_or_else(|| Value::Object(Object::new()));
-        let input = short_input(&stringify_json(&edited(&input, clean)));
         let id = part.get("id").and_then(Value::as_str).unwrap_or("");
         out.push(HeldEntry {
             entry: HandoffEntry::Call(HandoffEntryCall {
                 name: clean(name),
-                input,
+                input: call_input(part.get("input"), clean),
                 result: None,
             }),
             id: Some(id.to_owned()),
@@ -349,7 +315,7 @@ impl<'a> Standing<'a> {
             self.results.insert(
                 id.to_owned(),
                 ResultLine {
-                    text: short_result(&clean(&result_text(part))),
+                    text: call_result(&result_text(part), clean),
                     failed: part.get("is_error").and_then(Value::as_bool) == Some(true),
                 },
             );
@@ -361,7 +327,12 @@ impl<'a> Standing<'a> {
         let Some(said) = message_of(row) else {
             return false;
         };
-        let text = clean(&(self.body_of)(&said));
+        let body = if is_call_record(&said) {
+            said
+        } else {
+            (self.body_of)(&said)
+        };
+        let text = clean(&body);
         if trim_text(&text).is_empty() {
             return self.drops_command(text_of_key(row, "parentUuid"));
         }
@@ -469,19 +440,9 @@ pub fn handoff_of_claude<I>(
 where
     I: IntoIterator<Item = io::Result<String>>,
 {
-    let spellings: Vec<Spelling> = options
-        .secrets
-        .iter()
-        .flat_map(|secret| secret_spellings(secret))
-        .collect();
-    let clean = move |text: &str| -> String {
-        if spellings.is_empty() {
-            text.to_owned()
-        } else {
-            scrub_spellings(text, &spellings)
-        }
-    };
-    let default_body: &dyn Fn(&str) -> String = &session_body;
+    let cleaner = Cleaner::new(options.secrets);
+    let clean = |text: &str| cleaner.edit(text);
+    let default_body: Edit<'_> = &session_body;
     let body_of = options.body_of.unwrap_or(default_body);
     let mut standing = Standing::new(&clean, body_of);
     let mut session_id: Option<String> = None;
@@ -516,15 +477,9 @@ where
     }
 
     if damaged {
-        return Ok(Err(refused(HandoffRefusal::UnreadableRows, DAMAGED)));
+        return Ok(Err(unreadable()));
     }
-    let held = standing.end();
-    if held.summary.is_none() && held.entries.is_empty() {
-        return Ok(Err(refused(
-            HandoffRefusal::NoConversation,
-            NO_CONVERSATION,
-        )));
-    }
+    let ended = standing.end();
     let from = HandoffSource {
         cli: "Claude Code".to_owned(),
         session_id,
@@ -533,14 +488,11 @@ where
     };
     let handoff = Handoff {
         from,
-        summary: held.summary,
-        entries: held.entries,
-        files: held.files,
+        summary: ended.summary,
+        entries: ended.entries,
+        files: ended.files,
         left: 0,
-        unfinished: held.unfinished,
+        unfinished: ended.unfinished,
     };
-    let max_bytes = options.max_bytes.unwrap_or(HANDOFF_MAX_BYTES);
-    Ok(Ok(HandoffMade {
-        handoff: capped_handoff(handoff, max_bytes),
-    }))
+    Ok(made_handoff(handoff, &clean, options.max_bytes))
 }

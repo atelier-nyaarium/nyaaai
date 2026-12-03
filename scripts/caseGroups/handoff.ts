@@ -3,7 +3,11 @@ import { z } from "@nyaaai/contract/shape";
 import { Handoff, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { steppedClock } from "@nyaaai/contract/time";
 import { handoffOfClaude } from "@nyaaai/operator/claude/handoff";
+import { claudeSeed, claudeSessionPlace } from "@nyaaai/operator/claude/seed";
+import { handoffOfCopilot } from "@nyaaai/operator/copilot/handoff";
+import { copilotSeed } from "@nyaaai/operator/copilot/seed";
 import { handoffText } from "@nyaaai/operator/handoff";
+import { handoffOfOpenCode } from "@nyaaai/operator/opencode/handoff";
 import { openCodeSeed } from "@nyaaai/operator/opencode/seed";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { handoffCases } from "../caseSources/handoff";
@@ -21,11 +25,45 @@ export const HandoffOfClaudeInput = z.object({
 });
 export type HandoffOfClaudeInput = z.infer<typeof HandoffOfClaudeInput>;
 
+export const HandoffCli = z.enum(["claude", "openCode", "copilot"]);
+export type HandoffCli = z.infer<typeof HandoffCli>;
+
+////////////////////////////////
+//  Constants
+
+const PATH = "/sessions/old.jsonl";
+
 ////////////////////////////////
 //  Functions & Helpers
 
+/** Each kind needs its own shape. */
+const readResult = () => z.object({ result: z.union([HandoffMade, HandoffRefused]) });
+
 async function* each(rows: string[]): AsyncGenerator<string> {
 	yield* rows;
+}
+
+/** The events Copilot's import makes of a seed. */
+const copilotImport = (seed: string): string[] =>
+	seed
+		.split("\n")
+		.filter((line) => line !== "")
+		.map((line) => {
+			const row = JSON.parse(line);
+			if (row.type === "session")
+				return { type: "session.start", data: { sessionId: row.externalId, copilotVersion: "1.0.117" } };
+			const data = { messageId: row.id, content: row.content[0].text };
+			return { type: `${row.role}.message`, data, id: row.id, timestamp: row.timestamp };
+		})
+		.map((row) => JSON.stringify(row));
+
+/** Writes a session, then reads it. */
+async function moved(cli: HandoffCli, handoff: Handoff): Promise<HandoffMade | HandoffRefused> {
+	const made = { ids: countedIds("id-"), clock: steppedClock(1_794_535_200_000), folder: "/work" };
+	const options = { path: PATH };
+	if (cli === "openCode") return handoffOfOpenCode(openCodeSeed(handoff, made), options);
+	if (cli === "claude") return handoffOfClaude(each(claudeSeed(handoff, made).text.split("\n")), options);
+	return handoffOfCopilot(each(copilotImport(copilotSeed(handoff, made))), options);
 }
 
 ////////////////////////////////
@@ -33,15 +71,23 @@ async function* each(rows: string[]): AsyncGenerator<string> {
 
 export const handoff = caseGroup("handoff", {
 	kinds: {
-		ofClaude: kind(
-			HandoffOfClaudeInput,
-			z.object({ result: z.union([HandoffMade, HandoffRefused]) }),
-			async ({ lines, bodyOf, ...options }) => ({
-				result: await handoffOfClaude(each(lines), {
-					path: "/sessions/old.jsonl",
-					...options,
-					...(bodyOf === undefined ? {} : { bodyOf: BODIES[bodyOf] }),
-				}),
+		ofClaude: kind(HandoffOfClaudeInput, readResult(), async ({ lines, bodyOf, ...options }) => ({
+			result: await handoffOfClaude(each(lines), {
+				path: PATH,
+				...options,
+				...(bodyOf === undefined ? {} : { bodyOf: BODIES[bodyOf] }),
+			}),
+		})),
+		ofOpenCode: kind(
+			z.object({ text: z.string(), secrets: z.array(z.string()).exactOptional() }),
+			readResult(),
+			({ text, ...options }) => ({ result: handoffOfOpenCode(text, { path: PATH, ...options }) }),
+		),
+		ofCopilot: kind(
+			z.object({ lines: z.array(z.string()), secrets: z.array(z.string()).exactOptional() }),
+			readResult(),
+			async ({ lines, ...options }) => ({
+				result: await handoffOfCopilot(each(lines), { path: PATH, ...options }),
 			}),
 		),
 		text: kind(z.object({ handoff: Handoff }), z.object({ text: z.string() }), (input) => ({
@@ -61,6 +107,36 @@ export const handoff = caseGroup("handoff", {
 			({ handoff, idPrefix, nowMs, ...options }) => ({
 				text: openCodeSeed(handoff, { ids: countedIds(idPrefix), clock: steppedClock(nowMs), ...options }),
 			}),
+		),
+		claudeSeed: kind(
+			z.object({ handoff: Handoff, idPrefix: z.string(), nowMs: z.int(), folder: z.string() }),
+			z.object({ sessionId: z.string(), text: z.string() }),
+			({ handoff, idPrefix, nowMs, folder }) =>
+				claudeSeed(handoff, { ids: countedIds(idPrefix), clock: steppedClock(nowMs), folder }),
+		),
+		claudePlace: kind(
+			z.object({ folder: z.string(), sessionId: z.string() }),
+			z.object({ place: z.string().nullable() }),
+			({ folder, sessionId }) => ({ place: claudeSessionPlace(folder, sessionId) ?? null }),
+		),
+		copilotSeed: kind(
+			z.object({ handoff: Handoff, idPrefix: z.string(), nowMs: z.int() }),
+			z.object({ text: z.string() }),
+			({ handoff, idPrefix, nowMs }) => ({
+				text: copilotSeed(handoff, { ids: countedIds(idPrefix), clock: steppedClock(nowMs) }),
+			}),
+		),
+		thereAndBack: kind(
+			z.object({ cli: HandoffCli, handoff: Handoff }),
+			readResult().extend({
+				/** Whether a second move changes nothing. */
+				settled: z.boolean(),
+			}),
+			async ({ cli, handoff }) => {
+				const result = await moved(cli, handoff);
+				const again = result.ok ? await moved(cli, result.handoff) : undefined;
+				return { result, settled: JSON.stringify(again) === JSON.stringify(result) };
+			},
 		),
 	},
 	sources: casesFor("handoff", handoffCases),
