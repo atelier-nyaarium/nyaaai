@@ -1,6 +1,6 @@
 # @nyaaai/ui
 
-React settings page for providers, models and usage. The page and its host talk over a `Port`: `post(message)`, and `receive(listener)`, which answers its unsubscribe. The host stores everything. A host's own messages go through `send` on either end, to `PageClient`'s second argument or the router's `other`.
+React settings page for providers, models and usage. The page and its host talk over a `Port`: `post(message)`, and `receive(listener)`, which answers its unsubscribe. The host stores everything.
 
 ## Page
 
@@ -35,78 +35,54 @@ export function openPage(root: Element, port: Port, files: ProviderFiles) {
 
 ## Host
 
-`engine` is `composeEngine(deps)`, started. `storage` writes what `deps.list` and `deps.keys` read; both tell of each change. `pick` reads the stored chat model. When the page closes, call `unsubscribe()` and `router.dispose()`.
+`engine` is `composeEngine(deps)`, started. `providers` writes what `deps.list` and `deps.keys` read; both tell of each change. Open one host per page, and `dispose()` it when the page closes.
 
 ```ts
-import * as ai from "@nyaaai/agentic/engine";
-import { HostRouter, type Port } from "@nyaaai/ui/channel";
+import { type Engine, type ModelChange, type ProviderStorage, StoredProviders } from "@nyaaai/agentic/engine";
+import type { Port } from "@nyaaai/ui/channel";
+import { openSettingsHost, type SettingsHostDeps, type StoredSettings } from "@nyaaai/ui/host";
 
-export function openHost(port: Port, engine: ai.Engine, deps: ai.EngineDeps, storage: ai.ProviderStorage, pick: () => ai.StoredPick) {
-	const store = new ai.StoredProviders(storage);
-	const edits = engine.providerEdits(store);
-	let options: ai.ResolvedOption[] | null = null;
-	let reads = 0;
-	const show = () => {
-		const entries = deps.list.entries();
-		const providers = entries.map((entry) => ai.providerView(entry, engine.health.status(entry.id), ai.KINDS));
-		const uses = options && [{ use: ai.CHAT, options, stored: pick() }];
-		const held = { entries, stored: deps.registry.stored(), zdrOnly: deps.zdrOnly(), test: null };
-		router.show(ai.settingsSnapshot({ providers, kinds: ai.kindLines(ai.KINDS), uses, ...held }));
+export function settingsHosts(
+	engine: Engine,
+	providers: ProviderStorage,
+	settings: { read(): StoredSettings; write(change: ModelChange): Promise<void> },
+	rest: Pick<SettingsHostDeps, "usage" | "openUrl" | "failed">,
+) {
+	const store = new StoredProviders(providers);
+	let tail: Promise<unknown> = Promise.resolve();
+	const change: SettingsHostDeps["change"] = (plan) => {
+		const turn = tail.then(async () => {
+			const planned = await plan(settings.read());
+			if (typeof planned === "string") return planned;
+			await settings.write(planned);
+			return null;
+		});
+		tail = turn.catch(() => {});
+		return turn;
 	};
-	const refresh = async () => {
-		const read = ++reads;
-		show();
-		const rows = await engine.resolver.rows(ai.CHAT);
-		if (read === reads) options = rows;
-		show();
-	};
-	const router = new HostRouter(port, {
-		handlers: {
-			addProvider: ({ fields }, signal) =>
-				edits.add(fields, signal).then((added) => (typeof added === "string" ? added : null)),
-			removeProvider: ({ entry }) => edits.remove(entry),
-		},
-		opened: () => {
-			for (const { id } of deps.list.entries()) engine.health.check(id);
-			void refresh();
-		},
-		incompatible: (version) => console.error(`The page has contract ${version}.`),
-		failed: console.error,
-	});
-	const unsubscribe = engine.onRoutesChanged(() => void refresh());
-	return { router, refresh, unsubscribe };
+	return (port: Port) => openSettingsHost(port, { engine, store, stored: settings.read, change, ...rest });
 }
 ```
 
-## Requests
+| Port | |
+| --- | --- |
+| `usage()` | The usage records, newest first |
+| `openUrl(url)` | Opens a provider's balance page |
+| `failed(type, error)` | Logs what the page is not told |
+| `options?(use)` | A use's rows, if the host caches them |
+| `own?()`, `other?(message)` | The host's own messages: one before each snapshot, and those from the page. `PageClient` takes `send` and a listener |
+| `tester?` | Below |
 
-A handler gets the request and an `AbortSignal`. It answers null once saved, a read's value, or a `RefusalCode`. Without a handler, the page shows an error. `entry` is a provider's id, `model` a row key. The model edits (`editPick` to `editZdrOnly`) answer a `ModelChange` to write, or a refusal. Call `refresh` after a write.
-
-| Type | Gets | Handler |
-| --- | --- | --- |
-| `addProvider` | `fields` | `edits.add`, as above |
-| `editUrl`, `editKey` | `entry`, `url` or `secret` | `edits.editUrl`, `edits.editKey` |
-| `extraUsage` | `entry`, `on` | `edits.extraUsage` |
-| `removeProvider`, `reorderProviders` | `entry`, or `entries` in order | `edits.remove`, `edits.reorder` |
-| `balance` | `entry` | Opens `KINDS[kind].balance` |
-| `exportProviders` | | Answers `{ file }`, from `exportProviders` |
-| `importProviders` | `file` | `store.apply({ plan: (stored) => importProviders(stored, file, deps.ids) }, signal)` |
-| `browse` | `entry?`, none: the first that lists models | Answers `{ entry, models }`, from `KINDS[kind].browse(entry, engine.resolver.route(entry), deps.kindDeps(kind)).list(true)` |
-| `detail` | `entry`, `model` | Answers `{ detail }`, from one `ModelDetails` |
-| `usage` | `ask` | Answers `{ usage }`, from `usageView` |
-| `pick`, `effort` | `use`, `model` or `effort` | `editPick`, `editEffort` |
-| `addModel`, `removeModel` | `entry`, `model` | `addModel`, `removeModel` |
-| `showModel`, `zdrOnly` | `model`, `shown`; or `on` | `editShown`, `editZdrOnly` |
-| `test`, `cancelTest`, `clearTest` | `entry`, `model`; or nothing | Below |
+Call `refresh()` when a pick or the zero-retention switch changes elsewhere, `show()` when `own()` or the test does.
 
 ## Test and Add
 
-The host runs the test. The kind's `tester` gives it the model's facts. With no tester, answer `test` with `untestable`.
+`tester` runs the test, with the model's facts from the kind's `tester`. Without one, no model can be tested.
 
 1. `test`: refuse with `testRunning`, `testRefusal(...)` or `reachRefusal(...)`. Else start, and answer null.
-2. While it runs, show a `test` with its `checks`, `current` and `spent`, and no `outcome`.
-3. At the end, write the result with `registry.record(...)`; `planRecord` adds a passed model. Then show the `outcome`: `tested`, `cancelled`, `unavailable`, `refused`, or `error` with an optional `reason`.
-4. `cancelTest` aborts it. `clearTest` removes it: `test: null`.
+2. `shown()` answers the test with its `checks`, `current` and `spent`, and no `outcome` while it runs.
+3. At the end, write the result with `registry.record(...)`; `planRecord` adds a passed model. Then set the `outcome`: `tested`, `cancelled`, `unavailable`, `refused`, or `error` with an optional `reason`.
+4. `cancelTest` aborts it. After `clearTest`, `shown()` answers null.
 
 ## Components
 

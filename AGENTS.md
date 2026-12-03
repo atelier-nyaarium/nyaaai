@@ -140,7 +140,7 @@ Same names in both languages; Rust files are snake case.
   - `settings/snapshot`: `settingsSnapshot(parts)`, the shared screen's data in one value. A host adds its own fields beside it. Usage is asked for on its own.
   - `settings/text`: `refusalText(code, about)`, the one place that writes a settings refusal as English, and `statusText(view)`.
   - `settings/providerFile`: `exportProviders(entries)` writes the list as versioned JSON, no key in it; `importProviders(stored, text, ids)` is a list change that adds what is not listed (same `identityOf`). A file with one entry that does not read is refused whole.
-  - `engine`: `composeEngine(deps)`, the one place the model core is wired, and the exports a host needs beside it; a kind's internals are not among them. `EngineDeps`: `list`, `keys`, `registry`, `usage`, `scheduler`, `ids`, `kindDeps(kind)` and `zdrOnly()` (both read live), `kinds?`, `retry?`, `budgets?` (changes to the presets). A host's `Fetch` is built on the scheduler it gives here: every answer of `kindDeps` gets that scheduler and the engine's budget table. `Engine`: `entries`, `health`, `resolver`, `stats`, `meter`, `lifecycle`, `start()`, `idle()`, `providerEdits(store)`, `onRoutesChanged(listener)`, `dispose()`.
+  - `engine`: `composeEngine(deps)`, the one place the model core is wired, and the exports a host needs beside it; a kind's internals are not among them. `EngineDeps`: `list`, `keys`, `registry`, `usage`, `scheduler`, `ids`, `kindDeps(kind)` and `zdrOnly()` (both read live), `kinds?`, `retry?`, `budgets?` (changes to the presets). A host's `Fetch` is built on the scheduler it gives here: every answer of `kindDeps` gets that scheduler and the engine's budget table. `Engine`: `entries`, `health`, `resolver`, `stats`, `meter`, `lifecycle`, `start()`, `idle()`, `providerEdits(store)`, `onRoutesChanged(listener)`, `dispose()`. TypeScript's also has `kinds` and `kindDeps(kind)`.
     - `providerEdits(store)` is a `ProviderEdits` over the engine's own list, keys, kinds, `kindDeps` and `ids`. A saved edit of an entry has `health` check it again.
     - Building reads the list, subscribes and takes the gate's id. `start()` restores unfilled stats, once, and answers at once. `idle()` waits for a running restore, key check or stats read.
     - A stats read goes through the serving entry's route, for a kind with `stats`; a record that names no listed entry of such a kind is not queued. A key state that turns `ok` rediscovers that entry's server. A refresh of an `unreachable` URL server's catalog checks it again.
@@ -171,11 +171,12 @@ Same names in both languages; Rust files are snake case.
     - Failures, serving events and the log line are scrubbed of the key in every spelling of `secret`. Text, thought and call events are not.
     Rust: `Codec` and `ChatDialect` are traits; `stream()` answers a `StreamDecoder` pushed one item at a time, events appended to the caller's list so those before a failure stay. `ToolChoiceRule`, `Mode`, `HostStatus`, `Billing` and `Usage` are Rust's own spellings of what TypeScript leaves loose.
     Rust adds `loose` (readers of loose provider JSON fields, shared by the native codecs), `opencode_chat_usage` (the Chat dialects' `opencode_usage`, over a decoded `Usage`), and `OpenCodeHost`, which `opencode_host` returns; `Host` is a trait.
-- `ui`, TypeScript only: the settings page and its host's end. Setup, requests, components and styling are in [`ts/ui/README.md`](ts/ui/README.md).
+- `ui`, TypeScript only: the settings page and its host's end. Setup, components and styling are in [`ts/ui/README.md`](ts/ui/README.md).
   - `channel` joins the two over a `Port`, with the messages of `shapes/settings`. `PageClient.state` gives a page state: waiting, ready with a snapshot, or incompatible. `ask` answers an `Outcome`.
   - Each side says `hello` with its `CONTRACT_VERSION`; after one that does not fit, neither acts on another message. A newer read supersedes the older one of its type. A new `hello` or a `dispose` cancels what runs.
   - A message of no shared type goes to the host's own listener. A malformed shared one never does.
-  - `SettingsProvider` renders the root element, and every rule of `settings.css` sits under its class. A component stores nothing, and a typed key is in no state.
+  - `SettingsProvider` renders the root element, and every rule of `settings.css` sits under its class. Components keep only a notice, a sort and an open row.
+  - `host`: `openSettingsHost` answers every request of a page over the engine and the host's ports.
   - Component tests run a page in headless Chromium (`__tests__/browser.ts`), and skip where none is installed.
 
 ## To add a provider kind

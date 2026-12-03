@@ -89,12 +89,12 @@ type Taken<M> = { kind: "shared"; message: M } | { kind: "malformed"; id?: strin
 ////////////////////////////////
 //  Constants
 
-/** A newer one supersedes the older. */
-const READS: ReadonlySet<RequestType> = new Set<ReadType>(["exportProviders", "browse", "detail", "usage"]);
-
 const PAGE_TYPES = new Set<unknown>(PageMessage.options.map(({ shape }) => shape.type.value));
 
 const HOST_TYPES = new Set<unknown>(HostMessage.options.map(({ shape }) => shape.type.value));
+
+/** Answered by their own type; a newer one supersedes the older. */
+const READS = new Set([...PAGE_TYPES].filter((type) => HOST_TYPES.has(type)));
 
 const HELLO = { type: "hello", version: CONTRACT_VERSION } as const;
 

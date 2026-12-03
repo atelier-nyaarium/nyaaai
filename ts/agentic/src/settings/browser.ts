@@ -2,14 +2,14 @@
 
 import { fixedText } from "@nyaaai/contract/number";
 import type { BrowseDetail, BrowseModel, ProviderRow, TestRecord } from "@nyaaai/contract/shapes/model";
-import type {
+import {
 	Check,
-	RecordView,
-	RefusalCode,
-	TableRow,
-	TestOutcome,
-	TestVerdict,
-	TestView,
+	type RecordView,
+	type RefusalCode,
+	type TableRow,
+	type TestOutcome,
+	type TestVerdict,
+	type TestView,
 } from "@nyaaai/contract/shapes/settings";
 import type { ApiFamily } from "@nyaaai/contract/shapes/step";
 import { asciiLower, trimText } from "@nyaaai/contract/text";
@@ -86,7 +86,7 @@ const DOT = " \u{b7} ";
 const ARROW = " \u{2192} ";
 
 /** In the order a test runs them. */
-export const CHECKS: readonly Check[] = ["toolPlus", "recovery", "reasoning", "schema", "cache"];
+export const CHECKS: readonly Check[] = Check.options;
 
 export const CHECK_TEXTS: Readonly<Record<Check, string>> = {
 	toolPlus: "Tool+",

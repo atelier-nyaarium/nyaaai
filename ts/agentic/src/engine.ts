@@ -170,7 +170,9 @@ class Engine {
 	readonly stats: StatsQueue;
 	readonly meter: Meter;
 	readonly lifecycle: RequestLifecycle;
-	private readonly kinds: Partial<Record<ProviderKindName, ProviderKind>>;
+	readonly kinds: Partial<Record<ProviderKindName, ProviderKind>>;
+	/** What a kind's route is made with. */
+	readonly kindDeps: (kind: ProviderKindName) => KindDeps;
 	private readonly editing: Omit<ProviderEditsDeps, "store">;
 	private readonly unsubscribe: Array<() => void>;
 	/** One holder per subscription. */
@@ -187,6 +189,7 @@ class Engine {
 		const kindDeps = (kind: ProviderKindName): KindDeps => ({ ...d.kindDeps(kind), scheduler, budgets });
 		const kinds = d.kinds ?? KINDS;
 		this.kinds = kinds;
+		this.kindDeps = kindDeps;
 		this.entries = new EntryRegistry({ list: d.list, keys: d.keys });
 		this.health = new ProviderHealth({
 			scheduler,
