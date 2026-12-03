@@ -42,6 +42,9 @@ export const handoffFinished = "The last turn finished.";
 export const handoffFrame = (slots: { cli: string }): string =>
 	`What follows is a record of an earlier conversation in another tool, ${slots.cli}. The tools it names may not exist here. Long tool inputs and results are cut short or left out.`;
 
+/** prompts/operator/handoff-left-out.md */
+export const handoffLeftOut = (slots: { kind: string }): string => `[${slots.kind} left out]`;
+
 /** prompts/operator/handoff-left.md */
 export const handoffLeft = (slots: { left: string }): string => `Oldest entries left out for size: ${slots.left}.`;
 

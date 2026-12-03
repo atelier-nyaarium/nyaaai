@@ -23,8 +23,11 @@ const partsIn = (content: unknown): Row[] => {
 	return Array.isArray(content) ? (content.filter((part) => part && typeof part === "object") as Row[]) : [];
 };
 
-const joinedText = (parts: Row[]): string =>
-	parts.map((part) => (typeof part["text"] === "string" ? part["text"] : "")).join("\n");
+/** What a part without text says. */
+export type Unsaid = (part: Row) => string;
+
+const joinedText = (parts: Row[], unsaid: Unsaid = () => ""): string =>
+	parts.map((part) => (typeof part["text"] === "string" ? part["text"] : unsaid(part))).join("\n");
 
 export const partsOf = (row: Row): Row[] => partsIn((row["message"] as { content?: unknown } | undefined)?.content);
 
@@ -47,7 +50,13 @@ export const callsOf = (row: Row): { opened: string[]; answered: string[] } => {
 };
 
 /** Text of a `tool_result` part. */
-export const resultText = (part: Row): string => joinedText(partsIn(part["content"]));
+export const resultText = (part: Row, unsaid: Unsaid): string => joinedText(partsIn(part["content"]), unsaid);
+
+/** What stands beside any tool results. */
+export function besideResults(row: Row, unsaid: Unsaid): string | undefined {
+	const parts = partsOf(row).filter((part) => part["type"] !== "tool_result");
+	return parts.length === 0 ? undefined : joinedText(parts, unsaid);
+}
 
 export const textOf = (row: Row): string | undefined => {
 	const parts = partsOf(row);

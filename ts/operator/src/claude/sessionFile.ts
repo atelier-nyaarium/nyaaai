@@ -1,7 +1,7 @@
 // Session file ports.
 
 import { createReadStream } from "node:fs";
-import { mkdir, open, rm } from "node:fs/promises";
+import { type FileHandle, mkdir, open, rm } from "node:fs/promises";
 import path from "node:path";
 import { randomIds } from "@nyaaai/contract/id";
 import { systemClock } from "@nyaaai/contract/time";
@@ -74,6 +74,16 @@ export function builtFile(out: string, sessionId: string): string {
 	return path.join(out, `${sessionId}.jsonl`);
 }
 
+/** One write may take only a part. */
+async function writeAll(file: FileHandle, text: string): Promise<void> {
+	let left = Buffer.from(text);
+	while (left.length > 0) {
+		const { bytesWritten } = await file.write(left);
+		if (bytesWritten === 0) throw new Error("the session file takes no more bytes");
+		left = left.subarray(bytesWritten);
+	}
+}
+
 export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact"> {
 	return {
 		read: () => sessionLines(options.source),
@@ -91,10 +101,10 @@ export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact
 				for await (const line of lines) {
 					held += `${line}\n`;
 					if (held.length < WRITE_CHUNK_CHARS) continue;
-					await file.write(held);
+					await writeAll(file, held);
 					held = "";
 				}
-				await file.write(held);
+				await writeAll(file, held);
 				await file.close();
 			} catch (error) {
 				await file.close().catch(() => {});

@@ -259,6 +259,31 @@ export const handoffCases: CaseSource[] = [
 		session.says("dropped answer");
 		session.compacts("second summary", [twice, asked]);
 	}),
+	ofClaude("compacted-twice-with-the-first-summary-kept", (session) => {
+		session.user("dropped");
+		session.compacts("first summary", []);
+		const { uuid } = JSON.parse(session.lines.at(-1) as string) as { uuid: string };
+		session.compacts("second summary", [uuid, session.user("kept")]);
+		session.says("answer");
+	}),
+	ofClaude("text-and-images-beside-results", (session) => {
+		const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
+		const pages = { type: "document", source: { type: "base64", media_type: "application/pdf", data: "AAAA" } };
+		const answered = (id: string, text: string) => ({
+			type: "tool_result",
+			tool_use_id: id,
+			content: [{ type: "text", text }, image],
+		});
+		const content = (parts: object[], parentUuid: string) =>
+			session.chain({ type: "user", parentUuid, message: { role: "user", content: parts } });
+		session.user("read both");
+		const first = session.tool("b1", "Read", {});
+		const second = session.tool("b2", "Read", {});
+		content([answered("b2", "b"), { type: "text", text: "typed while it worked" }], second);
+		content([answered("b1", "a"), { type: "text", text: "<system-reminder>a note</system-reminder>" }], first);
+		content([image, pages], session.says("both read"));
+		session.says("seen");
+	}),
 	ofClaude("newer-boundary-keys", (session) => {
 		session.user("dropped");
 		session.compacts("what stood", []);

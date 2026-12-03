@@ -93,37 +93,54 @@ pub fn calls_of(row: &Object) -> Calls<'_> {
     }
 }
 
-/// Text of a `tool_result` part.
-pub fn result_text(part: &Value) -> String {
-    let parts = match part.get("content") {
-        Some(Value::String(text)) => return text.clone(),
-        Some(Value::Array(items)) => items
-            .iter()
-            .filter(|item| matches!(item, Value::Object(_) | Value::Array(_)))
-            .collect::<Vec<&Value>>(),
-        _ => Vec::new(),
-    };
-    let texts: Vec<&str> = parts
+/// What a part without text says.
+pub type Unsaid<'a> = &'a dyn Fn(&Value) -> String;
+
+fn joined_text(parts: &[&Value], unsaid: Unsaid<'_>) -> String {
+    let texts: Vec<String> = parts
         .iter()
-        .map(|part| part.get("text").and_then(Value::as_str).unwrap_or(""))
+        .map(|part| match part.get("text").and_then(Value::as_str) {
+            Some(text) => text.to_owned(),
+            None => unsaid(part),
+        })
         .collect();
     texts.join("\n")
 }
 
-pub fn text_of(row: &Object) -> Option<String> {
+/// Text of a `tool_result` part.
+pub fn result_text(part: &Value, unsaid: Unsaid<'_>) -> String {
+    match part.get("content") {
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(items)) => {
+            let parts: Vec<&Value> = items
+                .iter()
+                .filter(|item| matches!(item, Value::Object(_) | Value::Array(_)))
+                .collect();
+            joined_text(&parts, unsaid)
+        }
+        _ => String::new(),
+    }
+}
+
+fn is_result(part: &Value) -> bool {
+    part.get("type").and_then(Value::as_str) == Some("tool_result")
+}
+
+/// What stands beside any tool results.
+pub fn beside_results(row: &Object, unsaid: Unsaid<'_>) -> Option<String> {
     if let Some(Value::String(content)) = content_of(row) {
         return Some(content.clone());
     }
-    let parts = parts_of(row);
-    let answers = |part: &&Value| part.get("type").and_then(Value::as_str) == Some("tool_result");
-    if parts.is_empty() || parts.iter().any(answers) {
+    let mut parts = parts_of(row);
+    parts.retain(|part| !is_result(part));
+    (!parts.is_empty()).then(|| joined_text(&parts, unsaid))
+}
+
+pub fn text_of(row: &Object) -> Option<String> {
+    if parts_of(row).into_iter().any(is_result) {
         return None;
     }
-    let texts: Vec<&str> = parts
-        .iter()
-        .map(|part| part.get("text").and_then(Value::as_str).unwrap_or(""))
-        .collect();
-    Some(texts.join("\n"))
+    beside_results(row, &|_| String::new())
 }
 
 /// Queued prompt text.

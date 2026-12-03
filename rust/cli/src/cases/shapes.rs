@@ -3625,6 +3625,7 @@ pub struct SessionCutCutInput {
     pub id_prefix: String,
     pub now_ms: i64,
     pub summary: Option<String>,
+    pub lost: Option<u64>,
 }
 
 impl Shape for SessionCutCutInput {
@@ -3642,6 +3643,7 @@ impl Shape for SessionCutCutInput {
         let id_prefix = shape::required(object, "idPrefix", at, shape::text)?;
         let now_ms = shape::required(object, "nowMs", at, shape::integer)?;
         let summary = shape::optional(object, "summary", at, shape::text)?;
+        let lost = shape::optional(object, "lost", at, shape::natural)?;
         Ok(Self {
             source,
             request,
@@ -3650,6 +3652,7 @@ impl Shape for SessionCutCutInput {
             id_prefix,
             now_ms,
             summary,
+            lost,
         })
     }
 
@@ -3663,6 +3666,9 @@ impl Shape for SessionCutCutInput {
         object.insert("nowMs", Value::Number(self.now_ms as f64));
         if let Some(held) = &self.summary {
             object.insert("summary", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.lost {
+            object.insert("lost", Value::Number(*held as f64));
         }
         Value::Object(object)
     }

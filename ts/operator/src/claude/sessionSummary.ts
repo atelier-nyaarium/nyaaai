@@ -1,10 +1,11 @@
 // A summary made by the CLI, on a clone.
 
-import type { CutRefused } from "@nyaaai/contract/shapes/sessionCut";
+import type { CutRefused, SessionIndex } from "@nyaaai/contract/shapes/sessionCut";
 import { trimText } from "@nyaaai/contract/text";
-import { handoffNotes, paragraphs, turnTexts } from "../handoff";
-import { handoffOfClaude } from "./handoff";
+import { unreadable } from "../handoffReader";
+import { foldedClaude } from "./handoff";
 import { type CutPorts, createSession, indexSession, planClone, refused } from "./sessionCut";
+import { parseRow } from "./sessionRow";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -40,6 +41,16 @@ async function* firstLines(lines: AsyncIterable<string>, count: number): AsyncGe
 	}
 }
 
+/** Where the command's own summary stands. */
+async function summaryLineOf(ports: ClonePorts, cloneId: string, before: SessionIndex): Promise<number | undefined> {
+	const { boundary, standing } = await indexSession(ports.readBuilt(cloneId));
+	if (!boundary || boundary.uuid === before.boundary?.uuid || boundary.summaryLine === null) return undefined;
+	if (boundary.preservedLines.length < boundary.preserved.length || trimText(standing ?? "") === "") return undefined;
+	let summary = "";
+	for await (const line of firstLines(ports.readBuilt(cloneId), boundary.summaryLine)) summary = line;
+	return parseRow(summary)?.["parentUuid"] === boundary.uuid ? boundary.summaryLine : undefined;
+}
+
 /** Summarizes a session above a message; its file is only read. */
 export async function summarizeAbove(
 	ports: ClonePorts,
@@ -52,20 +63,14 @@ export async function summarizeAbove(
 	const cloneId = await createSession(ports, index, plan);
 	try {
 		const { said } = await ports.compact(cloneId);
-		const clone = await indexSession(ports.readBuilt(cloneId));
-		const copied = index.boundary ? 1 : 0;
-		const summaryLine = clone.boundary?.summaryLine ?? null;
-		if (clone.boundaries <= copied || summaryLine === null || trimText(clone.standing ?? "") === "")
+		const summaryLine = await summaryLineOf(ports, cloneId, index);
+		if (summaryLine === undefined)
 			return refused("compact_failed", `Claude Code made no summary${said === "" ? "." : `: ${said}`}`);
 
 		// Rows below are the command's own.
-		const compacted = firstLines(ports.readBuilt(cloneId), summaryLine);
-		const path = ports.builtPath(cloneId);
-		const made = await handoffOfClaude(compacted, { path });
-		if (!made.ok) return refused("compact_failed", made.detail);
-		const { summary = "", entries } = made.handoff;
-		const text = paragraphs([summary, ...handoffNotes({ ...made.handoff, files: [] }), ...turnTexts(entries)]);
-		return { ok: true, summaryText: text.split(path).join(ports.sourcePath) };
+		const text = await foldedClaude(firstLines(ports.readBuilt(cloneId), summaryLine));
+		if (text === undefined) return refused("compact_failed", unreadable().detail);
+		return { ok: true, summaryText: text.split(ports.builtPath(cloneId)).join(ports.sourcePath) };
 	} finally {
 		// A leftover clone loses no summary.
 		await ports.discard(cloneId).catch(() => undefined);

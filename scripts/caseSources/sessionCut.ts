@@ -258,6 +258,7 @@ function cutCases(): CaseSource[] {
 
 	return [
 		cutCase("clear-above-a-turn", rows(lines), { mode: "clear", targetUuid: base.second }),
+		cutCase("trim-loses-its-last-row", rows(lines), { mode: "trim" }, { lost: 1 }),
 		cutCase("clear-at-the-last-turn", rows(lines), { mode: "clear", targetUuid: base.third }),
 		cutCase("clear-mid-turn", rows(lines), { mode: "clear", targetUuid: base.midTurn }),
 		cutCase("clear-through-a-row", rows(lines), { mode: "clear", targetUuid: base.second, throughUuid: "u13" }),
@@ -408,12 +409,34 @@ function planCases(): CaseSource[] {
 		TORN,
 	);
 
+	const rewound = new SyntheticSession();
+	rewound.user("first");
+	const fork = rewound.says("answered");
+	rewound.user("abandoned");
+	rewound.calls("abandoned-call");
+	const again = rewound.chain({
+		type: "user",
+		parentUuid: fork,
+		message: { role: "user", content: "said instead" },
+	});
+
+	const delegated = new SyntheticSession();
+	delegated.user("delegate");
+	delegated.chain({
+		type: "assistant",
+		isSidechain: true,
+		message: { role: "assistant", content: [{ type: "tool_use", id: "side-call", name: "Bash", input: {} }] },
+	});
+	const next = delegated.user("next");
+
 	const repeated = new SyntheticSession();
 	repeated.raw('{"type":"user","parentUuid":"outside","uuid":"a","message":{"content":"kept"}}');
 	repeated.compacts("s", ["a", "a"]);
 	repeated.user("after");
 
 	return [
+		planCase("call-open-on-a-rewound-turn", rows(rewound.lines), [{ mode: "clear", targetUuid: again }]),
+		planCase("call-open-in-a-sub-agent", rows(delegated.lines), [{ mode: "clear", targetUuid: next }]),
 		planCase("preserved-id-repeated", rows(reshaped(repeated.lines, '"headUuid":"a"', '"headUuid":"elsewhere"')), [
 			{ mode: "trim" },
 		]),
@@ -712,6 +735,17 @@ function verifyCases(): CaseSource[] {
 			rows([
 				...sound.slice(0, -1),
 				'{"type":"system","uuid":"between","sessionId":"built-1"}',
+				sound.at(-1) as string,
+			]),
+			"built-1",
+			true,
+		),
+		verifyCase(
+			"rows-without-an-id-above-the-summary",
+			rows([
+				...sound.slice(0, -1),
+				'{"type":"mode","sessionId":"built-1"}',
+				'{"type":"user","message":{"content":"said"},"sessionId":"built-1"}',
 				sound.at(-1) as string,
 			]),
 			"built-1",

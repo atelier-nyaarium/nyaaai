@@ -62,8 +62,10 @@ function edited(value: unknown, edit: TextEdit): unknown {
 	return Object.fromEntries(Object.entries(value).map(([key, item]) => [edit(key), edited(item, edit)]));
 }
 
-export const callInput = (input: unknown, clean: TextEdit): string =>
-	shortInput(typeof input === "string" ? clean(input) : stringifyJson(edited(input ?? {}, clean)));
+export const wholeInput = (input: unknown, clean: TextEdit): string =>
+	typeof input === "string" ? clean(input) : stringifyJson(edited(input ?? {}, clean));
+
+export const callInput = (input: unknown, clean: TextEdit): string => shortInput(wholeInput(input, clean));
 
 export const callResult = (text: string, clean: TextEdit): string => shortResult(clean(text));
 

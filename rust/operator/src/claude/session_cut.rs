@@ -256,18 +256,96 @@ pub fn rehomed(text: &str, session_id: &str) -> String {
     next
 }
 
+#[derive(Clone)]
+struct SegmentRow {
+    line: u64,
+    parent: Option<String>,
+    summary: bool,
+}
+
+/// The row above a kept one; across a compaction, the one listed before it.
+fn kept_above<'a>(
+    segment: &'a HashMap<String, SegmentRow>,
+    preserved: &'a [String],
+    id: &str,
+) -> Option<&'a str> {
+    let parent = segment.get(id).and_then(|row| row.parent.as_deref());
+    parent
+        .filter(|parent| segment.get(*parent).is_some_and(|row| !row.summary))
+        .or_else(|| {
+            let at = preserved.iter().position(|held| held == id)?;
+            preserved.get(at.checked_sub(1)?).map(String::as_str)
+        })
+}
+
+/// Calls open on the main line; a rewind takes back the turns below it.
+#[derive(Default)]
+struct OpenCalls {
+    turns: u64,
+    /// Turns begun at or above each row.
+    places: HashMap<String, u64>,
+    /// Each with its turn.
+    open: HashMap<String, u64>,
+}
+
+impl OpenCalls {
+    fn new(kept: &[String]) -> Self {
+        Self {
+            places: kept.iter().map(|uuid| (uuid.clone(), 0)).collect(),
+            ..Self::default()
+        }
+    }
+
+    fn count(&self) -> u64 {
+        self.open.len() as u64
+    }
+
+    /// Counts those above the row.
+    fn read(&mut self, row: &Object, delivered: bool) -> u64 {
+        if is_true(row, "isSidechain") {
+            return self.count();
+        }
+        let above = match row.get("parentUuid") {
+            Some(Value::Null) => 0,
+            Some(Value::String(parent)) => self.places.get(parent).copied().unwrap_or(self.turns),
+            _ => self.turns,
+        };
+        let said = delivered && !is_true(row, "isMeta");
+        if said && text_of_key(row, "type") == Some("user") {
+            self.open.retain(|_, turn| *turn <= above);
+            self.turns = above + 1;
+        }
+        let count = self.count();
+        let calls = calls_of(row);
+        for id in calls.opened {
+            self.open.insert(id.to_owned(), self.turns);
+        }
+        for id in &calls.answered {
+            self.open.remove(*id);
+        }
+        // Any other row stands with its parent.
+        let adds =
+            said || text_of_key(row, "type") == Some("assistant") || !calls.answered.is_empty();
+        if let Some(uuid) = text_of_key(row, "uuid") {
+            let place = if adds { self.turns } else { above };
+            self.places.insert(uuid.to_owned(), place);
+        }
+        count
+    }
+}
+
 /// Indexes boundary, header, tail.
 pub fn index_session<I>(lines: I) -> io::Result<SessionIndex>
 where
     I: IntoIterator<Item = io::Result<String>>,
 {
     let mut header: Record<u64> = Record::new();
-    let mut segment: HashMap<String, (u64, Option<String>)> = HashMap::new();
+    let mut segment: HashMap<String, SegmentRow> = HashMap::new();
     let mut tail: Vec<RowMeta> = Vec::new();
     let mut boundary: Option<BoundaryMeta> = None;
     let mut boundaries: u64 = 0;
     let mut standing: Option<String> = None;
-    let mut open: HashSet<String> = HashSet::new();
+    let mut open = OpenCalls::default();
     let mut version: Option<String> = None;
     let mut unparsed: u64 = 0;
     let mut unreadable: Vec<u64> = Vec::new();
@@ -325,14 +403,20 @@ where
                 if !walk.insert(held) || Some(held) == head {
                     break;
                 }
-                id = segment.get(held).and_then(|(_, parent)| parent.as_deref());
+                id = kept_above(&segment, &preserved, held);
             }
+            // The next compaction may keep them again.
+            let again = preserved
+                .iter()
+                .filter_map(|id| Some((id.clone(), segment.get(id)?.clone())))
+                .collect();
+            open = OpenCalls::new(&preserved);
             boundary = Some(BoundaryMeta {
                 line,
                 uuid: uuid.unwrap_or("").to_owned(),
                 preserved_lines: preserved
                     .iter()
-                    .filter_map(|id| segment.get(id).map(|(at, _)| *at))
+                    .filter_map(|id| segment.get(id).map(|row| row.line))
                     .collect(),
                 preserved_sound: preserved
                     .iter()
@@ -354,15 +438,18 @@ where
                     && standing_tokens.is_some(),
             });
             boundaries += 1;
-            segment = HashMap::new();
+            segment = again;
             tail = Vec::new();
-            open = HashSet::new();
             standing = None;
             unreadable = Vec::new();
         }
         if let Some(held) = uuid.filter(|held| !held.is_empty()) {
-            let parent = text_of_key(&row, "parentUuid").map(str::to_owned);
-            segment.insert(held.to_owned(), (line, parent));
+            let held_row = SegmentRow {
+                line,
+                parent: text_of_key(&row, "parentUuid").map(str::to_owned),
+                summary: is_true(&row, "isCompactSummary"),
+            };
+            segment.insert(held.to_owned(), held_row);
         }
         if let Some(live) = boundary.as_mut()
             && live.summary_line.is_none()
@@ -372,14 +459,6 @@ where
             standing = text_of(&row);
         }
 
-        let open_tools = open.len() as u64;
-        let calls = calls_of(&row);
-        for id in calls.opened {
-            open.insert(id.to_owned());
-        }
-        for id in calls.answered {
-            open.remove(id);
-        }
         let opens = if kind == "user"
             && !is_true(&row, "isCompactSummary")
             && !is_true(&row, "isSidechain")
@@ -395,7 +474,7 @@ where
             type_: kind,
             uuid: uuid.filter(|held| !held.is_empty()).map(str::to_owned),
             at: text_of_key(&row, "timestamp").map(str::to_owned),
-            open_tools,
+            open_tools: open.read(&row, message.is_some()),
             delivered: message.is_some(),
             text: message,
             points: points_of(&row),
@@ -407,7 +486,7 @@ where
         type_: "end".to_owned(),
         uuid: None,
         at: None,
-        open_tools: open.len() as u64,
+        open_tools: open.count(),
         delivered: false,
         text: None,
         points: Vec::new(),
@@ -867,8 +946,9 @@ where
             }
         }
         pointers.extend(points_of(&row).into_iter().map(|id| (line, id)));
-        // Rows without an id may stand between.
-        let told = text_of_key(&row, "uuid").is_some() || is_true(&row, "isCompactSummary");
+        // Other rows without an id may stand between.
+        let told = text_of_key(&row, "uuid").is_some()
+            || matches!(text_of_key(&row, "type"), Some("user" | "assistant"));
         let follows = boundary.is_some() && after_boundary.is_none() && told;
         let bounds = is_boundary(&row);
         if bounds && boundary.is_some() {
@@ -1111,10 +1191,13 @@ pub fn create_session<Ports: CutPorts + ?Sized>(
     ports.create(&session_id, &built)?;
     let paired = plan.preserved.is_some();
     let compacted = paired || index.boundary.is_some();
-    let read_back = ports
-        .read_built(&session_id)
-        .and_then(|lines| verify_cut(lines, &session_id, paired, compacted));
-    let problems = match read_back {
+    let planned = plan.header_lines.len() + plan.kept_lines.len() + if paired { 2 } else { 0 };
+    let mut held = 0;
+    let read_back = ports.read_built(&session_id).and_then(|lines| {
+        let counted = lines.inspect(|_| held += 1);
+        verify_cut(counted, &session_id, paired, compacted)
+    });
+    let mut problems = match read_back {
         Ok(problems) => problems,
         Err(error) => {
             // Preserves the first error.
@@ -1122,6 +1205,9 @@ pub fn create_session<Ports: CutPorts + ?Sized>(
             return Err(error.into());
         }
     };
+    if held != planned {
+        problems.insert(0, format!("it holds {held} of {planned} rows"));
+    }
     if !problems.is_empty() {
         ports.discard(&session_id)?;
         return Err(CutError::ReadBack(problems));

@@ -6,12 +6,13 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::shapes::session_cut::{CutRefused, SessionIndex};
 use nyaaai_contract::text::trim_text;
 
-use crate::handoff::{handoff_notes, paragraphs, turn_texts};
+use crate::handoff_reader::unreadable;
 
-use super::handoff::{ClaudeHandoffOptions, handoff_of_claude};
+use super::handoff::folded_claude;
 use super::session_cut::{
     CutError, CutPorts, CutRefusal, create_session, index_session, plan_clone, refused,
 };
+use super::session_row::{parse_row, text_of_key};
 
 /// How `/compact` ended.
 pub struct CompactRun {
@@ -40,6 +41,31 @@ pub struct SummaryMade {
 
 pub type SummaryOutcome = Result<SummaryMade, CutRefused>;
 
+/// Where the command's own summary stands.
+fn summary_line_of<Ports: ClonePorts + ?Sized>(
+    ports: &Ports,
+    clone_id: &str,
+    before: &SessionIndex,
+) -> io::Result<Option<usize>> {
+    let clone = index_session(ports.read_built(clone_id)?)?;
+    let copied = before.boundary.as_ref().map(|live| &live.uuid);
+    let made = clone
+        .boundary
+        .as_ref()
+        .filter(|made| Some(&made.uuid) != copied)
+        .filter(|made| made.preserved_lines.len() == made.preserved.len())
+        .filter(|_| !trim_text(clone.standing.as_deref().unwrap_or("")).is_empty());
+    let Some((made, line)) = made.and_then(|made| Some((made, made.summary_line? as usize))) else {
+        return Ok(None);
+    };
+    let Some(summary) = ports.read_built(clone_id)?.nth(line - 1) else {
+        return Ok(None);
+    };
+    let row = parse_row(&summary?);
+    let parent = row.as_ref().and_then(|row| text_of_key(row, "parentUuid"));
+    Ok((parent == Some(made.uuid.as_str())).then_some(line))
+}
+
 /// Summarizes a session above a message; its file is only read.
 pub async fn summarize_above<Ports: ClonePorts + ?Sized>(
     ports: &Ports,
@@ -65,13 +91,7 @@ async fn summarized<Ports: ClonePorts + ?Sized>(
     clone_id: &str,
 ) -> Result<SummaryOutcome, CutError> {
     let run = ports.compact(clone_id).await?;
-    let clone = index_session(ports.read_built(clone_id)?)?;
-    let copied = u64::from(index.boundary.is_some());
-    let summary_line = clone.boundary.as_ref().and_then(|live| live.summary_line);
-    let standing = clone.standing.as_deref().unwrap_or("");
-    let found =
-        summary_line.filter(|_| clone.boundaries > copied && !trim_text(standing).is_empty());
-    let Some(summary_line) = found else {
+    let Some(summary_line) = summary_line_of(ports, clone_id, index)? else {
         let said = if run.said.is_empty() {
             ".".to_owned()
         } else {
@@ -84,28 +104,12 @@ async fn summarized<Ports: ClonePorts + ?Sized>(
     };
 
     // Rows below are the command's own.
-    let rows = ports.read_built(clone_id)?.take(summary_line as usize);
-    let path = ports.built_path(clone_id);
-    let options = ClaudeHandoffOptions {
-        path: &path,
-        secrets: &[],
-        body_of: None,
-        max_bytes: None,
+    let rows = ports.read_built(clone_id)?.take(summary_line);
+    let Some(text) = folded_claude(rows)? else {
+        let detail = unreadable().detail;
+        return Ok(Err(refused(CutRefusal::CompactFailed, &detail)));
     };
-    let made = match handoff_of_claude(rows, &options)? {
-        Ok(made) => made,
-        Err(refusal) => {
-            return Ok(Err(refused(CutRefusal::CompactFailed, &refusal.detail)));
-        }
-    };
-    let handoff = made.handoff;
-    let mut texts: Vec<String> = vec![handoff.summary.clone().unwrap_or_default()];
-    let mut bare = handoff.clone();
-    bare.files.clear();
-    texts.extend(handoff_notes(&bare));
-    texts.extend(turn_texts(&handoff.entries));
-    let text = paragraphs(&texts);
     Ok(Ok(SummaryMade {
-        summary_text: text.replace(&path, &ports.source_path()),
+        summary_text: text.replace(&ports.built_path(clone_id), &ports.source_path()),
     }))
 }

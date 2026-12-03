@@ -1,0 +1,56 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessionCut.plan",
+	"name": "call-open-on-a-rewound-turn",
+	"input": {
+		"source": {
+			"lines": [
+				"{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+				"{\"parentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"answered\"}]},\"uuid\":\"u2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+				"{\"parentUuid\":\"u2\",\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"abandoned\"},\"uuid\":\"u3\",\"timestamp\":\"2026-11-13T00:00:03.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+				"{\"parentUuid\":\"u3\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"abandoned-call\",\"name\":\"Bash\",\"input\":{\"session_id\":\"11111111-1111-4111-8111-111111111111\"}}]},\"uuid\":\"u4\",\"timestamp\":\"2026-11-13T00:00:04.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+				"{\"parentUuid\":\"u2\",\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"said instead\"},\"uuid\":\"u5\",\"timestamp\":\"2026-11-13T00:00:05.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}"
+			]
+		},
+		"requests": [
+			{
+				"mode": "clear",
+				"targetUuid": "u5"
+			}
+		],
+		"cliVersion": "2.1.323"
+	},
+	"expected": {
+		"plans": [
+			{
+				"ok": true,
+				"mode": "clear",
+				"headerLines": [],
+				"keptLines": [
+					5
+				],
+				"preserved": {
+					"head": "u5",
+					"tail": "u5",
+					"uuids": [
+						"u5"
+					]
+				},
+				"foldLines": [
+					1,
+					2,
+					3,
+					4
+				],
+				"keptBytes": 317,
+				"droppedBytes": 1404,
+				"droppedRows": 4,
+				"from": {
+					"at": "2026-11-13T00:00:05.000Z",
+					"text": "said instead"
+				}
+			}
+		]
+	}
+}

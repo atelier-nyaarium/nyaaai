@@ -86,6 +86,16 @@ function cloneCases(): CaseSource[] {
 	twice.session.says("answered");
 	const last = twice.session.user("last");
 
+	const again = new SyntheticSession();
+	again.user("dropped");
+	const held = [again.user("kept twice"), again.says("kept twice too")];
+	again.compacts("what stood", held);
+	held.push(again.user("between"), again.says("answered"));
+	again.compacts("what stood later", held);
+	again.user("after both");
+	again.says("answered too");
+	const afterBoth = again.user("last");
+
 	const open = new SyntheticSession();
 	open.user("one");
 	open.calls("pending");
@@ -108,6 +118,7 @@ function cloneCases(): CaseSource[] {
 		planned("never-compacted", never.lines, [never.second, never.first, "nowhere", never.end]),
 		planned("compacted-once", lines, [once.third, once.second, once.midTurn, "u1"]),
 		planned("compacted-twice", twice.session.lines, [last, next]),
+		planned("kept-by-two-compactions", again.lines, [afterBoth]),
 		planned("newer-boundary-keys", newerKeys(lines), [once.third]),
 		planned(
 			"unknown-boundary-key",
@@ -127,7 +138,51 @@ function summaryCases(): CaseSource[] {
 	const once = compactedSession();
 	const { lines } = once.session;
 	const never = fresh();
+	const boundary = compaction([]).slice(0, 1);
+	const olderSummary = lines.filter((line) => line.includes('"isCompactSummary":true'));
+
+	const long = new SyntheticSession();
+	const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
+	long.user("dropped");
+	long.compacts("the older summary", []);
+	const older = (JSON.parse(long.lines.at(-1) as string) as { uuid: string }).uuid;
+	const kept = [
+		older,
+		long.user("read it"),
+		long.chain({
+			type: "assistant",
+			message: {
+				role: "assistant",
+				content: [{ type: "tool_use", id: "l1", name: "Write", input: { content: "i".repeat(501) } }],
+			},
+		}),
+		long.chain({
+			type: "user",
+			message: {
+				role: "user",
+				content: [
+					{
+						type: "tool_result",
+						tool_use_id: "l1",
+						content: [{ type: "text", text: "r".repeat(2001) }, image],
+					},
+					{ type: "text", text: "typed while it worked" },
+				],
+			},
+		}),
+		long.says("read"),
+		long.chain({ type: "user", message: { role: "user", content: [image] } }),
+		long.says("seen"),
+	];
+	const last = long.user("last");
+
 	return [
+		summarized("kept-rows-whole", long.lines, last, { rows: compaction(kept) }),
+		summarized("older-summary-after-a-boundary", lines, once.third, { rows: [...boundary, ...olderSummary] }),
+		summarized("older-boundary-again", lines, once.third, {
+			rows: lines.filter((line) => line.includes('"compact_boundary"')).concat(olderSummary),
+		}),
+		summarized("kept-row-missing", lines, once.third, { rows: compaction([once.keptA, "nowhere"]) }),
 		summarized("never-compacted", never.lines, never.second, { rows: compaction([]), said: "Compacted" }),
 		summarized("compacted-before", lines, once.third, { rows: compaction([]) }),
 		summarized("kept-rows-follow", never.lines, never.second, {

@@ -47,6 +47,12 @@ export interface BuildInputs {
 	clock: Clock;
 }
 
+interface SegmentRow {
+	line: number;
+	parent: unknown;
+	summary: boolean;
+}
+
 export type Summarizer = (input: { standing: string | null; rows: string[] }) => Promise<string>;
 
 export interface CutPorts {
@@ -162,15 +168,58 @@ export function rehomed(text: string, sessionId: string): string {
 	return next;
 }
 
+/** The row above a kept one; across a compaction, the one listed before it. */
+function keptAbove(segment: Map<string, SegmentRow>, preserved: string[], id: string): unknown {
+	const parent = segment.get(id)?.parent as string;
+	return segment.get(parent)?.summary === false ? parent : preserved[preserved.indexOf(id) - 1];
+}
+
+/** Calls open on the main line; a rewind takes back the turns below it. */
+class OpenCalls {
+	private turns = 0;
+	/** Turns begun at or above each row. */
+	private readonly places: Map<string, number>;
+	/** Each with its turn. */
+	private readonly open = new Map<string, number>();
+
+	constructor(kept: readonly string[] = []) {
+		this.places = new Map(kept.map((uuid) => [uuid, 0]));
+	}
+
+	get count(): number {
+		return this.open.size;
+	}
+
+	/** Counts those above the row. */
+	read(row: Row, message: string | undefined): number {
+		if (row["isSidechain"] === true) return this.open.size;
+		const { parentUuid: parent, uuid } = row;
+		const above = parent === null ? 0 : (this.places.get(parent as string) ?? this.turns);
+		const said = message !== undefined && row["isMeta"] !== true;
+		if (said && row["type"] === "user") {
+			for (const [id, turn] of this.open) if (turn > above) this.open.delete(id);
+			this.turns = above + 1;
+		}
+		const count = this.open.size;
+		const { opened, answered } = callsOf(row);
+		for (const id of opened) this.open.set(id, this.turns);
+		for (const id of answered) this.open.delete(id);
+		// Any other row stands with its parent.
+		const adds = said || row["type"] === "assistant" || answered.length > 0;
+		if (typeof uuid === "string") this.places.set(uuid, adds ? this.turns : above);
+		return count;
+	}
+}
+
 /** Indexes boundary, header, tail. */
 export async function indexSession(lines: AsyncIterable<string>): Promise<SessionIndex> {
 	const header: Record<string, number> = {};
-	let segment = new Map<string, { line: number; parent: unknown }>();
+	let segment = new Map<string, SegmentRow>();
 	let tail: RowMeta[] = [];
 	let boundary: BoundaryMeta | null = null;
 	let boundaries = 0;
 	let standing: string | null = null;
-	let open = new Set<string>();
+	let open = new OpenCalls();
 	let version: string | null = null;
 	let unparsed = 0;
 	let unreadable: number[] = [];
@@ -202,7 +251,7 @@ export async function indexSession(lines: AsyncIterable<string>): Promise<Sessio
 			for (
 				let id: unknown = kept["tailUuid"];
 				typeof id === "string" && !walk.has(id);
-				id = segment.get(id)?.parent
+				id = keptAbove(segment, preserved, id)
 			) {
 				walk.add(id);
 				if (id === kept["headUuid"]) break;
@@ -229,22 +278,24 @@ export async function indexSession(lines: AsyncIterable<string>): Promise<Sessio
 					counted(standingTokens),
 			};
 			boundaries += 1;
-			segment = new Map();
+			// The next compaction may keep them again.
+			const again = new Map<string, SegmentRow>();
+			for (const id of preserved) {
+				const held = segment.get(id);
+				if (held) again.set(id, held);
+			}
+			segment = again;
 			tail = [];
-			open = new Set();
+			open = new OpenCalls(preserved);
 			standing = null;
 			unreadable = [];
 		}
-		if (uuid) segment.set(uuid, { line, parent: row["parentUuid"] });
+		if (uuid) segment.set(uuid, { line, parent: row["parentUuid"], summary: row["isCompactSummary"] === true });
 		if (boundary && boundary.summaryLine === null && row["isCompactSummary"] === true) {
 			boundary.summaryLine = line;
 			standing = textOf(row) ?? null;
 		}
 
-		const openTools = open.size;
-		const calls = callsOf(row);
-		for (const id of calls.opened) open.add(id);
-		for (const id of calls.answered) open.delete(id);
 		const opens =
 			type === "user" && row["isCompactSummary"] !== true && row["isSidechain"] !== true
 				? textOf(row)
@@ -256,7 +307,7 @@ export async function indexSession(lines: AsyncIterable<string>): Promise<Sessio
 			type,
 			...(uuid ? { uuid } : {}),
 			...(typeof row["timestamp"] === "string" ? { at: row["timestamp"] } : {}),
-			openTools,
+			openTools: open.read(row, message),
 			delivered: message !== undefined,
 			...(message !== undefined ? { text: message } : {}),
 			points: pointsOf(row),
@@ -266,7 +317,7 @@ export async function indexSession(lines: AsyncIterable<string>): Promise<Sessio
 		line: line + 1,
 		bytes: 0,
 		type: "end",
-		openTools: open.size,
+		openTools: open.count,
 		delivered: false,
 		points: [],
 	});
@@ -536,8 +587,8 @@ export async function verifyCut(
 				problems.push(`line ${line} names another session`);
 		}
 		for (const id of pointsOf(row)) pointers.push({ line, id });
-		// Rows without an id may stand between.
-		const told = typeof row["uuid"] === "string" || row["isCompactSummary"] === true;
+		// Other rows without an id may stand between.
+		const told = typeof row["uuid"] === "string" || row["type"] === "user" || row["type"] === "assistant";
 		if (boundary && !afterBoundary && told) afterBoundary = row;
 		if (isBoundary(row)) {
 			if (boundary) problems.push(`line ${line} is a second compaction row`);
@@ -663,13 +714,20 @@ export async function createSession(
 	);
 	const paired = plan.preserved !== null;
 	const compacted = paired || index.boundary !== null;
-	const problems = await verifyCut(ports.readBuilt(sessionId), sessionId, paired, compacted).catch(
-		async (error: unknown) => {
-			// Preserves the first error.
-			await ports.discard(sessionId).catch(() => undefined);
-			throw error;
-		},
-	);
+	const planned = plan.headerLines.length + plan.keptLines.length + (paired ? 2 : 0);
+	let held = 0;
+	async function* counted() {
+		for await (const line of ports.readBuilt(sessionId)) {
+			held += 1;
+			yield line;
+		}
+	}
+	const problems = await verifyCut(counted(), sessionId, paired, compacted).catch(async (error: unknown) => {
+		// Preserves the first error.
+		await ports.discard(sessionId).catch(() => undefined);
+		throw error;
+	});
+	if (held !== planned) problems.unshift(`it holds ${numberText(held)} of ${numberText(planned)} rows`);
 	if (problems.length > 0) {
 		await ports.discard(sessionId);
 		throw new Error(`the built session file failed its read-back: ${problems.slice(0, 4).join("; ")}`);

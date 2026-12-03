@@ -84,15 +84,19 @@ fn edited(value: &Value, edit: Edit<'_>) -> Value {
     }
 }
 
-pub fn call_input(input: Option<&Value>, clean: Edit<'_>) -> String {
+pub fn whole_input(input: Option<&Value>, clean: Edit<'_>) -> String {
     if let Some(Value::String(text)) = input {
-        return short_input(&clean(text));
+        return clean(text);
     }
     let value = match input {
         None | Some(Value::Null) => Value::Object(Object::new()),
         Some(held) => edited(held, clean),
     };
-    short_input(&stringify_json(&value))
+    stringify_json(&value)
+}
+
+pub fn call_input(input: Option<&Value>, clean: Edit<'_>) -> String {
+    short_input(&whole_input(input, clean))
 }
 
 pub fn call_result(text: &str, clean: Edit<'_>) -> String {

@@ -39,6 +39,11 @@ pub fn handoff_frame(cli: &str) -> String {
     ["What follows is a record of an earlier conversation in another tool, ", cli, ". The tools it names may not exist here. Long tool inputs and results are cut short or left out."].concat()
 }
 
+/// prompts/operator/handoff-left-out.md
+pub fn handoff_left_out(kind: &str) -> String {
+    ["[", kind, " left out]"].concat()
+}
+
 /// prompts/operator/handoff-left.md
 pub fn handoff_left(left: &str) -> String {
     ["Oldest entries left out for size: ", left, "."].concat()

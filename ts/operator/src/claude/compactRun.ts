@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { numberText } from "@nyaaai/contract/number";
-import { scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
+import { Scrubber, scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
 import { tailOf, trimText } from "@nyaaai/contract/text";
 import { systemScheduler } from "@nyaaai/contract/time";
 import type { CompactRun } from "./sessionSummary";
@@ -29,8 +29,10 @@ export interface CompactRunOptions {
 
 const COMPACT_WAIT_MS = 600_000;
 const SAID_CHARS = 2000;
-/** Enough to scrub before the cut. */
+/** Its blank end is trimmed. */
 const HELD_CHARS = 1 << 16;
+/** A process apart may hold the pipes. */
+const DRAIN_MS = 1000;
 
 /** Nothing of the person's setup but the login. */
 const PLAIN = ["--safe-mode", "--setting-sources", "", "--strict-mcp-config", "--tools", ""];
@@ -38,13 +40,13 @@ const PLAIN = ["--safe-mode", "--setting-sources", "", "--strict-mcp-config", "-
 ////////////////////////////////
 //  Functions & Helpers
 
-function newestOf(stream: Readable): () => string {
+function newestOf(stream: Readable, scrubber: Scrubber): () => string {
 	let held = "";
 	stream.setEncoding("utf8");
 	stream.on("data", (chunk: string) => {
-		held = tailOf(held + chunk, HELD_CHARS);
+		held = tailOf(held + scrubber.push(chunk), HELD_CHARS);
 	});
-	return () => held;
+	return () => held + scrubber.end();
 }
 
 /** Runs `/compact` on a session; settles once the CLI and its children are gone. */
@@ -53,7 +55,9 @@ export async function runCompact(options: CompactRunOptions): Promise<CompactRun
 	const args = ["--print", ...PLAIN, ...(model === undefined ? [] : ["--model", model]), "--resume", sessionId];
 	// Detached: its children share its group.
 	const child = spawn(cli, args, { cwd, detached: true, stdio: ["pipe", "pipe", "pipe"] });
-	const printed = [newestOf(child.stderr), newestOf(child.stdout)];
+	const spellings = secrets.flatMap((secret) => secretSpellings(secret));
+	const pipes = [child.stderr, child.stdout];
+	const printed = pipes.map((pipe) => newestOf(pipe, new Scrubber(spellings)));
 	const endAll = () => {
 		try {
 			if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
@@ -71,15 +75,24 @@ export async function runCompact(options: CompactRunOptions): Promise<CompactRun
 		child.once("error", (error) => resolve({ code: null, error: error.message }));
 		child.once("close", (code) => resolve({ code }));
 	});
-	child.once("exit", endAll);
+	let cancelDrain = () => {};
+	child.once("exit", () => {
+		endAll();
+		cancelDrain = systemScheduler.schedule(DRAIN_MS, () => {
+			for (const pipe of pipes) pipe.destroy();
+		});
+	});
 	// It may exit unread.
 	child.stdin.on("error", () => {});
 	child.stdin.end("/compact");
 	const { code, error } = await ended;
 	cancel();
+	cancelDrain();
 
-	const notes = [error, late ? `It was stopped after ${numberText(timeoutMs / 1000)} seconds.` : undefined];
-	const said = [...printed.map((read) => read()), ...notes].filter((text) => text !== undefined && text !== "");
-	const spellings = secrets.flatMap((secret) => secretSpellings(secret));
-	return { ok: code === 0, said: trimText(tailOf(scrubSpellings(trimText(said.join("\n")), spellings), SAID_CHARS)) };
+	const notes = [
+		scrubSpellings(error ?? "", spellings),
+		late ? `It was stopped after ${numberText(timeoutMs / 1000)} seconds.` : "",
+	];
+	const said = [...printed.map((read) => read()), ...notes].filter((text) => text !== "");
+	return { ok: code === 0, said: trimText(tailOf(trimText(said.join("\n")), SAID_CHARS)) };
 }

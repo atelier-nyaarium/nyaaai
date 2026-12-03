@@ -90,21 +90,49 @@ export function leaksSpelling(text: string, spellings: readonly Spelling[]): boo
 	return false;
 }
 
+/** Scrubs text that comes in pieces. */
+export class Scrubber {
+	/** Could still begin a match. */
+	private open = "";
+	private readonly reach: number;
+
+	constructor(private readonly spellings: readonly Spelling[]) {
+		this.reach = spellings.reduce((longest, spelling) => Math.max(longest, spelling.text.length), 1);
+	}
+
+	push(text: string): string {
+		this.open += text;
+		return this.settle(this.open.length - this.reach + 1);
+	}
+
+	end(): string {
+		return this.settle(this.open.length);
+	}
+
+	private settle(limit: number): string {
+		const text = this.open;
+		let out = "";
+		let from = 0;
+		let at = 0;
+		while (at < limit) {
+			const length = longestAt(text, at, this.spellings);
+			if (length === 0) {
+				at += 1;
+				continue;
+			}
+			out += text.slice(from, at) + REDACTED;
+			at += length;
+			from = at;
+		}
+		this.open = text.slice(at);
+		return out + text.slice(from, at);
+	}
+}
+
 /** One pass: longest matches become `[key]`; replacements are never rescanned. */
 export function scrubSpellings(text: string, spellings: readonly Spelling[]): string {
-	let out = "";
-	let from = 0;
-	for (let at = 0; at < text.length; ) {
-		const length = longestAt(text, at, spellings);
-		if (length === 0) {
-			at += 1;
-			continue;
-		}
-		out += text.slice(from, at) + REDACTED;
-		at += length;
-		from = at;
-	}
-	return out + text.slice(from);
+	const scrubber = new Scrubber(spellings);
+	return scrubber.push(text) + scrubber.end();
 }
 
 /** `text` with every spelling of `secret` replaced. */

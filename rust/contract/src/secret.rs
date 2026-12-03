@@ -119,22 +119,57 @@ pub fn leaks_spelling(text: &str, spellings: &[Spelling]) -> bool {
     (0..chars.len()).any(|at| longest_at(&chars, at, &held) > 0)
 }
 
-/// One pass: longest matches become `[key]`; replacements are never rescanned.
-pub fn scrub_spellings(text: &str, spellings: &[Spelling]) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let held = prepared(spellings);
-    let mut out = String::new();
-    let mut at = 0;
-    while at < chars.len() {
-        let length = longest_at(&chars, at, &held);
-        if length == 0 {
-            out.push(chars[at]);
-            at += 1;
-        } else {
-            out.push_str(REDACTED);
-            at += length;
+/// Scrubs text that comes in pieces.
+pub struct Scrubber {
+    spellings: Vec<Prepared>,
+    /// Could still begin a match.
+    open: Vec<char>,
+    reach: usize,
+}
+
+impl Scrubber {
+    pub fn new(spellings: &[Spelling]) -> Self {
+        let spellings = prepared(spellings);
+        let longest = spellings.iter().map(|held| held.chars.len()).max();
+        Self {
+            reach: longest.unwrap_or(0).max(1),
+            spellings,
+            open: Vec::new(),
         }
     }
+
+    pub fn push(&mut self, text: &str) -> String {
+        self.open.extend(text.chars());
+        self.settle((self.open.len() + 1).saturating_sub(self.reach))
+    }
+
+    pub fn end(&mut self) -> String {
+        self.settle(self.open.len())
+    }
+
+    fn settle(&mut self, limit: usize) -> String {
+        let mut out = String::new();
+        let mut at = 0;
+        while at < limit {
+            let length = longest_at(&self.open, at, &self.spellings);
+            if length == 0 {
+                out.push(self.open[at]);
+                at += 1;
+            } else {
+                out.push_str(REDACTED);
+                at += length;
+            }
+        }
+        self.open.drain(..at);
+        out
+    }
+}
+
+/// One pass: longest matches become `[key]`; replacements are never rescanned.
+pub fn scrub_spellings(text: &str, spellings: &[Spelling]) -> String {
+    let mut scrubber = Scrubber::new(spellings);
+    let mut out = scrubber.push(text);
+    out.push_str(&scrubber.end());
     out
 }
 

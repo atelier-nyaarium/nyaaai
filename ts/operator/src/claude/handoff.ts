@@ -2,6 +2,7 @@
 
 import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { trimText } from "@nyaaai/contract/text";
+import { paragraphs, turnTexts } from "../handoff";
 import {
 	callInput,
 	callResult,
@@ -12,8 +13,20 @@ import {
 	type TextEdit,
 	textAt,
 	unreadable,
+	wholeInput,
 } from "../handoffReader";
-import { absorbedText, callPartsOf, isBoundary, parseRow, partsOf, type Row, resultText, textOf } from "./sessionRow";
+import { handoffLeftOut } from "../prompts";
+import {
+	absorbedText,
+	besideResults,
+	callPartsOf,
+	isBoundary,
+	parseRow,
+	partsOf,
+	type Row,
+	resultText,
+	textOf,
+} from "./sessionRow";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -44,6 +57,8 @@ interface Result {
 	failed: boolean;
 }
 
+type Ended = Pick<Handoff, "summary" | "entries" | "files" | "unfinished">;
+
 ////////////////////////////////
 //  Constants
 
@@ -55,6 +70,8 @@ const EDIT_TOOLS = new Map([
 ]);
 
 const LOCAL_COMMAND = "<command-name>";
+
+const FILE_PARTS = new Set(["image", "document"]);
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -84,15 +101,20 @@ export function sessionBody(text: string): string {
 const originOf = (row: Row): string | undefined =>
 	textAt(row["origin"], "kind") ?? textAt((row["attachment"] as Row | undefined)?.["origin"], "kind");
 
+const fileNote = (part: Row): string => {
+	const kind = textAt(part, "type") ?? "";
+	return FILE_PARTS.has(kind) ? handoffLeftOut({ kind }) : "";
+};
+
 /** The CLI's own notes have no origin. */
 function messageOf(row: Row): string | undefined {
 	if (row["type"] !== "user") return absorbedText(row);
-	const text = textOf(row);
+	const text = besideResults(row, fileNote);
 	const own = row["isMeta"] === true && originOf(row) === undefined;
 	return own && !isCallRecord(text ?? "") ? undefined : text;
 }
 
-function answersOf(row: Row, clean: TextEdit): HeldEntry[] {
+function answersOf(row: Row, clean: TextEdit, inputOf: typeof callInput): HeldEntry[] {
 	const { opened } = callPartsOf(row);
 	return partsOf(row).flatMap((part): HeldEntry[] => {
 		const text = part["type"] === "text" ? (textAt(part, "text") ?? "") : "";
@@ -103,7 +125,7 @@ function answersOf(row: Row, clean: TextEdit): HeldEntry[] {
 		const file = key === undefined ? undefined : textAt(part["input"], key);
 		return [
 			{
-				entry: { kind: "call", name: clean(name), input: callInput(part["input"], clean) },
+				entry: { kind: "call", name: clean(name), input: inputOf(part["input"], clean) },
 				id: part["id"] as string,
 				...(file === undefined ? {} : { file: clean(file) }),
 			},
@@ -118,11 +140,15 @@ class Standing {
 	private turns = 0;
 	/** Turns begun at or above each row. */
 	private places = new Map<string, number>();
-	private summary: string | undefined;
+	private summed = false;
+	/** Newest first; a compaction may keep one. */
+	private summaries: Array<{ uuid: string; text: string }> = [];
 
 	constructor(
 		private readonly clean: TextEdit,
 		private readonly bodyOf: TextEdit,
+		/** Cuts no input or result short. */
+		private readonly whole = false,
 	) {}
 
 	read(row: Row): void {
@@ -153,7 +179,8 @@ class Standing {
 		}
 		const calls = new Set(this.held.flatMap((kept) => kept.entries.map((entry) => entry.id)));
 		this.results = new Map([...this.results].filter(([id]) => calls.has(id)));
-		this.summary = undefined;
+		this.summaries = this.summaries.filter(({ uuid }) => listed.includes(uuid));
+		this.summed = false;
 	}
 
 	/** Whether the row is part of the conversation. */
@@ -161,29 +188,33 @@ class Standing {
 		const uuid = textAt(row, "uuid");
 		if (row["isCompactSummary"] === true) {
 			const text = textOf(row);
-			if (text !== undefined) this.summary ??= this.clean(text);
+			if (text === undefined || this.summed) return false;
+			this.summaries.unshift({ uuid: uuid ?? "", text: this.clean(text) });
+			this.summed = true;
 			return false;
 		}
 		if (row["type"] === "assistant") {
 			const failed = row["isApiErrorMessage"] === true;
 			const written = !failed && textAt(row["message"], "model") !== "<synthetic>";
-			const entries = written ? answersOf(row, this.clean) : [];
+			const entries = written ? answersOf(row, this.clean, this.whole ? wholeInput : callInput) : [];
 			if (failed || entries.length > 0) this.held.push({ uuid, entries });
 			return true;
 		}
 		const { answered } = callPartsOf(row);
-		for (const part of answered)
+		for (const part of answered) {
+			const text = resultText(part, fileNote);
 			this.results.set(part["tool_use_id"] as string, {
-				text: callResult(resultText(part), this.clean),
+				text: this.whole ? this.clean(text) : callResult(text, this.clean),
 				failed: part["is_error"] === true,
 			});
-		if (answered.length > 0) return true;
+		}
 
+		const answers = answered.length > 0;
 		const said = messageOf(row);
-		if (said === undefined) return false;
+		if (said === undefined) return answers;
 		const text = this.clean(isCallRecord(said) ? said : this.bodyOf(said));
-		if (trimText(text) === "") return this.dropsCommand(textAt(row, "parentUuid"));
-		const begins = row["type"] === "user";
+		if (trimText(text) === "") return answers || this.dropsCommand(textAt(row, "parentUuid"));
+		const begins = row["type"] === "user" && !answers;
 		if (begins) this.begin(above);
 		const time = textAt(row, "timestamp");
 		const origin = originOf(row);
@@ -218,7 +249,7 @@ class Standing {
 		return true;
 	}
 
-	end(): Pick<Handoff, "summary" | "entries" | "files" | "unfinished"> {
+	end(): Ended {
 		const files = new Set<string>();
 		const entries = this.held.flatMap((kept) =>
 			kept.entries.map(({ entry, id, file }): HandoffEntry => {
@@ -230,7 +261,7 @@ class Standing {
 		);
 		const last = this.held.at(-1);
 		return {
-			...(this.summary === undefined ? {} : { summary: this.summary }),
+			...(this.summaries.length === 0 ? {} : { summary: paragraphs(this.summaries.map(({ text }) => text)) }),
 			entries,
 			files: [...files],
 			unfinished: last !== undefined && last.entries.at(-1)?.entry.kind !== "answer",
@@ -238,13 +269,11 @@ class Standing {
 	}
 }
 
-/** What a session file holds since its last compaction. */
-export async function handoffOfClaude(
+/** Absent when a row that stands is damaged. */
+async function readSession(
 	lines: AsyncIterable<string>,
-	options: ClaudeHandoffOptions,
-): Promise<HandoffMade | HandoffRefused> {
-	const clean = cleanerOf(options.secrets);
-	const standing = new Standing(clean, options.bodyOf ?? sessionBody);
+	standing: Standing,
+): Promise<{ sessionId: string | undefined; version: string | undefined; ended: Ended } | undefined> {
 	let sessionId: string | undefined;
 	let version: string | undefined;
 	let damaged = false;
@@ -260,12 +289,29 @@ export async function handoffOfClaude(
 		standing.read(row);
 	}
 
-	if (damaged) return unreadable();
+	return damaged ? undefined : { sessionId, version, ended: standing.end() };
+}
+
+/** What a session file holds since its last compaction. */
+export async function handoffOfClaude(
+	lines: AsyncIterable<string>,
+	options: ClaudeHandoffOptions,
+): Promise<HandoffMade | HandoffRefused> {
+	const clean = cleanerOf(options.secrets);
+	const held = await readSession(lines, new Standing(clean, options.bodyOf ?? sessionBody));
+	if (!held) return unreadable();
+	const { sessionId, version, ended } = held;
 	const from = {
 		cli: "Claude Code",
 		...(sessionId === undefined ? {} : { sessionId }),
 		...(version === undefined ? {} : { version }),
 		path: clean(options.path),
 	};
-	return madeHandoff({ from, ...standing.end() }, clean, options.maxBytes);
+	return madeHandoff({ from, ...ended }, clean, options.maxBytes);
+}
+
+/** The summary and the rows kept beside it, uncut; absent when one is damaged. */
+export async function foldedClaude(lines: AsyncIterable<string>): Promise<string | undefined> {
+	const held = await readSession(lines, new Standing((text) => text, sessionBody, true));
+	return held && paragraphs([held.ended.summary ?? "", ...turnTexts(held.ended.entries)]);
 }

@@ -10,13 +10,16 @@ use nyaaai_contract::shapes::handoff::{
 };
 use nyaaai_contract::text::trim_text;
 
+use crate::handoff::{paragraphs, turn_texts};
 use crate::handoff_reader::{
     Cleaner, Edit, call_input, call_result, is_call_record, made_handoff, text_at, unreadable,
+    whole_input,
 };
+use crate::prompts;
 
 use super::session_row::{
-    absorbed_text, call_parts_of, is_boundary, is_true, parse_row, parts_of, result_text, text_of,
-    text_of_key,
+    absorbed_text, beside_results, call_parts_of, is_boundary, is_true, parse_row, parts_of,
+    result_text, text_of, text_of_key,
 };
 
 pub struct ClaudeHandoffOptions<'a> {
@@ -62,6 +65,8 @@ const EDIT_TOOLS: &[(&str, &str)] = &[
 ];
 
 const LOCAL_COMMAND: &str = "<command-name>";
+
+const FILE_PARTS: &[&str] = &["image", "document"];
 
 /// An unclosed block stays.
 fn without_blocks(text: &str, tag: &str) -> String {
@@ -110,12 +115,19 @@ fn origin_of(row: &Object) -> Option<&str> {
     })
 }
 
+fn file_note(part: &Value) -> String {
+    match text_at(Some(part), "type") {
+        Some(kind) if FILE_PARTS.contains(&kind) => prompts::handoff_left_out(kind),
+        _ => String::new(),
+    }
+}
+
 /// The CLI's own notes have no origin.
 fn message_of(row: &Object) -> Option<String> {
     if text_of_key(row, "type") != Some("user") {
         return absorbed_text(row);
     }
-    let text = text_of(row);
+    let text = beside_results(row, &file_note);
     let own = is_true(row, "isMeta") && origin_of(row).is_none();
     if own && !is_call_record(text.as_deref().unwrap_or("")) {
         None
@@ -124,7 +136,8 @@ fn message_of(row: &Object) -> Option<String> {
     }
 }
 
-fn answers_of(row: &Object, clean: Edit<'_>) -> Vec<HeldEntry> {
+fn answers_of(row: &Object, clean: Edit<'_>, whole: bool) -> Vec<HeldEntry> {
+    let input_of = if whole { whole_input } else { call_input };
     let mut out = Vec::new();
     if let Some(Value::String(content)) = row.get("message").and_then(|held| held.get("content")) {
         // Plain text is one part.
@@ -169,7 +182,7 @@ fn answers_of(row: &Object, clean: Edit<'_>) -> Vec<HeldEntry> {
         out.push(HeldEntry {
             entry: HandoffEntry::Call(HandoffEntryCall {
                 name: clean(name),
-                input: call_input(part.get("input"), clean),
+                input: input_of(part.get("input"), clean),
                 result: None,
             }),
             id: Some(id.to_owned()),
@@ -179,16 +192,25 @@ fn answers_of(row: &Object, clean: Edit<'_>) -> Vec<HeldEntry> {
     out
 }
 
+struct SummaryRow {
+    uuid: String,
+    text: String,
+}
+
 /// What stands since the last compaction.
 struct Standing<'a> {
     clean: Edit<'a>,
     body_of: Edit<'a>,
+    /// Cuts no input or result short.
+    whole: bool,
     held: Vec<HeldRow>,
     results: HashMap<String, ResultLine>,
     turns: usize,
     /// Turns begun at or above each row.
     places: HashMap<String, usize>,
-    summary: Option<String>,
+    summed: bool,
+    /// Newest first; a compaction may keep one.
+    summaries: Vec<SummaryRow>,
 }
 
 struct Ended {
@@ -199,15 +221,17 @@ struct Ended {
 }
 
 impl<'a> Standing<'a> {
-    fn new(clean: Edit<'a>, body_of: Edit<'a>) -> Self {
+    fn new(clean: Edit<'a>, body_of: Edit<'a>, whole: bool) -> Self {
         Self {
             clean,
             body_of,
+            whole,
             held: Vec::new(),
             results: HashMap::new(),
             turns: 0,
             places: HashMap::new(),
-            summary: None,
+            summed: false,
+            summaries: Vec::new(),
         }
     }
 
@@ -253,6 +277,8 @@ impl<'a> Standing<'a> {
         }
         self.turns = 0;
         self.places = HashMap::new();
+        self.summaries.retain(|held| listed.contains(&held.uuid));
+        self.summed = false;
         let mut seen: HashSet<String> = HashSet::new();
         for uuid in listed {
             if !seen.insert(uuid.clone()) {
@@ -273,7 +299,6 @@ impl<'a> Standing<'a> {
             .flat_map(|kept| kept.entries.iter().filter_map(|held| held.id.clone()))
             .collect();
         self.results.retain(|id, _| calls.contains(id));
-        self.summary = None;
     }
 
     /// Whether the row is part of the conversation.
@@ -282,9 +307,14 @@ impl<'a> Standing<'a> {
         let clean = self.clean;
         if is_true(row, "isCompactSummary") {
             if let Some(text) = text_of(row)
-                && self.summary.is_none()
+                && !self.summed
             {
-                self.summary = Some(clean(&text));
+                let held = SummaryRow {
+                    uuid: uuid.unwrap_or_default(),
+                    text: clean(&text),
+                };
+                self.summaries.insert(0, held);
+                self.summed = true;
             }
             return false;
         }
@@ -292,7 +322,7 @@ impl<'a> Standing<'a> {
             let failed = is_true(row, "isApiErrorMessage");
             let written = !failed && text_at(row.get("message"), "model") != Some("<synthetic>");
             let entries = if written {
-                answers_of(row, clean)
+                answers_of(row, clean, self.whole)
             } else {
                 Vec::new()
             };
@@ -306,8 +336,9 @@ impl<'a> Standing<'a> {
             return true;
         }
         let answered = call_parts_of(row).answered;
-        let count = answered.len();
+        let answers = !answered.is_empty();
         for part in answered {
+            let text = result_text(part, &file_note);
             let id = part
                 .get("tool_use_id")
                 .and_then(Value::as_str)
@@ -315,17 +346,18 @@ impl<'a> Standing<'a> {
             self.results.insert(
                 id.to_owned(),
                 ResultLine {
-                    text: call_result(&result_text(part), clean),
+                    text: if self.whole {
+                        clean(&text)
+                    } else {
+                        call_result(&text, clean)
+                    },
                     failed: part.get("is_error").and_then(Value::as_bool) == Some(true),
                 },
             );
         }
-        if count > 0 {
-            return true;
-        }
 
         let Some(said) = message_of(row) else {
-            return false;
+            return answers;
         };
         let body = if is_call_record(&said) {
             said
@@ -334,9 +366,9 @@ impl<'a> Standing<'a> {
         };
         let text = clean(&body);
         if trim_text(&text).is_empty() {
-            return self.drops_command(text_of_key(row, "parentUuid"));
+            return answers || self.drops_command(text_of_key(row, "parentUuid"));
         }
-        let begins = text_of_key(row, "type") == Some("user");
+        let begins = text_of_key(row, "type") == Some("user") && !answers;
         if begins {
             self.begin(above);
         }
@@ -423,8 +455,13 @@ impl<'a> Standing<'a> {
                 Some(HandoffEntry::Answer(_))
             ),
         };
+        let summaries: Vec<String> = self
+            .summaries
+            .iter()
+            .map(|held| held.text.clone())
+            .collect();
         Ended {
-            summary: self.summary.clone(),
+            summary: (!summaries.is_empty()).then(|| paragraphs(&summaries)),
             entries,
             files,
             unfinished,
@@ -432,19 +469,17 @@ impl<'a> Standing<'a> {
     }
 }
 
-/// What a session file holds since its last compaction.
-pub fn handoff_of_claude<I>(
-    lines: I,
-    options: &ClaudeHandoffOptions<'_>,
-) -> io::Result<HandoffOutcome>
+struct SessionRead {
+    session_id: Option<String>,
+    version: Option<String>,
+    ended: Ended,
+}
+
+/// None when a row that stands is damaged.
+fn read_session<I>(lines: I, mut standing: Standing<'_>) -> io::Result<Option<SessionRead>>
 where
     I: IntoIterator<Item = io::Result<String>>,
 {
-    let cleaner = Cleaner::new(options.secrets);
-    let clean = |text: &str| cleaner.edit(text);
-    let default_body: Edit<'_> = &session_body;
-    let body_of = options.body_of.unwrap_or(default_body);
-    let mut standing = Standing::new(&clean, body_of);
     let mut session_id: Option<String> = None;
     let mut version: Option<String> = None;
     let mut damaged = false;
@@ -476,14 +511,47 @@ where
         standing.read(&row);
     }
 
-    if damaged {
-        return Ok(Err(unreadable()));
-    }
-    let ended = standing.end();
-    let from = HandoffSource {
-        cli: "Claude Code".to_owned(),
+    Ok((!damaged).then(|| SessionRead {
         session_id,
         version,
+        ended: standing.end(),
+    }))
+}
+
+/// The summary and the rows kept beside it, uncut; none when one is damaged.
+pub fn folded_claude<I>(lines: I) -> io::Result<Option<String>>
+where
+    I: IntoIterator<Item = io::Result<String>>,
+{
+    let as_is = |text: &str| text.to_owned();
+    let held = read_session(lines, Standing::new(&as_is, &session_body, true))?;
+    Ok(held.map(|held| {
+        let mut texts = vec![held.ended.summary.unwrap_or_default()];
+        texts.extend(turn_texts(&held.ended.entries));
+        paragraphs(&texts)
+    }))
+}
+
+/// What a session file holds since its last compaction.
+pub fn handoff_of_claude<I>(
+    lines: I,
+    options: &ClaudeHandoffOptions<'_>,
+) -> io::Result<HandoffOutcome>
+where
+    I: IntoIterator<Item = io::Result<String>>,
+{
+    let cleaner = Cleaner::new(options.secrets);
+    let clean = |text: &str| cleaner.edit(text);
+    let default_body: Edit<'_> = &session_body;
+    let body_of = options.body_of.unwrap_or(default_body);
+    let Some(held) = read_session(lines, Standing::new(&clean, body_of, false))? else {
+        return Ok(Err(unreadable()));
+    };
+    let ended = held.ended;
+    let from = HandoffSource {
+        cli: "Claude Code".to_owned(),
+        session_id: held.session_id,
+        version: held.version,
         path: clean(options.path),
     };
     let handoff = Handoff {

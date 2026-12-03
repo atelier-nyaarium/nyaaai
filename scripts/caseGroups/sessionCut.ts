@@ -43,6 +43,8 @@ export const SessionCutCutInput = z.object({
 	nowMs: z.int(),
 	/** Absent disables summarization. */
 	summary: z.string().exactOptional(),
+	/** Last rows the built file loses. */
+	lost: z.int().min(0).exactOptional(),
 });
 export type SessionCutCutInput = z.infer<typeof SessionCutCutInput>;
 
@@ -90,7 +92,7 @@ function portsOver(input: Omit<SessionCutCutInput, "request" | "summary">, built
 		create: async (id, lines) => {
 			const held: string[] = [];
 			for await (const line of lines) held.push(line);
-			built.set(id, held);
+			built.set(id, held.slice(0, held.length - (input.lost ?? 0)));
 		},
 		readBuilt: (id) => each(built.get(id) ?? []),
 		discard: async (id) => void built.delete(id),

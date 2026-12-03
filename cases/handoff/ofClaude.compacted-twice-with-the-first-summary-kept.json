@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofClaude",
+	"name": "compacted-twice-with-the-first-summary-kept",
+	"input": {
+		"lines": [
+			"{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"dropped\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+			"{\"parentUuid\":null,\"logicalParentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"level\":\"info\",\"compactMetadata\":{\"trigger\":\"manual\",\"preTokens\":5000,\"postTokens\":400,\"cumulativeDroppedTokens\":1000,\"durationMs\":9,\"preservedSegment\":{\"anchorUuid\":\"s2\"},\"preservedMessages\":{\"anchorUuid\":\"s2\",\"uuids\":[],\"allUuids\":[\"gone\"]}},\"uuid\":\"b2\",\"timestamp\":\"2026-11-13T00:01:00.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+			"{\"parentUuid\":\"b2\",\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first summary\"},\"isCompactSummary\":true,\"isVisibleInTranscriptOnly\":true,\"uuid\":\"s2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+			"{\"parentUuid\":\"s2\",\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"kept\"},\"uuid\":\"u3\",\"timestamp\":\"2026-11-13T00:00:03.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+			"{\"parentUuid\":null,\"logicalParentUuid\":\"u3\",\"isSidechain\":false,\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"level\":\"info\",\"compactMetadata\":{\"trigger\":\"manual\",\"preTokens\":5000,\"postTokens\":400,\"cumulativeDroppedTokens\":1000,\"durationMs\":9,\"preservedSegment\":{\"headUuid\":\"s2\",\"anchorUuid\":\"s4\",\"tailUuid\":\"u3\"},\"preservedMessages\":{\"anchorUuid\":\"s4\",\"uuids\":[\"s2\",\"u3\"],\"allUuids\":[\"s2\",\"u3\",\"gone\"]}},\"uuid\":\"b4\",\"timestamp\":\"2026-11-13T00:01:00.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+			"{\"parentUuid\":\"b4\",\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"second summary\"},\"isCompactSummary\":true,\"isVisibleInTranscriptOnly\":true,\"uuid\":\"s4\",\"timestamp\":\"2026-11-13T00:00:04.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}",
+			"{\"parentUuid\":\"s4\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"answer\"}]},\"uuid\":\"u5\",\"timestamp\":\"2026-11-13T00:00:05.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Claude Code",
+					"sessionId": "11111111-1111-4111-8111-111111111111",
+					"version": "2.1.323",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "second summary\n\nfirst summary",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "kept",
+						"time": "2026-11-13T00:00:03.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "answer"
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

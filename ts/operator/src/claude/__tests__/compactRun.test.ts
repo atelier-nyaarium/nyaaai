@@ -11,6 +11,7 @@ cat >> call.txt
 case "$*" in
 *leaves-a-child*) sleep 30 & exit 0 ;;
 *hangs*) echo started; sleep 30 & wait ;;
+*goes-blank*) printf 'fake-secret-0123456789%65526s' ''; exit 1 ;;
 esac
 printf 'x%.0s' $(seq 3000)
 echo " fake-secret-0123456789: usage limit reached"
@@ -24,8 +25,12 @@ describe("compact run", () => {
 			const cli = path.join(cwd, "claude");
 			writeFileSync(cli, STAND_IN, { mode: 0o755 });
 			const options = { cli, sessionId: "s-1", cwd };
+			const secrets = ["fake-secret-0123456789"];
 
-			const failed = await runCompact({ ...options, secrets: ["fake-secret-0123456789"] });
+			// What is held would begin inside it.
+			expect((await runCompact({ ...options, secrets, model: "goes-blank" })).said).toBe("[key]");
+
+			const failed = await runCompact({ ...options, secrets });
 			expect(failed.ok).toBe(false);
 			expect(failed.said).toHaveLength(2000);
 			expect(failed.said).toEndWith("x [key]: usage limit reached");

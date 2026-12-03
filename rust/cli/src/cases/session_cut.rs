@@ -240,6 +240,8 @@ struct MemoryPorts {
     clock: SteppedClock,
     cli_version: String,
     summarize: Option<Immediate>,
+    /// Last rows the built file loses.
+    lost: usize,
     built: RefCell<HashMap<String, Vec<String>>>,
 }
 
@@ -253,9 +255,8 @@ impl CutPorts for MemoryPorts {
     }
 
     fn create(&self, session_id: &str, lines: &[String]) -> io::Result<()> {
-        self.built
-            .borrow_mut()
-            .insert(session_id.to_owned(), lines.to_vec());
+        let held = lines[..lines.len().saturating_sub(self.lost)].to_vec();
+        self.built.borrow_mut().insert(session_id.to_owned(), held);
         Ok(())
     }
 
@@ -320,6 +321,7 @@ pub fn cut(input: SessionCutCutInput) -> Outcome<SessionCutCutResult> {
         clock: SteppedClock::new(input.now_ms, 0),
         cli_version: input.cli_version,
         summarize,
+        lost: input.lost.unwrap_or(0) as usize,
         built: RefCell::default(),
     };
     let outcome = match block_on(cut_session(&ports, &input.request))? {
