@@ -1,0 +1,59 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "a-feature-with-no-records",
+	"input": {
+		"records": [
+			{
+				"id": "call-1",
+				"at": 1794528000000,
+				"feature": "analysis",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001
+			}
+		],
+		"ask": {
+			"feature": "wand",
+			"model": "vendor/model-a",
+			"entry": null,
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "vendor/model-a",
+				"key": "vendor/model-a",
+				"label": "Model A",
+				"display": "vendor/model-a"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 0
+				},
+				{
+					"feature": "analysis",
+					"calls": 1
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "wand",
+			"rows": [],
+			"open": null
+		}
+	}
+}

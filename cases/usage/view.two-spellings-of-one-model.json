@@ -1,0 +1,146 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "two-spellings-of-one-model",
+	"input": {
+		"records": [
+			{
+				"id": "call-1",
+				"at": 1794528000000,
+				"feature": "chat",
+				"model": "old:a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001
+			},
+			{
+				"id": "call-2",
+				"at": 1794527999000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001
+			},
+			{
+				"id": "call-3",
+				"at": 1794527998000,
+				"feature": "chat",
+				"model": "old:a",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "idle"
+			}
+		],
+		"ask": {
+			"feature": "chat",
+			"model": "old:a",
+			"entry": null,
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "old:a",
+				"key": "vendor/model-a",
+				"display": "model-a"
+			},
+			{
+				"model": "vendor/model-a",
+				"key": "vendor/model-a",
+				"display": "model-a"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 3
+				},
+				{
+					"feature": "analysis",
+					"calls": 0
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "chat",
+			"rows": [
+				{
+					"model": "vendor/model-a",
+					"label": "model-a",
+					"display": "model-a",
+					"entry": null,
+					"via": null,
+					"calls": 3,
+					"usd": 0.00030000000000000003,
+					"estimated": false,
+					"in": 1000,
+					"out": 100,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 1,
+					"rate": 0.3333333333333333,
+					"reason": "idle"
+				}
+			],
+			"open": {
+				"model": "vendor/model-a",
+				"entry": null,
+				"failures": false,
+				"requests": [
+					{
+						"id": "call-1",
+						"at": 1794528000000,
+						"lane": null,
+						"provider": null,
+						"in": 500,
+						"out": 50,
+						"firstTokenMs": 1400,
+						"routingMs": null,
+						"finish": "",
+						"failed": false,
+						"app": null
+					},
+					{
+						"id": "call-2",
+						"at": 1794527999000,
+						"lane": null,
+						"provider": null,
+						"in": 500,
+						"out": 50,
+						"firstTokenMs": 1400,
+						"routingMs": null,
+						"finish": "",
+						"failed": false,
+						"app": null
+					},
+					{
+						"id": "call-3",
+						"at": 1794527998000,
+						"lane": null,
+						"provider": null,
+						"in": null,
+						"out": null,
+						"firstTokenMs": null,
+						"routingMs": null,
+						"finish": "idle",
+						"failed": true,
+						"app": null
+					}
+				],
+				"more": 0
+			}
+		}
+	}
+}

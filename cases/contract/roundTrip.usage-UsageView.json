@@ -1,0 +1,55 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "usage-UsageView",
+	"input": {
+		"set": "usage",
+		"shape": "UsageView",
+		"texts": [
+			"{\"features\":[{\"feature\":\"chat\",\"calls\":4}],\"feature\":\"chat\",\"rows\":[{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}],\"open\":{\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":false,\"requests\":[{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}],\"more\":3}}",
+			"{\"features\":[{\"feature\":\"chat\",\"calls\":4}],\"feature\":\"chat\",\"rows\":[{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}],\"open\":null}",
+			"{\"features\":[],\"feature\":\"chat\",\"rows\":[],\"open\":{\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":false,\"requests\":[{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}],\"more\":3},\"extra\":1}",
+			"{\"features\":[{\"feature\":\"chat\"}],\"feature\":\"chat\",\"rows\":[{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}],\"open\":{\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":false,\"requests\":[{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}],\"more\":3}}",
+			"{\"features\":[{\"feature\":\"chat\",\"calls\":4}],\"feature\":\"chat\",\"rows\":[{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}],\"open\":{\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":false,\"requests\":[{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}],\"more\":-1}}",
+			"{\"features\":[],\"feature\":\"chat\",\"rows\":[]}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"features\":[{\"feature\":\"chat\",\"calls\":4}],\"feature\":\"chat\",\"rows\":[{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}],\"open\":{\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":false,\"requests\":[{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}],\"more\":3}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"features\":[{\"feature\":\"chat\",\"calls\":4}],\"feature\":\"chat\",\"rows\":[{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}],\"open\":null}"
+			},
+			{
+				"ok": true,
+				"text": "{\"features\":[],\"feature\":\"chat\",\"rows\":[],\"open\":{\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":false,\"requests\":[{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}],\"more\":3}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"features",
+					0,
+					"calls"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"open",
+					"more"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"open"
+				]
+			}
+		]
+	}
+}

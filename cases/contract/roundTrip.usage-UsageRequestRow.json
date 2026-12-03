@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "usage-UsageRequestRow",
+	"input": {
+		"set": "usage",
+		"shape": "UsageRequestRow",
+		"texts": [
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":\"title\",\"provider\":\"Lab\",\"in\":100,\"out\":20,\"firstTokenMs\":10,\"routingMs\":0,\"finish\":\"stop\",\"failed\":false,\"app\":\"~/work/app/\",\"extra\":1}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":null,\"failed\":false,\"app\":null}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":1,\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":null,\"provider\":\"Lab\",\"in\":null,\"out\":null,\"firstTokenMs\":10,\"routingMs\":null,\"finish\":\"stop\",\"failed\":false,\"app\":null}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"call-9\",\"at\":1794528001000,\"lane\":\"title\",\"provider\":\"Lab\",\"in\":100,\"out\":20,\"firstTokenMs\":10,\"routingMs\":0,\"finish\":\"stop\",\"failed\":false,\"app\":\"~/work/app/\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"finish"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"provider"
+				]
+			}
+		]
+	}
+}

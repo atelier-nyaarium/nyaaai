@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "usage-UsageRecord",
+	"input": {
+		"set": "usage",
+		"shape": "UsageRecord",
+		"texts": [
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"lane\":\"title\",\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"label\":\"Main\",\"app\":\"~/work/app/\",\"ms\":10,\"first\":5,\"in\":100,\"out\":20,\"cached\":10,\"cacheWrite\":4,\"reasoning\":2,\"cost\":0.5,\"accountCost\":0.3,\"upstreamCost\":0.2,\"byok\":true,\"billingSource\":\"balance\",\"estimated\":true,\"unpriced\":true,\"provider\":\"Lab\",\"gen\":\"gen-a1\",\"finish\":\"stop\",\"failure\":\"overloaded\",\"cancelled\":false,\"stats\":{\"provider\":\"Lab\",\"latencyMs\":210,\"generationMs\":1100,\"cost\":0.5,\"accountCost\":0.3,\"upstreamCost\":0.2,\"byok\":false,\"in\":100,\"out\":20,\"finish\":\"stop\"}}",
+			"{\"stats\":{},\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0,\"stats\":{\"provider\":\"Lab\",\"latencyMs\":210,\"generationMs\":1100,\"cost\":0.5,\"accountCost\":0.3,\"upstreamCost\":0.2,\"byok\":false,\"in\":100,\"out\":20,\"finish\":\"stop\",\"extra\":1},\"extra\":1}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0,\"stats\":{\"in\":\"1\"}}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0,\"stats\":null}",
+			"{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0}",
+			"{\"stats\":{\"provider\":\"Lab\",\"latencyMs\":210,\"generationMs\":1100,\"cost\":0.5,\"accountCost\":0.3,\"upstreamCost\":0.2,\"byok\":false,\"in\":100,\"out\":20,\"finish\":\"stop\"}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"lane\":\"title\",\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"label\":\"Main\",\"app\":\"~/work/app/\",\"ms\":10,\"first\":5,\"in\":100,\"out\":20,\"cached\":10,\"cacheWrite\":4,\"reasoning\":2,\"cost\":0.5,\"accountCost\":0.3,\"upstreamCost\":0.2,\"byok\":true,\"billingSource\":\"balance\",\"estimated\":true,\"unpriced\":true,\"provider\":\"Lab\",\"gen\":\"gen-a1\",\"finish\":\"stop\",\"failure\":\"overloaded\",\"cancelled\":false,\"stats\":{\"provider\":\"Lab\",\"latencyMs\":210,\"generationMs\":1100,\"cost\":0.5,\"accountCost\":0.3,\"upstreamCost\":0.2,\"byok\":false,\"in\":100,\"out\":20,\"finish\":\"stop\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0,\"stats\":{}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"call-9\",\"at\":1794528001000,\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"ms\":10,\"cost\":0,\"stats\":{\"provider\":\"Lab\",\"latencyMs\":210,\"generationMs\":1100,\"cost\":0.5,\"accountCost\":0.3,\"upstreamCost\":0.2,\"byok\":false,\"in\":100,\"out\":20,\"finish\":\"stop\"}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"stats",
+					"in"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"stats"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"feature"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"id"
+				]
+			}
+		]
+	}
+}

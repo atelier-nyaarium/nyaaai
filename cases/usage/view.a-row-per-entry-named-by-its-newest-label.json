@@ -1,0 +1,232 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "a-row-per-entry-named-by-its-newest-label",
+	"input": {
+		"records": [
+			{
+				"id": "call-1",
+				"at": 1794528000000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e1"
+			},
+			{
+				"id": "call-2",
+				"at": 1794527999000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e1",
+				"label": "Team"
+			},
+			{
+				"id": "call-3",
+				"at": 1794527998000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e1",
+				"label": "Old name"
+			},
+			{
+				"id": "call-4",
+				"at": 1794527997000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e2",
+				"label": "Home"
+			},
+			{
+				"id": "call-5",
+				"at": 1794527996000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "gone"
+			},
+			{
+				"id": "call-6",
+				"at": 1794527995000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001
+			}
+		],
+		"ask": {
+			"feature": "chat",
+			"model": "vendor/model-a",
+			"entry": "e1",
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "vendor/model-a",
+				"key": "vendor/model-a",
+				"label": "Model A",
+				"display": "vendor/model-a"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 6
+				},
+				{
+					"feature": "analysis",
+					"calls": 0
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "chat",
+			"rows": [
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": "e1",
+					"via": "Team",
+					"calls": 3,
+					"usd": 0.00030000000000000003,
+					"estimated": false,
+					"in": 1500,
+					"out": 150,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": null,
+					"via": null,
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": "e2",
+					"via": "Home",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": "gone",
+					"via": "gone",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				}
+			],
+			"open": {
+				"model": "vendor/model-a",
+				"entry": "e1",
+				"failures": false,
+				"requests": [
+					{
+						"id": "call-1",
+						"at": 1794528000000,
+						"lane": null,
+						"provider": null,
+						"in": 500,
+						"out": 50,
+						"firstTokenMs": 1400,
+						"routingMs": null,
+						"finish": "",
+						"failed": false,
+						"app": null
+					},
+					{
+						"id": "call-2",
+						"at": 1794527999000,
+						"lane": null,
+						"provider": null,
+						"in": 500,
+						"out": 50,
+						"firstTokenMs": 1400,
+						"routingMs": null,
+						"finish": "",
+						"failed": false,
+						"app": null
+					},
+					{
+						"id": "call-3",
+						"at": 1794527998000,
+						"lane": null,
+						"provider": null,
+						"in": 500,
+						"out": 50,
+						"firstTokenMs": 1400,
+						"routingMs": null,
+						"finish": "",
+						"failed": false,
+						"app": null
+					}
+				],
+				"more": 0
+			}
+		}
+	}
+}

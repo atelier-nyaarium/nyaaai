@@ -1,9 +1,12 @@
 import { appOf, callRecordOf, dayOf, linesOf, lineText, statsLineOf } from "@nyaaai/agentic/usage/record";
+import * as text from "@nyaaai/agentic/usage/text";
+import { usageView } from "@nyaaai/agentic/usage/view";
 import { z } from "@nyaaai/contract/shape";
-import { CallRecord, StatsLine, UsageLine } from "@nyaaai/contract/shapes/usage";
+import { CallRecord, StatsLine, UsageAsk, UsageLine, UsageRecord, UsageView } from "@nyaaai/contract/shapes/usage";
 import { steppedClock } from "@nyaaai/contract/time";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { usageCases } from "../caseSources/usage";
+import { usageViewCases } from "../caseSources/usageView";
 
 const Offsets = z.array(z.object({ fromMs: z.int(), minutes: z.int() }));
 
@@ -97,6 +100,65 @@ export const usage = caseGroup("usage", {
 				return { days: input.instants.map((at) => dayOf(at, clock) ?? null) };
 			},
 		),
+		/** `names` is the host's naming; a model it lacks is its own key and display. */
+		view: kind(
+			z.object({
+				records: z.array(UsageRecord),
+				ask: UsageAsk,
+				names: z.array(
+					z.object({
+						model: z.string(),
+						key: z.string(),
+						label: z.string().exactOptional(),
+						display: z.string(),
+					}),
+				),
+			}),
+			z.object({ view: UsageView }),
+			(input) => ({
+				view: usageView(
+					input.records,
+					input.ask,
+					(model) => input.names.find((row) => row.model === model) ?? { key: model, display: model },
+				),
+			}),
+		),
+		/** Each text helper over its own list. */
+		text: kind(
+			z.object({
+				usd: z.array(z.number()),
+				spent: z.array(z.object({ usd: z.number().nullable(), estimated: z.boolean() })),
+				cost: z.array(z.object({ usd: z.number(), estimated: z.boolean() })),
+				tokens: z.array(z.number()),
+				durations: z.array(z.number().nullable()),
+				speeds: z.array(z.number().nullable()),
+				failures: z.array(z.string()),
+				failed: z.array(z.object({ failed: z.int().min(0), rate: z.number(), reason: z.string().nullable() })),
+				features: z.array(z.string()),
+			}),
+			z.object({
+				usd: z.array(z.string()),
+				spent: z.array(z.string()),
+				cost: z.array(z.string()),
+				tokens: z.array(z.string()),
+				durations: z.array(z.string()),
+				speeds: z.array(z.string()),
+				failures: z.array(z.string()),
+				failed: z.array(z.string()),
+				features: z.array(z.string()),
+			}),
+			(input) => ({
+				usd: input.usd.map(text.usd),
+				spent: input.spent.map((row) => text.spentText(row.usd, row.estimated)),
+				cost: input.cost.map((row) => text.costText(row.usd, row.estimated)),
+				tokens: input.tokens.map(text.tokensText),
+				durations: input.durations.map(text.durationText),
+				speeds: input.speeds.map(text.speedText),
+				failures: input.failures.map(text.failureText),
+				failed: input.failed.map(text.failedText),
+				features: input.features.map(text.featureText),
+			}),
+		),
 	},
-	sources: casesFor("usage", usageCases),
+	sources: casesFor("usage", usageCases, usageViewCases),
 });

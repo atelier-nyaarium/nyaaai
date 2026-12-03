@@ -1,0 +1,331 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "a-tie-in-every-sort",
+	"input": {
+		"records": [
+			{
+				"id": "call-1",
+				"at": 1794528000000,
+				"feature": "chat",
+				"model": "m1",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e1",
+				"label": "Same"
+			},
+			{
+				"id": "call-2",
+				"at": 1794527999000,
+				"feature": "chat",
+				"model": "m2",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e2",
+				"label": "Same"
+			},
+			{
+				"id": "call-3",
+				"at": 1794527998000,
+				"feature": "chat",
+				"model": "m3",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e2",
+				"label": "Same"
+			},
+			{
+				"id": "call-4",
+				"at": 1794527997000,
+				"feature": "chat",
+				"model": "m4",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e3",
+				"label": "été"
+			},
+			{
+				"id": "call-5",
+				"at": 1794527996000,
+				"feature": "chat",
+				"model": "m4",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e4",
+				"label": "zoo"
+			},
+			{
+				"id": "call-6",
+				"at": 1794527995000,
+				"feature": "chat",
+				"model": "m4",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e5",
+				"label": "Zoo"
+			},
+			{
+				"id": "call-7",
+				"at": 1794527994000,
+				"feature": "chat",
+				"model": "m4",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001
+			},
+			{
+				"id": "call-8",
+				"at": 1794527993000,
+				"feature": "chat",
+				"model": "m5",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "idle"
+			},
+			{
+				"id": "call-9",
+				"at": 1794527992000,
+				"feature": "chat",
+				"model": "m5",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "empty"
+			},
+			{
+				"id": "call-10",
+				"at": 1794527991000,
+				"feature": "chat",
+				"model": "m5",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "Empty"
+			},
+			{
+				"id": "call-11",
+				"at": 1794527990000,
+				"feature": "chat",
+				"model": "m5",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "idle"
+			},
+			{
+				"id": "call-12",
+				"at": 1794527989000,
+				"feature": "chat",
+				"model": "m5",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "empty"
+			}
+		],
+		"ask": {
+			"feature": "chat",
+			"model": null,
+			"entry": null,
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "m1",
+				"key": "m1",
+				"label": "lower",
+				"display": "m1"
+			},
+			{
+				"model": "m2",
+				"key": "m2",
+				"label": "Upper",
+				"display": "m2"
+			},
+			{
+				"model": "m3",
+				"key": "m3",
+				"label": "Upper",
+				"display": "m3"
+			},
+			{
+				"model": "m4",
+				"key": "m4",
+				"label": "Upper",
+				"display": "m4"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 12
+				},
+				{
+					"feature": "analysis",
+					"calls": 0
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "chat",
+			"rows": [
+				{
+					"model": "m5",
+					"label": "m5",
+					"display": "m5",
+					"entry": null,
+					"via": null,
+					"calls": 5,
+					"usd": 0.0005,
+					"estimated": false,
+					"in": 0,
+					"out": 0,
+					"firstTokenMs": null,
+					"tokensPerSecond": null,
+					"failed": 5,
+					"rate": 1,
+					"reason": "empty"
+				},
+				{
+					"model": "m4",
+					"label": "Upper",
+					"display": "m4",
+					"entry": null,
+					"via": null,
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "m2",
+					"label": "Upper",
+					"display": "m2",
+					"entry": "e2",
+					"via": "Same",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "m3",
+					"label": "Upper",
+					"display": "m3",
+					"entry": "e2",
+					"via": "Same",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "m4",
+					"label": "Upper",
+					"display": "m4",
+					"entry": "e5",
+					"via": "Zoo",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "m4",
+					"label": "Upper",
+					"display": "m4",
+					"entry": "e4",
+					"via": "zoo",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "m4",
+					"label": "Upper",
+					"display": "m4",
+					"entry": "e3",
+					"via": "été",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "m1",
+					"label": "lower",
+					"display": "m1",
+					"entry": "e1",
+					"via": "Same",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				}
+			],
+			"open": null
+		}
+	}
+}

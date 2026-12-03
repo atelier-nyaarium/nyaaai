@@ -17634,6 +17634,263 @@
 			],
 			"additionalProperties": false
 		},
+		"UsageViewInput": {
+			"type": "object",
+			"properties": {
+				"records": {
+					"type": "array",
+					"items": {
+						"$ref": "usage.output.json#/$defs/UsageRecord"
+					}
+				},
+				"ask": {
+					"$ref": "usage.output.json#/$defs/UsageAsk"
+				},
+				"names": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"model": {
+								"type": "string"
+							},
+							"key": {
+								"type": "string"
+							},
+							"label": {
+								"type": "string"
+							},
+							"display": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"model",
+							"key",
+							"display"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"records",
+				"ask",
+				"names"
+			],
+			"additionalProperties": false
+		},
+		"UsageViewResult": {
+			"type": "object",
+			"properties": {
+				"view": {
+					"$ref": "usage.output.json#/$defs/UsageView"
+				}
+			},
+			"required": [
+				"view"
+			],
+			"additionalProperties": false
+		},
+		"UsageTextInput": {
+			"type": "object",
+			"properties": {
+				"usd": {
+					"type": "array",
+					"items": {
+						"type": "number"
+					}
+				},
+				"spent": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"usd": {
+								"type": [
+									"number",
+									"null"
+								]
+							},
+							"estimated": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"usd",
+							"estimated"
+						],
+						"additionalProperties": false
+					}
+				},
+				"cost": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"usd": {
+								"type": "number"
+							},
+							"estimated": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"usd",
+							"estimated"
+						],
+						"additionalProperties": false
+					}
+				},
+				"tokens": {
+					"type": "array",
+					"items": {
+						"type": "number"
+					}
+				},
+				"durations": {
+					"type": "array",
+					"items": {
+						"type": [
+							"number",
+							"null"
+						]
+					}
+				},
+				"speeds": {
+					"type": "array",
+					"items": {
+						"type": [
+							"number",
+							"null"
+						]
+					}
+				},
+				"failures": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"failed": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"failed": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"rate": {
+								"type": "number"
+							},
+							"reason": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						},
+						"required": [
+							"failed",
+							"rate",
+							"reason"
+						],
+						"additionalProperties": false
+					}
+				},
+				"features": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"usd",
+				"spent",
+				"cost",
+				"tokens",
+				"durations",
+				"speeds",
+				"failures",
+				"failed",
+				"features"
+			],
+			"additionalProperties": false
+		},
+		"UsageTextResult": {
+			"type": "object",
+			"properties": {
+				"usd": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"spent": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"cost": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"tokens": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"durations": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"speeds": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"failures": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"failed": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"features": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"usd",
+				"spent",
+				"cost",
+				"tokens",
+				"durations",
+				"speeds",
+				"failures",
+				"failed",
+				"features"
+			],
+			"additionalProperties": false
+		},
 		"GateRunInput": {
 			"type": "object",
 			"properties": {

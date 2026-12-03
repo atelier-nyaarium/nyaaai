@@ -1,0 +1,52 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "usage-UsageAsk",
+	"input": {
+		"set": "usage",
+		"shape": "UsageAsk",
+		"texts": [
+			"{\"feature\":\"chat\",\"model\":null,\"entry\":null,\"failures\":false}",
+			"{\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":true,\"extra\":1}",
+			"{\"feature\":\"\",\"model\":null,\"entry\":null,\"failures\":false}",
+			"{\"feature\":\"chat\",\"model\":1,\"entry\":null,\"failures\":false}",
+			"{\"feature\":\"chat\",\"entry\":null,\"failures\":false}",
+			"{\"feature\":\"chat\",\"model\":null,\"entry\":null,\"failures\":null}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"feature\":\"chat\",\"model\":null,\"entry\":null,\"failures\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"feature\":\"chat\",\"model\":\"vendor/model-a\",\"entry\":\"e1\",\"failures\":true}"
+			},
+			{
+				"ok": true,
+				"text": "{\"feature\":\"\",\"model\":null,\"entry\":null,\"failures\":false}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"model"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"model"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"failures"
+				]
+			}
+		]
+	}
+}

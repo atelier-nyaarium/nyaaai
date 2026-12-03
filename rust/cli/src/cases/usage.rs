@@ -3,6 +3,8 @@
 use nyaaai_agentic::usage::record::{
     app_of, call_record_of, day_of, line_text, lines_of, stats_line_of,
 };
+use nyaaai_agentic::usage::text as usage_text;
+use nyaaai_agentic::usage::view::{UsageName, usage_view};
 use nyaaai_contract::json::{Object, Value};
 use nyaaai_contract::shape::{PathPart, Refused};
 use nyaaai_contract::shapes::usage::{CallLine, UsageLine};
@@ -166,6 +168,75 @@ pub fn day(input: UsageDayInput) -> Outcome<UsageDayResult> {
             .instants
             .iter()
             .map(|at| day_of(*at, &clock))
+            .collect(),
+    })
+}
+
+pub fn view(input: UsageViewInput) -> Outcome<UsageViewResult> {
+    let names = input.names;
+    let name = |model: &str| match names.iter().find(|row| row.model.as_str() == model) {
+        Some(row) => UsageName {
+            key: row.key.clone(),
+            label: row.label.clone(),
+            display: row.display.clone(),
+        },
+        None => UsageName {
+            key: model.to_owned(),
+            label: None,
+            display: model.to_owned(),
+        },
+    };
+    Ok(UsageViewResult {
+        view: usage_view(&input.records, &input.ask, &name),
+    })
+}
+
+pub fn text(input: UsageTextInput) -> Outcome<UsageTextResult> {
+    Ok(UsageTextResult {
+        usd: input
+            .usd
+            .iter()
+            .map(|value| usage_text::usd(*value))
+            .collect(),
+        spent: input
+            .spent
+            .iter()
+            .map(|row| usage_text::spent_text(row.usd, row.estimated))
+            .collect(),
+        cost: input
+            .cost
+            .iter()
+            .map(|row| usage_text::cost_text(row.usd, row.estimated))
+            .collect(),
+        tokens: input
+            .tokens
+            .iter()
+            .map(|count| usage_text::tokens_text(*count))
+            .collect(),
+        durations: input
+            .durations
+            .iter()
+            .map(|ms| usage_text::duration_text(*ms))
+            .collect(),
+        speeds: input
+            .speeds
+            .iter()
+            .map(|speed| usage_text::speed_text(*speed))
+            .collect(),
+        failures: input
+            .failures
+            .iter()
+            .map(|code| usage_text::failure_text(code))
+            .collect(),
+        failed: input
+            .failed
+            .iter()
+            .map(|row| usage_text::failed_text(row.failed, row.rate, row.reason.as_deref()))
+            .collect(),
+        features: input
+            .features
+            .iter()
+            .map(|feature| usage_text::feature_text(feature))
             .collect(),
     })
 }

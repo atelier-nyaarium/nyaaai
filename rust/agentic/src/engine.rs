@@ -46,6 +46,7 @@ pub use crate::step::{StepAssembler, reply_calls, reply_text};
 pub use crate::transport::TransportError;
 pub use crate::usage::meter::Meter;
 pub use crate::usage::stats::StatsQueue;
+pub use crate::usage::view::{UsageName, usage_view};
 
 /// What only a host can give.
 pub struct EngineDeps {

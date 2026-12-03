@@ -33010,6 +33010,476 @@ impl Shape for UsageDayResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct UsageViewInput {
+    pub records: Vec<nyaaai_contract::shapes::usage::UsageRecord>,
+    pub ask: nyaaai_contract::shapes::usage::UsageAsk,
+    pub names: Vec<UsageViewInputNamesItem>,
+}
+
+impl Shape for UsageViewInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let records = shape::required(object, "records", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::usage::UsageRecord::decode_at,
+            )
+        })?;
+        let ask = shape::required(
+            object,
+            "ask",
+            at,
+            nyaaai_contract::shapes::usage::UsageAsk::decode_at,
+        )?;
+        let names = shape::required(object, "names", at, |value, at| {
+            shape::list(value, at, UsageViewInputNamesItem::decode_at)
+        })?;
+        Ok(Self {
+            records,
+            ask,
+            names,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "records",
+            Value::Array(self.records.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("ask", self.ask.encode());
+        object.insert(
+            "names",
+            Value::Array(self.names.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageViewInputNamesItem {
+    pub model: String,
+    pub key: String,
+    pub label: Option<String>,
+    pub display: String,
+}
+
+impl Shape for UsageViewInputNamesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let model = shape::required(object, "model", at, shape::text)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let label = shape::optional(object, "label", at, shape::text)?;
+        let display = shape::required(object, "display", at, shape::text)?;
+        Ok(Self {
+            model,
+            key,
+            label,
+            display,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("model", Value::from(self.model.as_str()));
+        object.insert("key", Value::from(self.key.as_str()));
+        if let Some(held) = &self.label {
+            object.insert("label", Value::from(held.as_str()));
+        }
+        object.insert("display", Value::from(self.display.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageViewResult {
+    pub view: nyaaai_contract::shapes::usage::UsageView,
+}
+
+impl Shape for UsageViewResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let view = shape::required(
+            object,
+            "view",
+            at,
+            nyaaai_contract::shapes::usage::UsageView::decode_at,
+        )?;
+        Ok(Self { view })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("view", self.view.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageTextInput {
+    pub usd: Vec<f64>,
+    pub spent: Vec<UsageTextInputSpentItem>,
+    pub cost: Vec<UsageTextInputCostItem>,
+    pub tokens: Vec<f64>,
+    pub durations: Vec<Option<f64>>,
+    pub speeds: Vec<Option<f64>>,
+    pub failures: Vec<String>,
+    pub failed: Vec<UsageTextInputFailedItem>,
+    pub features: Vec<String>,
+}
+
+impl Shape for UsageTextInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let usd = shape::required(object, "usd", at, |value, at| {
+            shape::list(value, at, shape::number)
+        })?;
+        let spent = shape::required(object, "spent", at, |value, at| {
+            shape::list(value, at, UsageTextInputSpentItem::decode_at)
+        })?;
+        let cost = shape::required(object, "cost", at, |value, at| {
+            shape::list(value, at, UsageTextInputCostItem::decode_at)
+        })?;
+        let tokens = shape::required(object, "tokens", at, |value, at| {
+            shape::list(value, at, shape::number)
+        })?;
+        let durations = shape::required(object, "durations", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, shape::number)
+            })
+        })?;
+        let speeds = shape::required(object, "speeds", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, shape::number)
+            })
+        })?;
+        let failures = shape::required(object, "failures", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let failed = shape::required(object, "failed", at, |value, at| {
+            shape::list(value, at, UsageTextInputFailedItem::decode_at)
+        })?;
+        let features = shape::required(object, "features", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            usd,
+            spent,
+            cost,
+            tokens,
+            durations,
+            speeds,
+            failures,
+            failed,
+            features,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "usd",
+            Value::Array(self.usd.iter().map(|held| Value::Number(*held)).collect()),
+        );
+        object.insert(
+            "spent",
+            Value::Array(self.spent.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "cost",
+            Value::Array(self.cost.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "tokens",
+            Value::Array(
+                self.tokens
+                    .iter()
+                    .map(|held| Value::Number(*held))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "durations",
+            Value::Array(
+                self.durations
+                    .iter()
+                    .map(|held| {
+                        held.as_ref()
+                            .map_or(Value::Null, |held| Value::Number(*held))
+                    })
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "speeds",
+            Value::Array(
+                self.speeds
+                    .iter()
+                    .map(|held| {
+                        held.as_ref()
+                            .map_or(Value::Null, |held| Value::Number(*held))
+                    })
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "failures",
+            Value::Array(
+                self.failures
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "failed",
+            Value::Array(self.failed.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "features",
+            Value::Array(
+                self.features
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageTextInputSpentItem {
+    pub usd: Option<f64>,
+    pub estimated: bool,
+}
+
+impl Shape for UsageTextInputSpentItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let usd = shape::required(object, "usd", at, |value, at| {
+            shape::nullable(value, at, shape::number)
+        })?;
+        let estimated = shape::required(object, "estimated", at, shape::flag)?;
+        Ok(Self { usd, estimated })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "usd",
+            self.usd
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held)),
+        );
+        object.insert("estimated", Value::Bool(self.estimated));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageTextInputCostItem {
+    pub usd: f64,
+    pub estimated: bool,
+}
+
+impl Shape for UsageTextInputCostItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let usd = shape::required(object, "usd", at, shape::number)?;
+        let estimated = shape::required(object, "estimated", at, shape::flag)?;
+        Ok(Self { usd, estimated })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("usd", Value::Number(self.usd));
+        object.insert("estimated", Value::Bool(self.estimated));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageTextInputFailedItem {
+    pub failed: u64,
+    pub rate: f64,
+    pub reason: Option<String>,
+}
+
+impl Shape for UsageTextInputFailedItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let failed = shape::required(object, "failed", at, shape::natural)?;
+        let rate = shape::required(object, "rate", at, shape::number)?;
+        let reason = shape::required(object, "reason", at, |value, at| {
+            shape::nullable(value, at, shape::text)
+        })?;
+        Ok(Self {
+            failed,
+            rate,
+            reason,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("failed", Value::Number(self.failed as f64));
+        object.insert("rate", Value::Number(self.rate));
+        object.insert(
+            "reason",
+            self.reason
+                .as_ref()
+                .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageTextResult {
+    pub usd: Vec<String>,
+    pub spent: Vec<String>,
+    pub cost: Vec<String>,
+    pub tokens: Vec<String>,
+    pub durations: Vec<String>,
+    pub speeds: Vec<String>,
+    pub failures: Vec<String>,
+    pub failed: Vec<String>,
+    pub features: Vec<String>,
+}
+
+impl Shape for UsageTextResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let usd = shape::required(object, "usd", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let spent = shape::required(object, "spent", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let cost = shape::required(object, "cost", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let tokens = shape::required(object, "tokens", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let durations = shape::required(object, "durations", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let speeds = shape::required(object, "speeds", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let failures = shape::required(object, "failures", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let failed = shape::required(object, "failed", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let features = shape::required(object, "features", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            usd,
+            spent,
+            cost,
+            tokens,
+            durations,
+            speeds,
+            failures,
+            failed,
+            features,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "usd",
+            Value::Array(
+                self.usd
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "spent",
+            Value::Array(
+                self.spent
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "cost",
+            Value::Array(
+                self.cost
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "tokens",
+            Value::Array(
+                self.tokens
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "durations",
+            Value::Array(
+                self.durations
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "speeds",
+            Value::Array(
+                self.speeds
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "failures",
+            Value::Array(
+                self.failures
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "failed",
+            Value::Array(
+                self.failed
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "features",
+            Value::Array(
+                self.features
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct GateRunInput {
     pub start_ms: i64,
     pub pause_ms: Option<u64>,

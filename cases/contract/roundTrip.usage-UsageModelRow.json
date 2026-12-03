@@ -1,0 +1,52 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "usage-UsageModelRow",
+	"input": {
+		"set": "usage",
+		"shape": "UsageModelRow",
+		"texts": [
+			"{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}",
+			"{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":null,\"via\":null,\"calls\":4,\"usd\":null,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":null,\"tokensPerSecond\":null,\"failed\":1,\"rate\":0.25,\"reason\":null}",
+			"{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\",\"extra\":1}",
+			"{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":1.5,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}",
+			"{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":-1,\"rate\":0.25,\"reason\":\"timedOut\"}",
+			"{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":null,\"reason\":\"timedOut\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":null,\"via\":null,\"calls\":4,\"usd\":null,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":null,\"tokensPerSecond\":null,\"failed\":1,\"rate\":0.25,\"reason\":null}"
+			},
+			{
+				"ok": true,
+				"text": "{\"model\":\"vendor/model-a\",\"label\":\"Model A\",\"display\":\"vendor/model-a\",\"entry\":\"e1\",\"via\":\"Main\",\"calls\":4,\"usd\":0.25,\"estimated\":false,\"in\":400,\"out\":80,\"firstTokenMs\":320.5,\"tokensPerSecond\":41.5,\"failed\":1,\"rate\":0.25,\"reason\":\"timedOut\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"calls"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"failed"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"rate"
+				]
+			}
+		]
+	}
+}

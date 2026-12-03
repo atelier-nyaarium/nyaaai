@@ -745,6 +745,12 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "usage.day" => {
             run::<shapes::UsageDayInput, shapes::UsageDayResult>(input, super::usage::day)
         }
+        "usage.view" => {
+            run::<shapes::UsageViewInput, shapes::UsageViewResult>(input, super::usage::view)
+        }
+        "usage.text" => {
+            run::<shapes::UsageTextInput, shapes::UsageTextResult>(input, super::usage::text)
+        }
         "gate.run" => run::<shapes::GateRunInput, shapes::GateRunResult>(input, super::gate::run),
         "keyReader.run" => run::<shapes::KeyReaderRunInput, shapes::KeyReaderRunResult>(
             input,

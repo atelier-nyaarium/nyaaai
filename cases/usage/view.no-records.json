@@ -1,0 +1,48 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "no-records",
+	"input": {
+		"records": [],
+		"ask": {
+			"feature": "chat",
+			"model": null,
+			"entry": null,
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "vendor/model-a",
+				"key": "vendor/model-a",
+				"label": "Model A",
+				"display": "vendor/model-a"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 0
+				},
+				{
+					"feature": "analysis",
+					"calls": 0
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "chat",
+			"rows": [],
+			"open": null
+		}
+	}
+}

@@ -90,6 +90,7 @@ export type { Transport } from "./transport";
 export { price, stepCost, wantsLongCache } from "./usage/cost";
 export { type Feature, KNOWN_FEATURES, onBehalfOf } from "./usage/meter";
 export { callRecordOf, dayOf, linesOf, lineText, statsLineOf } from "./usage/record";
+export { type UsageName, usageView } from "./usage/view";
 export type { Engine, EntryRegistry, KindDeps, Meter, ModelResolver, ProviderHealth, ProviderKind, StatsQueue };
 export { KINDS, RequestLifecycle };
 

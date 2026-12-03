@@ -1,0 +1,128 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.text",
+	"name": "failures-and-features",
+	"input": {
+		"usd": [],
+		"spent": [],
+		"cost": [],
+		"tokens": [],
+		"durations": [],
+		"speeds": [],
+		"failures": [
+			"timedOut",
+			"schemaMismatch",
+			"overloaded",
+			"providerOverloaded",
+			"keyMissing",
+			"keyRejected",
+			"spendLimit",
+			"refused",
+			"noZdrHost",
+			"modelRetired",
+			"badRequest",
+			"idle",
+			"network",
+			"truncated",
+			"empty",
+			"stream",
+			"error",
+			"somethingElse",
+			"toString",
+			"503",
+			"0",
+			"5o3",
+			"-1",
+			"٥",
+			""
+		],
+		"failed": [
+			{
+				"failed": 0,
+				"rate": 0,
+				"reason": null
+			},
+			{
+				"failed": 1,
+				"rate": 0.3333333333333333,
+				"reason": "timedOut"
+			},
+			{
+				"failed": 2,
+				"rate": 1,
+				"reason": "429"
+			},
+			{
+				"failed": 1,
+				"rate": 0.0004,
+				"reason": "somethingElse"
+			},
+			{
+				"failed": 1,
+				"rate": 0.5,
+				"reason": null
+			}
+		],
+		"features": [
+			"chat",
+			"analysis",
+			"wand",
+			"tester",
+			"later",
+			"toString",
+			""
+		]
+	},
+	"expected": {
+		"usd": [],
+		"spent": [],
+		"cost": [],
+		"tokens": [],
+		"durations": [],
+		"speeds": [],
+		"failures": [
+			"timed out",
+			"schema",
+			"overloaded",
+			"overloaded",
+			"no key",
+			"key rejected",
+			"spend limit",
+			"refused",
+			"no zero-retention host",
+			"retired",
+			"bad request",
+			"stalled",
+			"network",
+			"cut off",
+			"empty reply",
+			"stream error",
+			"error",
+			"somethingElse",
+			"toString",
+			"HTTP 503",
+			"HTTP 0",
+			"5o3",
+			"-1",
+			"٥",
+			""
+		],
+		"failed": [
+			"0%",
+			"33.3% · timed out",
+			"100.0% · HTTP 429",
+			"0.0% · somethingElse",
+			"50.0%"
+		],
+		"features": [
+			"Chat",
+			"Analysis",
+			"Wand",
+			"Tester",
+			"later",
+			"toString",
+			""
+		]
+	}
+}

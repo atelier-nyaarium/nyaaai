@@ -69,6 +69,8 @@
 		"./usage/cost": "./src/usage/cost.ts",
 		"./usage/meter": "./src/usage/meter.ts",
 		"./usage/record": "./src/usage/record.ts",
-		"./usage/stats": "./src/usage/stats.ts"
+		"./usage/stats": "./src/usage/stats.ts",
+		"./usage/text": "./src/usage/text.ts",
+		"./usage/view": "./src/usage/view.ts"
 	}
 }

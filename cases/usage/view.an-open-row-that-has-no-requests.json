@@ -1,0 +1,152 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "an-open-row-that-has-no-requests",
+	"input": {
+		"records": [
+			{
+				"id": "call-1",
+				"at": 1794528000000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"stats": {
+					"latencyMs": 1200,
+					"generationMs": 1000,
+					"cost": 0.0002,
+					"provider": "Lab"
+				},
+				"finish": "stop"
+			},
+			{
+				"id": "call-2",
+				"at": 1794527999000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1800,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001
+			},
+			{
+				"id": "call-3",
+				"at": 1794527998000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"cost": 0,
+				"failure": "timedOut"
+			},
+			{
+				"id": "call-4",
+				"at": 1794527997000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 0,
+				"cost": 0.0001,
+				"cancelled": true
+			},
+			{
+				"id": "call-5",
+				"at": 1794527996000,
+				"feature": "chat",
+				"model": "vendor/model-b",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "schemaMismatch"
+			},
+			{
+				"id": "call-6",
+				"at": 1794527995000,
+				"feature": "analysis",
+				"model": "vendor/model-a",
+				"ms": 2300,
+				"in": 500,
+				"out": 200,
+				"cost": 0.0001,
+				"lane": "title",
+				"first": 300
+			}
+		],
+		"ask": {
+			"feature": "chat",
+			"model": "vendor/model-a",
+			"entry": "e1",
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "vendor/model-a",
+				"key": "vendor/model-a",
+				"label": "Model A",
+				"display": "vendor/model-a"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 5
+				},
+				{
+					"feature": "analysis",
+					"calls": 1
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "chat",
+			"rows": [
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": null,
+					"via": null,
+					"calls": 4,
+					"usd": 0.0004,
+					"estimated": false,
+					"in": 1500,
+					"out": 100,
+					"firstTokenMs": 1600,
+					"tokensPerSecond": 38.888888888888886,
+					"failed": 1,
+					"rate": 0.3333333333333333,
+					"reason": "timedOut"
+				},
+				{
+					"model": "vendor/model-b",
+					"label": "vendor/model-b",
+					"display": "vendor/model-b",
+					"entry": null,
+					"via": null,
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": false,
+					"in": 0,
+					"out": 0,
+					"firstTokenMs": null,
+					"tokensPerSecond": null,
+					"failed": 1,
+					"rate": 1,
+					"reason": "schemaMismatch"
+				}
+			],
+			"open": null
+		}
+	}
+}

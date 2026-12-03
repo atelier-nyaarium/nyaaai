@@ -16835,6 +16835,255 @@
 				"days"
 			]
 		},
+		"UsageViewInput": {
+			"type": "object",
+			"properties": {
+				"records": {
+					"type": "array",
+					"items": {
+						"$ref": "usage.input.json#/$defs/UsageRecord"
+					}
+				},
+				"ask": {
+					"$ref": "usage.input.json#/$defs/UsageAsk"
+				},
+				"names": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"model": {
+								"type": "string"
+							},
+							"key": {
+								"type": "string"
+							},
+							"label": {
+								"type": "string"
+							},
+							"display": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"model",
+							"key",
+							"display"
+						]
+					}
+				}
+			},
+			"required": [
+				"records",
+				"ask",
+				"names"
+			]
+		},
+		"UsageViewResult": {
+			"type": "object",
+			"properties": {
+				"view": {
+					"$ref": "usage.input.json#/$defs/UsageView"
+				}
+			},
+			"required": [
+				"view"
+			]
+		},
+		"UsageTextInput": {
+			"type": "object",
+			"properties": {
+				"usd": {
+					"type": "array",
+					"items": {
+						"type": "number"
+					}
+				},
+				"spent": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"usd": {
+								"type": [
+									"number",
+									"null"
+								]
+							},
+							"estimated": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"usd",
+							"estimated"
+						]
+					}
+				},
+				"cost": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"usd": {
+								"type": "number"
+							},
+							"estimated": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"usd",
+							"estimated"
+						]
+					}
+				},
+				"tokens": {
+					"type": "array",
+					"items": {
+						"type": "number"
+					}
+				},
+				"durations": {
+					"type": "array",
+					"items": {
+						"type": [
+							"number",
+							"null"
+						]
+					}
+				},
+				"speeds": {
+					"type": "array",
+					"items": {
+						"type": [
+							"number",
+							"null"
+						]
+					}
+				},
+				"failures": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"failed": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"failed": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"rate": {
+								"type": "number"
+							},
+							"reason": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						},
+						"required": [
+							"failed",
+							"rate",
+							"reason"
+						]
+					}
+				},
+				"features": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"usd",
+				"spent",
+				"cost",
+				"tokens",
+				"durations",
+				"speeds",
+				"failures",
+				"failed",
+				"features"
+			]
+		},
+		"UsageTextResult": {
+			"type": "object",
+			"properties": {
+				"usd": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"spent": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"cost": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"tokens": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"durations": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"speeds": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"failures": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"failed": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"features": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"usd",
+				"spent",
+				"cost",
+				"tokens",
+				"durations",
+				"speeds",
+				"failures",
+				"failed",
+				"features"
+			]
+		},
 		"GateRunInput": {
 			"type": "object",
 			"properties": {

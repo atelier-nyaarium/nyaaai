@@ -127,6 +127,87 @@ export const UnfilledRecord = z.object({
 });
 export type UnfilledRecord = z.infer<typeof UnfilledRecord>;
 
+/** A call with its stats, if any. */
+export const UsageRecord = CallRecord.extend({ stats: GenerationStats.exactOptional() });
+export type UsageRecord = z.infer<typeof UsageRecord>;
+
+/** What a usage screen shows. */
+export const UsageAsk = z.object({
+	feature: z.string(),
+	/** The open row's model, or none. */
+	model: z.string().nullable(),
+	/** Its serving entry, if recorded. */
+	entry: z.string().nullable(),
+	/** Lists failed requests only. */
+	failures: z.boolean(),
+});
+export type UsageAsk = z.infer<typeof UsageAsk>;
+
+/** One model on one serving entry. */
+export const UsageModelRow = z.object({
+	/** One key per model. */
+	model: z.string(),
+	label: z.string(),
+	/** The model id a person reads. */
+	display: z.string(),
+	entry: z.string().nullable(),
+	/** The entry's newest label, else its id. */
+	via: z.string().nullable(),
+	calls: z.int().min(0),
+	/** Null when every call is unpriced. */
+	usd: z.number().nullable(),
+	/** Some cost came from tier prices. */
+	estimated: z.boolean(),
+	in: z.number(),
+	out: z.number(),
+	/** Medians of the requests that answered; null when none did. */
+	firstTokenMs: z.number().nullable(),
+	tokensPerSecond: z.number().nullable(),
+	failed: z.int().min(0),
+	/** Failed over calls the caller did not abandon. */
+	rate: z.number(),
+	/** The most common failure. */
+	reason: z.string().nullable(),
+});
+export type UsageModelRow = z.infer<typeof UsageModelRow>;
+
+/** One request of the open row. */
+export const UsageRequestRow = z.object({
+	id: z.string(),
+	at: z.number(),
+	lane: z.string().nullable(),
+	provider: z.string().nullable(),
+	in: z.number().nullable(),
+	out: z.number().nullable(),
+	firstTokenMs: z.number().nullable(),
+	/** Time to first token past the provider's own; needs stats. */
+	routingMs: z.number().nullable(),
+	/** A failure, `cancelled`, or the finish reason. */
+	finish: z.string(),
+	failed: z.boolean(),
+	app: z.string().nullable(),
+});
+export type UsageRequestRow = z.infer<typeof UsageRequestRow>;
+
+export const UsageView = z.object({
+	features: z.array(z.object({ feature: z.string(), calls: z.int().min(0) })),
+	feature: z.string(),
+	rows: z.array(UsageModelRow),
+	/** The asked row, if it has requests. */
+	open: z
+		.object({
+			model: z.string(),
+			entry: z.string().nullable(),
+			failures: z.boolean(),
+			/** Newest first. */
+			requests: z.array(UsageRequestRow),
+			/** Requests not listed. */
+			more: z.int().min(0),
+		})
+		.nullable(),
+});
+export type UsageView = z.infer<typeof UsageView>;
+
 export const usageSet = shapeSet("usage", {
 	Cost,
 	CallTag,
@@ -138,4 +219,9 @@ export const usageSet = shapeSet("usage", {
 	StatsLine,
 	UsageLine,
 	UnfilledRecord,
+	UsageRecord,
+	UsageAsk,
+	UsageModelRow,
+	UsageRequestRow,
+	UsageView,
 });

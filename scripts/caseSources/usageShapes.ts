@@ -97,6 +97,43 @@ const fullStats = {
 	out: 20,
 	finish: "stop",
 };
+const ask = { feature: "chat", model: null, entry: null, failures: false };
+const modelRow = {
+	model: "vendor/model-a",
+	label: "Model A",
+	display: "vendor/model-a",
+	entry: "e1",
+	via: "Main",
+	calls: 4,
+	usd: 0.25,
+	estimated: false,
+	in: 400,
+	out: 80,
+	firstTokenMs: 320.5,
+	tokensPerSecond: 41.5,
+	failed: 1,
+	rate: 0.25,
+	reason: "timedOut",
+};
+const requestRow = {
+	id: "call-9",
+	at: 1794528001000,
+	lane: null,
+	provider: "Lab",
+	in: null,
+	out: null,
+	firstTokenMs: 10,
+	routingMs: null,
+	finish: "stop",
+	failed: false,
+	app: null,
+};
+const usageView = {
+	features: [{ feature: "chat", calls: 4 }],
+	feature: "chat",
+	rows: [modelRow],
+	open: { model: "vendor/model-a", entry: "e1", failures: false, requests: [requestRow], more: 3 },
+};
 
 export const usageShapeCases: CaseSource[] = [
 	usage("Cost", [
@@ -211,5 +248,45 @@ export const usageShapeCases: CaseSource[] = [
 		{ id: "call-1", generationId: "gen-a1" },
 		{ id: "call-1", generationId: "gen-a1", at: 1, entry: 5 },
 		[],
+	]),
+	usage("UsageRecord", [
+		record,
+		{ ...fullRecord, stats: fullStats },
+		{ stats: {}, ...record },
+		{ ...record, stats: { ...fullStats, extra: 1 }, extra: 1 },
+		{ ...record, stats: { in: "1" } },
+		{ ...record, stats: null },
+		{ ...record, feature: "" },
+		{ stats: fullStats },
+	]),
+	usage("UsageAsk", [
+		ask,
+		{ ...ask, model: "vendor/model-a", entry: "e1", failures: true, extra: 1 },
+		{ ...ask, feature: "" },
+		{ ...ask, model: 1 },
+		{ feature: "chat", entry: null, failures: false },
+		{ ...ask, failures: null },
+	]),
+	usage("UsageModelRow", [
+		modelRow,
+		{ ...modelRow, entry: null, via: null, usd: null, firstTokenMs: null, tokensPerSecond: null, reason: null },
+		{ ...modelRow, extra: 1 },
+		{ ...modelRow, calls: 1.5 },
+		{ ...modelRow, failed: -1 },
+		{ ...modelRow, rate: null },
+	]),
+	usage("UsageRequestRow", [
+		requestRow,
+		{ ...requestRow, lane: "title", in: 100, out: 20, routingMs: 0, app: "~/work/app/", extra: 1 },
+		{ ...requestRow, finish: null },
+		{ ...requestRow, provider: 1 },
+	]),
+	usage("UsageView", [
+		usageView,
+		{ ...usageView, open: null },
+		{ ...usageView, features: [], rows: [], extra: 1 },
+		{ ...usageView, features: [{ feature: "chat" }] },
+		{ ...usageView, open: { ...usageView.open, more: -1 } },
+		{ features: [], feature: "chat", rows: [] },
 	]),
 ];

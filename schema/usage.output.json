@@ -301,6 +301,384 @@
 				"at"
 			],
 			"additionalProperties": false
+		},
+		"UsageRecord": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"feature": {
+					"type": "string",
+					"minLength": 1
+				},
+				"lane": {
+					"type": "string"
+				},
+				"model": {
+					"type": "string"
+				},
+				"entry": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"app": {
+					"type": "string"
+				},
+				"ms": {
+					"type": "number"
+				},
+				"first": {
+					"type": "number"
+				},
+				"in": {
+					"type": "number"
+				},
+				"out": {
+					"type": "number"
+				},
+				"cached": {
+					"type": "number"
+				},
+				"cacheWrite": {
+					"type": "number"
+				},
+				"reasoning": {
+					"type": "number"
+				},
+				"cost": {
+					"type": "number"
+				},
+				"accountCost": {
+					"type": "number"
+				},
+				"upstreamCost": {
+					"type": "number"
+				},
+				"byok": {
+					"type": "boolean"
+				},
+				"billingSource": {
+					"type": "string"
+				},
+				"estimated": {
+					"type": "boolean"
+				},
+				"unpriced": {
+					"type": "boolean",
+					"const": true
+				},
+				"provider": {
+					"type": "string"
+				},
+				"gen": {
+					"type": "string"
+				},
+				"finish": {
+					"type": "string"
+				},
+				"failure": {
+					"type": "string"
+				},
+				"cancelled": {
+					"type": "boolean"
+				},
+				"stats": {
+					"$ref": "#/$defs/GenerationStats"
+				}
+			},
+			"required": [
+				"id",
+				"at",
+				"feature",
+				"model",
+				"ms",
+				"cost"
+			],
+			"additionalProperties": false
+		},
+		"UsageAsk": {
+			"type": "object",
+			"properties": {
+				"feature": {
+					"type": "string"
+				},
+				"model": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"entry": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"failures": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"feature",
+				"model",
+				"entry",
+				"failures"
+			],
+			"additionalProperties": false
+		},
+		"UsageModelRow": {
+			"type": "object",
+			"properties": {
+				"model": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"display": {
+					"type": "string"
+				},
+				"entry": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"via": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"calls": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"usd": {
+					"type": [
+						"number",
+						"null"
+					]
+				},
+				"estimated": {
+					"type": "boolean"
+				},
+				"in": {
+					"type": "number"
+				},
+				"out": {
+					"type": "number"
+				},
+				"firstTokenMs": {
+					"type": [
+						"number",
+						"null"
+					]
+				},
+				"tokensPerSecond": {
+					"type": [
+						"number",
+						"null"
+					]
+				},
+				"failed": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"rate": {
+					"type": "number"
+				},
+				"reason": {
+					"type": [
+						"string",
+						"null"
+					]
+				}
+			},
+			"required": [
+				"model",
+				"label",
+				"display",
+				"entry",
+				"via",
+				"calls",
+				"usd",
+				"estimated",
+				"in",
+				"out",
+				"firstTokenMs",
+				"tokensPerSecond",
+				"failed",
+				"rate",
+				"reason"
+			],
+			"additionalProperties": false
+		},
+		"UsageRequestRow": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"lane": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"provider": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"in": {
+					"type": [
+						"number",
+						"null"
+					]
+				},
+				"out": {
+					"type": [
+						"number",
+						"null"
+					]
+				},
+				"firstTokenMs": {
+					"type": [
+						"number",
+						"null"
+					]
+				},
+				"routingMs": {
+					"type": [
+						"number",
+						"null"
+					]
+				},
+				"finish": {
+					"type": "string"
+				},
+				"failed": {
+					"type": "boolean"
+				},
+				"app": {
+					"type": [
+						"string",
+						"null"
+					]
+				}
+			},
+			"required": [
+				"id",
+				"at",
+				"lane",
+				"provider",
+				"in",
+				"out",
+				"firstTokenMs",
+				"routingMs",
+				"finish",
+				"failed",
+				"app"
+			],
+			"additionalProperties": false
+		},
+		"UsageView": {
+			"type": "object",
+			"properties": {
+				"features": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"feature": {
+								"type": "string"
+							},
+							"calls": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							}
+						},
+						"required": [
+							"feature",
+							"calls"
+						],
+						"additionalProperties": false
+					}
+				},
+				"feature": {
+					"type": "string"
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/UsageModelRow"
+					}
+				},
+				"open": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"model": {
+									"type": "string"
+								},
+								"entry": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"failures": {
+									"type": "boolean"
+								},
+								"requests": {
+									"type": "array",
+									"items": {
+										"$ref": "#/$defs/UsageRequestRow"
+									}
+								},
+								"more": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 9007199254740991
+								}
+							},
+							"required": [
+								"model",
+								"entry",
+								"failures",
+								"requests",
+								"more"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": [
+				"features",
+				"feature",
+				"rows",
+				"open"
+			],
+			"additionalProperties": false
 		}
 	}
 }

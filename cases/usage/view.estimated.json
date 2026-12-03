@@ -1,0 +1,169 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "estimated",
+	"input": {
+		"records": [
+			{
+				"id": "call-1",
+				"at": 1794528000000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e1",
+				"estimated": true
+			},
+			{
+				"id": "call-2",
+				"at": 1794527999000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e1"
+			},
+			{
+				"id": "call-3",
+				"at": 1794527998000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e2",
+				"estimated": true,
+				"stats": {
+					"cost": 0.0004
+				}
+			},
+			{
+				"id": "call-4",
+				"at": 1794527997000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e2",
+				"estimated": true,
+				"stats": {
+					"cost": 0
+				}
+			},
+			{
+				"id": "call-5",
+				"at": 1794527996000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001,
+				"entry": "e3",
+				"estimated": true,
+				"stats": {
+					"provider": "Lab"
+				}
+			}
+		],
+		"ask": {
+			"feature": "chat",
+			"model": null,
+			"entry": null,
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "vendor/model-a",
+				"key": "vendor/model-a",
+				"label": "Model A",
+				"display": "vendor/model-a"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 5
+				},
+				{
+					"feature": "analysis",
+					"calls": 0
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "chat",
+			"rows": [
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": "e1",
+					"via": "e1",
+					"calls": 2,
+					"usd": 0.0002,
+					"estimated": true,
+					"in": 1000,
+					"out": 100,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": "e2",
+					"via": "e2",
+					"calls": 2,
+					"usd": 0.0004,
+					"estimated": false,
+					"in": 1000,
+					"out": 100,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				},
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": "e3",
+					"via": "e3",
+					"calls": 1,
+					"usd": 0.0001,
+					"estimated": true,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 0,
+					"rate": 0,
+					"reason": null
+				}
+			],
+			"open": null
+		}
+	}
+}
