@@ -35,6 +35,13 @@ export interface ScriptedModelRegistry extends ModelRegistry {
 	written: () => Array<{ entry: string; id: string; record: TestRecord }>;
 }
 
+/** An answer a port keeps back. */
+export interface HeldAnswer {
+	/** Settles once the port was asked. */
+	asked: Promise<void>;
+	release: () => void;
+}
+
 export interface ScriptedUsageSink extends UsageSink {
 	/** Ids `record` answers, in order; none once they run out. */
 	setIds: (ids: readonly string[]) => void;
@@ -44,6 +51,8 @@ export interface ScriptedUsageSink extends UsageSink {
 	setFilled: (ids: readonly string[]) => void;
 	/** What `unfilled` lists, less rows before its `since` and ids filled likewise. */
 	setUnfilled: (rows: readonly UnfilledRecord[]) => void;
+	/** Holds the answer of the next `unfilled`. */
+	holdUnfilled: () => HeldAnswer;
 	/** Calls `record` was given, in order. */
 	recorded: () => MeteredCall[];
 	/** Calls `fill` was given, in order. */
@@ -170,6 +179,7 @@ export function scriptedUsageSink(): ScriptedUsageSink {
 	const fills: Array<{ id: string; stats: GenerationStats }> = [];
 	const filledAsks: Array<{ id: string; at: number }> = [];
 	const unfilledAsks: number[] = [];
+	let hold: { reached: () => void; released: Promise<void> } | undefined;
 	/** A log's answer: a recorded id whose call is not before `at`. */
 	const isFilled = (id: string, at: number): boolean => {
 		const call = kept.get(id);
@@ -193,7 +203,14 @@ export function scriptedUsageSink(): ScriptedUsageSink {
 		},
 		unfilled: async (since) => {
 			unfilledAsks.push(since);
-			return rows.filter((row) => row.at >= since && !isFilled(row.id, since)).map((row) => ({ ...row }));
+			const answer = rows.filter((row) => row.at >= since && !isFilled(row.id, since)).map((row) => ({ ...row }));
+			const held = hold;
+			if (held !== undefined) {
+				hold = undefined;
+				held.reached();
+				await held.released;
+			}
+			return answer;
 		},
 		setIds: (next) => {
 			ids = [...next];
@@ -206,6 +223,18 @@ export function scriptedUsageSink(): ScriptedUsageSink {
 		},
 		setUnfilled: (next) => {
 			rows = next.map((row) => ({ ...row }));
+		},
+		holdUnfilled: () => {
+			let reached = () => {};
+			let release = () => {};
+			const asked = new Promise<void>((resolve) => {
+				reached = resolve;
+			});
+			const released = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			hold = { reached, released };
+			return { asked, release };
 		},
 		recorded: () => recorded.map((call) => structuredClone(call)),
 		fills: () => fills.map((fill) => structuredClone(fill)),

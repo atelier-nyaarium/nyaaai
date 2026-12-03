@@ -758,6 +758,9 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "stats.run" => {
             run::<shapes::StatsRunInput, shapes::StatsRunResult>(input, super::stats::run)
         }
+        "engine.run" => {
+            run::<shapes::EngineRunInput, shapes::EngineRunResult>(input, super::engine::run)
+        }
         _ => return None,
     })
 }

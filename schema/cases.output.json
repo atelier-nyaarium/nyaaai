@@ -21151,6 +21151,669 @@
 				"timers"
 			],
 			"additionalProperties": false
+		},
+		"EngineListener": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"does": {
+					"type": "string",
+					"enum": [
+						"nothing",
+						"throw",
+						"dispose"
+					]
+				}
+			},
+			"required": [
+				"name",
+				"does"
+			],
+			"additionalProperties": false
+		},
+		"EngineStep": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "start"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "send"
+						},
+						"model": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "check"
+						},
+						"entry": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"entry"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "answers"
+						},
+						"of": {
+							"$ref": "provider.output.json#/$defs/ProviderKindName"
+						},
+						"state": {
+							"$ref": "provider.output.json#/$defs/KeyState"
+						}
+					},
+					"required": [
+						"kind",
+						"of",
+						"state"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "discover"
+						},
+						"entry": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"entry"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "list"
+						},
+						"entries": {
+							"type": "array",
+							"items": {
+								"$ref": "provider.output.json#/$defs/ProviderEntry"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"entries"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "key"
+						},
+						"id": {
+							"type": "string"
+						},
+						"answer": {
+							"oneOf": [
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"type": "string",
+											"const": "key"
+										},
+										"key": {
+											"type": "string"
+										},
+										"boundTo": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"kind",
+										"key"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"type": "string",
+											"const": "none"
+										}
+									},
+									"required": [
+										"kind"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"type": "string",
+											"const": "refused"
+										}
+									},
+									"required": [
+										"kind"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"type": "string",
+											"const": "unready"
+										}
+									},
+									"required": [
+										"kind"
+									],
+									"additionalProperties": false
+								}
+							],
+							"x-tag": "kind"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"answer"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "registry"
+						},
+						"rows": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"rows"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "billed"
+						},
+						"entry": {
+							"type": "string"
+						},
+						"source": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"entry",
+						"source"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "advance"
+						},
+						"ms": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"ms"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "hold"
+						},
+						"at": {
+							"type": "string",
+							"enum": [
+								"request",
+								"unfilled"
+							]
+						}
+					},
+					"required": [
+						"kind",
+						"at"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "release"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "leave"
+						},
+						"name": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"name"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "dispose"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"EngineRequest": {
+			"type": "object",
+			"properties": {
+				"request": {
+					"type": "string"
+				},
+				"authorization": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"totalMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"request",
+				"authorization",
+				"totalMs"
+			],
+			"additionalProperties": false
+		},
+		"EngineStepOut": {
+			"type": "object",
+			"properties": {
+				"nowMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"told": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"sent": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"entry": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"text": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"entry",
+								"text"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"requests": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/EngineRequest"
+					}
+				},
+				"keys": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"entry": {
+								"type": "string"
+							},
+							"state": {
+								"$ref": "provider.output.json#/$defs/KeyState"
+							}
+						},
+						"required": [
+							"entry",
+							"state"
+						],
+						"additionalProperties": false
+					}
+				},
+				"queued": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"fills": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"stats": {
+								"$ref": "usage.output.json#/$defs/GenerationStats"
+							}
+						},
+						"required": [
+							"id",
+							"stats"
+						],
+						"additionalProperties": false
+					}
+				},
+				"restores": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"timers": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"nowMs",
+				"told",
+				"sent",
+				"requests",
+				"keys",
+				"queued",
+				"fills",
+				"restores",
+				"timers"
+			],
+			"additionalProperties": false
+		},
+		"EngineRunInput": {
+			"type": "object",
+			"properties": {
+				"startMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.output.json#/$defs/ProviderEntry"
+					}
+				},
+				"keys": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "key"
+									},
+									"key": {
+										"type": "string"
+									},
+									"boundTo": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"kind",
+									"key"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "none"
+									}
+								},
+								"required": [
+									"kind"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "refused"
+									}
+								},
+								"required": [
+									"kind"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "unready"
+									}
+								},
+								"required": [
+									"kind"
+								],
+								"additionalProperties": false
+							}
+						],
+						"x-tag": "kind"
+					}
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"replies": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"budgets": {
+					"$ref": "#/$defs/BudgetChanges"
+				},
+				"usageIds": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"unfilled": {
+					"type": "array",
+					"items": {
+						"$ref": "usage.output.json#/$defs/UnfilledRecord"
+					}
+				},
+				"listeners": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/EngineListener"
+					}
+				},
+				"steps": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/EngineStep"
+					}
+				}
+			},
+			"required": [
+				"startMs",
+				"entries",
+				"keys",
+				"rows",
+				"replies",
+				"usageIds",
+				"unfilled",
+				"listeners",
+				"steps"
+			],
+			"additionalProperties": false
+		},
+		"EngineRunResult": {
+			"type": "object",
+			"properties": {
+				"built": {
+					"type": "object",
+					"properties": {
+						"keyReads": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"usageCalls": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"requests": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"timers": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"keyReads",
+						"usageCalls",
+						"requests",
+						"timers"
+					],
+					"additionalProperties": false
+				},
+				"steps": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/EngineStepOut"
+					}
+				}
+			},
+			"required": [
+				"built",
+				"steps"
+			],
+			"additionalProperties": false
 		}
 	}
 }

@@ -2,6 +2,7 @@ pub mod chat;
 pub mod codec;
 pub mod dialects;
 pub mod effort;
+pub mod engine;
 pub mod failure;
 #[cfg(feature = "http")]
 pub mod fetch;

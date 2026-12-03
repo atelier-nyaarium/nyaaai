@@ -29,6 +29,7 @@ import { cost } from "./scripts/caseGroups/cost";
 import { curated } from "./scripts/caseGroups/curated";
 import { disposition } from "./scripts/caseGroups/disposition";
 import { effort } from "./scripts/caseGroups/effort";
+import { engine } from "./scripts/caseGroups/engine";
 import { entry } from "./scripts/caseGroups/entry";
 import { failure } from "./scripts/caseGroups/failure";
 import { gate } from "./scripts/caseGroups/gate";
@@ -252,6 +253,7 @@ export default project({
 		lifecycle,
 		meter,
 		stats,
+		engine,
 	],
 	runs: adapterCases,
 	cases: { crate: "nyaaai_cli", module: "cases", dir: "rust/cli/src/cases" },

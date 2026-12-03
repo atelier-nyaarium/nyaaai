@@ -141,7 +141,7 @@ fn locked<T>(held: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 ////////////////////////////////
 //  The host
 
-struct Body(Option<Vec<u8>>);
+pub(super) struct Body(pub(super) Option<Vec<u8>>);
 
 impl Chunks for Body {
     fn next(&mut self) -> BoxFuture<'_, Result<Option<Vec<u8>>, FetchError>> {

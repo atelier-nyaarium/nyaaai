@@ -1,0 +1,302 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "engine.run",
+	"name": "an-unreachable-server-that-lists-its-models-is-checked-again",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			},
+			{
+				"id": "go",
+				"kind": "opencode",
+				"plan": "go",
+				"label": "Go"
+			},
+			{
+				"id": "box",
+				"kind": "ollama",
+				"label": "Box",
+				"url": "http://box.local:11434"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			},
+			"go": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna",
+			"local:box/qwen"
+		],
+		"replies": {
+			"POST https://openrouter.ai/api/v1/chat/completions": {
+				"id": "gen-router",
+				"choices": [
+					{
+						"message": {
+							"content": "From the router."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"usage": {
+					"prompt_tokens": 100,
+					"completion_tokens": 10,
+					"cost": 0.001
+				}
+			},
+			"POST https://opencode.ai/inference/go/openai/v1/chat/completions": {
+				"id": "gen-go",
+				"choices": [
+					{
+						"message": {
+							"content": "From the plan."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"usage": {
+					"prompt_tokens": 100,
+					"completion_tokens": 10,
+					"cost": 0.001
+				}
+			},
+			"POST http://box.local:11434/v1/chat/completions": {
+				"id": "gen-box",
+				"choices": [
+					{
+						"message": {
+							"content": "From the box."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"usage": {
+					"prompt_tokens": 100,
+					"completion_tokens": 10,
+					"cost": 0.001
+				}
+			},
+			"GET https://openrouter.ai/api/v1/generation?id=gen-router": {
+				"data": {
+					"provider_name": "Acme",
+					"latency": 800
+				}
+			},
+			"GET https://openrouter.ai/api/v1/generation?id=gen-old": {
+				"data": {
+					"provider_name": "Acme",
+					"latency": 900
+				}
+			},
+			"GET http://server.local:8000/v1/models": {
+				"data": [
+					{
+						"id": "qwen"
+					}
+				]
+			},
+			"GET http://box.local:11434/api/tags": {
+				"models": [
+					{
+						"name": "qwen"
+					}
+				]
+			},
+			"POST http://box.local:11434/api/show": {
+				"capabilities": [
+					"completion",
+					"tools"
+				],
+				"parameters": "num_ctx 32768"
+			}
+		},
+		"usageIds": [],
+		"unfilled": [],
+		"listeners": [
+			{
+				"name": "screen",
+				"does": "nothing"
+			}
+		],
+		"steps": [
+			{
+				"kind": "answers",
+				"of": "ollama",
+				"state": {
+					"kind": "unreachable"
+				}
+			},
+			{
+				"kind": "check",
+				"entry": "box"
+			},
+			{
+				"kind": "answers",
+				"of": "ollama",
+				"state": {
+					"kind": "ok"
+				}
+			},
+			{
+				"kind": "discover",
+				"entry": "box"
+			}
+		]
+	},
+	"expected": {
+		"built": {
+			"keyReads": 0,
+			"usageCalls": 0,
+			"requests": 0,
+			"timers": 0
+		},
+		"steps": [
+			{
+				"nowMs": 1794052800000,
+				"told": [],
+				"sent": null,
+				"requests": [],
+				"keys": [
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "none"
+						}
+					}
+				],
+				"queued": [],
+				"fills": [],
+				"restores": 0,
+				"timers": 0
+			},
+			{
+				"nowMs": 1794052800000,
+				"told": [
+					"screen"
+				],
+				"sent": null,
+				"requests": [],
+				"keys": [
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "unreachable"
+						}
+					}
+				],
+				"queued": [],
+				"fills": [],
+				"restores": 0,
+				"timers": 0
+			},
+			{
+				"nowMs": 1794052800000,
+				"told": [],
+				"sent": null,
+				"requests": [],
+				"keys": [
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "unreachable"
+						}
+					}
+				],
+				"queued": [],
+				"fills": [],
+				"restores": 0,
+				"timers": 0
+			},
+			{
+				"nowMs": 1794052800000,
+				"told": [
+					"screen"
+				],
+				"sent": null,
+				"requests": [
+					{
+						"request": "GET http://box.local:11434/api/tags",
+						"authorization": null,
+						"totalMs": 10000
+					},
+					{
+						"request": "POST http://box.local:11434/api/show",
+						"authorization": null,
+						"totalMs": 10000
+					}
+				],
+				"keys": [
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "ok"
+						}
+					}
+				],
+				"queued": [],
+				"fills": [],
+				"restores": 0,
+				"timers": 0
+			}
+		]
+	}
+}

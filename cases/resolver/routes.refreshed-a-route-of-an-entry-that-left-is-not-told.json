@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "resolver.routes",
-	"name": "refreshed-a-route-of-an-entry-that-left-is-told-with-its-own",
+	"name": "refreshed-a-route-of-an-entry-that-left-is-not-told",
 	"input": {
 		"entries": [
 			{
@@ -99,12 +99,7 @@
 		"stopped": [
 			"First"
 		],
-		"refreshed": [
-			{
-				"entry": "a",
-				"label": "First"
-			}
-		],
+		"refreshed": [],
 		"keyReads": 1
 	}
 }

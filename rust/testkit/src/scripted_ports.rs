@@ -14,6 +14,7 @@ use nyaaai_contract::shapes::model::{ModelRow, StoredRegistry, TestRecord};
 use nyaaai_contract::shapes::provider::ProviderEntry;
 use nyaaai_contract::shapes::usage::{GenerationStats, MeteredCall, UnfilledRecord};
 use nyaaai_contract::usage_sink::UsageSink;
+use tokio::sync::watch;
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
@@ -250,11 +251,58 @@ pub struct UsageCalls {
     pub unfilled: usize,
 }
 
+/// An answer a port keeps back; clones share it.
+#[derive(Clone)]
+pub struct HeldAnswer {
+    asked: Arc<watch::Sender<bool>>,
+    released: Arc<watch::Sender<bool>>,
+}
+
+impl HeldAnswer {
+    pub fn new() -> Self {
+        Self {
+            asked: Arc::new(watch::channel(false).0),
+            released: Arc::new(watch::channel(false).0),
+        }
+    }
+
+    /// The port's part: asked at the call, done at the release.
+    pub fn keep(&self) -> impl Future<Output = ()> + Send + use<> {
+        self.asked.send_replace(true);
+        told(&self.released)
+    }
+
+    /// Ends once the port was asked.
+    pub fn asked(&self) -> impl Future<Output = ()> + Send + use<> {
+        told(&self.asked)
+    }
+
+    pub fn release(&self) {
+        self.released.send_replace(true);
+    }
+}
+
+impl Default for HeldAnswer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Ends once the flag is set.
+fn told(flag: &watch::Sender<bool>) -> impl Future<Output = ()> + Send + use<> {
+    let mut flag = flag.subscribe();
+    async move {
+        let _ = flag.wait_for(|held| *held).await;
+    }
+}
+
 #[derive(Default)]
 struct SinkState {
     ids: VecDeque<String>,
     none: bool,
     rows: Vec<UnfilledRecord>,
+    /// Keeps the next `unfilled` answer.
+    hold: Option<HeldAnswer>,
     /// Ids `fill` or `set_filled` named.
     named: HashSet<String>,
     /// The call each answered id was recorded with.
@@ -294,6 +342,13 @@ impl ScriptedUsageSink {
     /// What `unfilled` lists, less rows before its `since` and ids filled likewise.
     pub fn set_unfilled(&self, rows: Vec<UnfilledRecord>) {
         locked(&self.state).rows = rows;
+    }
+
+    /// Holds the answer of the next `unfilled`.
+    pub fn hold_unfilled(&self) -> HeldAnswer {
+        let held = HeldAnswer::new();
+        locked(&self.state).hold = Some(held.clone());
+        held
     }
 
     /// Calls `record` was given, in order.
@@ -372,6 +427,14 @@ impl UsageSink for ScriptedUsageSink {
             .filter(|row| row.at >= since && !state.is_filled(&row.id, since))
             .cloned()
             .collect();
-        Box::pin(async move { answer })
+        let hold = state.hold.take();
+        drop(state);
+        let kept = hold.map(|held| held.keep());
+        Box::pin(async move {
+            if let Some(kept) = kept {
+                kept.await;
+            }
+            answer
+        })
     }
 }

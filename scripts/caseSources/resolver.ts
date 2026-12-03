@@ -704,7 +704,7 @@ export const resolverCases: CaseSource[] = [
 	run("refreshed-a-relabelled-entry-is-told-as-the-list-holds-it", {
 		steps: [routes(LUNA), list({ ...FIRST, label: "Renamed" }, SECOND), refreshed("a")],
 	}),
-	run("refreshed-a-route-of-an-entry-that-left-is-told-with-its-own", {
+	run("refreshed-a-route-of-an-entry-that-left-is-not-told", {
 		entries: [FIRST],
 		steps: [routes(LUNA), list(), refreshed("a")],
 	}),

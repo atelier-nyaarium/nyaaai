@@ -39176,3 +39176,1122 @@ impl Shape for StatsRunResultStepsItemWaitingItem {
         Value::Object(object)
     }
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineListener {
+    pub name: String,
+    pub does: EngineListenerDoes,
+}
+
+impl Shape for EngineListener {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let does = shape::required(object, "does", at, EngineListenerDoes::decode_at)?;
+        Ok(Self { name, does })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("does", self.does.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EngineListenerDoes {
+    Nothing,
+    Throw,
+    Dispose,
+}
+
+impl EngineListenerDoes {
+    pub const ALL: [Self; 3] = [Self::Nothing, Self::Throw, Self::Dispose];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Nothing => "nothing",
+            Self::Throw => "throw",
+            Self::Dispose => "dispose",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for EngineListenerDoes {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum EngineStep {
+    Start(EngineStepStart),
+    Send(EngineStepSend),
+    Check(EngineStepCheck),
+    Answers(EngineStepAnswers),
+    Discover(EngineStepDiscover),
+    List(EngineStepList),
+    Key(EngineStepKey),
+    Registry(EngineStepRegistry),
+    Billed(EngineStepBilled),
+    Advance(EngineStepAdvance),
+    Hold(EngineStepHold),
+    Release(EngineStepRelease),
+    Leave(EngineStepLeave),
+    Dispose(EngineStepDispose),
+}
+
+impl Shape for EngineStep {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "start" => EngineStepStart::decode_at(value, at).map(Self::Start),
+            "send" => EngineStepSend::decode_at(value, at).map(Self::Send),
+            "check" => EngineStepCheck::decode_at(value, at).map(Self::Check),
+            "answers" => EngineStepAnswers::decode_at(value, at).map(Self::Answers),
+            "discover" => EngineStepDiscover::decode_at(value, at).map(Self::Discover),
+            "list" => EngineStepList::decode_at(value, at).map(Self::List),
+            "key" => EngineStepKey::decode_at(value, at).map(Self::Key),
+            "registry" => EngineStepRegistry::decode_at(value, at).map(Self::Registry),
+            "billed" => EngineStepBilled::decode_at(value, at).map(Self::Billed),
+            "advance" => EngineStepAdvance::decode_at(value, at).map(Self::Advance),
+            "hold" => EngineStepHold::decode_at(value, at).map(Self::Hold),
+            "release" => EngineStepRelease::decode_at(value, at).map(Self::Release),
+            "leave" => EngineStepLeave::decode_at(value, at).map(Self::Leave),
+            "dispose" => EngineStepDispose::decode_at(value, at).map(Self::Dispose),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Start(held) => held.encode(),
+            Self::Send(held) => held.encode(),
+            Self::Check(held) => held.encode(),
+            Self::Answers(held) => held.encode(),
+            Self::Discover(held) => held.encode(),
+            Self::List(held) => held.encode(),
+            Self::Key(held) => held.encode(),
+            Self::Registry(held) => held.encode(),
+            Self::Billed(held) => held.encode(),
+            Self::Advance(held) => held.encode(),
+            Self::Hold(held) => held.encode(),
+            Self::Release(held) => held.encode(),
+            Self::Leave(held) => held.encode(),
+            Self::Dispose(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepStart {}
+
+impl Shape for EngineStepStart {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "start")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("start"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepSend {
+    pub model: String,
+}
+
+impl Shape for EngineStepSend {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "send")
+        })?;
+        let model = shape::required(object, "model", at, shape::text)?;
+        Ok(Self { model })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("send"));
+        object.insert("model", Value::from(self.model.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepCheck {
+    pub entry: String,
+}
+
+impl Shape for EngineStepCheck {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "check")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        Ok(Self { entry })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("check"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepAnswers {
+    pub of: nyaaai_contract::shapes::provider::ProviderKindName,
+    pub state: nyaaai_contract::shapes::provider::KeyState,
+}
+
+impl Shape for EngineStepAnswers {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "answers")
+        })?;
+        let of = shape::required(
+            object,
+            "of",
+            at,
+            nyaaai_contract::shapes::provider::ProviderKindName::decode_at,
+        )?;
+        let state = shape::required(
+            object,
+            "state",
+            at,
+            nyaaai_contract::shapes::provider::KeyState::decode_at,
+        )?;
+        Ok(Self { of, state })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("answers"));
+        object.insert("of", self.of.encode());
+        object.insert("state", self.state.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepDiscover {
+    pub entry: String,
+}
+
+impl Shape for EngineStepDiscover {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "discover")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        Ok(Self { entry })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("discover"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepList {
+    pub entries: Vec<nyaaai_contract::shapes::provider::ProviderEntry>,
+}
+
+impl Shape for EngineStepList {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "list")
+        })?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::ProviderEntry::decode_at,
+            )
+        })?;
+        Ok(Self { entries })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("list"));
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepKey {
+    pub id: String,
+    pub answer: EngineStepKeyAnswer,
+}
+
+impl Shape for EngineStepKey {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "key")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let answer = shape::required(object, "answer", at, EngineStepKeyAnswer::decode_at)?;
+        Ok(Self { id, answer })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("key"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("answer", self.answer.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepRegistry {
+    pub rows: Vec<String>,
+}
+
+impl Shape for EngineStepRegistry {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "registry")
+        })?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { rows })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("registry"));
+        object.insert(
+            "rows",
+            Value::Array(
+                self.rows
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepBilled {
+    pub entry: String,
+    pub source: String,
+}
+
+impl Shape for EngineStepBilled {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "billed")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        let source = shape::required(object, "source", at, shape::text)?;
+        Ok(Self { entry, source })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("billed"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        object.insert("source", Value::from(self.source.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepAdvance {
+    pub ms: u64,
+}
+
+impl Shape for EngineStepAdvance {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "advance")
+        })?;
+        let ms = shape::required(object, "ms", at, shape::natural)?;
+        Ok(Self { ms })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("advance"));
+        object.insert("ms", Value::Number(self.ms as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepHold {
+    pub at: EngineStepHoldAt,
+}
+
+impl Shape for EngineStepHold {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "hold")
+        })?;
+        let at_field = shape::required(object, "at", at, EngineStepHoldAt::decode_at)?;
+        Ok(Self { at: at_field })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("hold"));
+        object.insert("at", self.at.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepRelease {}
+
+impl Shape for EngineStepRelease {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "release")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("release"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepLeave {
+    pub name: String,
+}
+
+impl Shape for EngineStepLeave {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "leave")
+        })?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        Ok(Self { name })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("leave"));
+        object.insert("name", Value::from(self.name.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepDispose {}
+
+impl Shape for EngineStepDispose {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "dispose")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("dispose"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum EngineStepKeyAnswer {
+    Key(EngineStepKeyAnswerKey),
+    None(EngineStepKeyAnswerNone),
+    Refused(EngineStepKeyAnswerRefused),
+    Unready(EngineStepKeyAnswerUnready),
+}
+
+impl Shape for EngineStepKeyAnswer {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "key" => EngineStepKeyAnswerKey::decode_at(value, at).map(Self::Key),
+            "none" => EngineStepKeyAnswerNone::decode_at(value, at).map(Self::None),
+            "refused" => EngineStepKeyAnswerRefused::decode_at(value, at).map(Self::Refused),
+            "unready" => EngineStepKeyAnswerUnready::decode_at(value, at).map(Self::Unready),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Key(held) => held.encode(),
+            Self::None(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+            Self::Unready(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EngineStepHoldAt {
+    Request,
+    Unfilled,
+}
+
+impl EngineStepHoldAt {
+    pub const ALL: [Self; 2] = [Self::Request, Self::Unfilled];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Request => "request",
+            Self::Unfilled => "unfilled",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for EngineStepHoldAt {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepKeyAnswerKey {
+    pub key: String,
+    pub bound_to: Option<String>,
+}
+
+impl Shape for EngineStepKeyAnswerKey {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "key")
+        })?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let bound_to = shape::optional(object, "boundTo", at, shape::text)?;
+        Ok(Self { key, bound_to })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("key"));
+        object.insert("key", Value::from(self.key.as_str()));
+        if let Some(held) = &self.bound_to {
+            object.insert("boundTo", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepKeyAnswerNone {}
+
+impl Shape for EngineStepKeyAnswerNone {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "none")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("none"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepKeyAnswerRefused {}
+
+impl Shape for EngineStepKeyAnswerRefused {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refused")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refused"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepKeyAnswerUnready {}
+
+impl Shape for EngineStepKeyAnswerUnready {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "unready")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("unready"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRequest {
+    pub request: String,
+    pub authorization: Option<String>,
+    pub total_ms: i64,
+}
+
+impl Shape for EngineRequest {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let request = shape::required(object, "request", at, shape::text)?;
+        let authorization = shape::required(object, "authorization", at, |value, at| {
+            shape::nullable(value, at, shape::text)
+        })?;
+        let total_ms = shape::required(object, "totalMs", at, shape::integer)?;
+        Ok(Self {
+            request,
+            authorization,
+            total_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("request", Value::from(self.request.as_str()));
+        object.insert(
+            "authorization",
+            self.authorization
+                .as_ref()
+                .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        object.insert("totalMs", Value::Number(self.total_ms as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepOut {
+    pub now_ms: i64,
+    pub told: Vec<String>,
+    pub sent: Option<EngineStepOutSent>,
+    pub requests: Vec<EngineRequest>,
+    pub keys: Vec<EngineStepOutKeysItem>,
+    pub queued: Vec<String>,
+    pub fills: Vec<EngineStepOutFillsItem>,
+    pub restores: i64,
+    pub timers: i64,
+}
+
+impl Shape for EngineStepOut {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let now_ms = shape::required(object, "nowMs", at, shape::integer)?;
+        let told = shape::required(object, "told", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let sent = shape::required(object, "sent", at, |value, at| {
+            shape::nullable(value, at, EngineStepOutSent::decode_at)
+        })?;
+        let requests = shape::required(object, "requests", at, |value, at| {
+            shape::list(value, at, EngineRequest::decode_at)
+        })?;
+        let keys = shape::required(object, "keys", at, |value, at| {
+            shape::list(value, at, EngineStepOutKeysItem::decode_at)
+        })?;
+        let queued = shape::required(object, "queued", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let fills = shape::required(object, "fills", at, |value, at| {
+            shape::list(value, at, EngineStepOutFillsItem::decode_at)
+        })?;
+        let restores = shape::required(object, "restores", at, shape::integer)?;
+        let timers = shape::required(object, "timers", at, shape::integer)?;
+        Ok(Self {
+            now_ms,
+            told,
+            sent,
+            requests,
+            keys,
+            queued,
+            fills,
+            restores,
+            timers,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("nowMs", Value::Number(self.now_ms as f64));
+        object.insert(
+            "told",
+            Value::Array(
+                self.told
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "sent",
+            self.sent.as_ref().map_or(Value::Null, |held| held.encode()),
+        );
+        object.insert(
+            "requests",
+            Value::Array(self.requests.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "keys",
+            Value::Array(self.keys.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "queued",
+            Value::Array(
+                self.queued
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "fills",
+            Value::Array(self.fills.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("restores", Value::Number(self.restores as f64));
+        object.insert("timers", Value::Number(self.timers as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepOutSent {
+    pub entry: Option<String>,
+    pub text: String,
+}
+
+impl Shape for EngineStepOutSent {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let entry = shape::required(object, "entry", at, |value, at| {
+            shape::nullable(value, at, shape::text)
+        })?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { entry, text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "entry",
+            self.entry
+                .as_ref()
+                .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepOutKeysItem {
+    pub entry: String,
+    pub state: nyaaai_contract::shapes::provider::KeyState,
+}
+
+impl Shape for EngineStepOutKeysItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        let state = shape::required(
+            object,
+            "state",
+            at,
+            nyaaai_contract::shapes::provider::KeyState::decode_at,
+        )?;
+        Ok(Self { entry, state })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("entry", Value::from(self.entry.as_str()));
+        object.insert("state", self.state.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineStepOutFillsItem {
+    pub id: String,
+    pub stats: nyaaai_contract::shapes::usage::GenerationStats,
+}
+
+impl Shape for EngineStepOutFillsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let stats = shape::required(
+            object,
+            "stats",
+            at,
+            nyaaai_contract::shapes::usage::GenerationStats::decode_at,
+        )?;
+        Ok(Self { id, stats })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("stats", self.stats.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRunInput {
+    pub start_ms: i64,
+    pub entries: Vec<nyaaai_contract::shapes::provider::ProviderEntry>,
+    pub keys: Record<EngineRunInputKeysValue>,
+    pub rows: Vec<String>,
+    pub replies: Record<Value>,
+    pub budgets: Option<BudgetChanges>,
+    pub usage_ids: Vec<String>,
+    pub unfilled: Vec<nyaaai_contract::shapes::usage::UnfilledRecord>,
+    pub listeners: Vec<EngineListener>,
+    pub steps: Vec<EngineStep>,
+}
+
+impl Shape for EngineRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let start_ms = shape::required(object, "startMs", at, shape::integer)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::ProviderEntry::decode_at,
+            )
+        })?;
+        let keys = shape::required(object, "keys", at, |value, at| {
+            shape::record(value, at, EngineRunInputKeysValue::decode_at)
+        })?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let replies = shape::required(object, "replies", at, |value, at| {
+            shape::record(value, at, shape::any)
+        })?;
+        let budgets = shape::optional(object, "budgets", at, decode_budget_changes)?;
+        let usage_ids = shape::required(object, "usageIds", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let unfilled = shape::required(object, "unfilled", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::usage::UnfilledRecord::decode_at,
+            )
+        })?;
+        let listeners = shape::required(object, "listeners", at, |value, at| {
+            shape::list(value, at, EngineListener::decode_at)
+        })?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list_within(value, at, Some(1), None, EngineStep::decode_at)
+        })?;
+        Ok(Self {
+            start_ms,
+            entries,
+            keys,
+            rows,
+            replies,
+            budgets,
+            usage_ids,
+            unfilled,
+            listeners,
+            steps,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("startMs", Value::Number(self.start_ms as f64));
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "keys",
+            shape::record_value(&self.keys, |held| held.encode()),
+        );
+        object.insert(
+            "rows",
+            Value::Array(
+                self.rows
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "replies",
+            shape::record_value(&self.replies, |held| held.clone()),
+        );
+        if let Some(held) = &self.budgets {
+            object.insert("budgets", encode_budget_changes(held));
+        }
+        object.insert(
+            "usageIds",
+            Value::Array(
+                self.usage_ids
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "unfilled",
+            Value::Array(self.unfilled.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "listeners",
+            Value::Array(self.listeners.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum EngineRunInputKeysValue {
+    Key(EngineRunInputKeysValueKey),
+    None(EngineRunInputKeysValueNone),
+    Refused(EngineRunInputKeysValueRefused),
+    Unready(EngineRunInputKeysValueUnready),
+}
+
+impl Shape for EngineRunInputKeysValue {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "key" => EngineRunInputKeysValueKey::decode_at(value, at).map(Self::Key),
+            "none" => EngineRunInputKeysValueNone::decode_at(value, at).map(Self::None),
+            "refused" => EngineRunInputKeysValueRefused::decode_at(value, at).map(Self::Refused),
+            "unready" => EngineRunInputKeysValueUnready::decode_at(value, at).map(Self::Unready),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Key(held) => held.encode(),
+            Self::None(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+            Self::Unready(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRunInputKeysValueKey {
+    pub key: String,
+    pub bound_to: Option<String>,
+}
+
+impl Shape for EngineRunInputKeysValueKey {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "key")
+        })?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let bound_to = shape::optional(object, "boundTo", at, shape::text)?;
+        Ok(Self { key, bound_to })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("key"));
+        object.insert("key", Value::from(self.key.as_str()));
+        if let Some(held) = &self.bound_to {
+            object.insert("boundTo", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRunInputKeysValueNone {}
+
+impl Shape for EngineRunInputKeysValueNone {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "none")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("none"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRunInputKeysValueRefused {}
+
+impl Shape for EngineRunInputKeysValueRefused {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refused")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refused"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRunInputKeysValueUnready {}
+
+impl Shape for EngineRunInputKeysValueUnready {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "unready")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("unready"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRunResult {
+    pub built: EngineRunResultBuilt,
+    pub steps: Vec<EngineStepOut>,
+}
+
+impl Shape for EngineRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let built = shape::required(object, "built", at, EngineRunResultBuilt::decode_at)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(value, at, EngineStepOut::decode_at)
+        })?;
+        Ok(Self { built, steps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("built", self.built.encode());
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineRunResultBuilt {
+    pub key_reads: i64,
+    pub usage_calls: i64,
+    pub requests: i64,
+    pub timers: i64,
+}
+
+impl Shape for EngineRunResultBuilt {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let key_reads = shape::required(object, "keyReads", at, shape::integer)?;
+        let usage_calls = shape::required(object, "usageCalls", at, shape::integer)?;
+        let requests = shape::required(object, "requests", at, shape::integer)?;
+        let timers = shape::required(object, "timers", at, shape::integer)?;
+        Ok(Self {
+            key_reads,
+            usage_calls,
+            requests,
+            timers,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("keyReads", Value::Number(self.key_reads as f64));
+        object.insert("usageCalls", Value::Number(self.usage_calls as f64));
+        object.insert("requests", Value::Number(self.requests as f64));
+        object.insert("timers", Value::Number(self.timers as f64));
+        Value::Object(object)
+    }
+}

@@ -74,7 +74,7 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 ////////////////////////////////
 //  Script readers
 
-fn row_for(key: &str) -> Outcome<ModelRow> {
+pub(super) fn row_for(key: &str) -> Outcome<ModelRow> {
     if key.starts_with("local:") {
         local_row_of(key)
     } else {
@@ -122,7 +122,7 @@ fn exchange_of(held: &LifeReply) -> ScriptedExchange {
     }
 }
 
-fn request(model: &str, zdr_only: bool) -> Outcome<CanonicalRequest> {
+pub(super) fn request(model: &str, zdr_only: bool) -> Outcome<CanonicalRequest> {
     let text = format!(
         "{{\"model\":{},\"system\":[],\"history\":[],\"cache\":{{\"kind\":\"none\"}},\"session\":\"session-1\",\"zdrOnly\":{zdr_only}}}",
         quote_json(model)
@@ -399,7 +399,7 @@ struct StepCall {
     named: Arc<Mutex<Vec<String>>>,
 }
 
-fn send_error(error: TransportError) -> SendError {
+pub(super) fn send_error(error: TransportError) -> SendError {
     match error {
         TransportError::Provider(held) => Box::new(held),
         TransportError::Cancelled => CALLER_REASON.into(),

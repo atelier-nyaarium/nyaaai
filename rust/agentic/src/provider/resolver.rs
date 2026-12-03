@@ -167,7 +167,7 @@ pub struct ResolverDeps {
     /// What a kind's transport stands on.
     pub kind_deps: Arc<dyn Fn(ProviderKindName) -> KindDeps + Send + Sync>,
     pub zdr_only: Live,
-    /// Told after a catalog's refresh.
+    /// Told after a catalog's refresh, while its incarnation lives and the resolver is open.
     pub refreshed: Option<Refreshed>,
 }
 
@@ -500,15 +500,19 @@ pub struct ModelResolver {
     /// Owned here, not on the incarnation: a registry may serve several resolvers.
     made: MadeRoutes,
     unsubscribe: Mutex<Option<Unsubscribe>>,
-    closed: AtomicBool,
+    closed: Arc<AtomicBool>,
 }
 
 impl ModelResolver {
     pub fn new(d: ResolverDeps) -> Self {
         let made: MadeRoutes = Arc::new(Mutex::new(Vec::new()));
         let unsubscribe = d.entries.watch(Arc::new({
-            let made = Arc::clone(&made);
+            // Weak: a route's keys hold the registry.
+            let made = Arc::downgrade(&made);
             move |events| {
+                let Some(made) = made.upgrade() else {
+                    return;
+                };
                 for event in events {
                     if let RegistryEvent::Retired(incarnation) = event {
                         release(&made, incarnation.number);
@@ -520,7 +524,7 @@ impl ModelResolver {
             d,
             made,
             unsubscribe: Mutex::new(Some(unsubscribe)),
-            closed: AtomicBool::new(false),
+            closed: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -582,6 +586,7 @@ impl ModelResolver {
         let told = self.d.refreshed.clone();
         // Weak: the route is held by the incarnation.
         let named = Arc::downgrade(incarnation);
+        let closed = Arc::clone(&self.closed);
         let catalog = kind.catalog(
             &entry,
             Arc::clone(&transport),
@@ -591,7 +596,10 @@ impl ModelResolver {
                 budgets: deps.budgets.clone(),
                 rows: Arc::clone(&self.d.registry),
                 refreshed: Arc::new(move || {
-                    if let (Some(told), Some(incarnation)) = (&told, named.upgrade()) {
+                    if let (Some(told), Some(incarnation)) = (&told, named.upgrade())
+                        && incarnation.live()
+                        && !closed.load(Ordering::SeqCst)
+                    {
                         told(&incarnation.entry());
                     }
                 }),

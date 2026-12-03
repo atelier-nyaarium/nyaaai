@@ -15,6 +15,7 @@ pub mod cost;
 pub mod curated;
 pub mod disposition;
 pub mod effort;
+pub mod engine;
 pub mod entry;
 pub mod failure;
 pub mod gate;

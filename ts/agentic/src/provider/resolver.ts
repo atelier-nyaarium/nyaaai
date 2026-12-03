@@ -76,7 +76,7 @@ export interface ResolverDeps {
 	/** What a kind's transport stands on. */
 	kindDeps(kind: ProviderKindName): KindDeps;
 	zdrOnly(): boolean;
-	/** Told after a catalog's refresh. */
+	/** Told after a catalog's refresh, while its incarnation lives and the resolver is open. */
 	refreshed?(entry: ProviderEntry): void;
 }
 
@@ -289,7 +289,9 @@ export class ModelResolver {
 			scheduler: deps.scheduler,
 			budgets: deps.budgets,
 			rows: this.d.registry,
-			refreshed: () => this.d.refreshed?.(incarnation.entry),
+			refreshed: () => {
+				if (!this.closed && incarnation.live) this.d.refreshed?.(incarnation.entry);
+			},
 		});
 		const made = { route: { transport, catalog }, deps };
 		this.made.set(incarnation, made);

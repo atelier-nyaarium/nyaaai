@@ -1,0 +1,400 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "engine.run",
+	"name": "a-request-is-served-and-its-stats-fill-the-record",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			},
+			{
+				"id": "go",
+				"kind": "opencode",
+				"plan": "go",
+				"label": "Go"
+			},
+			{
+				"id": "box",
+				"kind": "ollama",
+				"label": "Box",
+				"url": "http://box.local:11434"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			},
+			"go": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna",
+			"local:box/qwen"
+		],
+		"replies": {
+			"POST https://openrouter.ai/api/v1/chat/completions": {
+				"id": "gen-router",
+				"choices": [
+					{
+						"message": {
+							"content": "From the router."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"usage": {
+					"prompt_tokens": 100,
+					"completion_tokens": 10,
+					"cost": 0.001
+				}
+			},
+			"POST https://opencode.ai/inference/go/openai/v1/chat/completions": {
+				"id": "gen-go",
+				"choices": [
+					{
+						"message": {
+							"content": "From the plan."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"usage": {
+					"prompt_tokens": 100,
+					"completion_tokens": 10,
+					"cost": 0.001
+				}
+			},
+			"POST http://box.local:11434/v1/chat/completions": {
+				"id": "gen-box",
+				"choices": [
+					{
+						"message": {
+							"content": "From the box."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"usage": {
+					"prompt_tokens": 100,
+					"completion_tokens": 10,
+					"cost": 0.001
+				}
+			},
+			"GET https://openrouter.ai/api/v1/generation?id=gen-router": {
+				"data": {
+					"provider_name": "Acme",
+					"latency": 800
+				}
+			},
+			"GET https://openrouter.ai/api/v1/generation?id=gen-old": {
+				"data": {
+					"provider_name": "Acme",
+					"latency": 900
+				}
+			},
+			"GET http://server.local:8000/v1/models": {
+				"data": [
+					{
+						"id": "qwen"
+					}
+				]
+			},
+			"GET http://box.local:11434/api/tags": {
+				"models": [
+					{
+						"name": "qwen"
+					}
+				]
+			},
+			"POST http://box.local:11434/api/show": {
+				"capabilities": [
+					"completion",
+					"tools"
+				],
+				"parameters": "num_ctx 32768"
+			}
+		},
+		"usageIds": [
+			"u1",
+			"u2",
+			"u3"
+		],
+		"unfilled": [],
+		"listeners": [
+			{
+				"name": "screen",
+				"does": "nothing"
+			}
+		],
+		"steps": [
+			{
+				"kind": "send",
+				"model": "openai/gpt-6-luna"
+			},
+			{
+				"kind": "list",
+				"entries": [
+					{
+						"id": "go",
+						"kind": "opencode",
+						"plan": "go",
+						"label": "Go"
+					},
+					{
+						"id": "a",
+						"kind": "openrouter",
+						"label": "Alpha"
+					},
+					{
+						"id": "box",
+						"kind": "ollama",
+						"label": "Box",
+						"url": "http://box.local:11434"
+					}
+				]
+			},
+			{
+				"kind": "send",
+				"model": "openai/gpt-6-luna"
+			},
+			{
+				"kind": "send",
+				"model": "local:box/qwen"
+			},
+			{
+				"kind": "advance",
+				"ms": 420000
+			}
+		]
+	},
+	"expected": {
+		"built": {
+			"keyReads": 0,
+			"usageCalls": 0,
+			"requests": 0,
+			"timers": 0
+		},
+		"steps": [
+			{
+				"nowMs": 1794052800000,
+				"told": [],
+				"sent": {
+					"entry": "a",
+					"text": "From the router."
+				},
+				"requests": [
+					{
+						"request": "POST https://openrouter.ai/api/v1/chat/completions",
+						"authorization": "Bearer fake-key-one",
+						"totalMs": 240000
+					}
+				],
+				"keys": [
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "none"
+						}
+					}
+				],
+				"queued": [
+					"u1"
+				],
+				"fills": [],
+				"restores": 0,
+				"timers": 1
+			},
+			{
+				"nowMs": 1794052800000,
+				"told": [
+					"screen"
+				],
+				"sent": null,
+				"requests": [],
+				"keys": [
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "none"
+						}
+					}
+				],
+				"queued": [
+					"u1"
+				],
+				"fills": [],
+				"restores": 0,
+				"timers": 1
+			},
+			{
+				"nowMs": 1794052800000,
+				"told": [],
+				"sent": {
+					"entry": "go",
+					"text": "From the plan."
+				},
+				"requests": [
+					{
+						"request": "POST https://opencode.ai/inference/go/openai/v1/chat/completions",
+						"authorization": "Bearer fake-key-one",
+						"totalMs": 240000
+					}
+				],
+				"keys": [
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "none"
+						}
+					}
+				],
+				"queued": [
+					"u1"
+				],
+				"fills": [],
+				"restores": 0,
+				"timers": 1
+			},
+			{
+				"nowMs": 1794052800000,
+				"told": [
+					"screen"
+				],
+				"sent": {
+					"entry": "box",
+					"text": "From the box."
+				},
+				"requests": [
+					{
+						"request": "GET http://box.local:11434/api/tags",
+						"authorization": null,
+						"totalMs": 10000
+					},
+					{
+						"request": "POST http://box.local:11434/api/show",
+						"authorization": null,
+						"totalMs": 10000
+					},
+					{
+						"request": "POST http://box.local:11434/v1/chat/completions",
+						"authorization": null,
+						"totalMs": 240000
+					}
+				],
+				"keys": [
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "none"
+						}
+					}
+				],
+				"queued": [
+					"u1"
+				],
+				"fills": [],
+				"restores": 0,
+				"timers": 1
+			},
+			{
+				"nowMs": 1794053220000,
+				"told": [],
+				"sent": null,
+				"requests": [
+					{
+						"request": "GET https://openrouter.ai/api/v1/generation?id=gen-router",
+						"authorization": "Bearer fake-key-one",
+						"totalMs": 10000
+					}
+				],
+				"keys": [
+					{
+						"entry": "go",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "a",
+						"state": {
+							"kind": "none"
+						}
+					},
+					{
+						"entry": "box",
+						"state": {
+							"kind": "none"
+						}
+					}
+				],
+				"queued": [],
+				"fills": [
+					{
+						"id": "u1",
+						"stats": {
+							"provider": "Acme",
+							"latencyMs": 800
+						}
+					}
+				],
+				"restores": 0,
+				"timers": 0
+			}
+		]
+	}
+}
