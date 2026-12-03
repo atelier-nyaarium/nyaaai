@@ -121,7 +121,7 @@ function toOpenCode(handoff: Handoff, folder: string, model: OpenCodeModel | und
 	const seed = openCodeSeed(handoff, { ids: randomIds, clock: systemClock, folder, ...(model ? { model } : {}) });
 	importSeed(found.bin, seed, folder);
 	const { id } = JSON.parse(seed).info;
-	console.log(`OpenCode session: ${id}\nOpen it with: ${found.bin} --session ${id} ${quoted(folder)}`);
+	console.log(`OpenCode session: ${id}\nOpen it with: ${quoted(found.bin)} --session ${id} ${quoted(folder)}`);
 	return true;
 }
 

@@ -246,11 +246,17 @@ impl<'a> Standing<'a> {
     }
 
     fn read(&mut self, row: &Object) {
-        if is_boundary(row) {
+        let bounds = is_boundary(row);
+        if bounds {
             self.compact(row);
         }
         let parent = text_of_key(row, "parentUuid").unwrap_or("");
-        let above = self.places.get(parent).copied().unwrap_or(self.turns);
+        let root = row.get("parentUuid").is_some_and(Value::is_null) && !bounds;
+        let above = if root {
+            0
+        } else {
+            self.places.get(parent).copied().unwrap_or(self.turns)
+        };
         // A row that adds nothing stands with its parent.
         let place = if self.adds(row, above) {
             self.turns
@@ -355,18 +361,13 @@ impl<'a> Standing<'a> {
         let Some(said) = message_of(row) else {
             return false;
         };
-        let text = (self.body_of)(&clean(&said));
+        let text = clean(&(self.body_of)(&said));
         if trim_text(&text).is_empty() {
             return self.drops_command(text_of_key(row, "parentUuid"));
         }
         let begins = text_of_key(row, "type") == Some("user");
         if begins {
-            let at = if row.get("parentUuid").is_some_and(Value::is_null) {
-                0
-            } else {
-                above
-            };
-            self.begin(at);
+            self.begin(above);
         }
         let time = text_of_key(row, "timestamp").map(str::to_owned);
         let origin = origin_of(row).map(clean);

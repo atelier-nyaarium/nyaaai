@@ -229,7 +229,8 @@ export const handoffCases: CaseSource[] = [
 	ofClaude("rewound-to-the-start", (session) => {
 		session.user("abandoned");
 		session.says("abandoned answer");
-		session.marked("first", { parentUuid: null });
+		session.marked("a note", { isMeta: true, parentUuid: null });
+		session.user("first");
 		session.says("first answer");
 	}),
 	ofClaude("rewound-after-a-compaction", (session) => {

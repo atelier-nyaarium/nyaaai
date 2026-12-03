@@ -144,8 +144,10 @@ class Standing {
 	) {}
 
 	read(row: Row): void {
-		if (isBoundary(row)) this.compact(row);
-		const above = this.places.get(textAt(row, "parentUuid") ?? "") ?? this.turns;
+		const bounds = isBoundary(row);
+		if (bounds) this.compact(row);
+		const root = row["parentUuid"] === null && !bounds;
+		const above = root ? 0 : (this.places.get(textAt(row, "parentUuid") ?? "") ?? this.turns);
 		// A row that adds nothing stands with its parent.
 		const place = this.adds(row, above) ? this.turns : above;
 		const uuid = textAt(row, "uuid");
@@ -197,10 +199,10 @@ class Standing {
 
 		const said = messageOf(row);
 		if (said === undefined) return false;
-		const text = this.bodyOf(this.clean(said));
+		const text = this.clean(this.bodyOf(said));
 		if (trimText(text) === "") return this.dropsCommand(textAt(row, "parentUuid"));
 		const begins = row["type"] === "user";
-		if (begins) this.begin(row["parentUuid"] === null ? 0 : above);
+		if (begins) this.begin(above);
 		const time = textAt(row, "timestamp");
 		const origin = originOf(row);
 		const entry: HandoffEntry = {
