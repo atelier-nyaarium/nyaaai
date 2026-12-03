@@ -124,9 +124,9 @@ describe("the contract generator", () => {
 				return `${set}.${shape}`;
 			}),
 		);
-		// Runner-owned shapes.
+		// Runner-owned or test-made.
 		const named = shapeSets()
-			.filter((set) => set.name !== "cases" && set.name !== "caseFile")
+			.filter((set) => set.name !== "cases" && set.name !== "caseFile" && !set.name.startsWith("agree"))
 			.flatMap((set) => Object.keys(set.shapes).map((shape) => `${set.name}.${shape}`));
 		expect(named.filter((name) => !cased.has(name))).toEqual([]);
 	});
