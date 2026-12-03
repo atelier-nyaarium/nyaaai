@@ -7,6 +7,8 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./channel": "./src/channel.ts",
+		"./modelBrowser": "./src/modelBrowser.tsx",
+		"./models": "./src/models.tsx",
 		"./parts": "./src/parts.tsx",
 		"./providers": "./src/providers.tsx",
 		"./settings": "./src/settings.tsx",

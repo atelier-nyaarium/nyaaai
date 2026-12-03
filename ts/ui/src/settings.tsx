@@ -36,7 +36,7 @@ export function useSettings(): Settings {
 export function refusalOf(outcome: Outcome<unknown>, about?: RefusalAbout): string | null {
 	if (outcome.kind === "refused") return refusalText(outcome.code, about);
 	if (outcome.kind === "done" || outcome.code === "superseded") return null;
-	return "Not saved.";
+	return "Error saving";
 }
 
 /** A control's value while its edit is saved. A newer `held` replaces it; `restore` goes back. */
@@ -68,7 +68,7 @@ export function SettingsProvider({ client, children }: { client: PageClient; chi
 		return { client, snapshot, notice, edit };
 	}, [client, snapshot, notice]);
 	if (state.kind === "waiting") return null;
-	const shown = settings === null ? "Reload this page." : <Context value={settings}>{children}</Context>;
+	const shown = settings === null ? "Page out of date. Reload." : <Context value={settings}>{children}</Context>;
 	return <div className="ui-settings">{shown}</div>;
 }
 
