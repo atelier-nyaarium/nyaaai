@@ -302,6 +302,7 @@ const BROWSER_ENTRIES = [
 	"contract",
 	"ui",
 	"agentic/src/noticeText.ts",
+	"agentic/src/settings/providerRows.ts",
 	"agentic/src/usage/meter.ts",
 	"agentic/src/usage/text.ts",
 ];

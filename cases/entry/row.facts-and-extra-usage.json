@@ -1,0 +1,111 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.row",
+	"name": "facts-and-extra-usage",
+	"input": {
+		"lines": [
+			{
+				"kind": "opencode",
+				"plan": "go",
+				"field": "key",
+				"label": "OpenCode Go"
+			},
+			{
+				"kind": "openrouter",
+				"field": "key",
+				"label": "OpenRouter"
+			},
+			{
+				"kind": "ollama",
+				"field": "url",
+				"url": "http://localhost:11434",
+				"label": "Ollama"
+			},
+			{
+				"kind": "compatible",
+				"field": "url",
+				"optionalKey": true,
+				"label": "OpenAI-compatible"
+			}
+		],
+		"views": [
+			{
+				"id": "go1",
+				"kind": "opencode",
+				"label": "Daily",
+				"plan": "go",
+				"status": {
+					"kind": "ok"
+				},
+				"facts": "$1 left",
+				"balance": true,
+				"extraUsage": false
+			},
+			{
+				"id": "go1",
+				"kind": "opencode",
+				"label": "Daily",
+				"plan": "go",
+				"status": {
+					"kind": "none"
+				},
+				"balance": true,
+				"extraUsage": true
+			},
+			{
+				"id": "box1",
+				"kind": "ollama",
+				"label": "Desk",
+				"status": {
+					"kind": "ok"
+				},
+				"facts": "3 models"
+			}
+		]
+	},
+	"expected": {
+		"rows": [
+			{
+				"kindLabel": "OpenCode Go",
+				"label": "Daily",
+				"state": {
+					"tone": "ok"
+				},
+				"facts": "$1 left",
+				"extraUsage": false,
+				"actions": [
+					"balance",
+					"extraUsage",
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenCode Go",
+				"label": "Daily",
+				"state": {
+					"text": "No key"
+				},
+				"extraUsage": true,
+				"actions": [
+					"extraUsage",
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "Ollama",
+				"label": "Desk",
+				"state": {
+					"tone": "ok"
+				},
+				"facts": "3 models",
+				"actions": [
+					"editUrl",
+					"remove"
+				]
+			}
+		]
+	}
+}

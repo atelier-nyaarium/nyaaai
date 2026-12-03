@@ -1,0 +1,175 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.change",
+	"name": "reorder",
+	"input": {
+		"stored": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "go1",
+				"kind": "opencode",
+				"label": "Daily",
+				"plan": "go"
+			},
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			},
+			{
+				"id": "box1",
+				"kind": "ollama",
+				"label": "Desk"
+			}
+		],
+		"changes": [
+			{
+				"kind": "reorder",
+				"ids": [
+					"box1",
+					"go1",
+					"or1",
+					"host1"
+				]
+			},
+			{
+				"kind": "reorder",
+				"ids": [
+					"host1",
+					"gone",
+					"or1"
+				]
+			},
+			{
+				"kind": "reorder",
+				"ids": [
+					"go1",
+					"or1",
+					"go1"
+				]
+			},
+			{
+				"kind": "reorder",
+				"ids": []
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"entries": [
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					},
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					},
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					},
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk"
+					}
+				],
+				"refused": null
+			}
+		]
+	}
+}

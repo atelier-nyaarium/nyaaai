@@ -1,0 +1,130 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.edits",
+	"name": "list-edits",
+	"input": {
+		"keys": {
+			"or1": "fake-one",
+			"go1": "fake-two"
+		},
+		"states": [],
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "go1",
+				"kind": "opencode",
+				"label": "Daily",
+				"plan": "go"
+			},
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			}
+		],
+		"steps": [
+			{
+				"edit": {
+					"kind": "extraUsage",
+					"id": "go1",
+					"on": true
+				}
+			},
+			{
+				"edit": {
+					"kind": "extraUsage",
+					"id": "go1",
+					"on": true
+				}
+			},
+			{
+				"edit": {
+					"kind": "reorder",
+					"ids": [
+						"host1",
+						"or1"
+					]
+				}
+			},
+			{
+				"edit": {
+					"kind": "remove",
+					"id": "or1"
+				}
+			},
+			{
+				"edit": {
+					"kind": "remove",
+					"id": "or1"
+				}
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"list or1 go1 host1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": []
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"list host1 or1 go1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"list host1 go1",
+					"remove or1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"remove or1"
+				]
+			}
+		],
+		"entries": [
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			},
+			{
+				"id": "go1",
+				"kind": "opencode",
+				"label": "Daily",
+				"plan": "go",
+				"extraUsage": true
+			}
+		],
+		"keys": [
+			{
+				"id": "go1",
+				"text": "{\"v\":1,\"for\":\"opencode go\",\"key\":\"fake-two\"}"
+			}
+		],
+		"checks": [],
+		"rechecked": []
+	}
+}

@@ -72,7 +72,7 @@ export {
 	takesKey,
 } from "./provider/entry";
 export type { Incarnation } from "./provider/incarnation";
-export { checkTyped, type VouchedRead, vouchedKeys } from "./provider/keyring";
+export { checkTyped, Keyring, type VouchedRead, vouchedKeys } from "./provider/keyring";
 export { type Browser, kindLines, type Pins, providerView, type Tester } from "./provider/kind";
 export {
 	type Candidates,
@@ -85,6 +85,16 @@ export {
 	servedBy,
 } from "./provider/resolver";
 export { cleanSchema, nullableOptionals, withoutNulls } from "./schemaProjection";
+export {
+	AddLine,
+	type ProviderChange,
+	ProviderEdits,
+	type ProviderStorage,
+	type ProviderStore,
+	StoredProviders,
+} from "./settings/providerEdits";
+export { exportProviders, importProviders } from "./settings/providerFile";
+export type { Refusal } from "./settings/providerList";
 export { type FailureBilled, type ReplyCall, replyCalls, replyText, StepAssembler } from "./step";
 export type { Transport } from "./transport";
 export { price, stepCost, wantsLongCache } from "./usage/cost";

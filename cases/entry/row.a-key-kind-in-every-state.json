@@ -1,0 +1,212 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.row",
+	"name": "a-key-kind-in-every-state",
+	"input": {
+		"lines": [
+			{
+				"kind": "opencode",
+				"plan": "go",
+				"field": "key",
+				"label": "OpenCode Go"
+			},
+			{
+				"kind": "openrouter",
+				"field": "key",
+				"label": "OpenRouter"
+			},
+			{
+				"kind": "ollama",
+				"field": "url",
+				"url": "http://localhost:11434",
+				"label": "Ollama"
+			},
+			{
+				"kind": "compatible",
+				"field": "url",
+				"optionalKey": true,
+				"label": "OpenAI-compatible"
+			}
+		],
+		"views": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "none"
+				},
+				"balance": true
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "checking"
+				},
+				"balance": true
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "ok",
+					"usage": 1
+				},
+				"balance": true
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "rejected"
+				},
+				"balance": true
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "unreachable"
+				},
+				"balance": true
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "invalid"
+				},
+				"balance": true
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "foreign",
+					"for": "old.example"
+				},
+				"balance": true
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "insecure"
+				},
+				"balance": true
+			}
+		]
+	},
+	"expected": {
+		"rows": [
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"text": "No key"
+				},
+				"actions": [
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"text": "Checking"
+				},
+				"actions": [
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"tone": "ok"
+				},
+				"actions": [
+					"balance",
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"tone": "bad",
+					"text": "Rejected"
+				},
+				"actions": [
+					"balance",
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"tone": "warn",
+					"text": "OpenRouter unreachable"
+				},
+				"actions": [
+					"balance",
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"tone": "bad",
+					"text": "Rejected"
+				},
+				"actions": [
+					"balance",
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"tone": "warn",
+					"text": "Key is for old.example"
+				},
+				"actions": [
+					"balance",
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "OpenRouter",
+				"label": "Main",
+				"state": {
+					"tone": "warn",
+					"text": "Key not sent over http"
+				},
+				"actions": [
+					"balance",
+					"editKey",
+					"remove"
+				]
+			}
+		]
+	}
+}

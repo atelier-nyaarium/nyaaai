@@ -1,0 +1,191 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.edits",
+	"name": "a-cancel-counts-until-the-key-store",
+	"input": {
+		"keys": {
+			"host1": "fake-one"
+		},
+		"states": [
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok"
+			}
+		],
+		"entries": [
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			}
+		],
+		"steps": [
+			{
+				"edit": {
+					"kind": "add",
+					"fields": {
+						"label": "",
+						"kind": "openrouter",
+						"secret": "fake-new"
+					}
+				},
+				"during": {
+					"at": "check",
+					"event": {
+						"kind": "cancel"
+					}
+				}
+			},
+			{
+				"edit": {
+					"kind": "editUrl",
+					"id": "host1",
+					"url": "https://lab.example/v2"
+				},
+				"during": {
+					"at": "check",
+					"event": {
+						"kind": "cancel"
+					}
+				}
+			},
+			{
+				"edit": {
+					"kind": "editKey",
+					"id": "host1",
+					"key": "fake-two"
+				},
+				"during": {
+					"at": "check",
+					"event": {
+						"kind": "cancel"
+					}
+				}
+			},
+			{
+				"edit": {
+					"kind": "editKey",
+					"id": "host1",
+					"key": "fake-three"
+				},
+				"during": {
+					"at": "key",
+					"event": {
+						"kind": "cancel"
+					}
+				}
+			},
+			{
+				"edit": {
+					"kind": "add",
+					"fields": {
+						"label": "",
+						"kind": "openrouter",
+						"secret": "fake-new"
+					}
+				},
+				"during": {
+					"at": "key",
+					"event": {
+						"kind": "cancel"
+					}
+				}
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"outcome": "cancelled",
+				"other": null,
+				"log": []
+			},
+			{
+				"outcome": "cancelled",
+				"other": null,
+				"log": []
+			},
+			{
+				"outcome": "cancelled",
+				"other": null,
+				"log": []
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"store host1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"store new-1",
+					"list host1 new-1"
+				]
+			}
+		],
+		"entries": [
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			},
+			{
+				"id": "new-1",
+				"kind": "openrouter",
+				"label": "OpenRouter"
+			}
+		],
+		"keys": [
+			{
+				"id": "host1",
+				"text": "{\"v\":1,\"for\":\"compatible https://lab.example\",\"key\":\"fake-three\"}"
+			},
+			{
+				"id": "new-1",
+				"text": "{\"v\":1,\"for\":\"openrouter\",\"key\":\"fake-new\"}"
+			}
+		],
+		"checks": [
+			{
+				"url": null,
+				"key": "fake-new"
+			},
+			{
+				"url": "https://lab.example/v2",
+				"key": "fake-one"
+			},
+			{
+				"url": "https://lab.example/v1",
+				"key": "fake-two"
+			},
+			{
+				"url": "https://lab.example/v1",
+				"key": "fake-three"
+			},
+			{
+				"url": null,
+				"key": "fake-new"
+			}
+		],
+		"rechecked": [
+			"host1"
+		]
+	}
+}

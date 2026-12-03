@@ -1,0 +1,209 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.addDraft",
+	"name": "every-form",
+	"input": {
+		"rows": [
+			{
+				"line": {
+					"kind": "openrouter",
+					"field": "key",
+					"label": "OpenRouter"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": " fake-one ",
+					"key": "",
+					"checking": false
+				}
+			},
+			{
+				"line": {
+					"kind": "openrouter",
+					"field": "key",
+					"label": "OpenRouter"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": "  ",
+					"key": "",
+					"checking": false
+				}
+			},
+			{
+				"line": {
+					"kind": "openrouter",
+					"field": "key",
+					"label": "OpenRouter"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": "fake-one",
+					"key": "",
+					"checking": true
+				}
+			},
+			{
+				"line": {
+					"kind": "opencode",
+					"plan": "go",
+					"field": "key",
+					"label": "OpenCode Go"
+				},
+				"typed": {
+					"label": "",
+					"value": "fake-one",
+					"key": "fake-two",
+					"checking": false
+				}
+			},
+			{
+				"line": {
+					"kind": "ollama",
+					"field": "url",
+					"url": "http://localhost:11434",
+					"label": "Ollama"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": "",
+					"key": "",
+					"checking": false
+				}
+			},
+			{
+				"line": {
+					"kind": "ollama",
+					"field": "url",
+					"url": "http://localhost:11434",
+					"label": "Ollama"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": "http://desk:11434",
+					"key": "fake-two",
+					"checking": false
+				}
+			},
+			{
+				"line": {
+					"kind": "compatible",
+					"field": "url",
+					"optionalKey": true,
+					"label": "OpenAI-compatible"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": " ",
+					"key": "fake-two",
+					"checking": false
+				}
+			},
+			{
+				"line": {
+					"kind": "compatible",
+					"field": "url",
+					"optionalKey": true,
+					"label": "OpenAI-compatible"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": "https://lab.example/v1",
+					"key": "",
+					"checking": false
+				}
+			},
+			{
+				"line": {
+					"kind": "compatible",
+					"field": "url",
+					"optionalKey": true,
+					"label": "OpenAI-compatible"
+				},
+				"typed": {
+					"label": " Mine ",
+					"value": " https://lab.example/v1 ",
+					"key": " fake-two ",
+					"checking": false
+				}
+			}
+		]
+	},
+	"expected": {
+		"drafts": [
+			{
+				"ready": true,
+				"fields": {
+					"kind": "openrouter",
+					"label": "Mine",
+					"secret": "fake-one"
+				}
+			},
+			{
+				"ready": false,
+				"fields": {
+					"kind": "openrouter",
+					"label": "Mine"
+				}
+			},
+			{
+				"ready": false,
+				"fields": {
+					"kind": "openrouter",
+					"label": "Mine",
+					"secret": "fake-one"
+				}
+			},
+			{
+				"ready": true,
+				"fields": {
+					"kind": "opencode",
+					"plan": "go",
+					"label": "",
+					"secret": "fake-one"
+				}
+			},
+			{
+				"ready": true,
+				"fields": {
+					"kind": "ollama",
+					"label": "Mine"
+				}
+			},
+			{
+				"ready": true,
+				"fields": {
+					"kind": "ollama",
+					"label": "Mine",
+					"url": "http://desk:11434"
+				}
+			},
+			{
+				"ready": false,
+				"fields": {
+					"kind": "compatible",
+					"label": "Mine",
+					"secret": "fake-two"
+				}
+			},
+			{
+				"ready": true,
+				"fields": {
+					"kind": "compatible",
+					"label": "Mine",
+					"url": "https://lab.example/v1"
+				}
+			},
+			{
+				"ready": true,
+				"fields": {
+					"kind": "compatible",
+					"label": "Mine",
+					"url": "https://lab.example/v1",
+					"secret": "fake-two"
+				}
+			}
+		]
+	}
+}

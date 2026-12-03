@@ -1,0 +1,39 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.addLine",
+	"name": "an-add-while-one-is-checking",
+	"input": {
+		"states": [
+			{
+				"kind": "ok"
+			}
+		],
+		"adds": [
+			{
+				"fields": {
+					"kind": "openrouter",
+					"label": "First",
+					"secret": "fake-one"
+				},
+				"during": "add"
+			}
+		]
+	},
+	"expected": {
+		"shown": [
+			{
+				"kind": "checking"
+			},
+			null
+		],
+		"added": "new-1",
+		"entries": [
+			{
+				"id": "new-1",
+				"kind": "openrouter",
+				"label": "First"
+			}
+		]
+	}
+}

@@ -1,0 +1,162 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.edits",
+	"name": "a-url-edit-sends-the-key-only-to-its-address",
+	"input": {
+		"keys": {
+			"host1": "fake-one",
+			"open1": "fake-two"
+		},
+		"states": [
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "rejected"
+			},
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok"
+			}
+		],
+		"entries": [
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			},
+			{
+				"id": "open1",
+				"kind": "compatible",
+				"label": "Open",
+				"url": "http://open.example/v1"
+			}
+		],
+		"steps": [
+			{
+				"edit": {
+					"kind": "editUrl",
+					"id": "host1",
+					"url": " https://lab.example/v2 "
+				}
+			},
+			{
+				"edit": {
+					"kind": "editUrl",
+					"id": "host1",
+					"url": "https://new.example/v1"
+				}
+			},
+			{
+				"edit": {
+					"kind": "editKey",
+					"id": "host1",
+					"key": " fake-three "
+				}
+			},
+			{
+				"edit": {
+					"kind": "editUrl",
+					"id": "host1",
+					"url": "https://new.example/v2"
+				}
+			},
+			{
+				"edit": {
+					"kind": "editUrl",
+					"id": "open1",
+					"url": "http://open.example/v2"
+				}
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"list host1 open1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"list host1 open1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"store host1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"list host1 open1"
+				]
+			},
+			{
+				"outcome": "insecure",
+				"other": null,
+				"log": []
+			}
+		],
+		"entries": [
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://new.example/v2"
+			},
+			{
+				"id": "open1",
+				"kind": "compatible",
+				"label": "Open",
+				"url": "http://open.example/v1"
+			}
+		],
+		"keys": [
+			{
+				"id": "host1",
+				"text": "{\"v\":1,\"for\":\"compatible https://new.example\",\"key\":\"fake-three\"}"
+			},
+			{
+				"id": "open1",
+				"text": "{\"v\":1,\"for\":\"compatible http://open.example\",\"key\":\"fake-two\"}"
+			}
+		],
+		"checks": [
+			{
+				"url": "https://lab.example/v2",
+				"key": "fake-one"
+			},
+			{
+				"url": "https://new.example/v1",
+				"key": null
+			},
+			{
+				"url": "https://new.example/v1",
+				"key": "fake-three"
+			},
+			{
+				"url": "https://new.example/v2",
+				"key": "fake-three"
+			}
+		],
+		"rechecked": [
+			"host1",
+			"host1",
+			"host1",
+			"host1"
+		]
+	}
+}

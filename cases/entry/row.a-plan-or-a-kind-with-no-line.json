@@ -1,0 +1,61 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.row",
+	"name": "a-plan-or-a-kind-with-no-line",
+	"input": {
+		"lines": [
+			{
+				"kind": "opencode",
+				"plan": "go",
+				"field": "key",
+				"label": "OpenCode Go"
+			}
+		],
+		"views": [
+			{
+				"id": "pay1",
+				"kind": "opencode",
+				"label": "Spare",
+				"plan": "payg",
+				"status": {
+					"kind": "ok"
+				}
+			},
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main",
+				"status": {
+					"kind": "unreachable"
+				}
+			}
+		]
+	},
+	"expected": {
+		"rows": [
+			{
+				"kindLabel": "OpenCode Go",
+				"label": "Spare",
+				"state": {
+					"tone": "ok"
+				},
+				"actions": [
+					"editKey",
+					"remove"
+				]
+			},
+			{
+				"kindLabel": "openrouter",
+				"label": "Main",
+				"state": {
+					"tone": "warn",
+					"text": "openrouter unreachable"
+				},
+				"actions": [
+					"remove"
+				]
+			}
+		]
+	}
+}

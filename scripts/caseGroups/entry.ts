@@ -15,8 +15,11 @@ import { z } from "@nyaaai/contract/shape";
 import { EntryFields, ProviderEntry, ProviderKindName } from "@nyaaai/contract/shapes/provider";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { entryCases } from "../caseSources/entry";
+import { providerSettingsCases } from "../caseSources/providerSettings";
+import { settingsKinds, settingsShapes } from "./settingsKit";
 
 export const entry = caseGroup("entry", {
+	shapes: settingsShapes,
 	kinds: {
 		/** Null: the value is not an entry. */
 		parse: kind(z.object({ value: z.unknown() }), z.object({ entry: ProviderEntry.nullable() }), (input) => ({
@@ -90,6 +93,7 @@ export const entry = caseGroup("entry", {
 		travel: kind(z.object({ urls: z.array(z.string()) }), z.object({ travels: z.array(z.boolean()) }), (input) => ({
 			travels: input.urls.map(keyMayTravel),
 		})),
+		...settingsKinds,
 	},
-	sources: casesFor("entry", entryCases),
+	sources: casesFor("entry", entryCases, providerSettingsCases),
 });

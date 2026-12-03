@@ -1,0 +1,142 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.edits",
+	"name": "a-failed-write-may-have-landed",
+	"input": {
+		"keys": {
+			"or1": "fake-one",
+			"go1": "fake-two"
+		},
+		"states": [
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok"
+			}
+		],
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "go1",
+				"kind": "opencode",
+				"label": "Daily",
+				"plan": "go"
+			}
+		],
+		"steps": [
+			{
+				"edit": {
+					"kind": "add",
+					"fields": {
+						"label": "",
+						"kind": "openrouter",
+						"secret": "fake-new"
+					}
+				},
+				"fails": "unwritten"
+			},
+			{
+				"edit": {
+					"kind": "add",
+					"fields": {
+						"label": "",
+						"kind": "openrouter",
+						"secret": "fake-new"
+					}
+				},
+				"fails": "written"
+			},
+			{
+				"edit": {
+					"kind": "remove",
+					"id": "or1"
+				},
+				"fails": "unwritten"
+			},
+			{
+				"edit": {
+					"kind": "remove",
+					"id": "go1"
+				},
+				"fails": "written"
+			},
+			{
+				"edit": {
+					"kind": "remove",
+					"id": "or1"
+				}
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"outcome": "failed",
+				"other": null,
+				"log": [
+					"store new-1",
+					"remove new-1"
+				]
+			},
+			{
+				"outcome": "failed",
+				"other": null,
+				"log": [
+					"store new-2",
+					"list or1 go1 new-2"
+				]
+			},
+			{
+				"outcome": "failed",
+				"other": null,
+				"log": []
+			},
+			{
+				"outcome": "failed",
+				"other": null,
+				"log": [
+					"list or1 new-2",
+					"remove go1"
+				]
+			},
+			{
+				"outcome": "saved",
+				"other": null,
+				"log": [
+					"list new-2",
+					"remove or1"
+				]
+			}
+		],
+		"entries": [
+			{
+				"id": "new-2",
+				"kind": "openrouter",
+				"label": "OpenRouter"
+			}
+		],
+		"keys": [
+			{
+				"id": "new-2",
+				"text": "{\"v\":1,\"for\":\"openrouter\",\"key\":\"fake-new\"}"
+			}
+		],
+		"checks": [
+			{
+				"url": null,
+				"key": "fake-new"
+			},
+			{
+				"url": null,
+				"key": "fake-new"
+			}
+		],
+		"rechecked": []
+	}
+}

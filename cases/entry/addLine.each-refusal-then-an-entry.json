@@ -1,0 +1,114 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.addLine",
+	"name": "each-refusal-then-an-entry",
+	"input": {
+		"states": [
+			{
+				"kind": "rejected"
+			},
+			{
+				"kind": "unreachable"
+			},
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok"
+			}
+		],
+		"adds": [
+			{
+				"fields": {
+					"kind": "openrouter",
+					"label": "",
+					"secret": "fake-one"
+				}
+			},
+			{
+				"fields": {
+					"kind": "openrouter",
+					"label": "",
+					"secret": "fake-one"
+				}
+			},
+			{
+				"fields": {
+					"kind": "compatible",
+					"label": "",
+					"url": "no url"
+				}
+			},
+			{
+				"fields": {
+					"kind": "compatible",
+					"label": "",
+					"url": "http://open.example/v1",
+					"secret": "fake-one"
+				}
+			},
+			{
+				"fields": {
+					"kind": "openrouter",
+					"label": "",
+					"secret": "fake-one"
+				},
+				"fails": "unwritten"
+			},
+			{
+				"fields": {
+					"kind": "openrouter",
+					"label": "",
+					"secret": "fake-one"
+				}
+			}
+		]
+	},
+	"expected": {
+		"shown": [
+			{
+				"kind": "checking"
+			},
+			{
+				"kind": "rejected"
+			},
+			{
+				"kind": "checking"
+			},
+			{
+				"kind": "unreachable"
+			},
+			{
+				"kind": "checking"
+			},
+			{
+				"kind": "invalid"
+			},
+			{
+				"kind": "checking"
+			},
+			{
+				"kind": "insecure"
+			},
+			{
+				"kind": "checking"
+			},
+			{
+				"kind": "unreachable"
+			},
+			{
+				"kind": "checking"
+			},
+			null
+		],
+		"added": "new-2",
+		"entries": [
+			{
+				"id": "new-2",
+				"kind": "openrouter",
+				"label": "OpenRouter"
+			}
+		]
+	}
+}

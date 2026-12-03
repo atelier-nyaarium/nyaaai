@@ -1,0 +1,305 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.change",
+	"name": "one-change-each",
+	"input": {
+		"stored": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "go1",
+				"kind": "opencode",
+				"label": "Daily",
+				"plan": "go"
+			},
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			}
+		],
+		"changes": [
+			{
+				"kind": "add",
+				"entry": {
+					"id": "box1",
+					"kind": "ollama",
+					"label": "Desk"
+				}
+			},
+			{
+				"kind": "add",
+				"entry": {
+					"id": "or1",
+					"kind": "ollama",
+					"label": "Desk"
+				}
+			},
+			{
+				"kind": "add",
+				"entry": {
+					"id": "box1",
+					"kind": "ollama",
+					"label": " "
+				}
+			},
+			{
+				"kind": "edit",
+				"id": "host1",
+				"patch": {
+					"url": "https://new.example/v1/"
+				}
+			},
+			{
+				"kind": "edit",
+				"id": "or1",
+				"patch": {
+					"label": "Second"
+				}
+			},
+			{
+				"kind": "edit",
+				"id": "host1",
+				"patch": {
+					"url": "https://new.example/v1?x=1"
+				}
+			},
+			{
+				"kind": "edit",
+				"id": "host1",
+				"patch": {
+					"kind": "ollama",
+					"url": "http://desk"
+				}
+			},
+			{
+				"kind": "edit",
+				"id": "go1",
+				"patch": {
+					"plan": "payg"
+				}
+			},
+			{
+				"kind": "edit",
+				"id": "gone",
+				"patch": {
+					"label": "Second"
+				}
+			},
+			{
+				"kind": "extraUsage",
+				"id": "go1",
+				"on": true
+			},
+			{
+				"kind": "extraUsage",
+				"id": "or1",
+				"on": true
+			},
+			{
+				"kind": "extraUsage",
+				"id": "gone",
+				"on": true
+			},
+			{
+				"kind": "remove",
+				"id": "go1"
+			},
+			{
+				"kind": "remove",
+				"id": "gone"
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					},
+					{
+						"id": "box1",
+						"kind": "ollama",
+						"label": "Desk"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": null,
+				"refused": "invalid"
+			},
+			{
+				"entries": null,
+				"refused": "invalid"
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://new.example/v1"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Second"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": null,
+				"refused": "invalid"
+			},
+			{
+				"entries": null,
+				"refused": "changed"
+			},
+			{
+				"entries": null,
+				"refused": "changed"
+			},
+			{
+				"entries": null,
+				"refused": "missing"
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go",
+						"extraUsage": true
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": null,
+				"refused": "missing"
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					}
+				],
+				"refused": null
+			}
+		]
+	}
+}

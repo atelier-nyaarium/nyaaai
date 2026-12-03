@@ -1,0 +1,64 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.addState",
+	"name": "every-state",
+	"input": {
+		"states": [
+			null,
+			{
+				"kind": "none"
+			},
+			{
+				"kind": "checking"
+			},
+			{
+				"kind": "ok",
+				"usage": 1
+			},
+			{
+				"kind": "rejected"
+			},
+			{
+				"kind": "unreachable"
+			},
+			{
+				"kind": "invalid"
+			},
+			{
+				"kind": "foreign",
+				"for": "old.example"
+			},
+			{
+				"kind": "insecure"
+			}
+		]
+	},
+	"expected": {
+		"states": [
+			{},
+			{},
+			{
+				"text": "Checking"
+			},
+			{},
+			{
+				"tone": "bad",
+				"text": "Rejected"
+			},
+			{
+				"tone": "warn",
+				"text": "Unreachable"
+			},
+			{
+				"tone": "bad",
+				"text": "Not a URL"
+			},
+			{},
+			{
+				"tone": "warn",
+				"text": "Key not sent over http"
+			}
+		]
+	}
+}

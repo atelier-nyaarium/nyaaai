@@ -63,7 +63,7 @@ pub trait VouchedRead: Send + Sync {
     fn on_change(&self, listener: Box<dyn Fn(&str) + Send + Sync>) -> Unsubscribe;
 }
 
-fn fields_of(entry: &ProviderEntry) -> EntryFields {
+pub(crate) fn fields_of(entry: &ProviderEntry) -> EntryFields {
     EntryFields {
         kind: entry.kind,
         label: entry.label.clone(),

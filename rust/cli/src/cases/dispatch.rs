@@ -457,6 +457,35 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "entry.travel" => {
             run::<shapes::EntryTravelInput, shapes::EntryTravelResult>(input, super::entry::travel)
         }
+        "entry.row" => {
+            run::<shapes::EntryRowInput, shapes::EntryRowResult>(input, super::entry::row)
+        }
+        "entry.addState" => run::<shapes::EntryAddStateInput, shapes::EntryAddStateResult>(
+            input,
+            super::entry::add_state,
+        ),
+        "entry.addDraft" => run::<shapes::EntryAddDraftInput, shapes::EntryAddDraftResult>(
+            input,
+            super::entry::add_draft,
+        ),
+        "entry.change" => {
+            run::<shapes::EntryChangeInput, shapes::EntryChangeResult>(input, super::entry::change)
+        }
+        "entry.exportFile" => run::<shapes::EntryExportFileInput, shapes::EntryExportFileResult>(
+            input,
+            super::entry::export_file,
+        ),
+        "entry.importFile" => run::<shapes::EntryImportFileInput, shapes::EntryImportFileResult>(
+            input,
+            super::entry::import_file,
+        ),
+        "entry.edits" => {
+            run::<shapes::EntryEditsInput, shapes::EntryEditsResult>(input, super::entry::edits)
+        }
+        "entry.addLine" => run::<shapes::EntryAddLineInput, shapes::EntryAddLineResult>(
+            input,
+            super::entry::add_line,
+        ),
         "rowKey.build" => {
             run::<shapes::RowKeyBuildInput, shapes::RowKeyBuildResult>(input, super::row_key::build)
         }

@@ -1,0 +1,137 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.importFile",
+	"name": "what-is-listed-is-skipped",
+	"input": {
+		"stored": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "host1",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "https://lab.example/v1"
+			}
+		],
+		"files": [
+			"{\"version\":1,\"providers\":[{\"id\":\"go1\",\"kind\":\"opencode\",\"label\":\"Daily\",\"plan\":\"go\"},{\"id\":\"or2\",\"kind\":\"openrouter\",\"label\":\"Main\"},{\"id\":\"host2\",\"kind\":\"compatible\",\"label\":\"Lab\",\"url\":\"https://lab.example/v1\"},{\"id\":\"host1\",\"kind\":\"compatible\",\"label\":\"Lab\",\"url\":\"https://lab.example/v2\"}]}",
+			"{\"version\":1,\"providers\":[{\"id\":\"or1\",\"kind\":\"opencode\",\"label\":\"Daily\",\"plan\":\"go\",\"extraUsage\":true},{\"id\":\"new-1\",\"kind\":\"opencode\",\"label\":\"Spare\",\"plan\":\"payg\"},{\"id\":\"or1\",\"kind\":\"ollama\",\"label\":\"Desk\"}]}",
+			"{\"version\":1,\"providers\":[{\"id\":\"go1\",\"kind\":\"opencode\",\"label\":\"Daily\",\"plan\":\"go\"},{\"id\":\"go2\",\"kind\":\"opencode\",\"label\":\"Second\",\"plan\":\"go\"}]}",
+			"{\"version\":1,\"providers\":[]}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "new-1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v2"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					},
+					{
+						"id": "new-1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go",
+						"extraUsage": true
+					},
+					{
+						"id": "new-2",
+						"kind": "opencode",
+						"label": "Spare",
+						"plan": "payg"
+					},
+					{
+						"id": "new-3",
+						"kind": "ollama",
+						"label": "Desk"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					},
+					{
+						"id": "go1",
+						"kind": "opencode",
+						"label": "Daily",
+						"plan": "go"
+					},
+					{
+						"id": "go2",
+						"kind": "opencode",
+						"label": "Second",
+						"plan": "go"
+					}
+				],
+				"refused": null
+			},
+			{
+				"entries": [
+					{
+						"id": "or1",
+						"kind": "openrouter",
+						"label": "Main"
+					},
+					{
+						"id": "host1",
+						"kind": "compatible",
+						"label": "Lab",
+						"url": "https://lab.example/v1"
+					}
+				],
+				"refused": null
+			}
+		]
+	}
+}

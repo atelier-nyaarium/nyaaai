@@ -39,9 +39,15 @@ pub use crate::models::row_key::parse_row_key_text;
 pub use crate::models::uses::CHAT;
 pub use crate::provider::entry::{KindField, is_entry_id, parse_entry};
 pub use crate::provider::incarnation::EntryRegistry;
-pub use crate::provider::keyring::{VouchedRead, vouched_keys};
+pub use crate::provider::keyring::{Keyring, KeyringDeps, VouchedRead, vouched_keys};
 pub use crate::provider::kind::{KINDS, KindDeps, ProviderKind, kind_lines, provider_view};
 pub use crate::provider::resolver::{ModelResolver, Planned, Resolved};
+pub use crate::settings::provider_edits::{
+    AddLine, EditError, KeyChange, ProviderChange, ProviderEdits, ProviderEditsDeps,
+    ProviderStorage, ProviderStore, StoredProviders,
+};
+pub use crate::settings::provider_file::{export_providers, import_providers};
+pub use crate::settings::provider_list::Refusal;
 pub use crate::step::{StepAssembler, reply_calls, reply_text};
 pub use crate::transport::TransportError;
 pub use crate::usage::meter::Meter;

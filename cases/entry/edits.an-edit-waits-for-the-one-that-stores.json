@@ -1,0 +1,79 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.edits",
+	"name": "an-edit-waits-for-the-one-that-stores",
+	"input": {
+		"keys": {
+			"or1": "fake-one"
+		},
+		"states": [
+			{
+				"kind": "ok"
+			}
+		],
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			}
+		],
+		"steps": [
+			{
+				"edit": {
+					"kind": "add",
+					"fields": {
+						"label": "",
+						"kind": "openrouter",
+						"secret": "fake-new"
+					}
+				},
+				"during": {
+					"at": "key",
+					"event": {
+						"kind": "edit",
+						"edit": {
+							"kind": "remove",
+							"id": "or1"
+						}
+					}
+				}
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"outcome": "saved",
+				"other": "saved",
+				"log": [
+					"store new-1",
+					"list or1 new-1",
+					"list new-1",
+					"remove or1"
+				]
+			}
+		],
+		"entries": [
+			{
+				"id": "new-1",
+				"kind": "openrouter",
+				"label": "OpenRouter"
+			}
+		],
+		"keys": [
+			{
+				"id": "new-1",
+				"text": "{\"v\":1,\"for\":\"openrouter\",\"key\":\"fake-new\"}"
+			}
+		],
+		"checks": [
+			{
+				"url": null,
+				"key": "fake-new"
+			}
+		],
+		"rechecked": []
+	}
+}

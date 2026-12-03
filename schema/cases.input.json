@@ -6337,6 +6337,194 @@
 				"leaks"
 			]
 		},
+		"EntryRefusal": {
+			"type": "string",
+			"enum": [
+				"invalid",
+				"rejected",
+				"unreachable",
+				"insecure",
+				"changed",
+				"missing"
+			]
+		},
+		"EntryStateText": {
+			"type": "object",
+			"properties": {
+				"tone": {
+					"type": "string",
+					"enum": [
+						"ok",
+						"warn",
+						"bad"
+					]
+				},
+				"text": {
+					"type": "string"
+				}
+			}
+		},
+		"EntryAddFields": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"$ref": "provider.input.json#/$defs/ProviderKindName"
+				},
+				"plan": {
+					"$ref": "provider.input.json#/$defs/ProviderPlan"
+				},
+				"label": {
+					"type": "string"
+				},
+				"url": {
+					"type": "string"
+				},
+				"secret": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"label"
+			]
+		},
+		"EntryEdit": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "add"
+						},
+						"fields": {
+							"$ref": "#/$defs/EntryAddFields"
+						}
+					},
+					"required": [
+						"kind",
+						"fields"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "editUrl"
+						},
+						"id": {
+							"type": "string"
+						},
+						"url": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"url"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "editKey"
+						},
+						"id": {
+							"type": "string"
+						},
+						"key": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"key"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "extraUsage"
+						},
+						"id": {
+							"type": "string"
+						},
+						"on": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"on"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "remove"
+						},
+						"id": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "reorder"
+						},
+						"ids": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"ids"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"EntryOutcome": {
+			"type": "string",
+			"enum": [
+				"saved",
+				"cancelled",
+				"failed",
+				"invalid",
+				"rejected",
+				"unreachable",
+				"insecure",
+				"changed",
+				"missing"
+			]
+		},
+		"EntryWriteFails": {
+			"type": "string",
+			"enum": [
+				"unwritten",
+				"written"
+			]
+		},
 		"EntryParseInput": {
 			"type": "object",
 			"properties": {
@@ -6703,6 +6891,733 @@
 			},
 			"required": [
 				"travels"
+			]
+		},
+		"EntryRowInput": {
+			"type": "object",
+			"properties": {
+				"lines": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/KindLine"
+					}
+				},
+				"views": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderView"
+					}
+				}
+			},
+			"required": [
+				"lines",
+				"views"
+			]
+		},
+		"EntryRowResult": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"kindLabel": {
+								"type": "string"
+							},
+							"label": {
+								"type": "string"
+							},
+							"state": {
+								"$ref": "#/$defs/EntryStateText"
+							},
+							"facts": {
+								"type": "string"
+							},
+							"extraUsage": {
+								"type": "boolean"
+							},
+							"actions": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"enum": [
+										"balance",
+										"extraUsage",
+										"editUrl",
+										"editKey",
+										"remove"
+									]
+								}
+							}
+						},
+						"required": [
+							"kindLabel",
+							"label",
+							"state",
+							"actions"
+						]
+					}
+				}
+			},
+			"required": [
+				"rows"
+			]
+		},
+		"EntryAddStateInput": {
+			"type": "object",
+			"properties": {
+				"states": {
+					"type": "array",
+					"items": {
+						"anyOf": [
+							{
+								"$ref": "provider.input.json#/$defs/KeyState"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				}
+			},
+			"required": [
+				"states"
+			]
+		},
+		"EntryAddStateResult": {
+			"type": "object",
+			"properties": {
+				"states": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/EntryStateText"
+					}
+				}
+			},
+			"required": [
+				"states"
+			]
+		},
+		"EntryAddDraftInput": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"line": {
+								"$ref": "provider.input.json#/$defs/KindLine"
+							},
+							"typed": {
+								"type": "object",
+								"properties": {
+									"label": {
+										"type": "string"
+									},
+									"value": {
+										"type": "string"
+									},
+									"key": {
+										"type": "string"
+									},
+									"checking": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"label",
+									"value",
+									"key",
+									"checking"
+								]
+							}
+						},
+						"required": [
+							"line",
+							"typed"
+						]
+					}
+				}
+			},
+			"required": [
+				"rows"
+			]
+		},
+		"EntryAddDraftResult": {
+			"type": "object",
+			"properties": {
+				"drafts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"ready": {
+								"type": "boolean"
+							},
+							"fields": {
+								"$ref": "#/$defs/EntryAddFields"
+							}
+						},
+						"required": [
+							"ready",
+							"fields"
+						]
+					}
+				}
+			},
+			"required": [
+				"drafts"
+			]
+		},
+		"EntryChangeInput": {
+			"type": "object",
+			"properties": {
+				"stored": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				},
+				"changes": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "add"
+									},
+									"entry": {
+										"$ref": "provider.input.json#/$defs/ProviderEntry"
+									}
+								},
+								"required": [
+									"kind",
+									"entry"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "edit"
+									},
+									"id": {
+										"type": "string"
+									},
+									"patch": {
+										"type": "object",
+										"properties": {
+											"kind": {
+												"$ref": "provider.input.json#/$defs/ProviderKindName"
+											},
+											"plan": {
+												"$ref": "provider.input.json#/$defs/ProviderPlan"
+											},
+											"label": {
+												"type": "string"
+											},
+											"url": {
+												"type": "string"
+											}
+										}
+									}
+								},
+								"required": [
+									"kind",
+									"id",
+									"patch"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "extraUsage"
+									},
+									"id": {
+										"type": "string"
+									},
+									"on": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"kind",
+									"id",
+									"on"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "remove"
+									},
+									"id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"kind",
+									"id"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "reorder"
+									},
+									"ids": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									}
+								},
+								"required": [
+									"kind",
+									"ids"
+								]
+							}
+						],
+						"x-tag": "kind"
+					}
+				}
+			},
+			"required": [
+				"stored",
+				"changes"
+			]
+		},
+		"EntryChangeResult": {
+			"type": "object",
+			"properties": {
+				"results": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"entries": {
+								"anyOf": [
+									{
+										"type": "array",
+										"items": {
+											"$ref": "provider.input.json#/$defs/ProviderEntry"
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"refused": {
+								"anyOf": [
+									{
+										"$ref": "#/$defs/EntryRefusal"
+									},
+									{
+										"type": "null"
+									}
+								]
+							}
+						},
+						"required": [
+							"entries",
+							"refused"
+						]
+					}
+				}
+			},
+			"required": [
+				"results"
+			]
+		},
+		"EntryExportFileInput": {
+			"type": "object",
+			"properties": {
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				}
+			},
+			"required": [
+				"entries"
+			]
+		},
+		"EntryExportFileResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"EntryImportFileInput": {
+			"type": "object",
+			"properties": {
+				"stored": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				},
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"stored",
+				"files"
+			]
+		},
+		"EntryImportFileResult": {
+			"type": "object",
+			"properties": {
+				"results": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"entries": {
+								"anyOf": [
+									{
+										"type": "array",
+										"items": {
+											"$ref": "provider.input.json#/$defs/ProviderEntry"
+										}
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"refused": {
+								"anyOf": [
+									{
+										"$ref": "#/$defs/EntryRefusal"
+									},
+									{
+										"type": "null"
+									}
+								]
+							}
+						},
+						"required": [
+							"entries",
+							"refused"
+						]
+					}
+				}
+			},
+			"required": [
+				"results"
+			]
+		},
+		"EntryEditsInput": {
+			"type": "object",
+			"properties": {
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				},
+				"keys": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
+				},
+				"states": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/KeyState"
+					}
+				},
+				"steps": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"edit": {
+								"$ref": "#/$defs/EntryEdit"
+							},
+							"during": {
+								"type": "object",
+								"properties": {
+									"at": {
+										"type": "string",
+										"enum": [
+											"check",
+											"key"
+										]
+									},
+									"event": {
+										"oneOf": [
+											{
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"const": "cancel"
+													}
+												},
+												"required": [
+													"kind"
+												]
+											},
+											{
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"const": "list"
+													},
+													"entries": {
+														"type": "array",
+														"items": {
+															"$ref": "provider.input.json#/$defs/ProviderEntry"
+														}
+													}
+												},
+												"required": [
+													"kind",
+													"entries"
+												]
+											},
+											{
+												"type": "object",
+												"properties": {
+													"kind": {
+														"type": "string",
+														"const": "edit"
+													},
+													"edit": {
+														"$ref": "#/$defs/EntryEdit"
+													}
+												},
+												"required": [
+													"kind",
+													"edit"
+												]
+											}
+										],
+										"x-tag": "kind"
+									}
+								},
+								"required": [
+									"at",
+									"event"
+								]
+							},
+							"fails": {
+								"$ref": "#/$defs/EntryWriteFails"
+							}
+						},
+						"required": [
+							"edit"
+						]
+					}
+				}
+			},
+			"required": [
+				"entries",
+				"keys",
+				"states",
+				"steps"
+			]
+		},
+		"EntryEditsResult": {
+			"type": "object",
+			"properties": {
+				"steps": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"outcome": {
+								"$ref": "#/$defs/EntryOutcome"
+							},
+							"other": {
+								"anyOf": [
+									{
+										"$ref": "#/$defs/EntryOutcome"
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"log": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							}
+						},
+						"required": [
+							"outcome",
+							"other",
+							"log"
+						]
+					}
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				},
+				"keys": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"id",
+							"text"
+						]
+					}
+				},
+				"checks": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"url": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"key": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						},
+						"required": [
+							"url",
+							"key"
+						]
+					}
+				},
+				"rechecked": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"steps",
+				"entries",
+				"keys",
+				"checks",
+				"rechecked"
+			]
+		},
+		"EntryAddLineInput": {
+			"type": "object",
+			"properties": {
+				"states": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/KeyState"
+					}
+				},
+				"adds": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"fields": {
+								"$ref": "#/$defs/EntryAddFields"
+							},
+							"during": {
+								"type": "string",
+								"enum": [
+									"add",
+									"dispose"
+								]
+							},
+							"fails": {
+								"$ref": "#/$defs/EntryWriteFails"
+							}
+						},
+						"required": [
+							"fields"
+						]
+					}
+				}
+			},
+			"required": [
+				"states",
+				"adds"
+			]
+		},
+		"EntryAddLineResult": {
+			"type": "object",
+			"properties": {
+				"shown": {
+					"type": "array",
+					"items": {
+						"anyOf": [
+							{
+								"$ref": "provider.input.json#/$defs/KeyState"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"added": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				}
+			},
+			"required": [
+				"shown",
+				"added",
+				"entries"
 			]
 		},
 		"RowKeyBuildInput": {
