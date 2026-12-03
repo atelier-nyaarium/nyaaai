@@ -20,10 +20,9 @@ import { fixedText } from "@nyaaai/contract/number";
 import type { BrowseModel, ProviderRow } from "@nyaaai/contract/shapes/model";
 import type { ProviderView } from "@nyaaai/contract/shapes/provider";
 import type { SettingsSnapshot, TestView } from "@nyaaai/contract/shapes/settings";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
-import type { Answer, Outcome, PageAsk } from "./channel";
+import { type ReactNode, useMemo, useState } from "react";
 import { ActionButton, Checkbox, DOT, LinkButton, Mark, Row } from "./parts";
-import { Notice, useSettings } from "./settings";
+import { Notice, useRead, useSettings } from "./settings";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -92,23 +91,6 @@ function outcomeState(outcome: NonNullable<TestView["outcome"]>, provider: strin
 		case "error":
 			return {};
 	}
-}
-
-/** Asks again when `ask` changes. Undefined while it loads. */
-function useRead<A extends PageAsk>(ask: A) {
-	const { client } = useSettings();
-	const [tries, setTries] = useState(0);
-	const [held, setHeld] = useState<{ key: string; outcome: Outcome<Answer<A["type"]>> } | null>(null);
-	const asked = JSON.stringify(ask);
-	const key = `${tries} ${asked}`;
-	useEffect(() => {
-		const abort = new AbortController();
-		void client.ask(JSON.parse(asked) as A, abort.signal).then((outcome) => {
-			if (!abort.signal.aborted) setHeld({ key, outcome });
-		});
-		return () => abort.abort();
-	}, [client, asked, key]);
-	return { outcome: held?.key === key ? held.outcome : undefined, retry: () => setTries((count) => count + 1) };
 }
 
 ////////////////////////////////

@@ -282,6 +282,12 @@
 
 	/* Tables */
 
+	.scroll {
+		max-height: 60vh;
+		overflow: auto;
+		border-bottom: 1px solid var(--_border);
+	}
+
 	table {
 		width: 100%;
 		border-collapse: collapse;
@@ -343,9 +349,6 @@
 
 	.models {
 		--_chat-width: 56px;
-		max-height: 60vh;
-		overflow: auto;
-		border-bottom: 1px solid var(--_border);
 
 		th.sortable {
 			cursor: pointer;
@@ -760,6 +763,70 @@
 		.provider.add input.text {
 			width: auto;
 			flex: 1 1 120px;
+		}
+	}
+
+	/* Usage */
+
+	.calls {
+		margin-left: 6px;
+		font-size: 11px;
+		opacity: 0.7;
+	}
+
+	.stack .note {
+		font-size: 11px;
+	}
+
+	.usage {
+		tr.request td {
+			font-size: 11px;
+			background: var(--ui-panel);
+		}
+
+		tr.request td:first-child {
+			padding-left: 22px;
+			color: var(--_dim);
+		}
+
+		tr.model {
+			cursor: pointer;
+		}
+
+		tr.model:hover td {
+			background: var(--ui-hover);
+		}
+
+		tr.model:focus-visible {
+			outline: 1px solid var(--_accent);
+			outline-offset: -1px;
+		}
+
+		tr.model.open td {
+			background: var(--ui-active);
+			color: var(--ui-active-text);
+		}
+
+		.twisty {
+			font-size: 12px;
+			margin-right: 4px;
+			vertical-align: middle;
+			opacity: 0.7;
+		}
+
+		/* Clips the start. */
+		td.app {
+			font: 11px var(--_mono);
+			color: var(--_dim);
+			max-width: 220px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			direction: rtl;
+			text-align: left;
+		}
+
+		td.app bdi {
+			direction: ltr;
 		}
 	}
 }

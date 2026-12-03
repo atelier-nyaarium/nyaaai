@@ -2,8 +2,8 @@
 
 import { type RefusalAbout, refusalText } from "@nyaaai/agentic/settings/text";
 import type { SettingsSnapshot } from "@nyaaai/contract/shapes/settings";
-import { createContext, type ReactNode, useContext, useMemo, useState, useSyncExternalStore } from "react";
-import type { Outcome, PageAsk, PageClient } from "./channel";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { Answer, Outcome, PageAsk, PageClient } from "./channel";
 import { Refusal } from "./parts";
 
 ////////////////////////////////
@@ -48,6 +48,24 @@ export function useShown<T>(held: T): [shown: T, show: (next: T) => void, restor
 		(shown) => setState((current) => ({ ...current, shown })),
 		() => setState((current) => ({ ...current, shown: current.held })),
 	];
+}
+
+/** Asks again when `ask` changes. Undefined while it loads, or with `keep` the last outcome. */
+export function useRead<A extends PageAsk>(ask: A, keep = false) {
+	const { client } = useSettings();
+	const [tries, setTries] = useState(0);
+	const [held, setHeld] = useState<{ key: string; outcome: Outcome<Answer<A["type"]>> } | null>(null);
+	const asked = JSON.stringify(ask);
+	// A retry never keeps.
+	const key = keep ? `${tries}` : `${tries} ${asked}`;
+	useEffect(() => {
+		const abort = new AbortController();
+		void client.ask(JSON.parse(asked) as A, abort.signal).then((outcome) => {
+			if (!abort.signal.aborted) setHeld({ key, outcome });
+		});
+		return () => abort.abort();
+	}, [client, asked, key]);
+	return { outcome: held?.key === key ? held.outcome : undefined, retry: () => setTries((count) => count + 1) };
 }
 
 ////////////////////////////////

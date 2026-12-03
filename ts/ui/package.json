@@ -12,7 +12,8 @@
 		"./parts": "./src/parts.tsx",
 		"./providers": "./src/providers.tsx",
 		"./settings": "./src/settings.tsx",
-		"./settings.css": "./src/settings.css"
+		"./settings.css": "./src/settings.css",
+		"./usage": "./src/usage.tsx"
 	},
 	"dependencies": {
 		"react": "19.3.0"

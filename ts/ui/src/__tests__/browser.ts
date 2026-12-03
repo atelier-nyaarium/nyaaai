@@ -47,11 +47,11 @@ export async function pageTests(entry: string) {
 	const style = readFileSync(path.join(SOURCES, "settings.css"), "utf8");
 	afterAll(() => browser?.close());
 
-	const open = async (first: SettingsSnapshot): Promise<OpenPage> => {
+	const open = async (first: SettingsSnapshot, given: Handlers = {}): Promise<OpenPage> => {
 		if (browser === null) throw new Error("no browser");
 		const page = await browser.newPage({ viewport: { width: 960, height: 800 } });
 		let snapshot = first;
-		const answers: Handlers = {};
+		const answers: Handlers = { ...given };
 		const requests: unknown[] = [];
 		const told: unknown[] = [];
 		const answer = (request: PageRequest, signal: AbortSignal) => {

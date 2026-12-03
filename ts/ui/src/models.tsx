@@ -211,7 +211,7 @@ export function ModelsTable() {
 		setSort((current) => ({ column, descending: current?.column === column && !current.descending }));
 	return (
 		<Row label="Models" stacked>
-			<div className="models">
+			<div className="scroll models">
 				<table>
 					<thead>
 						<tr>
