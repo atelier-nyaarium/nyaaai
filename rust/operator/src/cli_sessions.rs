@@ -273,15 +273,26 @@ pub(crate) fn printed_by(
     Ok(ran.out)
 }
 
-/// A session file's rows, seen as they pass.
+/// A session file's rows, until cancelled.
+pub(crate) fn held_lines<'a>(
+    file: &Path,
+    context: &'a SessionContext,
+) -> io::Result<impl Iterator<Item = io::Result<String>> + 'a> {
+    Ok(session_lines(file)?.map(move |line| {
+        let line = line?;
+        unless_cancelled(context.cancel.as_ref())?;
+        Ok(line)
+    }))
+}
+
+/// Seen as they pass.
 pub(crate) fn seen_lines<'a>(
     file: &Path,
     context: &'a SessionContext,
     mut see: impl FnMut(Option<&Value>) + 'a,
 ) -> io::Result<impl Iterator<Item = io::Result<String>> + 'a> {
-    Ok(session_lines(file)?.map(move |line| {
+    Ok(held_lines(file, context)?.map(move |line| {
         let line = line?;
-        unless_cancelled(context.cancel.as_ref())?;
         see(parse_json(&line).as_ref());
         Ok(line)
     }))

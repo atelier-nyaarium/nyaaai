@@ -1,3 +1,4 @@
+import { utimesSync } from "node:fs";
 import { z } from "@nyaaai/contract/shape";
 import {
 	CliName,
@@ -15,9 +16,10 @@ import { sessionCases } from "../caseSources/sessions";
 ////////////////////////////////
 //  Functions & Helpers
 
-/** A home where no CLI is installed. */
+/** No CLI is installed; every file has one time. */
 function homeOf(root: string, tree: TreeEntry[], elsewhere = false): SessionOptions {
 	plant(root, tree);
+	for (const { path: below, text } of tree) if (text !== undefined) utimesSync(`${root}/${below}`, 0, 0);
 	const env = { CLAUDE_CONFIG_DIR: `${root}/elsewhere/claude`, COPILOT_HOME: `${root}/elsewhere/copilot` };
 	return { home: root, env: elsewhere ? env : {} };
 }
@@ -35,12 +37,11 @@ export const sessions = caseGroup("sessions", {
 				/** The CLIs' own variables name the stores. */
 				elsewhere: z.literal(true).exactOptional(),
 			}),
-			/** By id; the times are the files' own. */
+			/** By id. */
 			z.object({ sessions: z.array(SessionInfo) }),
 			async ({ tree, elsewhere, ...where }, context) => {
 				const found = await listSessions(where, homeOf(context.tmp(), tree, elsewhere));
-				const byId = found.sort((a, b) => (a.id < b.id ? -1 : 1));
-				return { sessions: byId.map((info) => ({ ...info, updatedAt: 0 })) };
+				return { sessions: found.sort((a, b) => (a.id < b.id ? -1 : 1)) };
 			},
 			{ context: true },
 		),

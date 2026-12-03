@@ -35,6 +35,7 @@ pub struct CliRunOptions<'a> {
     pub text: Option<&'a str>,
     /// Its standard input.
     pub input: &'a str,
+    /// Zero is no deadline.
     pub timeout_ms: u64,
     pub cancel: Option<&'a CancelToken>,
 }
@@ -187,7 +188,8 @@ fn ended(
         let _ = input.write_all(options.input.as_bytes());
     }
 
-    let deadline = Instant::now().checked_add(Duration::from_millis(options.timeout_ms));
+    let wait = Some(options.timeout_ms).filter(|wait| *wait > 0);
+    let deadline = wait.and_then(|wait| Instant::now().checked_add(Duration::from_millis(wait)));
     let mut late = false;
     let mut stopped = false;
     let status = loop {

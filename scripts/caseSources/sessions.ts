@@ -66,6 +66,13 @@ const copilotTree = (base: string): TreeEntry[] =>
 
 const both = [...claudeTree(".claude"), ...copilotTree(".copilot")];
 
+/** Continued in another folder; held twice. */
+const moved: TreeEntry[] = [
+	{ path: ".claude/projects/-work/moved.jsonl", text: rows({ type: "system", cwd: "/other" }) + titled() },
+	{ path: ".claude/projects/-work/twice.jsonl", text: titled() },
+	{ path: ".claude/projects/-work-more/twice.jsonl", text: rows({ type: "system", cwd: "/work/more" }) + titled() },
+];
+
 const refused = (name: string, cli: string, id: string, tree: TreeEntry[] = [], file = false): CaseSource => ({
 	kind: "sessions.read",
 	name,
@@ -106,6 +113,17 @@ export const sessionCases: CaseSource[] = [
 		name: "stores-elsewhere",
 		input: { tree: [...claudeTree("elsewhere/claude"), ...copilotTree("elsewhere/copilot")], elsewhere: true },
 	},
+	{
+		kind: "sessions.list",
+		name: "unreadable-file",
+		// Its first byte cannot be read.
+		input: {
+			tree: [...claudeTree(".claude"), { path: ".claude/projects/-work/bad.jsonl", link: "/proc/self/mem" }],
+		},
+	},
+	{ kind: "sessions.list", name: "one-time", input: { tree: moved } },
+	{ kind: "sessions.read", name: "continued", input: { tree: moved, cli: "claude", id: "moved" } },
+	{ kind: "sessions.read", name: "one-time", input: { tree: moved, cli: "claude", id: "twice" } },
 	{ kind: "sessions.read", name: "claude", input: { tree: both, cli: "claude", id: "named" } },
 	{ kind: "sessions.read", name: "copilot", input: { tree: both, cli: "copilot", id: "plain" } },
 	{

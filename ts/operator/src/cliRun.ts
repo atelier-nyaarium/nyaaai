@@ -24,6 +24,7 @@ export interface CliRunOptions {
 	text?: string;
 	/** Its standard input. */
 	input?: string;
+	/** No deadline unless finite and above zero. */
 	timeoutMs: number;
 	signal?: AbortSignal;
 }
@@ -75,10 +76,12 @@ function ended(options: CliRunOptions, args: readonly string[], files: FileHandl
 	};
 
 	let late = false;
-	const cancel = systemScheduler.schedule(timeoutMs, () => {
+	const stopLate = () => {
 		late = true;
 		endAll();
-	});
+	};
+	const timed = Number.isFinite(timeoutMs) && timeoutMs > 0;
+	const cancel = timed ? systemScheduler.schedule(timeoutMs, stopLate) : undefined;
 	signal?.addEventListener("abort", endAll, { once: true });
 	// It may exit unread.
 	child.stdin?.on("error", () => {});
@@ -92,7 +95,7 @@ function ended(options: CliRunOptions, args: readonly string[], files: FileHandl
 		});
 	});
 	return exit.finally(() => {
-		cancel();
+		cancel?.();
 		signal?.removeEventListener("abort", endAll);
 	});
 }

@@ -1,5 +1,6 @@
 //! Claude Code's session store.
 
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::future::Future;
@@ -10,6 +11,7 @@ use std::task::{Context, Poll, Waker};
 use std::thread;
 
 use nyaaai_contract::id::{Ids, RandomIds};
+use nyaaai_contract::order::compare_text;
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::shapes::session_cut::{CutMode, CutRequest};
 use nyaaai_contract::shapes::sessions::{
@@ -28,10 +30,10 @@ use super::session_summary::{BuiltPorts, ClonePorts, CompactFuture, summarize_ab
 use crate::cli_run::{private_folder, unless_cancelled, write_private};
 use crate::cli_sessions::{
     CliSessions, Failure, OpenTarget, SessionAt, SessionContext, WriteTarget, cannot_compact,
-    file_time, named_file, names_in, needed_cli, read_as, refusal, resumed, seen_lines,
+    file_time, held_lines, named_file, names_in, needed_cli, read_as, refusal, resumed, seen_lines,
     unknown_session,
 };
-use crate::handoff_reader::{row_of, text_at};
+use crate::handoff_reader::row_of;
 
 const ROWS: &str = ".jsonl";
 /// Subagent transcripts of older versions.
@@ -66,6 +68,12 @@ fn timed(file: PathBuf) -> Option<HeldFile> {
     Some(HeldFile { file, updated_at })
 }
 
+/// The greater path breaks a tie.
+fn oldest_first(a: &HeldFile, b: &HeldFile) -> Ordering {
+    let times = a.updated_at.cmp(&b.updated_at);
+    times.then_with(|| compare_text(&a.file.to_string_lossy(), &b.file.to_string_lossy()))
+}
+
 /// A session continued elsewhere has two files.
 fn newest_of(id: &str, context: &SessionContext) -> Option<HeldFile> {
     if !is_file_name(id) {
@@ -75,7 +83,7 @@ fn newest_of(id: &str, context: &SessionContext) -> Option<HeldFile> {
     names_in(&projects)
         .into_iter()
         .filter_map(|project| timed(projects.join(project).join(format!("{id}{ROWS}"))))
-        .max_by_key(|held| held.updated_at)
+        .max_by(oldest_first)
 }
 
 fn file_of(id: &str, context: &SessionContext) -> Result<PathBuf, Failure> {
@@ -182,7 +190,7 @@ impl CliSessions for ClaudeSessions {
                     continue;
                 };
                 let known = newest.get(&name);
-                if known.is_none_or(|known| held.updated_at > known.updated_at) {
+                if known.is_none_or(|known| oldest_first(&held, known).is_gt()) {
                     newest.insert(name, held);
                 }
             }
@@ -190,7 +198,10 @@ impl CliSessions for ClaudeSessions {
         let mut infos = Vec::new();
         for held in newest.values() {
             unless_cancelled(context.cancel.as_ref())?;
-            let info = info_of(held)?;
+            // It may be gone by now.
+            let Ok(info) = info_of(held) else {
+                continue;
+            };
             if folder.is_none() || info.folder.as_deref() == folder {
                 infos.push(info);
             }
@@ -209,14 +220,8 @@ impl CliSessions for ClaudeSessions {
             SessionAt::File(file) => named_file(file)?.to_owned(),
             SessionAt::Id(id) => file_of(id, context)?,
         };
-        let mut began: Option<String> = None;
-        let lines = seen_lines(&file, context, |row| {
-            if began.is_none() {
-                began = text_at(row, "cwd").map(str::to_owned);
-            }
-        })?;
         let made = handoff_of_claude(
-            lines,
+            held_lines(&file, context)?,
             &ClaudeHandoffOptions {
                 path: &file.to_string_lossy(),
                 secrets: &context.secrets,
@@ -224,7 +229,7 @@ impl CliSessions for ClaudeSessions {
                 max_bytes: None,
             },
         )?;
-        read_as(made, began)
+        read_as(made, folder_of(&file)?)
     }
 
     fn write(

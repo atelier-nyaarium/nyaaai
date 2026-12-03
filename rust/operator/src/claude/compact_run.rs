@@ -88,6 +88,7 @@ cat >> call.txt
 case "$*" in
 *leaves-a-child*) sleep 30 & exit 0 ;;
 *hangs*) echo started; sleep 30 & wait ;;
+*waits*) sleep 0.1; exit 0 ;;
 *goes-blank*) printf 'fake-secret-0123456789%65526s' ''; exit 1 ;;
 esac
 printf 'x%.0s' $(seq 3000)
@@ -164,6 +165,13 @@ exit 1
         let late = run(hanging);
         assert!(!late.ok);
         assert!(late.said.starts_with("started"));
+
+        for timeout_ms in [0, u64::MAX] {
+            let mut waiting = options(cli, cwd);
+            waiting.model = Some("waits".to_owned());
+            waiting.timeout_ms = Some(timeout_ms);
+            assert!(run(waiting).ok);
+        }
 
         let missing = options(&folder.join("missing").to_string_lossy(), cwd);
         assert!(!run(missing).ok);

@@ -11,6 +11,7 @@ cat >> call.txt
 case "$*" in
 *leaves-a-child*) sleep 30 & exit 0 ;;
 *hangs*) echo started; sleep 30 & wait ;;
+*waits*) sleep 0.1; exit 0 ;;
 *goes-blank*) printf 'fake-secret-0123456789%65526s' ''; exit 1 ;;
 esac
 printf 'x%.0s' $(seq 3000)
@@ -43,6 +44,8 @@ describe("compact run", () => {
 			const late = await runCompact({ ...options, model: "hangs", timeoutMs: 500 });
 			expect(late.ok).toBe(false);
 			expect(late.said).toStartWith("started");
+			for (const timeoutMs of [Number.POSITIVE_INFINITY, Number.NaN, -1, 0])
+				expect((await runCompact({ ...options, model: "waits", timeoutMs })).ok).toBe(true);
 
 			expect((await runCompact({ ...options, cli: path.join(cwd, "missing") })).ok).toBe(false);
 		} finally {

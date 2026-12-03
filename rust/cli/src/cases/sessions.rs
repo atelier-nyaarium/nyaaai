@@ -1,5 +1,8 @@
 //! Session store cases.
 
+use std::fs::File;
+use std::time::UNIX_EPOCH;
+
 use nyaaai_contract::shapes::sessions::SessionInfo;
 use nyaaai_operator::cli_run::Env;
 use nyaaai_operator::cli_sessions::OpenTarget;
@@ -13,7 +16,7 @@ use nyaaai_testkit::tree_shapes::TreeEntry;
 
 use super::shapes::*;
 
-/// A home where no CLI is installed.
+/// No CLI is installed; every file has one time.
 fn home_of(
     context: &CaseContext,
     tree: &[TreeEntry],
@@ -21,6 +24,13 @@ fn home_of(
 ) -> Outcome<(String, SessionOptions)> {
     let root = context.tmp()?;
     plant(root, tree).map_err(failed)?;
+    for entry in tree.iter().filter(|entry| entry.text.is_some()) {
+        File::options()
+            .write(true)
+            .open(root.join(&entry.path))
+            .and_then(|file| file.set_modified(UNIX_EPOCH))
+            .map_err(failed)?;
+    }
     let home = root.to_string_lossy().into_owned();
     let mut env = Env::new();
     if elsewhere {
@@ -44,9 +54,6 @@ pub fn list(input: SessionsListInput, context: &CaseContext) -> Outcome<Sessions
     };
     let mut sessions: Vec<SessionInfo> = block_on(list_sessions(within, options))?;
     sessions.sort_by(|a, b| a.id.cmp(&b.id));
-    for info in &mut sessions {
-        info.updated_at = 0;
-    }
     Ok(SessionsListResult { sessions })
 }
 

@@ -159,11 +159,11 @@ export async function printedBy(sessions: CliSessions, context: SessionContext, 
 export async function* seenLines(
 	file: string,
 	context: SessionContext,
-	see: (row: unknown) => void,
+	see?: (row: unknown) => void,
 ): AsyncGenerator<string> {
 	for await (const line of sessionLines(file)) {
 		context.signal?.throwIfAborted();
-		see(parseJson(line));
+		see?.(parseJson(line));
 		yield line;
 	}
 }

@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.line",
+	"name": "dashed-folder",
+	"input": {
+		"program": "tool",
+		"args": [],
+		"cwd": "-weird"
+	},
+	"expected": {
+		"line": "cd ./-weird && tool"
+	}
+}

@@ -1,0 +1,52 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.read",
+	"name": "one-time",
+	"input": {
+		"tree": [
+			{
+				"path": ".claude/projects/-work/moved.jsonl",
+				"text": "{\"type\":\"system\",\"cwd\":\"/other\"}\n{\"type\":\"mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"session-owner\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Write the printer.\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"parentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"It is written.\"}]},\"uuid\":\"u2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/twice.jsonl",
+				"text": "{\"type\":\"mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"session-owner\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Write the printer.\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"parentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"It is written.\"}]},\"uuid\":\"u2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work-more/twice.jsonl",
+				"text": "{\"type\":\"system\",\"cwd\":\"/work/more\"}\n{\"type\":\"mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"session-owner\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Write the printer.\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"parentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"It is written.\"}]},\"uuid\":\"u2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n"
+			}
+		],
+		"cli": "claude",
+		"id": "twice"
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Claude Code",
+					"sessionId": "11111111-1111-4111-8111-111111111111",
+					"version": "2.1.323",
+					"path": "$TMP/.claude/projects/-work/twice.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Write the printer.",
+						"time": "2026-11-13T00:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "It is written."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			},
+			"folder": "/work"
+		}
+	}
+}

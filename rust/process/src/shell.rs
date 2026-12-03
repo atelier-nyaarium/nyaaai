@@ -18,6 +18,10 @@ pub fn shell_line(program: &str, args: &[String], cwd: Option<&str>) -> String {
     let command = words.join(" ");
     match cwd {
         None => command,
+        // `cd` reads a dash as an option.
+        Some(cwd) if cwd.starts_with('-') => {
+            format!("cd {} && {command}", quoted(&format!("./{cwd}")))
+        }
         Some(cwd) => format!("cd {} && {command}", quoted(cwd)),
     }
 }

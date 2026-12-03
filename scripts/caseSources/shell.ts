@@ -17,4 +17,5 @@ export const shellCases: CaseSource[] = [
 			cwd: "/a folder",
 		},
 	},
+	{ kind: "shell.line", name: "dashed-folder", input: { program: "tool", args: [], cwd: "-weird" } },
 ];

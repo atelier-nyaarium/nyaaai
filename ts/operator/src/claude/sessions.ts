@@ -2,6 +2,7 @@
 
 import { mkdir, open } from "node:fs/promises";
 import path from "node:path";
+import { compareText } from "@nyaaai/contract/order";
 import type { CutRefused } from "@nyaaai/contract/shapes/sessionCut";
 import type { SessionInfo, SessionMessage, SessionWritten } from "@nyaaai/contract/shapes/sessions";
 import { headOf } from "@nyaaai/contract/text";
@@ -66,18 +67,21 @@ async function timed(file: string): Promise<HeldFile[]> {
 	return updatedAt === undefined ? [] : [{ file, updatedAt }];
 }
 
-/** Newest first; a session continued elsewhere has two files. */
-async function filesOf(id: string, context: SessionContext): Promise<HeldFile[]> {
-	if (!isFileName(id)) return [];
+/** The greater path breaks a tie. */
+const newestFirst = (a: HeldFile, b: HeldFile): number => b.updatedAt - a.updatedAt || compareText(b.file, a.file);
+
+/** A session continued elsewhere has two files. */
+async function newestOf(id: string, context: SessionContext): Promise<HeldFile | undefined> {
+	if (!isFileName(id)) return undefined;
 	const projects = projectsOf(context);
 	const found: HeldFile[] = [];
 	for (const project of await namesIn(projects))
 		found.push(...(await timed(path.join(projects, project, id + ROWS))));
-	return found.sort((a, b) => b.updatedAt - a.updatedAt);
+	return found.sort(newestFirst)[0];
 }
 
 async function fileOf(id: string, context: SessionContext): Promise<string> {
-	const [newest] = await filesOf(id, context);
+	const newest = await newestOf(id, context);
 	if (!newest) throw unknownSession(claudeSessions, id);
 	return newest.file;
 }
@@ -138,28 +142,27 @@ export const claudeSessions: CliSessions = {
 			for (const name of await namesIn(path.join(projects, project))) {
 				if (!name.endsWith(ROWS) || name.startsWith(SUBAGENT)) continue;
 				const [held] = await timed(path.join(projects, project, name));
-				if (held && held.updatedAt > (newest.get(name)?.updatedAt ?? -1)) newest.set(name, held);
+				const known = newest.get(name);
+				if (held && (!known || newestFirst(held, known) < 0)) newest.set(name, held);
 			}
 		}
 		const infos: SessionInfo[] = [];
 		for (const held of newest.values()) {
 			context.signal?.throwIfAborted();
-			infos.push(await infoOf(held));
+			// It may be gone by now.
+			const info = await infoOf(held).catch(() => undefined);
+			if (info && (folder === undefined || info.folder === folder)) infos.push(info);
 		}
-		return infos.filter((info) => folder === undefined || info.folder === folder);
+		return infos;
 	},
 	async find(id, context) {
-		const [newest] = await filesOf(id, context);
+		const newest = await newestOf(id, context);
 		return newest && infoOf(newest);
 	},
 	async read(source, context) {
 		const file = "file" in source ? await namedFile(source.file) : await fileOf(source.id, context);
-		let began: string | undefined;
-		const lines = seenLines(file, context, (row) => {
-			began ??= textAt(row, "cwd");
-		});
-		const made = await handoffOfClaude(lines, { path: file, secrets: context.secrets });
-		return readAs(made, began);
+		const made = await handoffOfClaude(seenLines(file, context), { path: file, secrets: context.secrets });
+		return readAs(made, await folderOf(file));
 	},
 	async write(handoff, { folder }, context) {
 		const { sessionId: id, text } = claudeSeed(handoff, { ...PORTS, folder });

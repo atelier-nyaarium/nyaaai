@@ -16,5 +16,7 @@ function quoted(text: string): string {
 /** For a POSIX shell. */
 export function shellLine(program: string, args: readonly string[], cwd?: string): string {
 	const command = [program, ...args].map(quoted).join(" ");
-	return cwd === undefined ? command : `cd ${quoted(cwd)} && ${command}`;
+	if (cwd === undefined) return command;
+	// `cd` reads a dash as an option.
+	return `cd ${quoted(cwd.startsWith("-") ? `./${cwd}` : cwd)} && ${command}`;
 }
