@@ -13,9 +13,13 @@ use nyaaai_operator::claude::session_cut::{
     plan_cut, verify_cut,
 };
 use nyaaai_operator::claude::session_file::{lines_of, session_lines};
+use nyaaai_operator::claude::session_summary::{
+    BuiltPorts, ClonePorts, CompactFuture, CompactRun, summarize_above as make_summary,
+};
 
 use super::session_file::bytes_of;
 use nyaaai_testkit::cases::{Outcome, block_on, failed};
+use nyaaai_testkit::claude_session::CLI_VERSION;
 
 use super::shapes::*;
 
@@ -56,6 +60,159 @@ pub fn rehomed(input: SessionCutRehomedInput) -> Outcome<SessionCutRehomedResult
 pub fn index(input: SessionCutIndexInput) -> Outcome<SessionCutIndexResult> {
     let index = index_session(stream_of(&input.source)?).map_err(failed)?;
     Ok(SessionCutIndexResult { index })
+}
+
+pub fn plan_clone(input: SessionCutPlanCloneInput) -> Outcome<SessionCutPlanCloneResult> {
+    let index = index_session(stream_of(&input.source)?).map_err(failed)?;
+    let plans = input
+        .target_uuids
+        .iter()
+        .map(
+            |target| match operator::plan_clone(&index, target, &input.cli_version) {
+                Ok(plan) => SessionCutPlanCloneResultPlansItem::CutPlan(plan),
+                Err(refused) => SessionCutPlanCloneResultPlansItem::CutRefused(refused),
+            },
+        )
+        .collect();
+    Ok(SessionCutPlanCloneResult { plans })
+}
+
+/// A clone that `/compact` extends by a script.
+struct ClonePortsOver {
+    rows: Vec<String>,
+    ids: CountedIds,
+    clock: SteppedClock,
+    built: RefCell<HashMap<String, Vec<String>>>,
+    order: RefCell<Vec<String>>,
+    /// The clone as the command found it.
+    seen: Rc<RefCell<Option<Vec<String>>>>,
+    compact: SessionCutSummarizeAboveInputCompact,
+}
+
+impl CutPorts for ClonePortsOver {
+    fn read(&self) -> io::Result<Lines<'_>> {
+        Ok(Box::new(each(&self.rows)))
+    }
+
+    fn source_path(&self) -> String {
+        "/sessions/old.jsonl".to_owned()
+    }
+
+    fn create(&self, session_id: &str, lines: &[String]) -> io::Result<()> {
+        self.built
+            .borrow_mut()
+            .insert(session_id.to_owned(), lines.to_vec());
+        let mut order = self.order.borrow_mut();
+        if !order.iter().any(|held| held == session_id) {
+            order.push(session_id.to_owned());
+        }
+        Ok(())
+    }
+
+    fn read_built(&self, session_id: &str) -> io::Result<Lines<'_>> {
+        let rows = self
+            .built
+            .borrow()
+            .get(session_id)
+            .cloned()
+            .unwrap_or_default();
+        Ok(Box::new(rows.into_iter().map(Ok)))
+    }
+
+    fn discard(&self, session_id: &str) -> io::Result<()> {
+        self.built.borrow_mut().remove(session_id);
+        Ok(())
+    }
+
+    fn ids(&self) -> &dyn Ids {
+        &self.ids
+    }
+
+    fn clock(&self) -> &dyn Clock {
+        &self.clock
+    }
+
+    fn cli_version(&self) -> io::Result<String> {
+        Ok(CLI_VERSION.to_owned())
+    }
+}
+
+impl BuiltPorts for ClonePortsOver {
+    fn built_path(&self, session_id: &str) -> String {
+        format!("/sessions/{session_id}.jsonl")
+    }
+}
+
+impl ClonePorts for ClonePortsOver {
+    fn compact<'a>(&'a self, session_id: &'a str) -> CompactFuture<'a> {
+        let rows = self
+            .built
+            .borrow()
+            .get(session_id)
+            .cloned()
+            .unwrap_or_default();
+        *self.seen.borrow_mut() = Some(rows.clone());
+        let answer = match &self.compact.error {
+            Some(error) => Err(io::Error::other(error.clone())),
+            None => {
+                let mut held = rows;
+                held.extend(self.compact.rows.iter().cloned());
+                self.built.borrow_mut().insert(session_id.to_owned(), held);
+                Ok(CompactRun {
+                    ok: self.compact.ok,
+                    said: self.compact.said.clone(),
+                })
+            }
+        };
+        Box::pin(std::future::ready(answer))
+    }
+}
+
+pub fn summarize_above(
+    input: SessionCutSummarizeAboveInput,
+) -> Outcome<SessionCutSummarizeAboveResult> {
+    let ports = ClonePortsOver {
+        rows: rows_of(&input.source)?,
+        ids: CountedIds::new("new-".to_owned()),
+        clock: SteppedClock::new(0, 0),
+        built: RefCell::default(),
+        order: RefCell::default(),
+        seen: Rc::default(),
+        compact: input.compact,
+    };
+    let ended = block_on(make_summary(&ports, &input.target_uuid))?;
+    let clone = ports.seen.borrow().clone();
+    let left: Vec<String> = {
+        let built = ports.built.borrow();
+        ports
+            .order
+            .borrow()
+            .iter()
+            .filter(|id| built.contains_key(*id))
+            .cloned()
+            .collect()
+    };
+    let (error, result) = match ended {
+        Err(error) => (Some(error.to_string()), None),
+        Ok(Err(refused)) => (
+            None,
+            Some(SessionCutSummarizeAboveResultResult::CutRefused(refused)),
+        ),
+        Ok(Ok(made)) => (
+            None,
+            Some(SessionCutSummarizeAboveResultResult::Object(
+                SessionCutSummarizeAboveResultResultObject {
+                    summary_text: made.summary_text,
+                },
+            )),
+        ),
+    };
+    Ok(SessionCutSummarizeAboveResult {
+        error,
+        result,
+        clone,
+        left,
+    })
 }
 
 pub fn plan(input: SessionCutPlanInput) -> Outcome<SessionCutPlanResult> {
@@ -193,7 +350,8 @@ pub fn cut(input: SessionCutCutInput) -> Outcome<SessionCutCutResult> {
 
 pub fn verify(input: SessionCutVerifyInput) -> Outcome<SessionCutVerifyResult> {
     let rows = rows_of(&input.source)?;
-    let problems = verify_cut(each(&rows), &input.session_id, input.paired).map_err(failed)?;
+    let problems =
+        verify_cut(each(&rows), &input.session_id, input.paired, true).map_err(failed)?;
     Ok(SessionCutVerifyResult { problems })
 }
 

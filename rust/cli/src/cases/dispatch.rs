@@ -157,6 +157,14 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::session_cut::plan,
         ),
+        "sessionCut.planClone" => run::<
+            shapes::SessionCutPlanCloneInput,
+            shapes::SessionCutPlanCloneResult,
+        >(input, super::session_cut::plan_clone),
+        "sessionCut.summarizeAbove" => run::<
+            shapes::SessionCutSummarizeAboveInput,
+            shapes::SessionCutSummarizeAboveResult,
+        >(input, super::session_cut::summarize_above),
         "sessionCut.cut" => run::<shapes::SessionCutCutInput, shapes::SessionCutCutResult>(
             input,
             super::session_cut::cut,

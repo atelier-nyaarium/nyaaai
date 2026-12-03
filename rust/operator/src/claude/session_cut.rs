@@ -21,7 +21,7 @@ use super::session_row::{
     absorbed_text, calls_of, is_boundary, is_true, parse_row, text_of, text_of_key,
 };
 
-pub const CUT_CLI_VERSIONS: &[&str] = &["2.1.323"];
+pub const CUT_CLI_VERSIONS: &[&str] = &["2.1.323", "2.1.335"];
 
 pub fn request_for(mode: CutMode) -> CutRequest {
     CutRequest {
@@ -30,6 +30,7 @@ pub fn request_for(mode: CutMode) -> CutRequest {
         through_uuid: None,
         end_before: None,
         summary_text: None,
+        summary_as_is: None,
         live_tail: None,
     }
 }
@@ -131,8 +132,8 @@ const BOUNDARY_KEYS: &[&str] = &[
     "gitBranch",
     "slug",
 ];
-/// Compactions add `isMeta`.
-const BOUNDARY_EXTRA_KEYS: &[&str] = &["isMeta"];
+/// Some compactions add these.
+const BOUNDARY_EXTRA_KEYS: &[&str] = &["isMeta", "dataFlowOn"];
 const METADATA_KEYS: &[&str] = &[
     "trigger",
     "preTokens",
@@ -142,11 +143,15 @@ const METADATA_KEYS: &[&str] = &[
     "preservedSegment",
     "preservedMessages",
 ];
-const METADATA_EXTRA_KEYS: &[&str] = &["preCompactArtifactReadVersions"];
+const METADATA_EXTRA_KEYS: &[&str] = &[
+    "preCompactArtifactReadVersions",
+    "preCompactOrganizations",
+    "preCompactOrganizationsCoverStart",
+];
 /// Maximum sent-message delay.
 const PICK_SLACK_MS: i64 = 2000;
 
-fn refused(reason: CutRefusal, detail: &str) -> CutRefused {
+pub fn refused(reason: CutRefusal, detail: &str) -> CutRefused {
     CutRefused {
         reason,
         detail: detail.to_owned(),
@@ -420,17 +425,14 @@ where
     })
 }
 
-pub fn plan_cut(
-    index: &SessionIndex,
-    request: &CutRequest,
-    cli_version: &str,
-) -> Result<CutPlan, CutRefused> {
-    let Some((end, rows)) = index.tail.split_last().filter(|(_, rows)| !rows.is_empty()) else {
-        return Err(refused(CutRefusal::NoRows, "The session file is empty."));
-    };
+/// Why no plan can read the file.
+fn unfit(index: &SessionIndex, cli_version: &str) -> Option<CutRefused> {
+    if index.tail.len() < 2 {
+        return Some(refused(CutRefusal::NoRows, "The session file is empty."));
+    }
     let proven = |version: &str| CUT_CLI_VERSIONS.contains(&version);
     if !proven(cli_version) {
-        return Err(refused(
+        return Some(refused(
             CutRefusal::CliVersion,
             &format!(
                 "Claude Code {cli_version} is installed, which compacting does not support yet."
@@ -438,83 +440,60 @@ pub fn plan_cut(
         ));
     }
     if let Some(version) = index.version.as_deref().filter(|version| !proven(version)) {
-        return Err(refused(
+        return Some(refused(
             CutRefusal::CliVersion,
             &format!(
                 "The session file was written by Claude Code {version}, which compacting does not support yet."
             ),
         ));
     }
-    let live = index.boundary.as_ref();
-    if live.is_some_and(|live| !live.known) {
-        return Err(refused(
+    if index.boundary.as_ref().is_some_and(|live| !live.known) {
+        return Some(refused(
             CutRefusal::BoundaryShape,
             "The session's last compaction is in a format compacting does not support.",
         ));
     }
-    let unreadable = |from: u64, to: u64| -> Result<(), CutRefused> {
-        if index
-            .unreadable
-            .iter()
-            .any(|line| *line >= from && *line <= to)
-        {
-            return Err(refused(
-                CutRefusal::UnreadableRows,
-                "The session file has a damaged row after this message.",
-            ));
-        }
-        Ok(())
-    };
-    let mut header_lines: Vec<u64> = index.header.values().copied().collect();
-    header_lines.sort_unstable();
+    None
+}
 
-    if request.mode == CutMode::Trim {
-        let Some(live) = live else {
-            return Err(refused(
-                CutRefusal::NothingToTrim,
-                "This session has never compacted.",
-            ));
-        };
-        if !live.preserved_sound {
-            return Err(refused(
-                CutRefusal::PreservedUnresolved,
-                "Messages the last compaction kept are missing from the session file.",
-            ));
-        }
-        unreadable(live.line, end.line)?;
-        let held: HashSet<&str> = live
-            .preserved
-            .iter()
-            .map(String::as_str)
-            .chain(rows.iter().filter_map(|row| row.uuid.as_deref()))
-            .collect();
-        let kept = resolving(rows, &held);
-        let mut kept_lines: Vec<u64> = live
-            .preserved_lines
-            .iter()
-            .copied()
-            .chain(kept.iter().map(|row| row.line))
-            .collect();
-        kept_lines.sort_unstable();
-        return Ok(CutPlan {
-            mode: CutMode::Trim,
-            header_lines,
-            kept_lines,
-            preserved: None,
-            fold_lines: Vec::new(),
-            kept_bytes: size_of(kept),
-            dropped_bytes: 0,
-            dropped_rows: (live.line - 1).saturating_sub(live.preserved_lines.len() as u64),
-            from: None,
-        });
-    }
-
-    let target = request.target_uuid.as_deref();
-    let Some(at) = rows
+fn damaged(index: &SessionIndex, from: u64, to: u64) -> bool {
+    index
+        .unreadable
         .iter()
-        .position(|row| row.uuid.is_some() && row.uuid.as_deref() == target)
-    else {
-        return Err(match live {
+        .any(|line| *line >= from && *line <= to)
+}
+
+fn header_lines_of(index: &SessionIndex) -> Vec<u64> {
+    let mut lines: Vec<u64> = index.header.values().copied().collect();
+    lines.sort_unstable();
+    lines
+}
+
+fn unresolved() -> CutRefused {
+    refused(
+        CutRefusal::PreservedUnresolved,
+        "Messages the last compaction kept are missing from the session file.",
+    )
+}
+
+fn nothing_above() -> CutRefused {
+    refused(
+        CutRefusal::NothingAbove,
+        "There is nothing above this message to compact.",
+    )
+}
+
+/// Where a chosen message stands.
+fn target_at(
+    index: &SessionIndex,
+    rows: &[RowMeta],
+    target_uuid: Option<&str>,
+) -> Result<usize, CutRefused> {
+    let at = rows
+        .iter()
+        .position(|row| row.uuid.is_some() && row.uuid.as_deref() == target_uuid);
+    let Some(at) = at else {
+        return Err(match index.boundary {
             Some(_) => refused(
                 CutRefusal::TargetCompacted,
                 "This message is from before the session's last compaction.",
@@ -538,6 +517,124 @@ pub fn plan_cut(
             "A tool call above this message is still open, so the session cannot be cut here.",
         ));
     }
+    Ok(at)
+}
+
+/// Rows a cut at `at` would compact.
+fn rows_above<'a>(index: &SessionIndex, rows: &'a [RowMeta], at: usize) -> Vec<&'a RowMeta> {
+    let after_summary = index
+        .boundary
+        .as_ref()
+        .and_then(|live| live.summary_line)
+        .unwrap_or(0);
+    rows[..at]
+        .iter()
+        .filter(|row| row.line > after_summary && row.uuid.is_some())
+        .collect()
+}
+
+/// Keeps `rows` behind what the last compaction kept.
+fn as_they_stand(index: &SessionIndex, rows: &[RowMeta]) -> CutPlan {
+    let live = index.boundary.as_ref();
+    let preserved_lines = live
+        .map(|live| live.preserved_lines.as_slice())
+        .unwrap_or(&[]);
+    let mut held: HashSet<&str> = HashSet::new();
+    if let Some(live) = live {
+        held.extend(live.preserved.iter().map(String::as_str));
+    }
+    held.extend(rows.iter().filter_map(|row| row.uuid.as_deref()));
+    let kept = resolving(rows, &held);
+    let mut kept_lines: Vec<u64> = preserved_lines
+        .iter()
+        .copied()
+        .chain(kept.iter().map(|row| row.line))
+        .collect();
+    kept_lines.sort_unstable();
+    CutPlan {
+        mode: CutMode::Trim,
+        header_lines: header_lines_of(index),
+        kept_lines,
+        preserved: None,
+        fold_lines: Vec::new(),
+        kept_bytes: size_of(kept),
+        dropped_bytes: 0,
+        dropped_rows: live.map_or(0, |live| {
+            (live.line - 1).saturating_sub(live.preserved_lines.len() as u64)
+        }),
+        from: None,
+    }
+}
+
+/// A session that ends just above a message.
+pub fn plan_clone(
+    index: &SessionIndex,
+    target_uuid: &str,
+    cli_version: &str,
+) -> Result<CutPlan, CutRefused> {
+    if let Some(refusal) = unfit(index, cli_version) {
+        return Err(refusal);
+    }
+    let Some((_, rows)) = index.tail.split_last() else {
+        return Err(refused(CutRefusal::NoRows, "The session file is empty."));
+    };
+    let at = target_at(index, rows, Some(target_uuid))?;
+    if index
+        .boundary
+        .as_ref()
+        .is_some_and(|live| !live.preserved_sound)
+    {
+        return Err(unresolved());
+    }
+    if damaged(index, 0, rows[at].line) {
+        return Err(refused(
+            CutRefusal::UnreadableRows,
+            "The session file has a damaged row above this message.",
+        ));
+    }
+    if rows_above(index, rows, at).is_empty() {
+        return Err(nothing_above());
+    }
+    Ok(as_they_stand(index, &rows[..at]))
+}
+
+pub fn plan_cut(
+    index: &SessionIndex,
+    request: &CutRequest,
+    cli_version: &str,
+) -> Result<CutPlan, CutRefused> {
+    if let Some(refusal) = unfit(index, cli_version) {
+        return Err(refusal);
+    }
+    let Some((end, rows)) = index.tail.split_last() else {
+        return Err(refused(CutRefusal::NoRows, "The session file is empty."));
+    };
+    let live = index.boundary.as_ref();
+    let torn = || {
+        refused(
+            CutRefusal::UnreadableRows,
+            "The session file has a damaged row after this message.",
+        )
+    };
+
+    if request.mode == CutMode::Trim {
+        let Some(live) = live else {
+            return Err(refused(
+                CutRefusal::NothingToTrim,
+                "This session has never compacted.",
+            ));
+        };
+        if !live.preserved_sound {
+            return Err(unresolved());
+        }
+        if damaged(index, live.line, end.line) {
+            return Err(torn());
+        }
+        return Ok(as_they_stand(index, rows));
+    }
+
+    let at = target_at(index, rows, request.target_uuid.as_deref())?;
+    let target = &rows[at];
     let mut through = Some(rows.len() - 1);
     if let Some(marker) = request.end_before.as_deref() {
         let asks = |row: &RowMeta| {
@@ -575,23 +672,18 @@ pub fn plan_cut(
             "The kept part would end above where it starts.",
         ));
     };
-    unreadable(target.line, rows[through].line)?;
+    if damaged(index, target.line, rows[through].line) {
+        return Err(torn());
+    }
     if request.live_tail != Some(true) && rows.get(through + 1).unwrap_or(end).open_tools > 0 {
         return Err(refused(
             CutRefusal::TailMidTool,
             "The kept part would end inside an open tool call.",
         ));
     }
-    let after_summary = live.and_then(|live| live.summary_line).unwrap_or(0);
-    let above: Vec<&RowMeta> = rows[..at]
-        .iter()
-        .filter(|row| row.line > after_summary && row.uuid.is_some())
-        .collect();
+    let above = rows_above(index, rows, at);
     if above.is_empty() {
-        return Err(refused(
-            CutRefusal::NothingAbove,
-            "There is nothing above this message to compact.",
-        ));
+        return Err(nothing_above());
     }
 
     let range = &rows[at..=through];
@@ -603,7 +695,7 @@ pub fn plan_cut(
         .unwrap_or(&[]);
     Ok(CutPlan {
         mode: request.mode,
-        header_lines,
+        header_lines: header_lines_of(index),
         preserved: Some(Preserved {
             head: chain.first().copied().unwrap_or("").to_owned(),
             tail: chain.last().copied().unwrap_or("").to_owned(),
@@ -743,8 +835,13 @@ where
     Ok(built)
 }
 
-/// Paired cuts validate calls; trims preserve source.
-pub fn verify_cut<I>(lines: I, session_id: &str, paired: bool) -> io::Result<Vec<String>>
+/// Paired cuts validate calls; trims preserve source. A clone may hold no compaction.
+pub fn verify_cut<I>(
+    lines: I,
+    session_id: &str,
+    paired: bool,
+    compacted: bool,
+) -> io::Result<Vec<String>>
 where
     I: IntoIterator<Item = io::Result<String>>,
 {
@@ -770,7 +867,9 @@ where
             }
         }
         pointers.extend(points_of(&row).into_iter().map(|id| (line, id)));
-        let follows = boundary.as_ref().is_some_and(|(held, _)| line == held + 1);
+        // Rows without an id may stand between.
+        let told = text_of_key(&row, "uuid").is_some() || is_true(&row, "isCompactSummary");
+        let follows = boundary.is_some() && after_boundary.is_none() && told;
         let bounds = is_boundary(&row);
         if bounds && boundary.is_some() {
             problems.push(format!("line {line} is a second compaction row"));
@@ -800,7 +899,9 @@ where
         }
     }
     let Some((boundary_line, boundary)) = boundary else {
-        problems.push("no compaction row".to_owned());
+        if compacted {
+            problems.push("no compaction row".to_owned());
+        }
         return Ok(problems);
     };
 
@@ -977,25 +1078,42 @@ pub async fn cut_session<Ports: CutPorts + ?Sized>(
                 "The summary is empty.",
             )));
         }
-        summary_text = Some(compacted_summary(&summary, &ports.source_path()));
+        summary_text = Some(if request.summary_as_is == Some(true) {
+            summary
+        } else {
+            compacted_summary(&summary, &ports.source_path())
+        });
     }
 
+    let session_id = create_session(ports, &index, &plan, summary_text.as_deref())?;
+    Ok(Ok(CutDone { session_id, plan }))
+}
+
+/// Builds a plan's session and reads it back.
+pub fn create_session<Ports: CutPorts + ?Sized>(
+    ports: &Ports,
+    index: &SessionIndex,
+    plan: &CutPlan,
+    summary_text: Option<&str>,
+) -> Result<String, CutError> {
     let session_id = ports.ids().new_id();
     let built = build_cut(
-        &plan,
-        &index,
+        plan,
+        index,
         ports.read()?,
         &BuildInputs {
             session_id: &session_id,
-            summary_text: summary_text.as_deref(),
+            summary_text,
             ids: ports.ids(),
             clock: ports.clock(),
         },
     )?;
     ports.create(&session_id, &built)?;
+    let paired = plan.preserved.is_some();
+    let compacted = paired || index.boundary.is_some();
     let read_back = ports
         .read_built(&session_id)
-        .and_then(|lines| verify_cut(lines, &session_id, plan.preserved.is_some()));
+        .and_then(|lines| verify_cut(lines, &session_id, paired, compacted));
     let problems = match read_back {
         Ok(problems) => problems,
         Err(error) => {
@@ -1008,5 +1126,5 @@ pub async fn cut_session<Ports: CutPorts + ?Sized>(
         ports.discard(&session_id)?;
         return Err(CutError::ReadBack(problems));
     }
-    Ok(Ok(CutDone { session_id, plan }))
+    Ok(session_id)
 }

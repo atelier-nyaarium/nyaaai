@@ -3343,6 +3343,280 @@ impl Shape for SessionCutPlanResultPlansItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutPlanCloneInput {
+    pub source: SessionSource,
+    pub target_uuids: Vec<String>,
+    pub cli_version: String,
+}
+
+impl Shape for SessionCutPlanCloneInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let source = shape::required(object, "source", at, SessionSource::decode_at)?;
+        let target_uuids = shape::required(object, "targetUuids", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let cli_version = shape::required(object, "cliVersion", at, shape::text)?;
+        Ok(Self {
+            source,
+            target_uuids,
+            cli_version,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("source", self.source.encode());
+        object.insert(
+            "targetUuids",
+            Value::Array(
+                self.target_uuids
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("cliVersion", Value::from(self.cli_version.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutPlanCloneResult {
+    pub plans: Vec<SessionCutPlanCloneResultPlansItem>,
+}
+
+impl Shape for SessionCutPlanCloneResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let plans = shape::required(object, "plans", at, |value, at| {
+            shape::list(value, at, SessionCutPlanCloneResultPlansItem::decode_at)
+        })?;
+        Ok(Self { plans })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "plans",
+            Value::Array(self.plans.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionCutPlanCloneResultPlansItem {
+    CutPlan(nyaaai_contract::shapes::session_cut::CutPlan),
+    CutRefused(nyaaai_contract::shapes::session_cut::CutRefused),
+}
+
+impl Shape for SessionCutPlanCloneResultPlansItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::session_cut::CutPlan::decode_at(value, at) {
+            return Ok(Self::CutPlan(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::session_cut::CutRefused::decode_at(value, at) {
+            return Ok(Self::CutRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::CutPlan(held) => held.encode(),
+            Self::CutRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutSummarizeAboveInput {
+    pub source: SessionSource,
+    pub target_uuid: String,
+    pub compact: SessionCutSummarizeAboveInputCompact,
+}
+
+impl Shape for SessionCutSummarizeAboveInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let source = shape::required(object, "source", at, SessionSource::decode_at)?;
+        let target_uuid = shape::required(object, "targetUuid", at, shape::text)?;
+        let compact = shape::required(
+            object,
+            "compact",
+            at,
+            SessionCutSummarizeAboveInputCompact::decode_at,
+        )?;
+        Ok(Self {
+            source,
+            target_uuid,
+            compact,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("source", self.source.encode());
+        object.insert("targetUuid", Value::from(self.target_uuid.as_str()));
+        object.insert("compact", self.compact.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutSummarizeAboveInputCompact {
+    pub rows: Vec<String>,
+    pub ok: bool,
+    pub said: String,
+    pub error: Option<String>,
+}
+
+impl Shape for SessionCutSummarizeAboveInputCompact {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let ok = shape::required(object, "ok", at, shape::flag)?;
+        let said = shape::required(object, "said", at, shape::text)?;
+        let error = shape::optional(object, "error", at, shape::text)?;
+        Ok(Self {
+            rows,
+            ok,
+            said,
+            error,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "rows",
+            Value::Array(
+                self.rows
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("ok", Value::Bool(self.ok));
+        object.insert("said", Value::from(self.said.as_str()));
+        if let Some(held) = &self.error {
+            object.insert("error", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutSummarizeAboveResult {
+    pub error: Option<String>,
+    pub result: Option<SessionCutSummarizeAboveResultResult>,
+    pub clone: Option<Vec<String>>,
+    pub left: Vec<String>,
+}
+
+impl Shape for SessionCutSummarizeAboveResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let error = shape::optional(object, "error", at, shape::text)?;
+        let result = shape::optional(
+            object,
+            "result",
+            at,
+            SessionCutSummarizeAboveResultResult::decode_at,
+        )?;
+        let clone = shape::required(object, "clone", at, |value, at| {
+            shape::nullable(value, at, |value, at| shape::list(value, at, shape::text))
+        })?;
+        let left = shape::required(object, "left", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            error,
+            result,
+            clone,
+            left,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.error {
+            object.insert("error", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.result {
+            object.insert("result", held.encode());
+        }
+        object.insert(
+            "clone",
+            self.clone.as_ref().map_or(Value::Null, |held| {
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect())
+            }),
+        );
+        object.insert(
+            "left",
+            Value::Array(
+                self.left
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionCutSummarizeAboveResultResult {
+    Object(SessionCutSummarizeAboveResultResultObject),
+    CutRefused(nyaaai_contract::shapes::session_cut::CutRefused),
+}
+
+impl Shape for SessionCutSummarizeAboveResultResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SessionCutSummarizeAboveResultResultObject::decode_at(value, at) {
+            return Ok(Self::Object(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::session_cut::CutRefused::decode_at(value, at) {
+            return Ok(Self::CutRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object(held) => held.encode(),
+            Self::CutRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutSummarizeAboveResultResultObject {
+    pub summary_text: String,
+}
+
+impl Shape for SessionCutSummarizeAboveResultResultObject {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let summary_text = shape::required(object, "summaryText", at, shape::text)?;
+        Ok(Self { summary_text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert("summaryText", Value::from(self.summary_text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct SessionCutCutInput {
     pub source: SessionSource,
     pub request: nyaaai_contract::shapes::session_cut::CutRequest,

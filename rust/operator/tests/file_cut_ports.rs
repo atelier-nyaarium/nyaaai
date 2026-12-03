@@ -47,7 +47,13 @@ fn builds_a_sound_file_in_a_folder_it_makes_and_leaves_the_source_alone() {
     let done = cut(&ports, &request_for(CutMode::Trim)).unwrap().unwrap();
     let built = ports.built(&done.session_id);
     assert_eq!(built.parent(), Some(ports.out.as_path()));
-    let problems = verify_cut(session_lines(&built).unwrap(), &done.session_id, false).unwrap();
+    let problems = verify_cut(
+        session_lines(&built).unwrap(),
+        &done.session_id,
+        false,
+        true,
+    )
+    .unwrap();
     assert_eq!(problems, Vec::<String>::new());
     assert_eq!(fs::read(&source).unwrap(), bytes);
     assert_eq!(files_under(&folder.join("sessions")), 1);

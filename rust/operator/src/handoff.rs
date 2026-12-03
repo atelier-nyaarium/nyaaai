@@ -154,6 +154,23 @@ pub fn paragraphs(texts: &[String]) -> String {
     texts.join("\n\n")
 }
 
+/// Each turn under its headings.
+pub fn turn_texts(entries: &[HandoffEntry]) -> Vec<String> {
+    handoff_turns(entries)
+        .into_iter()
+        .flat_map(|turn| {
+            let mut texts: Vec<String> = Vec::new();
+            if !turn.asked.is_empty() {
+                texts.push(prompts::handoff_user(&paragraphs(&turn.asked)));
+            }
+            if !turn.replied.is_empty() {
+                texts.push(prompts::handoff_assistant(&paragraphs(&turn.replied)));
+            }
+            texts
+        })
+        .collect()
+}
+
 /// Changed files and dropped entries.
 pub fn handoff_notes(handoff: &Handoff) -> Vec<String> {
     let mut notes = Vec::new();
@@ -179,14 +196,7 @@ pub fn handoff_text(handoff: &Handoff) -> String {
     if let Some(summary) = &handoff.summary {
         parts.push(prompts::handoff_summary(summary));
     }
-    for turn in handoff_turns(&handoff.entries) {
-        if !turn.asked.is_empty() {
-            parts.push(prompts::handoff_user(&paragraphs(&turn.asked)));
-        }
-        if !turn.replied.is_empty() {
-            parts.push(prompts::handoff_assistant(&paragraphs(&turn.replied)));
-        }
-    }
+    parts.extend(turn_texts(&handoff.entries));
     parts.push(prompts::HANDOFF_END.to_owned());
     parts.extend(handoff_notes(handoff));
     parts.push(if handoff.unfinished {

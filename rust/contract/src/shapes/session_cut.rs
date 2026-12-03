@@ -62,10 +62,11 @@ pub enum CutRefusal {
     LateMessage,
     NothingAbove,
     SummaryNeeded,
+    CompactFailed,
 }
 
 impl CutRefusal {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::NoRows,
         Self::CliVersion,
         Self::BoundaryShape,
@@ -81,6 +82,7 @@ impl CutRefusal {
         Self::LateMessage,
         Self::NothingAbove,
         Self::SummaryNeeded,
+        Self::CompactFailed,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -100,6 +102,7 @@ impl CutRefusal {
             Self::LateMessage => "late_message",
             Self::NothingAbove => "nothing_above",
             Self::SummaryNeeded => "summary_needed",
+            Self::CompactFailed => "compact_failed",
         }
     }
 
@@ -401,6 +404,7 @@ pub struct CutRequest {
     pub through_uuid: Option<String>,
     pub end_before: Option<String>,
     pub summary_text: Option<String>,
+    pub summary_as_is: Option<bool>,
     pub live_tail: Option<bool>,
 }
 
@@ -412,6 +416,7 @@ impl Shape for CutRequest {
         let through_uuid = shape::optional(object, "throughUuid", at, shape::text)?;
         let end_before = shape::optional(object, "endBefore", at, shape::text)?;
         let summary_text = shape::optional(object, "summaryText", at, shape::text)?;
+        let summary_as_is = shape::optional(object, "summaryAsIs", at, shape::flag)?;
         let live_tail = shape::optional(object, "liveTail", at, shape::flag)?;
         Ok(Self {
             mode,
@@ -419,6 +424,7 @@ impl Shape for CutRequest {
             through_uuid,
             end_before,
             summary_text,
+            summary_as_is,
             live_tail,
         })
     }
@@ -437,6 +443,9 @@ impl Shape for CutRequest {
         }
         if let Some(held) = &self.summary_text {
             object.insert("summaryText", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.summary_as_is {
+            object.insert("summaryAsIs", Value::Bool(*held));
         }
         if let Some(held) = &self.live_tail {
             object.insert("liveTail", Value::Bool(*held));

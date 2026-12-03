@@ -1792,6 +1792,144 @@
 				"plans"
 			]
 		},
+		"SessionCutPlanCloneInput": {
+			"type": "object",
+			"properties": {
+				"source": {
+					"$ref": "#/$defs/SessionSource"
+				},
+				"targetUuids": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"cliVersion": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"source",
+				"targetUuids",
+				"cliVersion"
+			]
+		},
+		"SessionCutPlanCloneResult": {
+			"type": "object",
+			"properties": {
+				"plans": {
+					"type": "array",
+					"items": {
+						"anyOf": [
+							{
+								"$ref": "sessionCut.input.json#/$defs/CutPlan"
+							},
+							{
+								"$ref": "sessionCut.input.json#/$defs/CutRefused"
+							}
+						]
+					}
+				}
+			},
+			"required": [
+				"plans"
+			]
+		},
+		"SessionCutSummarizeAboveInput": {
+			"type": "object",
+			"properties": {
+				"source": {
+					"$ref": "#/$defs/SessionSource"
+				},
+				"targetUuid": {
+					"type": "string"
+				},
+				"compact": {
+					"type": "object",
+					"properties": {
+						"rows": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"ok": {
+							"type": "boolean"
+						},
+						"said": {
+							"type": "string"
+						},
+						"error": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"rows",
+						"ok",
+						"said"
+					]
+				}
+			},
+			"required": [
+				"source",
+				"targetUuid",
+				"compact"
+			]
+		},
+		"SessionCutSummarizeAboveResult": {
+			"type": "object",
+			"properties": {
+				"error": {
+					"type": "string"
+				},
+				"result": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"ok": {
+									"type": "boolean",
+									"const": true
+								},
+								"summaryText": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"ok",
+								"summaryText"
+							]
+						},
+						{
+							"$ref": "sessionCut.input.json#/$defs/CutRefused"
+						}
+					]
+				},
+				"clone": {
+					"anyOf": [
+						{
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"left": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"clone",
+				"left"
+			]
+		},
 		"SessionCutCutInput": {
 			"type": "object",
 			"properties": {

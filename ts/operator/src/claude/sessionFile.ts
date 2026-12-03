@@ -6,7 +6,8 @@ import path from "node:path";
 import { randomIds } from "@nyaaai/contract/id";
 import { systemClock } from "@nyaaai/contract/time";
 import { isInside } from "@nyaaai/process/paths";
-import type { CutPorts, Summarizer } from "./sessionCut";
+import type { Summarizer } from "./sessionCut";
+import type { ClonePorts } from "./sessionSummary";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -73,7 +74,7 @@ export function builtFile(out: string, sessionId: string): string {
 	return path.join(out, `${sessionId}.jsonl`);
 }
 
-export function fileCutPorts(options: FileCutOptions): CutPorts {
+export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact"> {
 	return {
 		read: () => sessionLines(options.source),
 		sourcePath: options.source,
@@ -101,6 +102,7 @@ export function fileCutPorts(options: FileCutOptions): CutPorts {
 				throw error;
 			}
 		},
+		builtPath: (sessionId) => builtFile(options.out, sessionId),
 		readBuilt: (sessionId) => sessionLines(builtFile(options.out, sessionId)),
 		discard: (sessionId) => rm(builtFile(options.out, sessionId)),
 		ids: randomIds,

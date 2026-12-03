@@ -36,6 +36,18 @@ const reshaped = (lines: string[], from: string, to: string) => {
 	return next;
 };
 
+/** Boundary keys of newer CLIs, and the row they write below it. */
+export const newerKeys = (lines: string[]) =>
+	reshaped(
+		reshaped(lines, '"level":"info"', '"level":"info","dataFlowOn":true'),
+		'"durationMs":9',
+		'"durationMs":9,"preCompactOrganizations":["o1"],"preCompactOrganizationsCoverStart":true',
+	).flatMap((line) => {
+		if (!line.includes(BOUNDARY)) return [line];
+		const { sessionId } = JSON.parse(line) as { sessionId: string };
+		return [line, json({ type: "data-flow-records", v: 1, sessionId, records: [] })];
+	});
+
 const cutCase = (
 	name: string,
 	source: SessionSource,
@@ -172,6 +184,7 @@ function cutCases(): CaseSource[] {
 	const never = fresh();
 
 	const crlf = lines.map((line) => `${line}\r`);
+	const newer = newerKeys(lines);
 
 	const oddEnvelope = compactedSession();
 	oddEnvelope.session.raw(
@@ -310,6 +323,13 @@ function cutCases(): CaseSource[] {
 			summaryText: "handed",
 			liveTail: true,
 		}),
+		cutCase("compact-summary-as-is", rows(lines), {
+			mode: "compact",
+			targetUuid: base.third,
+			summaryText: "\nframed already\n",
+			summaryAsIs: true,
+		}),
+		cutCase("newer-boundary-keys", rows(newer), { mode: "trim" }),
 		cutCase("never-compacted-clear", rows(never.session.lines), { mode: "clear", targetUuid: never.second }),
 		cutCase(
 			"never-compacted-compact",
@@ -689,7 +709,11 @@ function verifyCases(): CaseSource[] {
 		verifyCase("two-boundaries", rows([...sound, ...sound.slice(-2)]), "built-1", true),
 		verifyCase(
 			"summary-not-next",
-			rows([...sound.slice(0, -1), '{"type":"mode","sessionId":"built-1"}', sound.at(-1) as string]),
+			rows([
+				...sound.slice(0, -1),
+				'{"type":"system","uuid":"between","sessionId":"built-1"}',
+				sound.at(-1) as string,
+			]),
 			"built-1",
 			true,
 		),

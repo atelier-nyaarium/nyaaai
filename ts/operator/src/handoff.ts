@@ -125,6 +125,13 @@ export function handoffTurns(entries: readonly HandoffEntry[]): [HandoffTurn, ..
 
 export const paragraphs = (texts: readonly string[]): string => texts.join("\n\n");
 
+/** Each turn under its headings. */
+export const turnTexts = (entries: readonly HandoffEntry[]): string[] =>
+	handoffTurns(entries).flatMap(({ asked, replied }) => [
+		...(asked.length > 0 ? [handoffUser({ text: paragraphs(asked) })] : []),
+		...(replied.length > 0 ? [handoffAssistant({ text: paragraphs(replied) })] : []),
+	]);
+
 /** Changed files and dropped entries. */
 export const handoffNotes = (handoff: Handoff): string[] => [
 	...(handoff.files.length > 0 ? [handoffFiles({ files: handoff.files.map((file) => `- ${file}`).join("\n") })] : []),
@@ -136,10 +143,7 @@ export function handoffText(handoff: Handoff): string {
 	return paragraphs([
 		handoffFrame({ cli: handoff.from.cli }),
 		...(handoff.summary === undefined ? [] : [handoffSummary({ summary: handoff.summary })]),
-		...handoffTurns(handoff.entries).flatMap(({ asked, replied }) => [
-			...(asked.length > 0 ? [handoffUser({ text: paragraphs(asked) })] : []),
-			...(replied.length > 0 ? [handoffAssistant({ text: paragraphs(replied) })] : []),
-		]),
+		...turnTexts(handoff.entries),
 		handoffEnd,
 		...handoffNotes(handoff),
 		handoff.unfinished ? handoffUnfinished : handoffFinished,

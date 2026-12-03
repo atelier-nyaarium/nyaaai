@@ -7,9 +7,11 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./claude/cliVersion": "./src/claude/cliVersion.ts",
+		"./claude/compactRun": "./src/claude/compactRun.ts",
 		"./claude/handoff": "./src/claude/handoff.ts",
 		"./claude/sessionCut": "./src/claude/sessionCut.ts",
 		"./claude/sessionFile": "./src/claude/sessionFile.ts",
+		"./claude/sessionSummary": "./src/claude/sessionSummary.ts",
 		"./handoff": "./src/handoff.ts",
 		"./opencode/seed": "./src/opencode/seed.ts",
 		"./prompts": "./src/prompts.ts"

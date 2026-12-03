@@ -52,6 +52,8 @@ Same names in both languages; Rust files are snake case.
   - `future` (Rust): `BoxFuture`. `cancel` (Rust): `CancelToken`, cloneable; `cancel`, `is_cancelled`, `cancelled`, `run_until`, and `child`, a token that follows its parent's cancel and not the other way.
 - `process`: `paths` (`resolvedPath`, `isInside`).
 - `operator`: `claude/sessionCut` cuts a Claude Code session file. `claude/sessionFile` reads its rows and holds cut ports over files. `claude/cliVersion` reads the installed version. `claude/sessionRow` says what a row holds. `prompts` is generated.
+  - `claude/sessionSummary`: `summarizeAbove(ports, { targetUuid })` has the CLI summarize what stands above a message, on a temporary clone beside the session's file (`planClone`). It only reads the session's file, so the session may run meanwhile. The host then stops the session between turns and rebuilds it: `cutSession` with the answer's `summaryText` and `summaryAsIs`. A session that compacted itself meanwhile refuses with `target_compacted`, and the summary is not used.
+  - `claude/compactRun`: `runCompact` is the `compact` port for a host that runs the CLI. `cwd` is the folder the session's rows name, where the CLI looks an id up.
   - `claude/handoff`: `handoffOfClaude(lines, options)` makes a `Handoff` of what a session file holds since its last compaction. It scrubs the secrets it is given; an unknown secret stays in the handoff.
   - `handoff`: `cappedHandoff` drops a handoff's oldest content for size; `handoffText` is its Markdown.
   - `opencode/seed`: `openCodeSeed` is its import file for OpenCode; `OPENCODE_SEED_VERSIONS` lists the versions it is proven on.

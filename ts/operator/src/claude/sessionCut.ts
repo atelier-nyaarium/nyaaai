@@ -37,7 +37,7 @@ export type {
 ////////////////////////////////
 //  Interfaces & Types
 
-export const CUT_CLI_VERSIONS: readonly string[] = ["2.1.323"];
+export const CUT_CLI_VERSIONS: readonly string[] = ["2.1.323", "2.1.335"];
 
 export interface BuildInputs {
 	sessionId: string;
@@ -94,8 +94,8 @@ const BOUNDARY_KEYS = [
 	"gitBranch",
 	"slug",
 ];
-/** Compactions add `isMeta`. */
-const BOUNDARY_EXTRA_KEYS = ["isMeta"];
+/** Some compactions add these. */
+const BOUNDARY_EXTRA_KEYS = ["isMeta", "dataFlowOn"];
 const METADATA_KEYS = [
 	"trigger",
 	"preTokens",
@@ -105,12 +105,16 @@ const METADATA_KEYS = [
 	"preservedSegment",
 	"preservedMessages",
 ];
-const METADATA_EXTRA_KEYS = ["preCompactArtifactReadVersions"];
+const METADATA_EXTRA_KEYS = [
+	"preCompactArtifactReadVersions",
+	"preCompactOrganizations",
+	"preCompactOrganizationsCoverStart",
+];
 const ENVELOPE_KEYS = ["userType", "entrypoint", "cwd", "version", "gitBranch", "slug"];
 /** Maximum sent-message delay. */
 const PICK_SLACK_MS = 2000;
 
-const refused = (reason: CutRefusal, detail: string): CutRefused => ({ ok: false, reason, detail });
+export const refused = (reason: CutRefusal, detail: string): CutRefused => ({ ok: false, reason, detail });
 
 const pointsOf = (row: Row): string[] =>
 	POINTER_KEYS.map((key) => row[key]).filter((id): id is string => typeof id === "string");
@@ -269,10 +273,9 @@ export async function indexSession(lines: AsyncIterable<string>): Promise<Sessio
 	return { lines: line, unparsed, unreadable, version, header, boundary, boundaries, standing, tail };
 }
 
-export function planCut(index: SessionIndex, request: CutRequest, cliVersion: string): CutPlan | CutRefused {
-	const rows = index.tail.slice(0, -1);
-	const end = index.tail.at(-1);
-	if (rows.length === 0 || !end) return refused("no_rows", "The session file is empty.");
+/** Why no plan can read the file. */
+function unfit(index: SessionIndex, cliVersion: string): CutRefused | null {
+	if (index.tail.length < 2) return refused("no_rows", "The session file is empty.");
 	if (
 		!CUT_CLI_VERSIONS.includes(cliVersion) ||
 		(index.version !== null && !CUT_CLI_VERSIONS.includes(index.version))
@@ -284,60 +287,107 @@ export function planCut(index: SessionIndex, request: CutRequest, cliVersion: st
 				: `Claude Code ${cliVersion} is installed, which compacting does not support yet.`,
 		);
 	}
-	const live = index.boundary;
-	if (live && !live.known)
+	if (index.boundary && !index.boundary.known)
 		return refused("boundary_shape", "The session's last compaction is in a format compacting does not support.");
-	const unreadable = (from: number, to: number) =>
-		index.unreadable.some((line) => line >= from && line <= to)
-			? refused("unreadable_rows", "The session file has a damaged row after this message.")
-			: null;
-	const headerLines = Object.values(index.header).sort((a, b) => a - b);
-	const writes = (row: RowMeta) => !SKIPPED_TYPES.has(row.type);
-	const resolving = (range: RowMeta[], held: Set<string>) =>
-		range.filter((row) => writes(row) && row.points.every((id) => held.has(id)));
-	const size = (range: RowMeta[]) => range.reduce((sum, row) => sum + row.bytes, 0);
+	return null;
+}
 
-	if (request.mode === "trim") {
-		if (!live) return refused("nothing_to_trim", "This session has never compacted.");
-		if (!live.preservedSound)
-			return refused(
-				"preserved_unresolved",
-				"Messages the last compaction kept are missing from the session file.",
-			);
-		const torn = unreadable(live.line, end.line);
-		if (torn) return torn;
-		const held = new Set([
-			...live.preserved,
-			...rows.map((row) => row.uuid).filter((id): id is string => id !== undefined),
-		]);
-		const kept = resolving(rows, held);
-		return {
-			ok: true,
-			mode: "trim",
-			headerLines,
-			keptLines: [...live.preservedLines, ...kept.map((row) => row.line)].sort((a, b) => a - b),
-			preserved: null,
-			foldLines: [],
-			keptBytes: size(kept),
-			droppedBytes: 0,
-			droppedRows: live.line - 1 - live.preservedLines.length,
-			from: null,
-		};
-	}
+const damaged = (index: SessionIndex, from: number, to: number) =>
+	index.unreadable.some((line) => line >= from && line <= to);
 
-	const at = rows.findIndex((row) => row.uuid !== undefined && row.uuid === request.targetUuid);
-	if (at < 0) {
-		return live
+const writes = (row: RowMeta) => !SKIPPED_TYPES.has(row.type);
+
+const resolving = (range: RowMeta[], held: Set<string>) =>
+	range.filter((row) => writes(row) && row.points.every((id) => held.has(id)));
+
+const sizeOf = (range: RowMeta[]) => range.reduce((sum, row) => sum + row.bytes, 0);
+
+const uuidsOf = (range: RowMeta[]) => range.map((row) => row.uuid).filter((id): id is string => id !== undefined);
+
+const headerLinesOf = (index: SessionIndex) => Object.values(index.header).sort((a, b) => a - b);
+
+const unresolved = () =>
+	refused("preserved_unresolved", "Messages the last compaction kept are missing from the session file.");
+
+const nothingAbove = () => refused("nothing_above", "There is nothing above this message to compact.");
+
+/** Where a chosen message stands. */
+function targetAt(index: SessionIndex, rows: RowMeta[], targetUuid: string | undefined): number | CutRefused {
+	const at = rows.findIndex((row) => row.uuid !== undefined && row.uuid === targetUuid);
+	const target = rows[at];
+	if (!target) {
+		return index.boundary
 			? refused("target_compacted", "This message is from before the session's last compaction.")
 			: refused("target_missing", "This message is not in the session file.");
 	}
-	const target = rows[at] as RowMeta;
 	if (!target.delivered) return refused("target_not_turn_start", "This row is not a message the session received.");
 	if (target.openTools > 0)
 		return refused(
 			"target_mid_tool",
 			"A tool call above this message is still open, so the session cannot be cut here.",
 		);
+	return at;
+}
+
+/** Rows a cut at `at` would compact. */
+const rowsAbove = (index: SessionIndex, rows: RowMeta[], at: number) =>
+	rows.slice(0, at).filter((row) => row.line > (index.boundary?.summaryLine ?? 0) && row.uuid !== undefined);
+
+/** Keeps `rows` behind what the last compaction kept. */
+function asTheyStand(index: SessionIndex, rows: RowMeta[]): CutPlan {
+	const live = index.boundary;
+	const preservedLines = live?.preservedLines ?? [];
+	const kept = resolving(rows, new Set([...(live?.preserved ?? []), ...uuidsOf(rows)]));
+	return {
+		ok: true,
+		mode: "trim",
+		headerLines: headerLinesOf(index),
+		keptLines: [...preservedLines, ...kept.map((row) => row.line)].sort((a, b) => a - b),
+		preserved: null,
+		foldLines: [],
+		keptBytes: sizeOf(kept),
+		droppedBytes: 0,
+		droppedRows: live ? live.line - 1 - preservedLines.length : 0,
+		from: null,
+	};
+}
+
+/** A session that ends just above a message. */
+export function planClone(
+	index: SessionIndex,
+	request: { targetUuid: string },
+	cliVersion: string,
+): CutPlan | CutRefused {
+	const refusal = unfit(index, cliVersion);
+	if (refusal) return refusal;
+	const rows = index.tail.slice(0, -1);
+	const at = targetAt(index, rows, request.targetUuid);
+	if (typeof at !== "number") return at;
+	if (index.boundary && !index.boundary.preservedSound) return unresolved();
+	if (damaged(index, 0, (rows[at] as RowMeta).line))
+		return refused("unreadable_rows", "The session file has a damaged row above this message.");
+	if (rowsAbove(index, rows, at).length === 0) return nothingAbove();
+	return asTheyStand(index, rows.slice(0, at));
+}
+
+export function planCut(index: SessionIndex, request: CutRequest, cliVersion: string): CutPlan | CutRefused {
+	const refusal = unfit(index, cliVersion);
+	if (refusal) return refusal;
+	const rows = index.tail.slice(0, -1);
+	const end = index.tail.at(-1) as RowMeta;
+	const live = index.boundary;
+	const torn = () => refused("unreadable_rows", "The session file has a damaged row after this message.");
+
+	if (request.mode === "trim") {
+		if (!live) return refused("nothing_to_trim", "This session has never compacted.");
+		if (!live.preservedSound) return unresolved();
+		if (damaged(index, live.line, end.line)) return torn();
+		return asTheyStand(index, rows);
+	}
+
+	const at = targetAt(index, rows, request.targetUuid);
+	if (typeof at !== "number") return at;
+	const target = rows[at] as RowMeta;
 	let through = rows.length - 1;
 	if (request.endBefore !== undefined) {
 		const marker = request.endBefore;
@@ -353,25 +403,24 @@ export function planCut(index: SessionIndex, request: CutRequest, cliVersion: st
 		through = rows.findIndex((row) => row.uuid === request.throughUuid);
 	}
 	if (through < at) return refused("target_missing", "The kept part would end above where it starts.");
-	const torn = unreadable(target.line, (rows[through] as RowMeta).line);
-	if (torn) return torn;
+	if (damaged(index, target.line, (rows[through] as RowMeta).line)) return torn();
 	if (!request.liveTail && (rows[through + 1] ?? end).openTools > 0)
 		return refused("tail_mid_tool", "The kept part would end inside an open tool call.");
-	const above = rows.slice(0, at).filter((row) => row.line > (live?.summaryLine ?? 0) && row.uuid !== undefined);
-	if (above.length === 0) return refused("nothing_above", "There is nothing above this message to compact.");
+	const above = rowsAbove(index, rows, at);
+	if (above.length === 0) return nothingAbove();
 
 	const range = rows.slice(at, through + 1);
-	const chain = range.map((row) => row.uuid).filter((id): id is string => id !== undefined);
+	const chain = uuidsOf(range);
 	const kept = resolving(range, new Set(chain));
 	return {
 		ok: true,
 		mode: request.mode,
-		headerLines,
+		headerLines: headerLinesOf(index),
 		keptLines: kept.map((row) => row.line),
 		preserved: { head: chain[0] as string, tail: chain.at(-1) as string, uuids: chain },
 		foldLines: [...(live?.preservedLines ?? []), ...above.filter(writes).map((row) => row.line)],
-		keptBytes: size(kept),
-		droppedBytes: size(rows) - size(kept),
+		keptBytes: sizeOf(kept),
+		droppedBytes: sizeOf(rows) - sizeOf(kept),
 		droppedRows: above.length + (live?.preservedLines.length ?? 0),
 		from: { at: target.at ?? null, text: target.text ?? "" },
 	};
@@ -460,8 +509,13 @@ export async function* buildCut(
 	});
 }
 
-/** Paired cuts validate calls; trims preserve source. */
-export async function verifyCut(lines: AsyncIterable<string>, sessionId: string, paired: boolean): Promise<string[]> {
+/** Paired cuts validate calls; trims preserve source. A clone may hold no compaction. */
+export async function verifyCut(
+	lines: AsyncIterable<string>,
+	sessionId: string,
+	paired: boolean,
+	compacted = true,
+): Promise<string[]> {
 	const problems: string[] = [];
 	const seen = new Map<string, number>();
 	const pointers: Array<{ line: number; id: string }> = [];
@@ -482,7 +536,9 @@ export async function verifyCut(lines: AsyncIterable<string>, sessionId: string,
 				problems.push(`line ${line} names another session`);
 		}
 		for (const id of pointsOf(row)) pointers.push({ line, id });
-		if (boundary && line === boundary.line + 1) afterBoundary = row;
+		// Rows without an id may stand between.
+		const told = typeof row["uuid"] === "string" || row["isCompactSummary"] === true;
+		if (boundary && !afterBoundary && told) afterBoundary = row;
 		if (isBoundary(row)) {
 			if (boundary) problems.push(`line ${line} is a second compaction row`);
 			boundary = { line, row };
@@ -497,7 +553,7 @@ export async function verifyCut(lines: AsyncIterable<string>, sessionId: string,
 	}
 	for (const { line: at, id } of pointers)
 		if (!seen.has(id)) problems.push(`line ${at} names a row that is not in the file`);
-	if (!boundary) return [...problems, "no compaction row"];
+	if (!boundary) return compacted ? [...problems, "no compaction row"] : problems;
 
 	const meta = (boundary.row["compactMetadata"] ?? {}) as Row;
 	const segment = (meta["preservedSegment"] ?? {}) as Row;
@@ -583,9 +639,18 @@ export async function cutSession(ports: CutPorts, request: CutRequest): Promise<
 			summary = await ports.summarize({ standing: index.standing, rows });
 		}
 		if (trimText(summary).length === 0) return refused("summary_needed", "The summary is empty.");
-		summaryText = compactedSummary(summary, ports.sourcePath);
+		summaryText = request.summaryAsIs ? summary : compactedSummary(summary, ports.sourcePath);
 	}
+	return { ok: true, sessionId: await createSession(ports, index, plan, summaryText), plan };
+}
 
+/** Builds a plan's session and reads it back. */
+export async function createSession(
+	ports: CutPorts,
+	index: SessionIndex,
+	plan: CutPlan,
+	summaryText?: string,
+): Promise<string> {
 	const sessionId = ports.ids.newId();
 	await ports.create(
 		sessionId,
@@ -596,7 +661,9 @@ export async function cutSession(ports: CutPorts, request: CutRequest): Promise<
 			...(summaryText !== undefined ? { summaryText } : {}),
 		}),
 	);
-	const problems = await verifyCut(ports.readBuilt(sessionId), sessionId, plan.preserved !== null).catch(
+	const paired = plan.preserved !== null;
+	const compacted = paired || index.boundary !== null;
+	const problems = await verifyCut(ports.readBuilt(sessionId), sessionId, paired, compacted).catch(
 		async (error: unknown) => {
 			// Preserves the first error.
 			await ports.discard(sessionId).catch(() => undefined);
@@ -607,5 +674,5 @@ export async function cutSession(ports: CutPorts, request: CutRequest): Promise<
 		await ports.discard(sessionId);
 		throw new Error(`the built session file failed its read-back: ${problems.slice(0, 4).join("; ")}`);
 	}
-	return { ok: true, sessionId, plan };
+	return sessionId;
 }

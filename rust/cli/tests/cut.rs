@@ -66,7 +66,7 @@ fn writes_a_sound_cut_beside_an_untouched_source() {
         let file = PathBuf::from(said.get("file").and_then(Value::as_str).unwrap());
         assert_eq!(file, out.join(format!("{session_id}.jsonl")));
         assert_eq!(
-            verify_cut(session_lines(&file).unwrap(), &session_id, paired).unwrap(),
+            verify_cut(session_lines(&file).unwrap(), &session_id, paired, true).unwrap(),
             Vec::<String>::new()
         );
         let built = fs::read_to_string(&file).unwrap();

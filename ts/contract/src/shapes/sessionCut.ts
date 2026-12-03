@@ -29,6 +29,7 @@ export const CutRefusal = z.enum([
 	"late_message",
 	"nothing_above",
 	"summary_needed",
+	"compact_failed",
 ]);
 export type CutRefusal = z.infer<typeof CutRefusal>;
 
@@ -101,6 +102,8 @@ export const CutRequest = z.object({
 	endBefore: z.string().exactOptional(),
 	/** Caller-held compact summary. */
 	summaryText: z.string().exactOptional(),
+	/** The summary brings its own frame. */
+	summaryAsIs: z.boolean().exactOptional(),
 	/** Live session; check end at build. */
 	liveTail: z.boolean().exactOptional(),
 });

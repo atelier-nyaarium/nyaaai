@@ -7,12 +7,16 @@ import {
 	cutSession,
 	indexSession,
 	pickTurn,
+	planClone,
 	planCut,
 	rehomed,
 	verifyCut,
 } from "@nyaaai/operator/claude/sessionCut";
 import { linesOf, sessionLines } from "@nyaaai/operator/claude/sessionFile";
+import { summarizeAbove } from "@nyaaai/operator/claude/sessionSummary";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
+import { CLI_VERSION } from "@nyaaai/testkit/claudeSession";
+import { sessionCloneCases } from "../caseSources/sessionClone";
 import { sessionCutCases } from "../caseSources/sessionCut";
 
 ////////////////////////////////
@@ -42,6 +46,20 @@ export const SessionCutCutInput = z.object({
 });
 export type SessionCutCutInput = z.infer<typeof SessionCutCutInput>;
 
+export const SessionCutSummarizeAboveInput = z.object({
+	source: SessionSource,
+	targetUuid: z.string(),
+	/** What `/compact` adds to the clone and answers. */
+	compact: z.object({
+		rows: z.array(z.string()),
+		ok: z.boolean(),
+		said: z.string(),
+		/** Throws this instead. */
+		error: z.string().exactOptional(),
+	}),
+});
+export type SessionCutSummarizeAboveInput = z.infer<typeof SessionCutSummarizeAboveInput>;
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -64,11 +82,9 @@ export const BODIES: Record<BodyOf, (text: string) => string> = {
 	afterFirstLine: (text) => text.slice(text.indexOf("\n") + 1),
 };
 
-async function cut(input: SessionCutCutInput) {
+function portsOver(input: Omit<SessionCutCutInput, "request" | "summary">, built: Map<string, string[]>): CutPorts {
 	const rows = rowsOf(input.source);
-	const built = new Map<string, string[]>();
-	let summarized: { standing: string | null; rows: string[] } | null = null;
-	const ports: CutPorts = {
+	return {
 		read: () => each(rows),
 		sourcePath: input.sourcePath,
 		create: async (id, lines) => {
@@ -81,6 +97,16 @@ async function cut(input: SessionCutCutInput) {
 		ids: countedIds(input.idPrefix),
 		clock: steppedClock(input.nowMs),
 		cliVersion: async () => input.cliVersion,
+	};
+}
+
+const messageOf = (error: unknown) => ({ error: error instanceof Error ? error.message : String(error) });
+
+async function cut(input: SessionCutCutInput) {
+	const built = new Map<string, string[]>();
+	let summarized: { standing: string | null; rows: string[] } | null = null;
+	const ports: CutPorts = {
+		...portsOver(input, built),
 		...(input.summary !== undefined
 			? {
 					summarize: async (given) => {
@@ -94,8 +120,33 @@ async function cut(input: SessionCutCutInput) {
 		const result = await cutSession(ports, input.request);
 		return { result, built: result.ok ? (built.get(result.sessionId) ?? null) : null, summarized };
 	} catch (error) {
-		return { error: error instanceof Error ? error.message : String(error) };
+		return messageOf(error);
 	}
+}
+
+/** Built sessions are `/sessions/new-<count>.jsonl`. */
+async function summarize({ source, targetUuid, compact }: SessionCutSummarizeAboveInput) {
+	const built = new Map<string, string[]>();
+	const input = {
+		source,
+		cliVersion: CLI_VERSION,
+		sourcePath: "/sessions/old.jsonl",
+		idPrefix: "new-",
+		nowMs: 0,
+	};
+	let clone: string[] | null = null;
+	const ports = {
+		...portsOver(input, built),
+		builtPath: (id: string) => `/sessions/${id}.jsonl`,
+		compact: async (id: string) => {
+			clone = built.get(id) ?? [];
+			if (compact.error !== undefined) throw new Error(compact.error);
+			built.set(id, [...clone, ...compact.rows]);
+			return { ok: compact.ok, said: compact.said };
+		},
+	};
+	const ended = await summarizeAbove(ports, { targetUuid }).then((result) => ({ result }), messageOf);
+	return { ...ended, clone, left: [...built.keys()] };
 }
 
 ////////////////////////////////
@@ -119,6 +170,30 @@ export const sessionCut = caseGroup("sessionCut", {
 				const index = await indexSession(streamOf(input.source));
 				return { plans: input.requests.map((request) => planCut(index, request, input.cliVersion)) };
 			},
+		),
+		planClone: kind(
+			z.object({ source: SessionSource, targetUuids: z.array(z.string()), cliVersion: z.string() }),
+			z.object({ plans: z.array(z.union([CutPlan, CutRefused])) }),
+			async (input) => {
+				const index = await indexSession(streamOf(input.source));
+				return {
+					plans: input.targetUuids.map((targetUuid) => planClone(index, { targetUuid }, input.cliVersion)),
+				};
+			},
+		),
+		summarizeAbove: kind(
+			SessionCutSummarizeAboveInput,
+			z.object({
+				error: z.string().exactOptional(),
+				result: z
+					.union([z.object({ ok: z.literal(true), summaryText: z.string() }), CutRefused])
+					.exactOptional(),
+				/** As `/compact` found it. */
+				clone: z.array(z.string()).nullable(),
+				/** Built sessions still there. */
+				left: z.array(z.string()),
+			}),
+			summarize,
 		),
 		cut: kind(
 			SessionCutCutInput,
@@ -153,5 +228,5 @@ export const sessionCut = caseGroup("sessionCut", {
 			},
 		),
 	},
-	sources: casesFor("sessionCut", sessionCutCases),
+	sources: casesFor("sessionCut", [...sessionCutCases, ...sessionCloneCases]),
 });

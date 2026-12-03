@@ -1889,6 +1889,150 @@
 			],
 			"additionalProperties": false
 		},
+		"SessionCutPlanCloneInput": {
+			"type": "object",
+			"properties": {
+				"source": {
+					"$ref": "#/$defs/SessionSource"
+				},
+				"targetUuids": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"cliVersion": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"source",
+				"targetUuids",
+				"cliVersion"
+			],
+			"additionalProperties": false
+		},
+		"SessionCutPlanCloneResult": {
+			"type": "object",
+			"properties": {
+				"plans": {
+					"type": "array",
+					"items": {
+						"anyOf": [
+							{
+								"$ref": "sessionCut.output.json#/$defs/CutPlan"
+							},
+							{
+								"$ref": "sessionCut.output.json#/$defs/CutRefused"
+							}
+						]
+					}
+				}
+			},
+			"required": [
+				"plans"
+			],
+			"additionalProperties": false
+		},
+		"SessionCutSummarizeAboveInput": {
+			"type": "object",
+			"properties": {
+				"source": {
+					"$ref": "#/$defs/SessionSource"
+				},
+				"targetUuid": {
+					"type": "string"
+				},
+				"compact": {
+					"type": "object",
+					"properties": {
+						"rows": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"ok": {
+							"type": "boolean"
+						},
+						"said": {
+							"type": "string"
+						},
+						"error": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"rows",
+						"ok",
+						"said"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"source",
+				"targetUuid",
+				"compact"
+			],
+			"additionalProperties": false
+		},
+		"SessionCutSummarizeAboveResult": {
+			"type": "object",
+			"properties": {
+				"error": {
+					"type": "string"
+				},
+				"result": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"ok": {
+									"type": "boolean",
+									"const": true
+								},
+								"summaryText": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"ok",
+								"summaryText"
+							],
+							"additionalProperties": false
+						},
+						{
+							"$ref": "sessionCut.output.json#/$defs/CutRefused"
+						}
+					]
+				},
+				"clone": {
+					"anyOf": [
+						{
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"left": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"clone",
+				"left"
+			],
+			"additionalProperties": false
+		},
 		"SessionCutCutInput": {
 			"type": "object",
 			"properties": {

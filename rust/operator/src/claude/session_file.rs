@@ -9,6 +9,7 @@ use nyaaai_contract::time::{Clock, SystemClock};
 use nyaaai_process::paths::is_inside;
 
 use super::session_cut::{CutPorts, Lines};
+use super::session_summary::BuiltPorts;
 
 const READ_CHUNK_BYTES: usize = 1 << 20;
 
@@ -131,5 +132,11 @@ impl CutPorts for FileCutPorts {
 
     fn cli_version(&self) -> io::Result<String> {
         Ok(self.cli_version.clone())
+    }
+}
+
+impl BuiltPorts for FileCutPorts {
+    fn built_path(&self, session_id: &str) -> String {
+        self.built(session_id).to_string_lossy().into_owned()
     }
 }
