@@ -1,0 +1,87 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.testCard",
+	"name": "test-passed",
+	"input": {
+		"test": {
+			"entry": "or1",
+			"model": "openrouter:acme/rocket-1",
+			"label": "Rocket 1",
+			"checks": {
+				"toolPlus": {
+					"done": 3,
+					"passed": 3,
+					"verdict": "pass"
+				},
+				"recovery": {
+					"done": 3,
+					"passed": 3,
+					"verdict": "pass"
+				},
+				"reasoning": {
+					"done": 1,
+					"passed": 0,
+					"verdict": "n/a"
+				},
+				"schema": {
+					"done": 2,
+					"passed": 2,
+					"verdict": "pass"
+				},
+				"cache": {
+					"done": 0,
+					"passed": 0,
+					"verdict": "n/a"
+				}
+			},
+			"spent": 0.0124,
+			"estimated": true,
+			"outcome": {
+				"kind": "tested",
+				"verdict": {
+					"kind": "passed"
+				}
+			}
+		}
+	},
+	"expected": {
+		"lines": [
+			{
+				"check": "toolPlus",
+				"label": "Tool+",
+				"verdict": "pass",
+				"note": "3/3"
+			},
+			{
+				"check": "recovery",
+				"label": "Bad-argument recovery",
+				"verdict": "pass",
+				"note": "3/3"
+			},
+			{
+				"check": "reasoning",
+				"label": "Reasoning passed back",
+				"verdict": "n/a",
+				"note": "n/a"
+			},
+			{
+				"check": "schema",
+				"label": "Schema",
+				"verdict": "pass",
+				"note": "2/2"
+			},
+			{
+				"check": "cache",
+				"label": "Cache",
+				"verdict": "n/a",
+				"note": "n/a"
+			}
+		],
+		"state": {
+			"tone": "ok",
+			"text": "Added"
+		},
+		"spent": "about $0.012"
+	}
+}

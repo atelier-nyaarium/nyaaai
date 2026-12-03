@@ -13,7 +13,7 @@ use nyaaai_contract::entry_keys::KeyAnswer;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::model::{BrowseDetail, BrowseModel, CacheFound};
+use nyaaai_contract::shapes::model::{BrowseDetail, BrowseModel, CacheFound, CheckVerdict};
 use nyaaai_contract::shapes::provider::ProviderEntry;
 use nyaaai_contract::shapes::settings::{
     TestVerdictFailed, TestVerdictFailedGate, TestVerdictPassed,
@@ -90,6 +90,44 @@ fn lines_result(record: &RecordView) -> Outcome<Vec<BrowseModelCardResultLinesIt
             })
         })
         .collect()
+}
+
+pub fn test_card(input: BrowseTestCardInput) -> Outcome<BrowseTestCardResult> {
+    let card = browser::test_card(&input.test, input.provider.as_deref());
+    Ok(BrowseTestCardResult {
+        lines: card
+            .lines
+            .into_iter()
+            .map(|line| BrowseTestCardResultLinesItem {
+                check: line.check.as_str().to_owned(),
+                label: line.label,
+                verdict: line.verdict.map(|verdict| match verdict {
+                    CheckVerdict::Pass => BrowseTestCardResultLinesItemVerdict::Pass,
+                    CheckVerdict::Fail => BrowseTestCardResultLinesItemVerdict::Fail,
+                    CheckVerdict::NA => BrowseTestCardResultLinesItemVerdict::NA,
+                }),
+                note: line.note,
+            })
+            .collect(),
+        state: card.state.as_ref().map(state_result),
+        spent: card.spent,
+    })
+}
+
+pub fn row_prices(input: BrowseRowPricesInput) -> Outcome<BrowseRowPricesResult> {
+    Ok(BrowseRowPricesResult {
+        prices: input
+            .rows
+            .iter()
+            .map(|row| {
+                let prices = browser::row_prices(row.prompt, row.completion);
+                BrowseRowPricesResultPricesItem {
+                    prompt: prices.prompt,
+                    completion: prices.completion,
+                }
+            })
+            .collect(),
+    })
 }
 
 /// The row keys each search leaves.

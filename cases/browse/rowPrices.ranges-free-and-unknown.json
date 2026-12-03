@@ -1,0 +1,95 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.rowPrices",
+	"name": "ranges-free-and-unknown",
+	"input": {
+		"rows": [
+			{
+				"prompt": [
+					0.1,
+					0.1
+				],
+				"completion": [
+					0.4,
+					0.4
+				]
+			},
+			{
+				"prompt": [
+					0.1,
+					0.12
+				],
+				"completion": [
+					1,
+					2.345
+				]
+			},
+			{
+				"prompt": [
+					0,
+					0
+				],
+				"completion": [
+					0,
+					0
+				]
+			},
+			{
+				"prompt": [
+					0,
+					0
+				],
+				"completion": [
+					0,
+					1
+				]
+			},
+			{
+				"prompt": [
+					0,
+					0
+				]
+			},
+			{
+				"completion": [
+					2,
+					3
+				]
+			},
+			{}
+		]
+	},
+	"expected": {
+		"prices": [
+			{
+				"prompt": "0.10",
+				"completion": "0.40"
+			},
+			{
+				"prompt": "0.10-0.12",
+				"completion": "1.00-2.35"
+			},
+			{
+				"prompt": "free",
+				"completion": "free"
+			},
+			{
+				"prompt": "0.00",
+				"completion": "0.00-1.00"
+			},
+			{
+				"prompt": "0.00",
+				"completion": ""
+			},
+			{
+				"prompt": "",
+				"completion": "2.00-3.00"
+			},
+			{
+				"prompt": "",
+				"completion": ""
+			}
+		]
+	}
+}

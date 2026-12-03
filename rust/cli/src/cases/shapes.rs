@@ -15257,6 +15257,7 @@ pub struct SettingsSeen {
     pub price: Option<SettingsSeenPrice>,
     pub prompt_limit: Option<f64>,
     pub efforts: Option<Vec<nyaaai_contract::shapes::step::Effort>>,
+    pub hosts: Option<Vec<String>>,
     pub data_kept: Option<()>,
     pub cache: Option<SettingsSeenCache>,
 }
@@ -15277,6 +15278,9 @@ impl Shape for SettingsSeen {
         let efforts = shape::optional(object, "efforts", at, |value, at| {
             shape::list(value, at, nyaaai_contract::shapes::step::Effort::decode_at)
         })?;
+        let hosts = shape::optional(object, "hosts", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
         let data_kept = shape::optional(object, "dataKept", at, |value, at| {
             shape::is_flag(value, at, true)
         })?;
@@ -15288,6 +15292,7 @@ impl Shape for SettingsSeen {
             price,
             prompt_limit,
             efforts,
+            hosts,
             data_kept,
             cache,
         })
@@ -15310,6 +15315,12 @@ impl Shape for SettingsSeen {
             object.insert(
                 "efforts",
                 Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.hosts {
+            object.insert(
+                "hosts",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
             );
         }
         if self.data_kept.is_some() {
@@ -25752,6 +25763,265 @@ impl Shape for BrowseModelCardResultLinesItemVerdict {
 
     fn encode(&self) -> Value {
         Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseTestCardInput {
+    pub test: nyaaai_contract::shapes::settings::TestView,
+    pub provider: Option<String>,
+}
+
+impl Shape for BrowseTestCardInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let test = shape::required(
+            object,
+            "test",
+            at,
+            nyaaai_contract::shapes::settings::TestView::decode_at,
+        )?;
+        let provider = shape::optional(object, "provider", at, shape::text)?;
+        Ok(Self { test, provider })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("test", self.test.encode());
+        if let Some(held) = &self.provider {
+            object.insert("provider", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseTestCardResult {
+    pub lines: Vec<BrowseTestCardResultLinesItem>,
+    pub state: Option<BrowserState>,
+    pub spent: Option<String>,
+}
+
+impl Shape for BrowseTestCardResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let lines = shape::required(object, "lines", at, |value, at| {
+            shape::list(value, at, BrowseTestCardResultLinesItem::decode_at)
+        })?;
+        let state = shape::optional(object, "state", at, BrowserState::decode_at)?;
+        let spent = shape::optional(object, "spent", at, shape::text)?;
+        Ok(Self {
+            lines,
+            state,
+            spent,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "lines",
+            Value::Array(self.lines.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.state {
+            object.insert("state", held.encode());
+        }
+        if let Some(held) = &self.spent {
+            object.insert("spent", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseTestCardResultLinesItem {
+    pub check: String,
+    pub label: String,
+    pub verdict: Option<BrowseTestCardResultLinesItemVerdict>,
+    pub note: String,
+}
+
+impl Shape for BrowseTestCardResultLinesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let check = shape::required(object, "check", at, shape::text)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let verdict = shape::optional(
+            object,
+            "verdict",
+            at,
+            BrowseTestCardResultLinesItemVerdict::decode_at,
+        )?;
+        let note = shape::required(object, "note", at, shape::text)?;
+        Ok(Self {
+            check,
+            label,
+            verdict,
+            note,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("check", Value::from(self.check.as_str()));
+        object.insert("label", Value::from(self.label.as_str()));
+        if let Some(held) = &self.verdict {
+            object.insert("verdict", held.encode());
+        }
+        object.insert("note", Value::from(self.note.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BrowseTestCardResultLinesItemVerdict {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl BrowseTestCardResultLinesItemVerdict {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for BrowseTestCardResultLinesItemVerdict {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseRowPricesInput {
+    pub rows: Vec<BrowseRowPricesInputRowsItem>,
+}
+
+impl Shape for BrowseRowPricesInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, BrowseRowPricesInputRowsItem::decode_at)
+        })?;
+        Ok(Self { rows })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "rows",
+            Value::Array(self.rows.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseRowPricesInputRowsItem {
+    pub prompt: Option<(f64, f64)>,
+    pub completion: Option<(f64, f64)>,
+}
+
+impl Shape for BrowseRowPricesInputRowsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let prompt = shape::optional(object, "prompt", at, |value, at| {
+            shape::tuple(value, at, 2).and_then(|items| {
+                Ok((
+                    shape::place(items, 0, at, shape::number)?,
+                    shape::place(items, 1, at, shape::number)?,
+                ))
+            })
+        })?;
+        let completion = shape::optional(object, "completion", at, |value, at| {
+            shape::tuple(value, at, 2).and_then(|items| {
+                Ok((
+                    shape::place(items, 0, at, shape::number)?,
+                    shape::place(items, 1, at, shape::number)?,
+                ))
+            })
+        })?;
+        Ok(Self { prompt, completion })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.prompt {
+            object.insert(
+                "prompt",
+                Value::Array(vec![Value::Number(held.0), Value::Number(held.1)]),
+            );
+        }
+        if let Some(held) = &self.completion {
+            object.insert(
+                "completion",
+                Value::Array(vec![Value::Number(held.0), Value::Number(held.1)]),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseRowPricesResult {
+    pub prices: Vec<BrowseRowPricesResultPricesItem>,
+}
+
+impl Shape for BrowseRowPricesResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let prices = shape::required(object, "prices", at, |value, at| {
+            shape::list(value, at, BrowseRowPricesResultPricesItem::decode_at)
+        })?;
+        Ok(Self { prices })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "prices",
+            Value::Array(self.prices.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BrowseRowPricesResultPricesItem {
+    pub prompt: String,
+    pub completion: String,
+}
+
+impl Shape for BrowseRowPricesResultPricesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let prompt = shape::required(object, "prompt", at, shape::text)?;
+        let completion = shape::required(object, "completion", at, shape::text)?;
+        Ok(Self { prompt, completion })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("prompt", Value::from(self.prompt.as_str()));
+        object.insert("completion", Value::from(self.completion.as_str()));
+        Value::Object(object)
     }
 }
 

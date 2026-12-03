@@ -125,7 +125,7 @@ export const ModelView = z.object({
 	cacheWrite1h: z.literal(true).exactOptional(),
 	/** Tags that honor ZDR-only mode. */
 	hosts: z.array(z.string()),
-	/** Only hosts that keep data serve it. */
+	/** A host that keeps data may serve it. */
 	dataKept: z.literal(true).exactOptional(),
 	/** The serving binding's API; absent on OpenRouter. */
 	api: ApiFacts.exactOptional(),

@@ -46,6 +46,26 @@ const FAILED = {
 	estimated: false,
 };
 
+const IDLE = { done: 0, passed: 0 };
+
+const WAITING = { toolPlus: IDLE, recovery: IDLE, reasoning: IDLE, schema: IDLE, cache: IDLE };
+
+const HALFWAY = {
+	...WAITING,
+	toolPlus: { done: 3, passed: 3, verdict: "pass" },
+	recovery: { done: 2, passed: 1 },
+};
+
+const DONE = {
+	toolPlus: { done: 3, passed: 3, verdict: "pass" },
+	recovery: { done: 3, passed: 1, verdict: "fail" },
+	reasoning: { done: 1, passed: 0, verdict: "n/a" },
+	schema: { done: 2, passed: 2, verdict: "pass" },
+	cache: { done: 0, passed: 0, verdict: "n/a" },
+};
+
+const PASSED = { ...DONE, recovery: { done: 3, passed: 3, verdict: "pass" } };
+
 const HOSTED = {
 	hosts: [
 		{ name: "Keeps", tag: "keeps", zdr: false },
@@ -75,6 +95,22 @@ const source = (kind: string, name: string, input: object): CaseSource => ({ kin
 
 const card = (name: string, held: object, input: object = {}) =>
 	source("modelCard", name, { model: model(held), detail: null, testing: false, ...input });
+
+/** A test of `model()`; with no outcome it runs. */
+const test = (name: string, outcome: object | undefined, extra: object = {}, about: object = {}) =>
+	source("testCard", name, {
+		test: {
+			entry: "or1",
+			model: KEY,
+			label: "Rocket 1",
+			checks: DONE,
+			spent: 0.0124,
+			estimated: false,
+			...(outcome === undefined ? {} : { outcome }),
+			...extra,
+		},
+		...about,
+	});
 
 const details = (name: string, steps: object[]) =>
 	source("modelDetails", name, {
@@ -129,6 +165,27 @@ export const modelBrowserCases: CaseSource[] = [
 	card("failed-for-good", {}, { record: record(FAILED) }),
 	card("failed-and-tests-again", { price: "free", retestable: true }, { record: record(FAILED) }),
 	card("failed-and-lost-its-tools", { price: "free", retestable: true, tools: "none" }, { record: record(FAILED) }),
+	test("test-runs", undefined, { checks: HALFWAY, current: "recovery" }),
+	test("free-test-runs", undefined, { checks: WAITING, spent: 0, free: true }),
+	test("test-passed", { kind: "tested", verdict: { kind: "passed" } }, { checks: PASSED, estimated: true }),
+	test("test-failed", { kind: "tested", verdict: FAILED.verdict }),
+	test("free-test-failed", { kind: "tested", verdict: FAILED.verdict }, { spent: 0, free: true }),
+	test("test-cancelled", { kind: "cancelled" }, { checks: HALFWAY }),
+	test("model-left-during-its-test", { kind: "unavailable", status: "retired" }, { checks: HALFWAY }),
+	test("test-refused", { kind: "refused", code: "unreachable" }, { checks: WAITING }, { provider: "Main" }),
+	test("test-refused-by-a-lost-provider", { kind: "refused", code: "unreachable" }, { checks: WAITING }),
+	test("test-ended-by-an-error", { kind: "error" }, { checks: HALFWAY }),
+	source("rowPrices", "ranges-free-and-unknown", {
+		rows: [
+			price([0.1, 0.1], [0.4, 0.4]),
+			price([0.1, 0.12], [1, 2.345]),
+			price([0, 0], [0, 0]),
+			price([0, 0], [0, 1]),
+			{ prompt: [0, 0] },
+			{ completion: [2, 3] },
+			{},
+		],
+	}),
 	details("held-until-the-entry-changes", [
 		read("box1", LOCAL, 1),
 		read("or1", KEY, 2),

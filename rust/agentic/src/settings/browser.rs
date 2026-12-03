@@ -5,7 +5,9 @@ use nyaaai_contract::shapes::model::{
     BrowseDetail, BrowseModel, BrowseModelPrice, BrowseModelTools, CacheFound, CacheMode,
     CheckVerdict, ProviderRow, TestChecks,
 };
-use nyaaai_contract::shapes::settings::{Check, TestVerdict, TestVerdictFailedGate};
+use nyaaai_contract::shapes::settings::{
+    Check, CheckState, TestOutcome, TestVerdict, TestVerdictFailedGate, TestView, TestViewChecks,
+};
 use nyaaai_contract::shapes::step::ApiFamily;
 use nyaaai_contract::text::{ascii_lower, trim_text};
 
@@ -13,7 +15,7 @@ use crate::usage::text::{cost_text, tokens_text, usd};
 
 use super::models::RecordView;
 use super::provider_rows::{StateText, Tone};
-use super::text::{RefusalAbout, RefusalCode, refusal_text};
+use super::text::{RefusalAbout, RefusalCode, refusal_text, status_text};
 
 /// A dot between parts.
 const DOT: &str = " \u{b7} ";
@@ -100,6 +102,31 @@ pub struct RecordLine {
     pub verdict: CheckVerdict,
     /// Blank when the verdict says it.
     pub note: String,
+}
+
+/// With no verdict it runs or waits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckLine {
+    pub check: Check,
+    pub label: String,
+    pub verdict: Option<CheckVerdict>,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TestCard {
+    pub lines: Vec<CheckLine>,
+    /// How it ended, unless by an error.
+    pub state: Option<StateText>,
+    /// The cost, unless free.
+    pub spent: Option<String>,
+}
+
+/// USD per million tokens.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RowPrices {
+    pub prompt: String,
+    pub completion: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -192,8 +219,12 @@ pub fn model_facts(model: &BrowseModel, detail: Option<&BrowseDetail>) -> Vec<Mo
     let mut facts: Vec<ModelFact> = Vec::new();
     push_fact(&mut facts, "Context", model.context.map(tokens_text));
     if let BrowseModelPrice::Object(price) = &model.price {
-        push_fact(&mut facts, "In $/M", Some(range_text(price.prompt)));
-        push_fact(&mut facts, "Out $/M", Some(range_text(price.completion)));
+        push_fact(&mut facts, "In $/M", Some(range_text(price.prompt, " to ")));
+        push_fact(
+            &mut facts,
+            "Out $/M",
+            Some(range_text(price.completion, " to ")),
+        );
     }
     if !model.inputs.is_empty() {
         push_fact(
@@ -335,7 +366,7 @@ pub fn model_action(
     };
     if let Some(record) = record {
         return ModelAction {
-            state: Some(record_state(record)),
+            state: Some(record_state(&record.verdict, record.added)),
             spent: (model.price != BrowseModelPrice::Free)
                 .then(|| cost_text(record.cost, record.estimated)),
             add: matches!(record.verdict, TestVerdict::Passed(_)) && !record.added,
@@ -369,8 +400,100 @@ pub fn model_action(
     }
 }
 
-fn record_state(record: &RecordView) -> StateText {
-    match &record.verdict {
+/// What a running or ended test says; `provider` is its label.
+pub fn test_card(test: &TestView, provider: Option<&str>) -> TestCard {
+    let mut lines = Vec::new();
+    for check in CHECKS {
+        let state = check_state(&test.checks, check);
+        let count = format!("{}/{}", state.passed, state.done);
+        let label = check_text(check).to_owned();
+        let verdict = state.verdict;
+        let note = match verdict {
+            None if state.done == 0 => String::new(),
+            None => count,
+            Some(CheckVerdict::NA) => "n/a".to_owned(),
+            Some(_) => count,
+        };
+        lines.push(CheckLine {
+            check,
+            label,
+            verdict,
+            note,
+        });
+    }
+    let state = test
+        .outcome
+        .as_ref()
+        .and_then(|outcome| outcome_state(outcome, provider));
+    let cost = cost_text(test.spent, test.estimated);
+    let spent = if test.free.is_some() {
+        None
+    } else if test.outcome.is_none() {
+        Some(format!("{cost} so far"))
+    } else {
+        Some(cost)
+    };
+    TestCard {
+        lines,
+        state,
+        spent,
+    }
+}
+
+/// A table row's prices; blank when unknown.
+pub fn row_prices(prompt: Option<(f64, f64)>, completion: Option<(f64, f64)>) -> RowPrices {
+    if let (Some(prompt), Some(completion)) = (prompt, completion)
+        && range_is_free(prompt)
+        && range_is_free(completion)
+    {
+        return RowPrices {
+            prompt: "free".to_owned(),
+            completion: "free".to_owned(),
+        };
+    }
+    RowPrices {
+        prompt: prompt.map_or_else(String::new, |held| range_text(held, "-")),
+        completion: completion.map_or_else(String::new, |held| range_text(held, "-")),
+    }
+}
+
+fn check_state(checks: &TestViewChecks, check: Check) -> &CheckState {
+    match check {
+        Check::ToolPlus => &checks.tool_plus,
+        Check::Recovery => &checks.recovery,
+        Check::Reasoning => &checks.reasoning,
+        Check::Schema => &checks.schema,
+        Check::Cache => &checks.cache,
+    }
+}
+
+fn outcome_state(outcome: &TestOutcome, provider: Option<&str>) -> Option<StateText> {
+    match outcome {
+        TestOutcome::Tested(held) => Some(record_state(&held.verdict, true)),
+        TestOutcome::Cancelled(_) => Some(StateText {
+            tone: None,
+            text: Some("Cancelled".to_owned()),
+        }),
+        TestOutcome::Unavailable(held) => Some(StateText {
+            tone: Some(Tone::Bad),
+            text: Some(status_text(held.status, false).to_owned()),
+        }),
+        TestOutcome::Refused(held) => {
+            let about = RefusalAbout {
+                provider: provider.map(str::to_owned),
+                ..RefusalAbout::default()
+            };
+            Some(StateText {
+                tone: Some(Tone::Bad),
+                text: Some(refusal_text(held.code, &about)),
+            })
+        }
+        TestOutcome::Error(_) => None,
+    }
+}
+
+fn record_state(verdict: &TestVerdict, added: bool) -> StateText {
+    match verdict {
         TestVerdict::Failed(held) => StateText {
             tone: Some(Tone::Bad),
             text: Some(format!(
@@ -380,7 +503,7 @@ fn record_state(record: &RecordView) -> StateText {
         },
         TestVerdict::Passed(_) => StateText {
             tone: Some(Tone::Ok),
-            text: Some(if record.added { "Added" } else { "Passed" }.to_owned()),
+            text: Some(if added { "Added" } else { "Passed" }.to_owned()),
         },
     }
 }
@@ -439,10 +562,15 @@ fn is_free(price: &BrowseModelPrice) -> bool {
     }
 }
 
-fn range_text((low, high): (f64, f64)) -> String {
+/// A range all zero.
+fn range_is_free((low, high): (f64, f64)) -> bool {
+    low == 0.0 && high == 0.0
+}
+
+fn range_text((low, high): (f64, f64), between: &str) -> String {
     if low == high {
         fixed_text(low, 2)
     } else {
-        format!("{} to {}", fixed_text(low, 2), fixed_text(high, 2))
+        format!("{}{between}{}", fixed_text(low, 2), fixed_text(high, 2))
     }
 }

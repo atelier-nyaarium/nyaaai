@@ -91,9 +91,9 @@ export function modelTable(
 }
 
 function tableRow({ view, via }: ResolvedOption, registry: RegistrySettings, addedBy: string | undefined): TableRow {
-	const { row, price, promptLimit, status } = view;
+	const { row, price, promptLimit, status, hosts } = view;
 	const curated = row.identity.kind === "curated";
-	const warning = statusText(view);
+	const warning = statusText(hosts.length === 0 ? view : { status });
 	return {
 		key: row.key,
 		display: shownId(row.identity),

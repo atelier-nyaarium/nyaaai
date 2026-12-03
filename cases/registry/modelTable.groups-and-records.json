@@ -220,6 +220,14 @@
 				"status": "ok",
 				"dataKept": true,
 				"cache": "explicit"
+			},
+			{
+				"key": "anthropic/claude-opus-5.5",
+				"status": "ok",
+				"hosts": [
+					"acme"
+				],
+				"dataKept": true
 			}
 		]
 	},
@@ -311,6 +319,17 @@
 						"shown": true,
 						"status": "ok",
 						"warning": "No zero-retention host",
+						"tools": true,
+						"schema": true,
+						"reasoning": true,
+						"cache": "explicit"
+					},
+					{
+						"key": "anthropic/claude-opus-5.5",
+						"display": "anthropic/claude-opus-5.5",
+						"label": "Claude Opus 5.5",
+						"shown": true,
+						"status": "ok",
 						"tools": true,
 						"schema": true,
 						"reasoning": true,

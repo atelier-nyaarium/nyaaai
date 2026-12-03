@@ -666,6 +666,14 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::browse::model_card,
         ),
+        "browse.testCard" => run::<shapes::BrowseTestCardInput, shapes::BrowseTestCardResult>(
+            input,
+            super::browse::test_card,
+        ),
+        "browse.rowPrices" => run::<shapes::BrowseRowPricesInput, shapes::BrowseRowPricesResult>(
+            input,
+            super::browse::row_prices,
+        ),
         "browse.modelDetails" => run::<
             shapes::BrowseModelDetailsInput,
             shapes::BrowseModelDetailsResult,

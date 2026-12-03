@@ -31,7 +31,7 @@ use super::shapes::*;
 
 mod settings;
 
-pub use settings::{model_card, model_details, model_search};
+pub use settings::{model_card, model_details, model_search, row_prices, test_card};
 
 pub fn openrouter_models(
     input: BrowseOpenrouterModelsInput,

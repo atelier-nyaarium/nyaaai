@@ -2,12 +2,20 @@
 
 import { fixedText } from "@nyaaai/contract/number";
 import type { BrowseDetail, BrowseModel, ProviderRow, TestRecord } from "@nyaaai/contract/shapes/model";
-import type { Check, RecordView, RefusalCode, TestVerdict } from "@nyaaai/contract/shapes/settings";
+import type {
+	Check,
+	RecordView,
+	RefusalCode,
+	TableRow,
+	TestOutcome,
+	TestVerdict,
+	TestView,
+} from "@nyaaai/contract/shapes/settings";
 import type { ApiFamily } from "@nyaaai/contract/shapes/step";
 import { asciiLower, trimText } from "@nyaaai/contract/text";
 import { costText, tokensText, usd } from "../usage/text";
 import type { StateText } from "./providerRows";
-import { refusalText } from "./text";
+import { refusalText, statusText } from "./text";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -31,6 +39,23 @@ export interface RecordLine {
 	verdict: TestRecord["checks"]["schema"];
 	/** Blank when the verdict says it. */
 	note: string;
+}
+
+/** With no verdict it runs or waits. */
+export type CheckLine = Omit<RecordLine, "verdict"> & Partial<Pick<RecordLine, "verdict">>;
+
+export interface TestCard {
+	lines: CheckLine[];
+	/** How it ended, unless by an error. */
+	state?: StateText;
+	/** The cost, unless free. */
+	spent?: string;
+}
+
+/** USD per million tokens. */
+export interface RowPrices {
+	prompt: string;
+	completion: string;
 }
 
 export interface TestOffer {
@@ -133,8 +158,8 @@ export function modelFacts(model: BrowseModel, detail: BrowseDetail | null): Mod
 	};
 	add("Context", context === undefined ? undefined : tokensText(context));
 	if (typeof price === "object") {
-		add("In $/M", rangeText(price.prompt));
-		add("Out $/M", rangeText(price.completion));
+		add("In $/M", rangeText(price.prompt, " to "));
+		add("Out $/M", rangeText(price.completion, " to "));
 	}
 	if (inputs.length > 0) add("Modality", `${inputs.join(" + ")}${ARROW}${outputs.join(" + ")}`);
 	add("API", family === undefined ? undefined : API_TEXTS[family]);
@@ -200,7 +225,51 @@ export function modelAction(model: BrowseModel, record: RecordView | undefined, 
 	return { add: false, test: { ...test, ...(note === undefined ? {} : { note }) } };
 }
 
-function recordState({ verdict, added }: RecordView): StateText {
+/** What a running or ended test says; `provider` is its label. */
+export function testCard(test: TestView, provider?: string): TestCard {
+	const { checks, spent, estimated, free, outcome } = test;
+	const lines = CHECKS.map((check): CheckLine => {
+		const { verdict, done, passed } = checks[check];
+		const label = CHECK_TEXTS[check];
+		const count = `${passed}/${done}`;
+		if (verdict === undefined) return { check, label, note: done === 0 ? "" : count };
+		return { check, label, verdict, note: verdict === "n/a" ? verdict : count };
+	});
+	const state = outcome === undefined ? undefined : outcomeState(outcome, provider);
+	const cost = costText(spent, estimated);
+	return {
+		lines,
+		...(state === undefined ? {} : { state }),
+		...(free === true ? {} : { spent: outcome === undefined ? `${cost} so far` : cost }),
+	};
+}
+
+/** A table row's prices; blank when unknown. */
+export function rowPrices({ prompt, completion }: Pick<TableRow, "prompt" | "completion">): RowPrices {
+	if (prompt !== undefined && completion !== undefined && isFree({ prompt, completion }))
+		return { prompt: "free", completion: "free" };
+	return {
+		prompt: prompt === undefined ? "" : rangeText(prompt, "-"),
+		completion: completion === undefined ? "" : rangeText(completion, "-"),
+	};
+}
+
+function outcomeState(outcome: TestOutcome, provider: string | undefined): StateText | undefined {
+	switch (outcome.kind) {
+		case "tested":
+			return recordState({ verdict: outcome.verdict, added: true });
+		case "cancelled":
+			return { text: "Cancelled" };
+		case "unavailable":
+			return { tone: "bad", text: statusText(outcome) };
+		case "refused":
+			return { tone: "bad", text: refusalText(outcome.code, provider === undefined ? {} : { provider }) };
+		case "error":
+			return undefined;
+	}
+}
+
+function recordState({ verdict, added }: Pick<RecordView, "verdict" | "added">): StateText {
 	if (verdict.kind === "failed") return { tone: "bad", text: `Not added: ${CHECK_TEXTS[verdict.gate]} failed` };
 	return { tone: "ok", text: added ? "Added" : "Passed" };
 }
@@ -219,6 +288,6 @@ function isFree(price: BrowseModel["price"]): boolean {
 	return [...price.prompt, ...price.completion].every((each) => each === 0);
 }
 
-function rangeText([low, high]: readonly [number, number]): string {
-	return low === high ? fixedText(low, 2) : `${fixedText(low, 2)} to ${fixedText(high, 2)}`;
+function rangeText([low, high]: readonly [number, number], between: string): string {
+	return low === high ? fixedText(low, 2) : `${fixedText(low, 2)}${between}${fixedText(high, 2)}`;
 }

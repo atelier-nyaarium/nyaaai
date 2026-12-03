@@ -1,21 +1,20 @@
 // A provider's listed models, and their tests.
 
 import {
-	CHECK_TEXTS,
-	CHECKS,
+	type CheckLine,
 	modelAction,
 	modelFacts,
 	modelHosts,
 	modelTag,
-	type RecordLine,
 	recordLines,
 	rowFacts,
 	SENT_PARAMETERS,
 	searchModels,
+	testCard,
 } from "@nyaaai/agentic/settings/browser";
 import type { StateText } from "@nyaaai/agentic/settings/providerRows";
-import { refusalText, statusText } from "@nyaaai/agentic/settings/text";
-import { costText, tokensText } from "@nyaaai/agentic/usage/text";
+import { refusalText } from "@nyaaai/agentic/settings/text";
+import { tokensText } from "@nyaaai/agentic/usage/text";
 import { fixedText } from "@nyaaai/contract/number";
 import type { BrowseModel, ProviderRow } from "@nyaaai/contract/shapes/model";
 import type { ProviderView } from "@nyaaai/contract/shapes/provider";
@@ -38,9 +37,6 @@ export interface BrowserState {
 	selected?: string;
 }
 
-/** With no verdict it runs or waits. */
-type CheckLine = Pick<RecordLine, "check" | "label" | "note"> & Partial<Pick<RecordLine, "verdict">>;
-
 ////////////////////////////////
 //  Constants
 
@@ -60,37 +56,8 @@ function runningTest({ test }: SettingsSnapshot): TestView | null {
 	return test === null || test.outcome !== undefined ? null : test;
 }
 
-function soFar({ spent, estimated }: TestView): string {
-	return `${costText(spent, estimated)} so far`;
-}
-
 function dayText(date: string): string {
 	return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function testLines({ checks }: TestView): CheckLine[] {
-	return CHECKS.map((check) => {
-		const { verdict, done, passed } = checks[check];
-		const label = CHECK_TEXTS[check];
-		if (verdict === undefined) return { check, label, note: done === 0 ? "" : `${passed}/${done}` };
-		return { check, label, verdict, note: verdict === "n/a" ? verdict : `${passed}/${done}` };
-	});
-}
-
-function outcomeState(outcome: NonNullable<TestView["outcome"]>, provider: string | undefined): StateText {
-	switch (outcome.kind) {
-		case "tested":
-			if (outcome.verdict.kind === "passed") return { tone: "ok", text: "Added" };
-			return { tone: "bad", text: `Not added: ${CHECK_TEXTS[outcome.verdict.gate]} failed` };
-		case "cancelled":
-			return { text: "Cancelled" };
-		case "unavailable":
-			return { tone: "bad", text: statusText(outcome) };
-		case "refused":
-			return { tone: "bad", text: refusalText(outcome.code, provider === undefined ? {} : { provider }) };
-		case "error":
-			return {};
-	}
 }
 
 ////////////////////////////////
@@ -132,15 +99,15 @@ function Card(props: {
 
 function TestCard({ test, provider }: { test: TestView; provider: string | undefined }) {
 	const { edit } = useSettings();
-	const { outcome, free } = test;
-	const lines = testLines(test);
+	const { outcome } = test;
+	const { lines, state = {}, spent } = testCard(test, provider);
 	if (outcome === undefined)
 		return (
 			<Card
 				head="Testing"
 				lines={lines}
 				current={test.current}
-				foot={<span>{free === true ? null : soFar(test)}</span>}
+				foot={<span>{spent}</span>}
 				side={<LinkButton onClick={() => void edit({ type: "cancelTest" })}>Cancel</LinkButton>}
 			/>
 		);
@@ -148,10 +115,10 @@ function TestCard({ test, provider }: { test: TestView; provider: string | undef
 		<Card
 			head={outcome.kind === "tested" ? "Tested" : "Stopped"}
 			lines={lines}
-			foot={<Toned state={outcomeState(outcome, provider)} />}
+			foot={<Toned state={state} />}
 			side={
 				<>
-					{free === true ? null : <span>{costText(test.spent, test.estimated)}</span>}
+					{spent === undefined ? null : <span>{spent}</span>}
 					<LinkButton onClick={() => void edit({ type: "clearTest" })}>Dismiss</LinkButton>
 				</>
 			}
@@ -399,6 +366,7 @@ export function BrowseModels({ onOpen }: { onOpen(state: BrowserState): void }) 
 	const { snapshot } = useSettings();
 	const { test } = snapshot;
 	const running = runningTest(snapshot);
+	const spent = running === null ? undefined : testCard(running).spent;
 	const last = test === null ? {} : { entry: test.entry, selected: test.model };
 	return (
 		<Row>
@@ -410,7 +378,7 @@ export function BrowseModels({ onOpen }: { onOpen(state: BrowserState): void }) 
 			</ActionButton>
 			{running === null ? null : (
 				<span className="dim">
-					{[`Testing ${running.label}`, ...(running.free === true ? [] : [soFar(running)])].join(DOT)}
+					{[`Testing ${running.label}`, ...(spent === undefined ? [] : [spent])].join(DOT)}
 				</span>
 			)}
 		</Row>

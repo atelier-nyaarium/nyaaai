@@ -9,12 +9,15 @@ import {
 	modelTag,
 	recordLines,
 	rowFacts,
+	rowPrices,
 	searchModels,
+	testCard,
 } from "@nyaaai/agentic/settings/browser";
 import { ModelDetails } from "@nyaaai/agentic/settings/modelDetails";
 import { z } from "@nyaaai/contract/shape";
 import { BrowseDetail, BrowseModel, TestRecord } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
+import { TableRow, TestView } from "@nyaaai/contract/shapes/settings";
 import { kind } from "@nyaaai/testkit/caseGroup";
 import { scriptedEntryKeys, scriptedProviderList } from "@nyaaai/testkit/scriptedPorts";
 
@@ -99,6 +102,32 @@ export const modelBrowserKinds = {
 			lines: record === undefined ? [] : recordLines(record),
 			action: modelAction(model, record, running),
 		}),
+	),
+	/** A running or ended test. */
+	testCard: kind(
+		z.object({
+			test: TestView,
+			/** The provider's label. */
+			provider: z.string().exactOptional(),
+		}),
+		z.object({
+			lines: z.array(
+				z.object({
+					check: z.string(),
+					label: z.string(),
+					verdict: z.enum(["pass", "fail", "n/a"]).exactOptional(),
+					note: z.string(),
+				}),
+			),
+			state: BrowserState.exactOptional(),
+			spent: z.string().exactOptional(),
+		}),
+		({ test, provider }) => testCard(test, provider),
+	),
+	rowPrices: kind(
+		z.object({ rows: z.array(TableRow.pick({ prompt: true, completion: true })) }),
+		z.object({ prices: z.array(z.object({ prompt: z.string(), completion: z.string() })) }),
+		({ rows }) => ({ prices: rows.map(rowPrices) }),
 	),
 	/** Each read is of the entry as listed then. */
 	modelDetails: kind(

@@ -152,7 +152,11 @@ export const modelSettingsCases: CaseSource[] = [
 	source("modelTable")("groups-and-records", {
 		raw: RAW,
 		entries: ENTRIES,
-		seen: [...SEEN, { key: "x-ai/grok-4.7", status: "ok", dataKept: true, cache: "explicit" }],
+		seen: [
+			...SEEN,
+			{ key: "x-ai/grok-4.7", status: "ok", dataKept: true, cache: "explicit" },
+			{ key: "anthropic/claude-opus-5.5", status: "ok", hosts: ["acme"], dataKept: true },
+		],
 	}),
 	source("modelTable")("no-catalog", { raw: RAW, entries: [DESK], seen: [] }),
 	snapshot("loaded", [

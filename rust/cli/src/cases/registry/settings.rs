@@ -73,6 +73,7 @@ pub(super) fn options_of(
             .map(convert::<_, ModelViewPrice>)
             .transpose()?;
         view.prompt_limit = item.prompt_limit;
+        view.hosts = item.hosts.clone().unwrap_or_default();
         view.data_kept = item.data_kept;
         view.cache = item
             .cache

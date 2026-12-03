@@ -1,0 +1,67 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.testCard",
+	"name": "free-test-runs",
+	"input": {
+		"test": {
+			"entry": "or1",
+			"model": "openrouter:acme/rocket-1",
+			"label": "Rocket 1",
+			"checks": {
+				"toolPlus": {
+					"done": 0,
+					"passed": 0
+				},
+				"recovery": {
+					"done": 0,
+					"passed": 0
+				},
+				"reasoning": {
+					"done": 0,
+					"passed": 0
+				},
+				"schema": {
+					"done": 0,
+					"passed": 0
+				},
+				"cache": {
+					"done": 0,
+					"passed": 0
+				}
+			},
+			"spent": 0,
+			"estimated": false,
+			"free": true
+		}
+	},
+	"expected": {
+		"lines": [
+			{
+				"check": "toolPlus",
+				"label": "Tool+",
+				"note": ""
+			},
+			{
+				"check": "recovery",
+				"label": "Bad-argument recovery",
+				"note": ""
+			},
+			{
+				"check": "reasoning",
+				"label": "Reasoning passed back",
+				"note": ""
+			},
+			{
+				"check": "schema",
+				"label": "Schema",
+				"note": ""
+			},
+			{
+				"check": "cache",
+				"label": "Cache",
+				"note": ""
+			}
+		]
+	}
+}

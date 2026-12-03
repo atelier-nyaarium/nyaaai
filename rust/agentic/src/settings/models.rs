@@ -208,7 +208,8 @@ fn table_row(
     let view = &option.view;
     let row = &view.row;
     let curated = matches!(row.identity, RowIdentity::Curated(_));
-    let warning = status_text(view.status, view.data_kept.is_some());
+    let kept = view.data_kept.is_some() && view.hosts.is_empty();
+    let warning = status_text(view.status, kept);
     let named = registry
         .tested
         .iter()

@@ -8316,6 +8316,12 @@
 						"$ref": "step.output.json#/$defs/Effort"
 					}
 				},
+				"hosts": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
 				"dataKept": {
 					"type": "boolean",
 					"const": true
@@ -13821,6 +13827,141 @@
 				"hosts",
 				"lines",
 				"action"
+			],
+			"additionalProperties": false
+		},
+		"BrowseTestCardInput": {
+			"type": "object",
+			"properties": {
+				"test": {
+					"$ref": "settings.output.json#/$defs/TestView"
+				},
+				"provider": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"test"
+			],
+			"additionalProperties": false
+		},
+		"BrowseTestCardResult": {
+			"type": "object",
+			"properties": {
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"check": {
+								"type": "string"
+							},
+							"label": {
+								"type": "string"
+							},
+							"verdict": {
+								"type": "string",
+								"enum": [
+									"pass",
+									"fail",
+									"n/a"
+								]
+							},
+							"note": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"check",
+							"label",
+							"note"
+						],
+						"additionalProperties": false
+					}
+				},
+				"state": {
+					"$ref": "#/$defs/BrowserState"
+				},
+				"spent": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"lines"
+			],
+			"additionalProperties": false
+		},
+		"BrowseRowPricesInput": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"prompt": {
+								"type": "array",
+								"prefixItems": [
+									{
+										"type": "number"
+									},
+									{
+										"type": "number"
+									}
+								],
+								"items": false,
+								"minItems": 2,
+								"maxItems": 2
+							},
+							"completion": {
+								"type": "array",
+								"prefixItems": [
+									{
+										"type": "number"
+									},
+									{
+										"type": "number"
+									}
+								],
+								"items": false,
+								"minItems": 2,
+								"maxItems": 2
+							}
+						},
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"rows"
+			],
+			"additionalProperties": false
+		},
+		"BrowseRowPricesResult": {
+			"type": "object",
+			"properties": {
+				"prices": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"prompt": {
+								"type": "string"
+							},
+							"completion": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"prompt",
+							"completion"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"prices"
 			],
 			"additionalProperties": false
 		},

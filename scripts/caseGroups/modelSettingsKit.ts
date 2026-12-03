@@ -66,6 +66,7 @@ const SettingsSeen = z.object({
 	price: z.union([Price, z.literal("free"), z.literal("unknown")]).exactOptional(),
 	promptLimit: z.number().exactOptional(),
 	efforts: z.array(Effort).exactOptional(),
+	hosts: z.array(z.string()).exactOptional(),
 	dataKept: z.literal(true).exactOptional(),
 	cache: z.enum(["implicit", "explicit"]).exactOptional(),
 });

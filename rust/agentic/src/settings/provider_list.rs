@@ -2,6 +2,7 @@
 
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::provider::{ProviderEntry, ProviderKindName, ProviderPlan};
+use nyaaai_contract::shapes::settings::RefusalCode;
 
 use crate::provider::entry::parse_entry;
 
@@ -26,6 +27,19 @@ impl Refusal {
             Self::Insecure => "insecure",
             Self::Changed => "changed",
             Self::Missing => "missing",
+        }
+    }
+}
+
+impl From<Refusal> for RefusalCode {
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::Invalid => Self::Invalid,
+            Refusal::Rejected => Self::Rejected,
+            Refusal::Unreachable => Self::Unreachable,
+            Refusal::Insecure => Self::Insecure,
+            Refusal::Changed => Self::Changed,
+            Refusal::Missing => Self::Missing,
         }
     }
 }

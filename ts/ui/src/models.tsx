@@ -1,7 +1,7 @@
 // The picked models, the models table and the retention switch.
 
+import { rowPrices } from "@nyaaai/agentic/settings/browser";
 import { tokensText } from "@nyaaai/agentic/usage/text";
-import { fixedText } from "@nyaaai/contract/number";
 import type { TableRow } from "@nyaaai/contract/shapes/settings";
 import type { Effort } from "@nyaaai/contract/shapes/step";
 import { asciiLower } from "@nyaaai/contract/text";
@@ -61,15 +61,6 @@ function sorted(rows: readonly TableRow[], sort: Sort | null): readonly TableRow
 		if (left === undefined || right === undefined) return Number(left === undefined) - Number(right === undefined);
 		return (left < right ? -1 : left > right ? 1 : 0) * order;
 	});
-}
-
-function priceText({ prompt, completion }: TableRow, side: "prompt" | "completion"): string {
-	if (prompt !== undefined && completion !== undefined && [...prompt, ...completion].every((each) => each === 0))
-		return "free";
-	const range = side === "prompt" ? prompt : completion;
-	if (range === undefined) return "";
-	const [low, high] = range;
-	return low === high ? fixedText(low, 2) : `${fixedText(low, 2)}-${fixedText(high, 2)}`;
 }
 
 ////////////////////////////////
@@ -151,6 +142,7 @@ function ModelLine({ row }: { row: TableRow }) {
 	const { edit } = useSettings();
 	const [shown, show, restore] = useShown(row.shown);
 	const { key: model, addedBy } = row;
+	const { prompt, completion } = rowPrices(row);
 	const change = async (next: boolean) => {
 		show(next);
 		if (!(await edit({ type: "showModel", model, shown: next }))) restore();
@@ -173,8 +165,8 @@ function ModelLine({ row }: { row: TableRow }) {
 			</td>
 			<td className="dim">{row.via?.label}</td>
 			<td className="num">{row.context === undefined ? "" : tokensText(row.context)}</td>
-			<td className="num">{priceText(row, "prompt")}</td>
-			<td className="num">{priceText(row, "completion")}</td>
+			<td className="num">{prompt}</td>
+			<td className="num">{completion}</td>
 			<td className="mark">
 				<Mark on={row.tools} />
 			</td>
