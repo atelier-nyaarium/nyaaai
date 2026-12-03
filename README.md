@@ -10,7 +10,7 @@ One design in two languages:
 - `prompts/`: prompt texts both halves embed.
 - `cases/`: cases both halves must pass.
 
-Layout, commands and rules are in `AGENTS.md`.
+Layout, commands and rules are in `AGENTS.md`. To add the settings page to an app, see [`ts/ui/README.md`](ts/ui/README.md).
 
 ## Sessions of agent CLIs
 

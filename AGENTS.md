@@ -171,12 +171,11 @@ Same names in both languages; Rust files are snake case.
     - Failures, serving events and the log line are scrubbed of the key in every spelling of `secret`. Text, thought and call events are not.
     Rust: `Codec` and `ChatDialect` are traits; `stream()` answers a `StreamDecoder` pushed one item at a time, events appended to the caller's list so those before a failure stay. `ToolChoiceRule`, `Mode`, `HostStatus`, `Billing` and `Usage` are Rust's own spellings of what TypeScript leaves loose.
     Rust adds `loose` (readers of loose provider JSON fields, shared by the native codecs), `opencode_chat_usage` (the Chat dialects' `opencode_usage`, over a decoded `Usage`), and `OpenCodeHost`, which `opencode_host` returns; `Host` is a trait.
-- `ui`, TypeScript only: `channel` joins a settings page and its host over a `Port` (post, receive), with the messages of `shapes/settings`.
-  - `PageClient`: `state` and `subscribe` give the snapshot, `ask` sends a request and answers its `Outcome`, `send` posts a host's own message. `HostRouter`: `handlers` by request type, `show(snapshot)`, `send`.
+- `ui`, TypeScript only: the settings page and its host's end. Setup, requests, components and styling are in [`ts/ui/README.md`](ts/ui/README.md).
+  - `channel` joins the two over a `Port`, with the messages of `shapes/settings`. `PageClient.state` gives a page state: waiting, ready with a snapshot, or incompatible. `ask` answers an `Outcome`.
   - Each side says `hello` with its `CONTRACT_VERSION`; after one that does not fit, neither acts on another message. A newer read supersedes the older one of its type. A new `hello` or a `dispose` cancels what runs.
   - A message of no shared type goes to the host's own listener. A malformed shared one never does.
-  - React components over a `PageClient`, under one `SettingsProvider` (`settings`), which renders the root element. `providers`: `Providers`, `FirstProvider`. `models`: `ModelPicks`, `ModelsTable`, `ZdrOnly`. `modelBrowser`: `ModelBrowser`, and `BrowseModels`, which opens it. `usage`: `Usage`, whose saved ask is a prop. `parts`: what they and a host's own sections share. `Notice` is where a refused control says why.
-  - `settings.css`: every rule sits under the root element's class. A host sets the `--ui-` properties and supplies the codicon font. A component stores nothing, and a typed key is in no state.
+  - `SettingsProvider` renders the root element, and every rule of `settings.css` sits under its class. A component stores nothing, and a typed key is in no state.
   - Component tests run a page in headless Chromium (`__tests__/browser.ts`), and skip where none is installed.
 
 ## To add a provider kind

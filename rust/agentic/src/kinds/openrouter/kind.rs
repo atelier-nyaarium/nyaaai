@@ -7,7 +7,7 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::number::fixed_text;
 use nyaaai_contract::shapes::model::ModelView;
 use nyaaai_contract::shapes::provider::{
-    Billed, Disposition, EntryFields, KeyState, KeyStateNone, KeyStateOk, KeyStateRejected,
+    Disposition, EntryFields, KeyState, KeyStateNone, KeyStateOk, KeyStateRejected,
     KeyStateUnreachable, Limits, ProviderEntry, ProviderKindName,
 };
 use nyaaai_contract::shapes::step::Failure;
@@ -106,12 +106,7 @@ impl ProviderKind for OpenRouterKind {
         true
     }
 
-    fn facts(
-        &self,
-        state: &KeyState,
-        _entry: &EntryFields,
-        _bill: Option<&Billed>,
-    ) -> Option<String> {
+    fn facts(&self, state: &KeyState, _entry: &EntryFields) -> Option<String> {
         usage_facts(state)
     }
 

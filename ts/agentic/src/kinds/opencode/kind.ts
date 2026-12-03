@@ -1,8 +1,7 @@
 // The OpenCode kind.
 
-import { fixedText } from "@nyaaai/contract/number";
 import type { ModelView } from "@nyaaai/contract/shapes/model";
-import type { Billed, EntryFields, KeyState, ProviderPlan } from "@nyaaai/contract/shapes/provider";
+import type { EntryFields, ProviderPlan } from "@nyaaai/contract/shapes/provider";
 import type { Codec } from "../../codec";
 import { opencodeChat, opencodeErrors } from "../../dialects/opencode";
 import { failureOf } from "../../failure";
@@ -29,8 +28,6 @@ const BASE_URLS: Record<ProviderPlan, string> = {
 
 const DEFAULT_PLAN: ProviderPlan = "go";
 
-const DOT = " \u{b7} ";
-
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -42,22 +39,6 @@ function planOf(entry: EntryFields): ProviderPlan {
 function catalogOf(route: Route): OpenCodeCatalog {
 	if (!(route.catalog instanceof OpenCodeCatalog)) throw new Error("Not an OpenCode catalog.");
 	return route.catalog;
-}
-
-function usd(value: number): string {
-	return `$${fixedText(value, 2)}`;
-}
-
-/** Extra usage is Go-only. */
-function billingFacts(_state: KeyState, entry: EntryFields, bill: Billed | undefined): string | undefined {
-	if (bill === undefined) return undefined;
-	const spent = bill.cost ?? 0;
-	if (planOf(entry) === "payg") return bill.cost === undefined ? undefined : `${usd(spent)} spent`;
-	const facts = [
-		...(bill.allowance === undefined ? [] : [`Allowance ${usd(bill.allowance)} used`]),
-		...(bill.billing === "balance" || spent > 0 ? [`Extra usage ${usd(spent)}`] : []),
-	];
-	return facts.length === 0 ? undefined : facts.join(DOT);
 }
 
 /** Unknown views use Chat. */
@@ -84,7 +65,6 @@ export const OPENCODE: ProviderKind<"opencode"> = (() => {
 		field: formField("opencode"),
 		address: (entry) => BASE_URLS[planOf(entry)],
 		balance: "https://opencode.ai/console",
-		facts: billingFacts,
 		check: async (entry, secret, deps, span) => {
 			if (secret === undefined) return { kind: "none" };
 			try {

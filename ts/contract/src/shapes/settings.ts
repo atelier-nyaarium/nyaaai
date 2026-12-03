@@ -143,8 +143,7 @@ export const TestOutcome = z.discriminatedUnion("kind", [
 	/** The model stopped being served. */
 	z.object({ kind: z.literal("unavailable"), status: ModelStatus }),
 	z.object({ kind: z.literal("refused"), code: RefusalCode }),
-	/** The host logs why. */
-	z.object({ kind: z.literal("error") }),
+	z.object({ kind: z.literal("error"), reason: z.string().exactOptional() }),
 ]);
 export type TestOutcome = z.infer<typeof TestOutcome>;
 

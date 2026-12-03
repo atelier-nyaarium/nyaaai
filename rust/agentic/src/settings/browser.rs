@@ -488,7 +488,10 @@ fn outcome_state(outcome: &TestOutcome, provider: Option<&str>) -> Option<StateT
                 text: Some(refusal_text(held.code, &about)),
             })
         }
-        TestOutcome::Error(_) => None,
+        TestOutcome::Error(held) => held.reason.clone().map(|reason| StateText {
+            tone: Some(Tone::Bad),
+            text: Some(reason),
+        }),
     }
 }
 

@@ -265,7 +265,7 @@ function outcomeState(outcome: TestOutcome, provider: string | undefined): State
 		case "refused":
 			return { tone: "bad", text: refusalText(outcome.code, provider === undefined ? {} : { provider }) };
 		case "error":
-			return undefined;
+			return outcome.reason === undefined ? undefined : { tone: "bad", text: outcome.reason };
 	}
 }
 

@@ -69,7 +69,7 @@ function takeFocus(element: HTMLElement | null): void {
 	element?.focus();
 }
 
-/** An order a person drags; `save` answers whether it was kept. */
+/** An order a person drags. */
 function useOrder(ids: readonly string[], save: (order: string[]) => Promise<boolean>) {
 	const listed = ids.join("\n");
 	const [shown, show, restore] = useShown(listed);

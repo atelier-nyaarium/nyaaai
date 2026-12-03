@@ -1,0 +1,77 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "browse.testCard",
+	"name": "test-ended-by-an-error-with-a-reason",
+	"input": {
+		"test": {
+			"entry": "or1",
+			"model": "openrouter:acme/rocket-1",
+			"label": "Rocket 1",
+			"checks": {
+				"toolPlus": {
+					"done": 3,
+					"passed": 3,
+					"verdict": "pass"
+				},
+				"recovery": {
+					"done": 2,
+					"passed": 1
+				},
+				"reasoning": {
+					"done": 0,
+					"passed": 0
+				},
+				"schema": {
+					"done": 0,
+					"passed": 0
+				},
+				"cache": {
+					"done": 0,
+					"passed": 0
+				}
+			},
+			"spent": 0.0124,
+			"estimated": false,
+			"outcome": {
+				"kind": "error",
+				"reason": "Tool call failed."
+			}
+		}
+	},
+	"expected": {
+		"lines": [
+			{
+				"check": "toolPlus",
+				"label": "Tool+",
+				"verdict": "pass",
+				"note": "3/3"
+			},
+			{
+				"check": "recovery",
+				"label": "Bad-argument recovery",
+				"note": "1/2"
+			},
+			{
+				"check": "reasoning",
+				"label": "Reasoning passed back",
+				"note": ""
+			},
+			{
+				"check": "schema",
+				"label": "Schema",
+				"note": ""
+			},
+			{
+				"check": "cache",
+				"label": "Cache",
+				"note": ""
+			}
+		],
+		"state": {
+			"tone": "bad",
+			"text": "Tool call failed."
+		},
+		"spent": "$0.012"
+	}
+}

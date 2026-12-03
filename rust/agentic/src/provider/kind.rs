@@ -11,7 +11,7 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::shapes::model::{BrowseDetail, BrowseModel, ModelRow, ModelUse, ModelView};
 use nyaaai_contract::shapes::provider::{
-    Billed, Disposition, EntryFields, KeyState, KindLine, KindLineField, Limits, ProviderEntry,
+    Disposition, EntryFields, KeyState, KindLine, KindLineField, Limits, ProviderEntry,
     ProviderPlan, ProviderView,
 };
 use nyaaai_contract::shapes::step::Failure;
@@ -203,12 +203,7 @@ pub trait ProviderKind: KeyKind {
     }
 
     /// Provider status facts.
-    fn facts(
-        &self,
-        _state: &KeyState,
-        _entry: &EntryFields,
-        _bill: Option<&Billed>,
-    ) -> Option<String> {
+    fn facts(&self, _state: &KeyState, _entry: &EntryFields) -> Option<String> {
         None
     }
 
@@ -328,7 +323,6 @@ pub fn provider_view(
     entry: &ProviderEntry,
     status: &KeyState,
     kinds: &[Arc<dyn ProviderKind>],
-    bill: Option<&Billed>,
 ) -> ProviderView {
     let kind = kinds.iter().find(|held| held.kind() == entry.kind);
     let fields = EntryFields {
@@ -345,7 +339,7 @@ pub fn provider_view(
         label: entry.label.clone(),
         url: entry.url.clone(),
         status: status.clone(),
-        facts: kind.and_then(|held| held.facts(status, &fields, bill)),
+        facts: kind.and_then(|held| held.facts(status, &fields)),
         balance: kind.and_then(|held| held.balance()).map(|_| ()),
         extra_usage: kind
             .and_then(|held| {

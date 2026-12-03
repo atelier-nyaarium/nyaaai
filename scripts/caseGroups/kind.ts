@@ -9,7 +9,6 @@ import { jsString } from "@nyaaai/contract/json";
 import { z } from "@nyaaai/contract/shape";
 import { BrowseDetail, BrowseModel, ModelUse, type ModelView } from "@nyaaai/contract/shapes/model";
 import {
-	Billed,
 	Disposition,
 	KeyState,
 	KindLine,
@@ -249,23 +248,22 @@ export const kindGroup = caseGroup("kind", {
 				status: KeyState,
 				/** The table's kinds; none given reads `KINDS`. */
 				kinds: z.array(ProviderKindName).exactOptional(),
-				bill: Billed.exactOptional(),
 			}),
 			z.object({ view: ProviderView }),
-			(input) => ({ view: providerView(input.entry, input.status, tableOf(input.kinds), input.bill) }),
+			(input) => ({ view: providerView(input.entry, input.status, tableOf(input.kinds)) }),
 		),
-		/** A kind's Settings lines for states and bills. */
+		/** A kind's Settings lines for states. */
 		facts: kind(
 			z.object({
 				kind: HostedKindName,
 				entry: HostedEntry,
-				rows: z.array(z.object({ state: KeyState, bill: Billed.exactOptional() })),
+				rows: z.array(z.object({ state: KeyState })),
 			}),
 			z.object({ facts: z.array(z.string().nullable()) }),
 			(input) => {
 				const named = hostedKind(input.kind);
 				const entry = entryOf(input.kind, input.entry);
-				return { facts: input.rows.map((row) => named.facts?.(row.state, entry, row.bill) ?? null) };
+				return { facts: input.rows.map((row) => named.facts?.(row.state, entry) ?? null) };
 			},
 		),
 		/** A kind's key check: the state and the requests. */
@@ -307,7 +305,7 @@ export const kindGroup = caseGroup("kind", {
 				return {
 					state,
 					thrown,
-					facts: state === null ? null : (named.facts?.(state, entry, undefined) ?? null),
+					facts: state === null ? null : (named.facts?.(state, entry) ?? null),
 					requests: net.played.requests.map(requestLine),
 					waiting: net.wheel.waiting(),
 				};

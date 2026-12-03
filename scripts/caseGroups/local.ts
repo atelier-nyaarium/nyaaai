@@ -209,7 +209,7 @@ export function factsOf(
 	entry: z.infer<typeof LocalEntry> & { kind: LocalKindName },
 ): string | null {
 	try {
-		return named.facts?.(state, entry, undefined) ?? null;
+		return named.facts?.(state, entry) ?? null;
 	} catch {
 		return null;
 	}
@@ -782,7 +782,7 @@ export const local = caseGroup("local", {
 			(input) => {
 				const named = LOCAL_KINDS[input.kind];
 				const entry = { kind: input.kind, label: "Lab", ...urlOf(input) };
-				return { facts: input.states.map((state) => named.facts?.(state, entry, undefined) ?? null) };
+				return { facts: input.states.map((state) => named.facts?.(state, entry) ?? null) };
 			},
 		),
 		/** A kind's codec: what it sends, how it reads failures. */

@@ -175,6 +175,7 @@ export const modelBrowserCases: CaseSource[] = [
 	test("test-refused", { kind: "refused", code: "unreachable" }, { checks: WAITING }, { provider: "Main" }),
 	test("test-refused-by-a-lost-provider", { kind: "refused", code: "unreachable" }, { checks: WAITING }),
 	test("test-ended-by-an-error", { kind: "error" }, { checks: HALFWAY }),
+	test("test-ended-by-an-error-with-a-reason", { kind: "error", reason: "Tool call failed." }, { checks: HALFWAY }),
 	source("rowPrices", "ranges-free-and-unknown", {
 		rows: [
 			price([0.1, 0.1], [0.4, 0.4]),

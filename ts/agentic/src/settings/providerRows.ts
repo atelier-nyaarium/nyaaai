@@ -101,7 +101,7 @@ export function providerRow(view: ProviderView, lines: readonly KindLine[]): Pro
 	};
 }
 
-/** The add line's check, then why it added nothing. A page gives the refusal as the kind. */
+/** The add line's check, then why it added nothing. */
 export function addState(state: { kind: KeyState["kind"] | RefusalCode } | null): StateText {
 	switch (state?.kind) {
 		case "checking":

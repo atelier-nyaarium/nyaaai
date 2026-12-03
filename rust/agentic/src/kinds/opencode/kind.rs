@@ -4,10 +4,9 @@ use std::sync::Arc;
 
 use nyaaai_contract::fetch::Span;
 use nyaaai_contract::future::BoxFuture;
-use nyaaai_contract::number::fixed_text;
 use nyaaai_contract::shapes::model::ModelView;
 use nyaaai_contract::shapes::provider::{
-    Billed, Disposition, DispositionFallThrough, EntryFields, KeyState, KeyStateNone, KeyStateOk,
+    Disposition, DispositionFallThrough, EntryFields, KeyState, KeyStateNone, KeyStateOk,
     KeyStateRejected, KeyStateUnreachable, NoticeKind, ProviderEntry, ProviderKindName,
     ProviderPlan,
 };
@@ -35,8 +34,6 @@ const PLANS: [(ProviderPlan, &str); 2] = [
 ];
 
 const DEFAULT_PLAN: ProviderPlan = ProviderPlan::Go;
-
-const DOT: &str = " \u{b7} ";
 
 /// A scheduler read as a clock.
 #[derive(Clone)]
@@ -77,27 +74,6 @@ fn catalog_of(route: &Route) -> Option<Arc<OpenCodeCatalog>> {
         .ok()
 }
 
-fn usd(value: f64) -> String {
-    format!("${}", fixed_text(value, 2))
-}
-
-/// Extra usage is Go-only.
-fn billing_facts(entry: &EntryFields, bill: Option<&Billed>) -> Option<String> {
-    let bill = bill?;
-    let spent = bill.cost.unwrap_or(0.0);
-    if plan_of(entry) == ProviderPlan::Payg {
-        return bill.cost.map(|_| format!("{} spent", usd(spent)));
-    }
-    let mut facts = Vec::new();
-    if let Some(allowance) = bill.allowance {
-        facts.push(format!("Allowance {} used", usd(allowance)));
-    }
-    if bill.billing == "balance" || spent > 0.0 {
-        facts.push(format!("Extra usage {}", usd(spent)));
-    }
-    (!facts.is_empty()).then(|| facts.join(DOT))
-}
-
 /// The OpenCode kind; every date comes from the route's deps.
 pub struct OpenCodeKind;
 
@@ -126,15 +102,6 @@ impl ProviderKind for OpenCodeKind {
 
     fn balance(&self) -> Option<&str> {
         Some("https://opencode.ai/console")
-    }
-
-    fn facts(
-        &self,
-        _state: &KeyState,
-        entry: &EntryFields,
-        bill: Option<&Billed>,
-    ) -> Option<String> {
-        billing_facts(entry, bill)
     }
 
     fn check<'a>(

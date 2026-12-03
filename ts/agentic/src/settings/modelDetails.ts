@@ -12,7 +12,7 @@ import type { Browser } from "../provider/kind";
 export class ModelDetails {
 	private readonly held = new WeakMap<Incarnation, Map<string, Promise<BrowseDetail | null>>>();
 
-	/** Null: did not load, and the next read retries. Undefined: the entry changed or left. */
+	/** Null: retries next read. Undefined: the entry changed. */
 	async read(incarnation: Incarnation, browser: Browser, key: string): Promise<BrowseDetail | null | undefined> {
 		if (!incarnation.live) return undefined;
 		const details = this.held.get(incarnation) ?? new Map<string, Promise<BrowseDetail | null>>();

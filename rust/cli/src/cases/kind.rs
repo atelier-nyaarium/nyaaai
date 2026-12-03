@@ -179,12 +179,7 @@ pub fn lines(input: KindLinesInput) -> Outcome<KindLinesResult> {
 
 pub fn provider_view(input: KindProviderViewInput) -> Outcome<KindProviderViewResult> {
     Ok(KindProviderViewResult {
-        view: view_of(
-            &input.entry,
-            &input.status,
-            &table_of(&input.kinds),
-            input.bill.as_ref(),
-        ),
+        view: view_of(&input.entry, &input.status, &table_of(&input.kinds)),
     })
 }
 
@@ -196,7 +191,7 @@ pub fn facts(input: KindFactsInput) -> Outcome<KindFactsResult> {
         facts: input
             .rows
             .iter()
-            .map(|row| named.facts(&row.state, &entry, row.bill.as_ref()))
+            .map(|row| named.facts(&row.state, &entry))
             .collect(),
     })
 }
@@ -258,9 +253,7 @@ pub fn check(input: KindCheckInput) -> Outcome<KindCheckResult> {
         Err(error) => (None, Some(message_of(&error))),
     };
     Ok(KindCheckResult {
-        facts: state
-            .as_ref()
-            .and_then(|state| named.facts(state, &entry, None)),
+        facts: state.as_ref().and_then(|state| named.facts(state, &entry)),
         state,
         thrown,
         requests: request_lines(&net.played)

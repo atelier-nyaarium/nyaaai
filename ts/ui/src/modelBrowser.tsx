@@ -361,7 +361,7 @@ export function ModelBrowser(props: { state: BrowserState; onChange(state: Brows
 	);
 }
 
-/** Opens the browser, at the last test's model. Says what is tested now. */
+/** Opens the browser at the last test's model. */
 export function BrowseModels({ onOpen }: { onOpen(state: BrowserState): void }) {
 	const { snapshot } = useSettings();
 	const { test } = snapshot;

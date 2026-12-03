@@ -505,7 +505,7 @@ pub fn compatible_terms(input: LocalCompatibleTermsInput) -> Outcome<LocalCompat
 
 /// The Settings line; none when the kind cannot read the entry's URL.
 fn facts_of(kind: &dyn ProviderKind, state: &KeyState, entry: &EntryFields) -> Option<String> {
-    kind.facts(state, entry, None)
+    kind.facts(state, entry)
 }
 
 pub fn reach(input: LocalReachInput) -> Outcome<LocalReachResult> {
@@ -1271,7 +1271,7 @@ pub fn kind_facts(input: LocalKindFactsInput) -> Outcome<LocalKindFactsResult> {
         facts: input
             .states
             .iter()
-            .map(|state| which.kind().facts(state, &entry, None))
+            .map(|state| which.kind().facts(state, &entry))
             .collect(),
     })
 }

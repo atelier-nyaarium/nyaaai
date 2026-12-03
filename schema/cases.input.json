@@ -13611,9 +13611,6 @@
 					"items": {
 						"$ref": "provider.input.json#/$defs/ProviderKindName"
 					}
-				},
-				"bill": {
-					"$ref": "provider.input.json#/$defs/Billed"
 				}
 			},
 			"required": [
@@ -13663,9 +13660,6 @@
 						"properties": {
 							"state": {
 								"$ref": "provider.input.json#/$defs/KeyState"
-							},
-							"bill": {
-								"$ref": "provider.input.json#/$defs/Billed"
 							}
 						},
 						"required": [

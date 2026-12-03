@@ -412,6 +412,9 @@
 						"kind": {
 							"type": "string",
 							"const": "error"
+						},
+						"reason": {
+							"type": "string"
 						}
 					},
 					"required": [

@@ -6,8 +6,8 @@ use nyaaai_contract::fetch::Span;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::shapes::model::{ModelView, ModelViewPrice};
 use nyaaai_contract::shapes::provider::{
-    Billed, Disposition, DispositionFallThrough, EntryFields, KeyState, KeyStateOk,
-    KeyStateRejected, KeyStateUnreachable, NoticeKind, ProviderEntry, ProviderKindName,
+    Disposition, DispositionFallThrough, EntryFields, KeyState, KeyStateOk, KeyStateRejected,
+    KeyStateUnreachable, NoticeKind, ProviderEntry, ProviderKindName,
 };
 use nyaaai_contract::shapes::step::{Failure, FailureCategory};
 use nyaaai_contract::url::parse_url;
@@ -197,12 +197,7 @@ impl ProviderKind for LocalKind {
     }
 
     /// URL, then model count.
-    fn facts(
-        &self,
-        state: &KeyState,
-        entry: &EntryFields,
-        _bill: Option<&Billed>,
-    ) -> Option<String> {
+    fn facts(&self, state: &KeyState, entry: &EntryFields) -> Option<String> {
         let url = self.base_of(entry).ok()?;
         let KeyState::Ok(KeyStateOk {
             models: Some(models),

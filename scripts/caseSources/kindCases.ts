@@ -21,17 +21,6 @@ const STATES = [
 	{ kind: "invalid" },
 ];
 
-const BILLS = [
-	{ billing: "balance", allowance: 3.256, cost: 0.1 },
-	{ billing: "allowance", allowance: 5 },
-	{ billing: "allowance" },
-	{ billing: "balance" },
-	{ billing: "balance", cost: 0 },
-	{ billing: "payg", cost: 12.345 },
-	{ billing: "allowance", allowance: 0, cost: 0 },
-	{ billing: "allowance", allowance: 1, cost: 0.004 },
-];
-
 /** An entry per kind; the local ones have a URL. */
 const ENTRIES: Record<ProviderKindName, ProviderEntry> = {
 	opencode: { id: "e1", kind: "opencode", label: "Zen" },
@@ -154,20 +143,6 @@ export const kindCases: CaseSource[] = [
 			}),
 		),
 	),
-	...["go", "payg"].flatMap((plan) =>
-		BILLS.map((bill, at) =>
-			view(`view-opencode-${plan}-bill-${at}`, {
-				entry: { id: "e1", kind: "opencode", label: "Zen", plan },
-				status: { kind: "ok" },
-				bill,
-			}),
-		),
-	),
-	view("view-openrouter-a-bill-adds-nothing", {
-		entry: ENTRIES.openrouter,
-		status: { kind: "ok", usage: 2 },
-		bill: BILLS[0],
-	}),
 	view("view-a-kind-the-table-lacks-has-no-facts-and-no-balance", {
 		entry: ENTRIES.openrouter,
 		status: { kind: "ok", usage: 2 },
@@ -195,24 +170,6 @@ export const kindCases: CaseSource[] = [
 			{ state: { kind: "ok", usage: 1e21, limit: 1e-7 } },
 		],
 	}),
-	facts("facts-openrouter-a-bill-is-ignored", {
-		kind: "openrouter",
-		entry: { label: "Router" },
-		rows: BILLS.map((bill) => ({ state: { kind: "ok", usage: 1 }, bill })),
-	}),
-	...[undefined, "go", "payg"].map((plan) =>
-		facts(`facts-opencode-${plan ?? "no-plan"}-each-bill`, {
-			kind: "opencode",
-			entry: { label: "Zen", ...(plan === undefined ? {} : { plan }) },
-			rows: [{ state: { kind: "ok" } }, ...BILLS.map((bill) => ({ state: { kind: "ok" }, bill }))],
-		}),
-	),
-	facts("facts-opencode-the-state-does-not-matter", {
-		kind: "opencode",
-		entry: { label: "Zen", plan: "go" },
-		rows: STATES.map((state) => ({ state, bill: BILLS[0] })),
-	}),
-
 	// The codec.
 	...HOSTED_KINDS.flatMap((kind) => [
 		codecCase(`codec-${kind}-a-stream-request-no-view`, kind, { failures: FAILURES }),

@@ -26563,7 +26563,6 @@ pub struct KindProviderViewInput {
     pub entry: nyaaai_contract::shapes::provider::ProviderEntry,
     pub status: nyaaai_contract::shapes::provider::KeyState,
     pub kinds: Option<Vec<nyaaai_contract::shapes::provider::ProviderKindName>>,
-    pub bill: Option<nyaaai_contract::shapes::provider::Billed>,
 }
 
 impl Shape for KindProviderViewInput {
@@ -26588,17 +26587,10 @@ impl Shape for KindProviderViewInput {
                 nyaaai_contract::shapes::provider::ProviderKindName::decode_at,
             )
         })?;
-        let bill = shape::optional(
-            object,
-            "bill",
-            at,
-            nyaaai_contract::shapes::provider::Billed::decode_at,
-        )?;
         Ok(Self {
             entry,
             status,
             kinds,
-            bill,
         })
     }
 
@@ -26611,9 +26603,6 @@ impl Shape for KindProviderViewInput {
                 "kinds",
                 Value::Array(held.iter().map(|held| held.encode()).collect()),
             );
-        }
-        if let Some(held) = &self.bill {
-            object.insert("bill", held.encode());
         }
         Value::Object(object)
     }
@@ -26739,7 +26728,6 @@ impl Shape for KindFactsInputEntry {
 #[derive(Debug, Clone, PartialEq)]
 pub struct KindFactsInputRowsItem {
     pub state: nyaaai_contract::shapes::provider::KeyState,
-    pub bill: Option<nyaaai_contract::shapes::provider::Billed>,
 }
 
 impl Shape for KindFactsInputRowsItem {
@@ -26751,21 +26739,12 @@ impl Shape for KindFactsInputRowsItem {
             at,
             nyaaai_contract::shapes::provider::KeyState::decode_at,
         )?;
-        let bill = shape::optional(
-            object,
-            "bill",
-            at,
-            nyaaai_contract::shapes::provider::Billed::decode_at,
-        )?;
-        Ok(Self { state, bill })
+        Ok(Self { state })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("state", self.state.encode());
-        if let Some(held) = &self.bill {
-            object.insert("bill", held.encode());
-        }
         Value::Object(object)
     }
 }

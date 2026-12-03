@@ -4,7 +4,6 @@ import type { Budgets, Fetch, Span } from "@nyaaai/contract/fetch";
 import type { ModelRegistry } from "@nyaaai/contract/modelRegistry";
 import type { BrowseDetail, BrowseModel, ModelRow, ModelUse, ModelView } from "@nyaaai/contract/shapes/model";
 import type {
-	Billed,
 	Disposition,
 	EntryFields,
 	KeyState,
@@ -116,7 +115,7 @@ export interface ProviderKind<K extends ProviderKindName = ProviderKindName> ext
 	/** Delayed generation stats. */
 	readonly stats?: true;
 	/** Provider status facts. */
-	facts?(state: KeyState, entry: EntryFields, bill: Billed | undefined): string | undefined;
+	facts?(state: KeyState, entry: EntryFields): string | undefined;
 	/** Key or URL check; its reads draw from the span. */
 	check(entry: EntryFields, secret: string | undefined, deps: KindDeps, span: Span): Promise<KeyState>;
 	transport(entry: EntryFields, key: KeySource, deps: KindDeps): Transport;
@@ -167,10 +166,9 @@ export function providerView(
 	entry: ProviderEntry,
 	status: KeyState,
 	kinds: Partial<Record<ProviderKindName, ProviderKind>>,
-	bill?: Billed,
 ): ProviderView {
 	const kind = kinds[entry.kind];
-	const facts = kind?.facts?.(status, entry, bill);
+	const facts = kind?.facts?.(status, entry);
 	const plan =
 		kind === undefined ? undefined : ENTRY_RULES[entry.kind].plans.find((each) => each.plan === entry.plan);
 	return {

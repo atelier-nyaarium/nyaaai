@@ -14253,9 +14253,6 @@
 					"items": {
 						"$ref": "provider.output.json#/$defs/ProviderKindName"
 					}
-				},
-				"bill": {
-					"$ref": "provider.output.json#/$defs/Billed"
 				}
 			},
 			"required": [
@@ -14308,9 +14305,6 @@
 						"properties": {
 							"state": {
 								"$ref": "provider.output.json#/$defs/KeyState"
-							},
-							"bill": {
-								"$ref": "provider.output.json#/$defs/Billed"
 							}
 						},
 						"required": [

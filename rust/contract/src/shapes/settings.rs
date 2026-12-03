@@ -812,7 +812,9 @@ impl Shape for TestOutcomeRefused {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct TestOutcomeError {}
+pub struct TestOutcomeError {
+    pub reason: Option<String>,
+}
 
 impl Shape for TestOutcomeError {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
@@ -820,12 +822,16 @@ impl Shape for TestOutcomeError {
         shape::required(object, "kind", at, |value, at| {
             shape::is_text(value, at, "error")
         })?;
-        Ok(Self {})
+        let reason = shape::optional(object, "reason", at, shape::text)?;
+        Ok(Self { reason })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("kind", Value::from("error"));
+        if let Some(held) = &self.reason {
+            object.insert("reason", Value::from(held.as_str()));
+        }
         Value::Object(object)
     }
 }
