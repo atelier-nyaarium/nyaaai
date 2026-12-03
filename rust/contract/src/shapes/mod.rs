@@ -11,4 +11,7 @@ pub mod session_cut;
 pub mod sessions;
 pub mod settings;
 pub mod step;
+pub mod thread;
+pub mod thread_event;
+pub mod thread_hooks;
 pub mod usage;

@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-RestoredReadEntry",
+	"input": {
+		"set": "thread",
+		"shape": "RestoredReadEntry",
+		"texts": [
+			"{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false}",
+			"{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}",
+			"{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false,\"extra\":1}",
+			"{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\"}",
+			"{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":\"no\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"text"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"isError"
+				]
+			}
+		]
+	}
+}

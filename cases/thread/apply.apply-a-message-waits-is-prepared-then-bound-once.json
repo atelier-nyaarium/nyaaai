@@ -1,0 +1,113 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-message-waits-is-prepared-then-bound-once",
+	"input": {
+		"events": [
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 5,
+				"text": "m1"
+			},
+			{
+				"kind": "messagePrepared",
+				"message": "m1",
+				"files": "<files/>",
+				"note": "note"
+			},
+			{
+				"kind": "messagePrepared",
+				"message": "m1",
+				"note": "later"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 6
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "messagePrepared",
+				"message": "m1",
+				"files": "late"
+			},
+			{
+				"kind": "messagePrepared",
+				"message": "nobody"
+			},
+			{
+				"kind": "messageBound",
+				"message": "nobody",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 9,
+				"text": "m1"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 5,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 6
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 5,
+					"runId": "r1",
+					"text": "m1",
+					"note": "later",
+					"startsRun": true
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 5,
+				"refusal": "boundMessage"
+			},
+			{
+				"at": 6,
+				"refusal": "boundMessage"
+			},
+			{
+				"at": 7,
+				"refusal": "unknownMessage"
+			},
+			{
+				"at": 8,
+				"refusal": "unknownMessage"
+			},
+			{
+				"at": 9,
+				"refusal": "knownId"
+			}
+		]
+	}
+}

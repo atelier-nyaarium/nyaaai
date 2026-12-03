@@ -1,0 +1,219 @@
+// What changes a conversation record.
+
+import { shapeSet, z } from "../shape";
+import { Notice } from "./health";
+import { SkipReason } from "./provider";
+import {
+	CallEffect,
+	CallStatus,
+	Coverage,
+	CoveredStep,
+	CutSummary,
+	RunEnd,
+	Slots,
+	StepPart,
+	StepProducer,
+	StepTokens,
+	TurnOutcome,
+} from "./thread";
+import { Cost } from "./usage";
+
+////////////////////////////////
+//  Shapes
+
+/** A read attached again with its summary. */
+export const RestoredRead = z.object({
+	id: z.string(),
+	callId: z.string(),
+	tool: z.string(),
+	arguments: z.string(),
+	text: z.string(),
+	isError: z.boolean(),
+	effect: CallEffect.exactOptional(),
+});
+export type RestoredRead = z.infer<typeof RestoredRead>;
+
+/** The first shown message and the count of rewinds and redos a title was made on. */
+export const TitleFence = z.object({ first: z.string(), moves: z.int().min(0) });
+export type TitleFence = z.infer<typeof TitleFence>;
+
+/** Each carries its own ids and times. */
+export const ThreadEvent = z.discriminatedUnion("kind", [
+	/** Accepted, bound to no run yet. */
+	z.object({
+		kind: z.literal("message"),
+		id: z.string(),
+		at: z.number(),
+		text: z.string(),
+		files: z.string().exactOptional(),
+		note: z.string().exactOptional(),
+		slots: Slots.exactOptional(),
+	}),
+	z.object({
+		kind: z.literal("messagePrepared"),
+		message: z.string(),
+		files: z.string().exactOptional(),
+		note: z.string().exactOptional(),
+	}),
+	/** Once. */
+	z.object({ kind: z.literal("messageBound"), message: z.string(), runId: z.string(), startsRun: z.boolean() }),
+	/** A joined message enters the run after step `after`. */
+	z.object({ kind: z.literal("messageTaken"), message: z.string(), after: z.string().exactOptional() }),
+	/** Before the run takes it. */
+	z.object({ kind: z.literal("messageWithdrawn"), message: z.string() }),
+	z.object({
+		kind: z.literal("runStarted"),
+		id: z.string(),
+		at: z.number(),
+		model: z.string().exactOptional(),
+		effort: z.string().exactOptional(),
+		slots: Slots.exactOptional(),
+	}),
+	z.object({ kind: z.literal("runLive"), runId: z.string(), at: z.number() }),
+	z.object({ kind: z.literal("stopRequested"), runId: z.string(), at: z.number() }),
+	z.object({ kind: z.literal("runSettled"), runId: z.string(), at: z.number(), end: RunEnd }),
+	/** `id` is the step's. */
+	z.object({
+		kind: z.literal("stepEnded"),
+		id: z.string(),
+		runId: z.string(),
+		at: z.number(),
+		producer: StepProducer,
+		parts: z.array(StepPart),
+		finish: z.string().exactOptional(),
+		tokens: StepTokens.exactOptional(),
+		cost: Cost.exactOptional(),
+		generation: z.string().exactOptional(),
+	}),
+	/** Settles one call, once; it may follow its run's settling. */
+	z.object({
+		kind: z.literal("toolResult"),
+		runId: z.string(),
+		stepId: z.string(),
+		index: z.int().min(0),
+		input: z.unknown().exactOptional(),
+		status: CallStatus,
+		effect: CallEffect.exactOptional(),
+		output: z.unknown().exactOptional(),
+		error: z.object({ code: z.string(), message: z.string(), fix: z.string() }).exactOptional(),
+		result: z.object({ text: z.string(), isError: z.boolean() }).exactOptional(),
+		slots: Slots.exactOptional(),
+	}),
+	/** Lands whole: the summary, its restored reads, the kept steps whose thoughts retire. */
+	z.object({
+		kind: z.literal("summary"),
+		id: z.string(),
+		runId: z.string().exactOptional(),
+		at: z.number(),
+		text: z.string(),
+		covers: Coverage,
+		after: z.string().exactOptional(),
+		tokens: StepTokens.exactOptional(),
+		cost: Cost.exactOptional(),
+		restored: z.array(RestoredRead),
+		retired: z.array(CoveredStep),
+	}),
+	z.object({
+		kind: z.literal("rotation"),
+		id: z.string(),
+		runId: z.string(),
+		at: z.number(),
+		covers: Coverage,
+		after: z.string().exactOptional(),
+	}),
+	z.object({ kind: z.literal("thoughtsRetired"), runId: z.string(), steps: z.array(CoveredStep) }),
+	z.object({
+		kind: z.literal("usage"),
+		id: z.string(),
+		runId: z.string().exactOptional(),
+		at: z.number(),
+		tokens: StepTokens.exactOptional(),
+		cost: Cost.exactOptional(),
+		model: z.string().exactOptional(),
+		finish: z.string().exactOptional(),
+		provider: z.string().exactOptional(),
+		generation: z.string().exactOptional(),
+		purpose: z.enum(["title", "failed", "summary"]).exactOptional(),
+	}),
+	/** An `id` the record holds replaces that notice in place. */
+	z.object({ kind: z.literal("notice"), id: z.string(), runId: z.string(), at: z.number(), notice: Notice }),
+	z.object({
+		kind: z.literal("skipped"),
+		id: z.string(),
+		runId: z.string(),
+		at: z.number(),
+		stepId: z.string().exactOptional(),
+		entry: z.string(),
+		label: z.string(),
+		reason: SkipReason,
+	}),
+	z.object({
+		kind: z.literal("turnEnd"),
+		id: z.string(),
+		runId: z.string(),
+		at: z.number(),
+		outcome: TurnOutcome,
+		answer: z.unknown().exactOptional(),
+		question: z.string().exactOptional(),
+		issues: z.array(z.string()).exactOptional(),
+		last: z.string().exactOptional(),
+	}),
+	z.object({
+		kind: z.literal("rewind"),
+		id: z.string(),
+		at: z.number(),
+		entry: z.string(),
+		runs: z.array(z.string()),
+		slots: Slots.exactOptional(),
+	}),
+	z.object({ kind: z.literal("redo"), id: z.string(), at: z.number(), rewind: z.string() }),
+	z.object({
+		kind: z.literal("cut"),
+		id: z.string(),
+		at: z.number(),
+		mode: z.enum(["clear", "compact"]),
+		through: z.string(),
+		summary: CutSummary.exactOptional(),
+	}),
+	z.object({ kind: z.literal("uncut"), id: z.string(), at: z.number(), cut: z.string() }),
+	/** A model's title needs its fence. */
+	z.object({
+		kind: z.literal("titled"),
+		title: z.string(),
+		by: z.enum(["person", "model"]),
+		fence: TitleFence.exactOptional(),
+	}),
+	/** The next run's defaults; an absent `effort` clears it. */
+	z.object({ kind: z.literal("configured"), model: z.string(), effort: z.string().exactOptional() }),
+	z.object({
+		kind: z.literal("custom"),
+		id: z.string(),
+		runId: z.string().exactOptional(),
+		at: z.number(),
+		owner: z.string(),
+		payload: z.unknown(),
+	}),
+]);
+export type ThreadEvent = z.infer<typeof ThreadEvent>;
+
+/** Why an event changed nothing. */
+export const ThreadRefusal = z.enum([
+	"unknownRun",
+	"settledRun",
+	"knownRun",
+	"unknownMessage",
+	"boundMessage",
+	"takenMessage",
+	"unknownStep",
+	"settledCall",
+	"unknownEntry",
+	"knownId",
+	"notRewindable",
+	"notRedoable",
+	"notCuttable",
+	"stale",
+	"damaged",
+]);
+export type ThreadRefusal = z.infer<typeof ThreadRefusal>;
+
+export const threadEventSet = shapeSet("threadEvent", { RestoredRead, TitleFence, ThreadEvent, ThreadRefusal });

@@ -1,0 +1,118 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-run-starts-once-goes-live-stops-and-settles-once",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1,
+				"model": "m/one",
+				"effort": "high",
+				"slots": {
+					"host": {
+						"target": "workspace"
+					}
+				}
+			},
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 2
+			},
+			{
+				"kind": "runLive",
+				"runId": "r1",
+				"at": 3
+			},
+			{
+				"kind": "stopRequested",
+				"runId": "r1",
+				"at": 4
+			},
+			{
+				"kind": "stopRequested",
+				"runId": "r1",
+				"at": 5
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 6,
+				"end": "stopped"
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runLive",
+				"runId": "r1",
+				"at": 8
+			},
+			{
+				"kind": "stopRequested",
+				"runId": "r1",
+				"at": 8
+			},
+			{
+				"kind": "runLive",
+				"runId": "nobody",
+				"at": 8
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [
+				{
+					"id": "r1",
+					"model": "m/one",
+					"effort": "high",
+					"startedAt": 1,
+					"liveAt": 3,
+					"stopRequestedAt": 4,
+					"settledAt": 6,
+					"end": "stopped",
+					"slots": {
+						"host": {
+							"target": "workspace"
+						}
+					}
+				}
+			],
+			"entries": []
+		},
+		"refused": [
+			{
+				"at": 1,
+				"refusal": "knownRun"
+			},
+			{
+				"at": 6,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 7,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 8,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 9,
+				"refusal": "unknownRun"
+			}
+		]
+	}
+}

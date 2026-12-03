@@ -1,0 +1,177 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-join-is-taken-once-after-a-step-of-its-run",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "message",
+				"id": "j1",
+				"at": 2,
+				"text": "j1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j1",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "message",
+				"id": "j2",
+				"at": 2,
+				"text": "j2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j2",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j1",
+				"after": "nobody"
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 3,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j1",
+				"after": "s1"
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j1",
+				"after": "s1"
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j2"
+			},
+			{
+				"kind": "messageTaken",
+				"message": "m1"
+			},
+			{
+				"kind": "messageTaken",
+				"message": "nobody"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 2,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "message",
+					"id": "j1",
+					"at": 2,
+					"runId": "r1",
+					"text": "j1",
+					"startsRun": false,
+					"taken": {
+						"after": "s1"
+					}
+				},
+				{
+					"kind": "message",
+					"id": "j2",
+					"at": 2,
+					"runId": "r1",
+					"text": "j2",
+					"startsRun": false,
+					"taken": {}
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 3,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 7,
+				"refusal": "unknownStep"
+			},
+			{
+				"at": 10,
+				"refusal": "takenMessage"
+			},
+			{
+				"at": 12,
+				"refusal": "unknownMessage"
+			},
+			{
+				"at": 13,
+				"refusal": "unknownMessage"
+			}
+		]
+	}
+}

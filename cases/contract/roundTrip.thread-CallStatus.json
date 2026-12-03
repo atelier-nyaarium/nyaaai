@@ -1,0 +1,36 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-CallStatus",
+	"input": {
+		"set": "thread",
+		"shape": "CallStatus",
+		"texts": [
+			"\"ok\"",
+			"\"cancelled\"",
+			"\"unknown\"",
+			"\"fine\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"ok\""
+			},
+			{
+				"ok": true,
+				"text": "\"cancelled\""
+			},
+			{
+				"ok": true,
+				"text": "\"unknown\""
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

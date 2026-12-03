@@ -1,0 +1,36 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-TurnOutcome",
+	"input": {
+		"set": "thread",
+		"shape": "TurnOutcome",
+		"texts": [
+			"\"done\"",
+			"\"parked\"",
+			"\"schemaFailed\"",
+			"\"lost\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"done\""
+			},
+			{
+				"ok": true,
+				"text": "\"parked\""
+			},
+			{
+				"ok": true,
+				"text": "\"schemaFailed\""
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

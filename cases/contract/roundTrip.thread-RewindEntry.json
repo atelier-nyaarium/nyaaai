@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-RewindEntry",
+	"input": {
+		"set": "thread",
+		"shape": "RewindEntry",
+		"texts": [
+			"{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"]}",
+			"{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"],\"slots\":{\"note\":{\"any\":[1]}}}",
+			"{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"],\"extra\":1}",
+			"{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"],\"slots\":{\"note\":{\"any\":[1]}}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"]}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"runs"
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-UsageEntry",
+	"input": {
+		"set": "thread",
+		"shape": "UsageEntry",
+		"texts": [
+			"{\"kind\":\"usage\",\"id\":\"e1\",\"at\":1}",
+			"{\"kind\":\"usage\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false},\"model\":\"m\",\"finish\":\"stop\",\"provider\":\"p\",\"generation\":\"g\",\"purpose\":\"title\"}",
+			"{\"kind\":\"usage\",\"id\":\"e1\",\"at\":1,\"extra\":1}",
+			"{\"kind\":\"usage\",\"id\":\"e1\",\"at\":1,\"purpose\":\"other\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"usage\",\"id\":\"e1\",\"at\":1}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"usage\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false},\"model\":\"m\",\"finish\":\"stop\",\"provider\":\"p\",\"generation\":\"g\",\"purpose\":\"title\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"usage\",\"id\":\"e1\",\"at\":1}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"purpose"
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-StepEntry",
+	"input": {
+		"set": "thread",
+		"shape": "StepEntry",
+		"texts": [
+			"{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[]}",
+			"{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[],\"finish\":\"stop\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false},\"generation\":\"g\",\"thoughtsRetired\":true}",
+			"{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[],\"extra\":1}",
+			"{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":\"oops\"}",
+			"{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"parts\":[]}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[],\"finish\":\"stop\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false},\"generation\":\"g\",\"thoughtsRetired\":true}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"step\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[]}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"parts"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"producer"
+				]
+			}
+		]
+	}
+}

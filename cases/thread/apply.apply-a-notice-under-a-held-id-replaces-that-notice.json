@@ -1,0 +1,215 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-notice-under-a-held-id-replaces-that-notice",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "notice",
+				"id": "r1/notice",
+				"runId": "r1",
+				"at": 3,
+				"notice": {
+					"kind": "noModel"
+				}
+			},
+			{
+				"kind": "notice",
+				"id": "r1/notice/retry",
+				"runId": "r1",
+				"at": 4,
+				"notice": {
+					"kind": "providerOverloaded",
+					"model": "One"
+				}
+			},
+			{
+				"kind": "notice",
+				"id": "r1/notice",
+				"runId": "r1",
+				"at": 5,
+				"notice": {
+					"kind": "streamFailed",
+					"message": "down"
+				}
+			},
+			{
+				"kind": "notice",
+				"id": "s1",
+				"runId": "r1",
+				"at": 5,
+				"notice": {
+					"kind": "noModel"
+				}
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 6
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 6,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "notice",
+				"id": "r1/notice",
+				"runId": "r2",
+				"at": 7,
+				"notice": {
+					"kind": "noModel"
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 8,
+				"end": "done"
+			},
+			{
+				"kind": "notice",
+				"id": "r2/notice",
+				"runId": "r2",
+				"at": 9,
+				"notice": {
+					"kind": "noModel"
+				}
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 6,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1
+				},
+				{
+					"id": "r2",
+					"startedAt": 6,
+					"settledAt": 8,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				},
+				{
+					"kind": "notice",
+					"id": "r1/notice",
+					"at": 3,
+					"runId": "r1",
+					"notice": {
+						"kind": "streamFailed",
+						"message": "down"
+					}
+				},
+				{
+					"kind": "notice",
+					"id": "r1/notice/retry",
+					"at": 4,
+					"runId": "r1",
+					"notice": {
+						"kind": "providerOverloaded",
+						"model": "One"
+					}
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 6,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 7,
+				"refusal": "knownId"
+			},
+			{
+				"at": 11,
+				"refusal": "knownId"
+			},
+			{
+				"at": 13,
+				"refusal": "settledRun"
+			}
+		]
+	}
+}

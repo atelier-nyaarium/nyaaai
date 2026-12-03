@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-MessageEntry",
+	"input": {
+		"set": "thread",
+		"shape": "MessageEntry",
+		"texts": [
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}",
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"runId\":\"r1\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"withdrawn\":true,\"slots\":{\"note\":{\"any\":[1]}}}",
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"extra\":1}",
+			"{\"kind\":\"message\",\"id\":\"m1\",\"at\":1}",
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"withdrawn\":false}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"text\":\"hi\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"withdrawn\":true,\"slots\":{\"note\":{\"any\":[1]}}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"text"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"withdrawn"
+				]
+			}
+		]
+	}
+}

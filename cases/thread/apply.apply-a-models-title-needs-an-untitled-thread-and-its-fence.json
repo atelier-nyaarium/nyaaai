@@ -1,0 +1,187 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-models-title-needs-an-untitled-thread-and-its-fence",
+	"input": {
+		"events": [
+			{
+				"kind": "titled",
+				"title": "Too early",
+				"by": "model",
+				"fence": {
+					"first": "m1",
+					"moves": 0
+				}
+			},
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "titled",
+				"title": "No fence",
+				"by": "model"
+			},
+			{
+				"kind": "titled",
+				"title": "Other message",
+				"by": "model",
+				"fence": {
+					"first": "m2",
+					"moves": 0
+				}
+			},
+			{
+				"kind": "titled",
+				"title": "Other moves",
+				"by": "model",
+				"fence": {
+					"first": "m1",
+					"moves": 1
+				}
+			},
+			{
+				"kind": "titled",
+				"title": "First",
+				"by": "model",
+				"fence": {
+					"first": "m1",
+					"moves": 0
+				}
+			},
+			{
+				"kind": "titled",
+				"title": "Second",
+				"by": "model",
+				"fence": {
+					"first": "m1",
+					"moves": 0
+				}
+			},
+			{
+				"kind": "titled",
+				"title": "Mine",
+				"by": "person"
+			},
+			{
+				"kind": "titled",
+				"title": "Third",
+				"by": "model",
+				"fence": {
+					"first": "m1",
+					"moves": 0
+				}
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "Mine",
+			"titledBy": "person",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 0,
+				"refusal": "stale"
+			},
+			{
+				"at": 6,
+				"refusal": "stale"
+			},
+			{
+				"at": 7,
+				"refusal": "stale"
+			},
+			{
+				"at": 8,
+				"refusal": "stale"
+			},
+			{
+				"at": 10,
+				"refusal": "stale"
+			},
+			{
+				"at": 12,
+				"refusal": "stale"
+			}
+		]
+	}
+}

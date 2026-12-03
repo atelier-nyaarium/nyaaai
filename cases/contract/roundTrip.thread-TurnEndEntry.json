@@ -1,0 +1,43 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-TurnEndEntry",
+	"input": {
+		"set": "thread",
+		"shape": "TurnEndEntry",
+		"texts": [
+			"{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"done\"}",
+			"{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"done\",\"answer\":{\"a\":1},\"question\":\"q\",\"issues\":[\"i\"],\"last\":\"l\"}",
+			"{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"done\",\"extra\":1}",
+			"{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"parked\"}",
+			"{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"lost\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"done\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"done\",\"answer\":{\"a\":1},\"question\":\"q\",\"issues\":[\"i\"],\"last\":\"l\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"done\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"turnEnd\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"outcome\":\"parked\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"outcome"
+				]
+			}
+		]
+	}
+}

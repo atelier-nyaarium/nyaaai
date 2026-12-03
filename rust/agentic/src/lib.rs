@@ -22,5 +22,6 @@ pub mod schema_projection;
 pub mod settings;
 pub mod sse;
 pub mod step;
+pub mod thread;
 pub mod transport;
 pub mod usage;

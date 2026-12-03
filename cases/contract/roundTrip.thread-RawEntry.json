@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-RawEntry",
+	"input": {
+		"set": "thread",
+		"shape": "RawEntry",
+		"texts": [
+			"{}",
+			"{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}",
+			"{\"a\":[1]}",
+			"[]",
+			"\"x\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"a\":[1]}"
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

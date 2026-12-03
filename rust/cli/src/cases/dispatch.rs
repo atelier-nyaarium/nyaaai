@@ -220,6 +220,9 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::HandoffThereAndBackInput,
             shapes::HandoffThereAndBackResult,
         >(input, super::handoff::there_and_back),
+        "thread.apply" => {
+            run::<shapes::ThreadApplyInput, shapes::ThreadApplyResult>(input, super::thread::apply)
+        }
         "sessions.list" => run_with::<shapes::SessionsListInput, shapes::SessionsListResult>(
             input,
             root,

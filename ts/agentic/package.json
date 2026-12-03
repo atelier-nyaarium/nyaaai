@@ -75,6 +75,8 @@
 		"./settings/text": "./src/settings/text.ts",
 		"./sse": "./src/sse.ts",
 		"./step": "./src/step.ts",
+		"./thread/apply": "./src/thread/apply.ts",
+		"./thread/entries": "./src/thread/entries.ts",
 		"./transport": "./src/transport.ts",
 		"./usage/cost": "./src/usage/cost.ts",
 		"./usage/meter": "./src/usage/meter.ts",

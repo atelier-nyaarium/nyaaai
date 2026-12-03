@@ -1,0 +1,289 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-redo-takes-the-latest-rewind-until-a-message-follows",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "redo",
+				"id": "d0",
+				"at": 9,
+				"rewind": "w1"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 10,
+				"entry": "m2",
+				"runs": [
+					"r2"
+				]
+			},
+			{
+				"kind": "rewind",
+				"id": "w2",
+				"at": 11,
+				"entry": "m1",
+				"runs": [
+					"r1"
+				]
+			},
+			{
+				"kind": "redo",
+				"id": "d1",
+				"at": 12,
+				"rewind": "w1"
+			},
+			{
+				"kind": "redo",
+				"id": "d1",
+				"at": 12,
+				"rewind": "w2"
+			},
+			{
+				"kind": "redo",
+				"id": "d2",
+				"at": 13,
+				"rewind": "w1"
+			},
+			{
+				"kind": "rewind",
+				"id": "w3",
+				"at": 14,
+				"entry": "m1",
+				"runs": [
+					"r1"
+				]
+			},
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 15,
+				"text": "q1"
+			},
+			{
+				"kind": "redo",
+				"id": "d3",
+				"at": 16,
+				"rewind": "w3"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 15,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				},
+				{
+					"id": "r2",
+					"startedAt": 5,
+					"settledAt": 7,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 5,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 6,
+					"runId": "r2",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s2"
+						}
+					]
+				},
+				{
+					"kind": "rewind",
+					"id": "w1",
+					"at": 10,
+					"entry": "m2",
+					"runs": [
+						"r2"
+					]
+				},
+				{
+					"kind": "rewind",
+					"id": "w2",
+					"at": 11,
+					"entry": "m1",
+					"runs": [
+						"r1"
+					]
+				},
+				{
+					"kind": "redo",
+					"id": "d1",
+					"at": 12,
+					"rewind": "w2"
+				},
+				{
+					"kind": "rewind",
+					"id": "w3",
+					"at": 14,
+					"entry": "m1",
+					"runs": [
+						"r1"
+					]
+				},
+				{
+					"kind": "message",
+					"id": "q1",
+					"at": 15,
+					"text": "q1"
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 10,
+				"refusal": "notRedoable"
+			},
+			{
+				"at": 13,
+				"refusal": "notRedoable"
+			},
+			{
+				"at": 15,
+				"refusal": "notRedoable"
+			},
+			{
+				"at": 18,
+				"refusal": "notRedoable"
+			}
+		]
+	}
+}

@@ -1,0 +1,100 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-damage-outside-the-history-refuses-nothing",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "usage",
+						"id": "u1",
+						"at": 2,
+						"tokens": 3
+					}
+				},
+				{
+					"kind": "voiceNote",
+					"id": "v1",
+					"clip": "a.ogg"
+				}
+			]
+		}
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				},
+				{
+					"id": "r2",
+					"startedAt": 5
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "usage",
+						"id": "u1",
+						"at": 2,
+						"tokens": 3
+					}
+				},
+				{
+					"kind": "voiceNote",
+					"id": "v1",
+					"clip": "a.ogg"
+				}
+			]
+		},
+		"refused": []
+	}
+}

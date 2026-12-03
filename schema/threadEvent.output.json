@@ -1,0 +1,895 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "threadEvent.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"RestoredRead": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"callId": {
+					"type": "string"
+				},
+				"tool": {
+					"type": "string"
+				},
+				"arguments": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"isError": {
+					"type": "boolean"
+				},
+				"effect": {
+					"$ref": "thread.output.json#/$defs/CallEffect"
+				}
+			},
+			"required": [
+				"id",
+				"callId",
+				"tool",
+				"arguments",
+				"text",
+				"isError"
+			],
+			"additionalProperties": false
+		},
+		"TitleFence": {
+			"type": "object",
+			"properties": {
+				"first": {
+					"type": "string"
+				},
+				"moves": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"first",
+				"moves"
+			],
+			"additionalProperties": false
+		},
+		"ThreadEvent": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "message"
+						},
+						"id": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"text": {
+							"type": "string"
+						},
+						"files": {
+							"type": "string"
+						},
+						"note": {
+							"type": "string"
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at",
+						"text"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "messagePrepared"
+						},
+						"message": {
+							"type": "string"
+						},
+						"files": {
+							"type": "string"
+						},
+						"note": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "messageBound"
+						},
+						"message": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"startsRun": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"kind",
+						"message",
+						"runId",
+						"startsRun"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "messageTaken"
+						},
+						"message": {
+							"type": "string"
+						},
+						"after": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "messageWithdrawn"
+						},
+						"message": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "runStarted"
+						},
+						"id": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"effort": {
+							"type": "string"
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "runLive"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"at"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "stopRequested"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"at"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "runSettled"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"end": {
+							"$ref": "thread.output.json#/$defs/RunEnd"
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"at",
+						"end"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "stepEnded"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"producer": {
+							"$ref": "thread.output.json#/$defs/StepProducer"
+						},
+						"parts": {
+							"type": "array",
+							"items": {
+								"$ref": "thread.output.json#/$defs/StepPart"
+							}
+						},
+						"finish": {
+							"type": "string"
+						},
+						"tokens": {
+							"$ref": "thread.output.json#/$defs/StepTokens"
+						},
+						"cost": {
+							"$ref": "usage.output.json#/$defs/Cost"
+						},
+						"generation": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"runId",
+						"at",
+						"producer",
+						"parts"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "toolResult"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"stepId": {
+							"type": "string"
+						},
+						"index": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"input": {},
+						"status": {
+							"$ref": "thread.output.json#/$defs/CallStatus"
+						},
+						"effect": {
+							"$ref": "thread.output.json#/$defs/CallEffect"
+						},
+						"output": {},
+						"error": {
+							"type": "object",
+							"properties": {
+								"code": {
+									"type": "string"
+								},
+								"message": {
+									"type": "string"
+								},
+								"fix": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"code",
+								"message",
+								"fix"
+							],
+							"additionalProperties": false
+						},
+						"result": {
+							"type": "object",
+							"properties": {
+								"text": {
+									"type": "string"
+								},
+								"isError": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"text",
+								"isError"
+							],
+							"additionalProperties": false
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"stepId",
+						"index",
+						"status"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "summary"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"text": {
+							"type": "string"
+						},
+						"covers": {
+							"$ref": "thread.output.json#/$defs/Coverage"
+						},
+						"after": {
+							"type": "string"
+						},
+						"tokens": {
+							"$ref": "thread.output.json#/$defs/StepTokens"
+						},
+						"cost": {
+							"$ref": "usage.output.json#/$defs/Cost"
+						},
+						"restored": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/RestoredRead"
+							}
+						},
+						"retired": {
+							"type": "array",
+							"items": {
+								"$ref": "thread.output.json#/$defs/CoveredStep"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at",
+						"text",
+						"covers",
+						"restored",
+						"retired"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "rotation"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"covers": {
+							"$ref": "thread.output.json#/$defs/Coverage"
+						},
+						"after": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"runId",
+						"at",
+						"covers"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "thoughtsRetired"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"steps": {
+							"type": "array",
+							"items": {
+								"$ref": "thread.output.json#/$defs/CoveredStep"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"steps"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "usage"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"tokens": {
+							"$ref": "thread.output.json#/$defs/StepTokens"
+						},
+						"cost": {
+							"$ref": "usage.output.json#/$defs/Cost"
+						},
+						"model": {
+							"type": "string"
+						},
+						"finish": {
+							"type": "string"
+						},
+						"provider": {
+							"type": "string"
+						},
+						"generation": {
+							"type": "string"
+						},
+						"purpose": {
+							"type": "string",
+							"enum": [
+								"title",
+								"failed",
+								"summary"
+							]
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "notice"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"notice": {
+							"$ref": "health.output.json#/$defs/Notice"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"runId",
+						"at",
+						"notice"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "skipped"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"stepId": {
+							"type": "string"
+						},
+						"entry": {
+							"type": "string"
+						},
+						"label": {
+							"type": "string"
+						},
+						"reason": {
+							"$ref": "provider.output.json#/$defs/SkipReason"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"runId",
+						"at",
+						"entry",
+						"label",
+						"reason"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "turnEnd"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"outcome": {
+							"$ref": "thread.output.json#/$defs/TurnOutcome"
+						},
+						"answer": {},
+						"question": {
+							"type": "string"
+						},
+						"issues": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"last": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"runId",
+						"at",
+						"outcome"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "rewind"
+						},
+						"id": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"entry": {
+							"type": "string"
+						},
+						"runs": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at",
+						"entry",
+						"runs"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "redo"
+						},
+						"id": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"rewind": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at",
+						"rewind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "cut"
+						},
+						"id": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"mode": {
+							"type": "string",
+							"enum": [
+								"clear",
+								"compact"
+							]
+						},
+						"through": {
+							"type": "string"
+						},
+						"summary": {
+							"$ref": "thread.output.json#/$defs/CutSummary"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at",
+						"mode",
+						"through"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "uncut"
+						},
+						"id": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"cut": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at",
+						"cut"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "titled"
+						},
+						"title": {
+							"type": "string"
+						},
+						"by": {
+							"type": "string",
+							"enum": [
+								"person",
+								"model"
+							]
+						},
+						"fence": {
+							"$ref": "#/$defs/TitleFence"
+						}
+					},
+					"required": [
+						"kind",
+						"title",
+						"by"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "configured"
+						},
+						"model": {
+							"type": "string"
+						},
+						"effort": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "custom"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"owner": {
+							"type": "string"
+						},
+						"payload": {}
+					},
+					"required": [
+						"kind",
+						"id",
+						"at",
+						"owner",
+						"payload"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"ThreadRefusal": {
+			"type": "string",
+			"enum": [
+				"unknownRun",
+				"settledRun",
+				"knownRun",
+				"unknownMessage",
+				"boundMessage",
+				"takenMessage",
+				"unknownStep",
+				"settledCall",
+				"unknownEntry",
+				"knownId",
+				"notRewindable",
+				"notRedoable",
+				"notCuttable",
+				"stale",
+				"damaged"
+			]
+		}
+	}
+}

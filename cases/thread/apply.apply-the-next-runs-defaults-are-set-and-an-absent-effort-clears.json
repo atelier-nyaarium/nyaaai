@@ -1,0 +1,32 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-the-next-runs-defaults-are-set-and-an-absent-effort-clears",
+	"input": {
+		"events": [
+			{
+				"kind": "configured",
+				"model": "m/one",
+				"effort": "high"
+			},
+			{
+				"kind": "configured",
+				"model": "m/two"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"model": "m/two",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [],
+			"entries": []
+		},
+		"refused": []
+	}
+}

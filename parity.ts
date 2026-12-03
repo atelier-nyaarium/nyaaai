@@ -16,6 +16,8 @@ import "@nyaaai/contract/shapes/sessionCut";
 import "@nyaaai/contract/shapes/sessions";
 import "@nyaaai/contract/shapes/settings";
 import "@nyaaai/contract/shapes/step";
+import "@nyaaai/contract/shapes/thread";
+import "@nyaaai/contract/shapes/threadEvent";
 import "@nyaaai/contract/shapes/usage";
 import { NYAAAI_SETS, project } from "@nyaaai/testkit/project";
 import { pascal, quote } from "@nyaaai/testkit/rustNames";
@@ -71,6 +73,7 @@ import { step } from "./scripts/caseGroups/step";
 import { strictSchema } from "./scripts/caseGroups/strictSchema";
 import { testkit } from "./scripts/caseGroups/testkit";
 import { text } from "./scripts/caseGroups/text";
+import { thread } from "./scripts/caseGroups/thread";
 import { time } from "./scripts/caseGroups/time";
 import { transport } from "./scripts/caseGroups/transport";
 import { url } from "./scripts/caseGroups/url";
@@ -189,6 +192,12 @@ export default project({
 			file: "rust/contract/src/shapes/session_cut.rs",
 		},
 		handoff: { crate: "nyaaai_contract", module: "shapes::handoff", file: "rust/contract/src/shapes/handoff.rs" },
+		thread: { crate: "nyaaai_contract", module: "shapes::thread", file: "rust/contract/src/shapes/thread.rs" },
+		threadEvent: {
+			crate: "nyaaai_contract",
+			module: "shapes::thread_event",
+			file: "rust/contract/src/shapes/thread_event.rs",
+		},
 		sessions: {
 			crate: "nyaaai_contract",
 			module: "shapes::sessions",
@@ -235,6 +244,7 @@ export default project({
 		sessionCut,
 		sessionFile,
 		handoff,
+		thread,
 		sessions,
 		paths,
 		shell,

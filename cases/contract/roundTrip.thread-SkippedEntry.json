@@ -1,0 +1,43 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-SkippedEntry",
+	"input": {
+		"set": "thread",
+		"shape": "SkippedEntry",
+		"texts": [
+			"{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\"}",
+			"{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\",\"stepId\":\"s1\"}",
+			"{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\",\"extra\":1}",
+			"{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"paused\"}",
+			"{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"other\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"stepId\":\"s1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"skipped\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"paused\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"reason"
+				]
+			}
+		]
+	}
+}

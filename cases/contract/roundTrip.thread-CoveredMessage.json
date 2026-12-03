@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-CoveredMessage",
+	"input": {
+		"set": "thread",
+		"shape": "CoveredMessage",
+		"texts": [
+			"{\"runId\":\"r1\",\"messageId\":\"m1\"}",
+			"{\"runId\":\"r1\",\"messageId\":\"m1\",\"extra\":1}",
+			"{\"runId\":\"r1\"}",
+			"{\"runId\":1,\"messageId\":\"m1\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"runId\":\"r1\",\"messageId\":\"m1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"runId\":\"r1\",\"messageId\":\"m1\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"messageId"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"runId"
+				]
+			}
+		]
+	}
+}

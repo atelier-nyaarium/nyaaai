@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-CustomEntry",
+	"input": {
+		"set": "thread",
+		"shape": "CustomEntry",
+		"texts": [
+			"{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"owner\":\"o\",\"payload\":{\"a\":1}}",
+			"{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"owner\":\"o\",\"payload\":{\"a\":1},\"extra\":1}",
+			"{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"owner\":\"o\",\"payload\":null}",
+			"{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"payload\":{\"a\":1}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"owner\":\"o\",\"payload\":{\"a\":1}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"owner\":\"o\",\"payload\":{\"a\":1}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"owner\":\"o\",\"payload\":null}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"owner"
+				]
+			}
+		]
+	}
+}

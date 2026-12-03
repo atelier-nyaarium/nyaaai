@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-UncutEntry",
+	"input": {
+		"set": "thread",
+		"shape": "UncutEntry",
+		"texts": [
+			"{\"kind\":\"uncut\",\"id\":\"e1\",\"at\":1,\"cut\":\"c1\"}",
+			"{\"kind\":\"uncut\",\"id\":\"e1\",\"at\":1,\"cut\":\"c1\",\"extra\":1}",
+			"{\"kind\":\"uncut\",\"id\":\"e1\",\"at\":1}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"uncut\",\"id\":\"e1\",\"at\":1,\"cut\":\"c1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"uncut\",\"id\":\"e1\",\"at\":1,\"cut\":\"c1\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"cut"
+				]
+			}
+		]
+	}
+}

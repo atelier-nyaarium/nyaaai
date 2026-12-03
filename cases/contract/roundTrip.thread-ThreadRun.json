@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-ThreadRun",
+	"input": {
+		"set": "thread",
+		"shape": "ThreadRun",
+		"texts": [
+			"{\"id\":\"r1\",\"startedAt\":1}",
+			"{\"id\":\"r1\",\"model\":\"m\",\"effort\":\"low\",\"startedAt\":1,\"liveAt\":2,\"stopRequestedAt\":3,\"settledAt\":4,\"end\":\"done\",\"from\":\"r0\",\"slots\":{\"note\":{\"any\":[1]}}}",
+			"{\"id\":\"r1\",\"startedAt\":1,\"extra\":1}",
+			"{\"id\":\"r1\"}",
+			"{\"id\":\"r1\",\"startedAt\":1,\"end\":\"ended\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"id\":\"r1\",\"startedAt\":1}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"r1\",\"model\":\"m\",\"effort\":\"low\",\"startedAt\":1,\"liveAt\":2,\"stopRequestedAt\":3,\"settledAt\":4,\"end\":\"done\",\"from\":\"r0\",\"slots\":{\"note\":{\"any\":[1]}}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"r1\",\"startedAt\":1}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"startedAt"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"end"
+				]
+			}
+		]
+	}
+}

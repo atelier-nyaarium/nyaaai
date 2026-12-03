@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-CoveredStep",
+	"input": {
+		"set": "thread",
+		"shape": "CoveredStep",
+		"texts": [
+			"{\"runId\":\"r1\",\"stepId\":\"s1\"}",
+			"{\"runId\":\"r1\",\"stepId\":\"s1\",\"extra\":1}",
+			"{\"runId\":\"r1\"}",
+			"{\"runId\":1,\"stepId\":\"s1\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"runId\":\"r1\",\"stepId\":\"s1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"runId\":\"r1\",\"stepId\":\"s1\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"stepId"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"runId"
+				]
+			}
+		]
+	}
+}

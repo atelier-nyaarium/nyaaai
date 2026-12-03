@@ -36,6 +36,8 @@
 		"./shapes/sessions": "./src/shapes/sessions.ts",
 		"./shapes/settings": "./src/shapes/settings.ts",
 		"./shapes/step": "./src/shapes/step.ts",
+		"./shapes/thread": "./src/shapes/thread.ts",
+		"./shapes/threadEvent": "./src/shapes/threadEvent.ts",
 		"./shapes/usage": "./src/shapes/usage.ts",
 		"./text": "./src/text.ts",
 		"./time": "./src/time.ts",

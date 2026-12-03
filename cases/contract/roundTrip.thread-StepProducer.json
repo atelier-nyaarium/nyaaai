@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-StepProducer",
+	"input": {
+		"set": "thread",
+		"shape": "StepProducer",
+		"texts": [
+			"{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"}",
+			"{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\",\"plan\":\"go\",\"host\":\"h\"}",
+			"{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\",\"extra\":1}",
+			"{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\"}",
+			"{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"other\",\"model\":\"m\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"plan\":\"go\",\"model\":\"m\",\"host\":\"h\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"model"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"kind"
+				]
+			}
+		]
+	}
+}

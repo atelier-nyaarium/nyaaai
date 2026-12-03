@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-DamagedEntry",
+	"input": {
+		"set": "thread",
+		"shape": "DamagedEntry",
+		"texts": [
+			"{\"kind\":\"damaged\",\"value\":{}}",
+			"{\"kind\":\"damaged\",\"value\":{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}}",
+			"{\"kind\":\"damaged\",\"value\":{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"},\"extra\":1}",
+			"{\"kind\":\"damaged\",\"value\":\"oops\"}",
+			"{\"kind\":\"damaged\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"damaged\",\"value\":{}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"damaged\",\"value\":{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"damaged\",\"value\":{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"value"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"value"
+				]
+			}
+		]
+	}
+}

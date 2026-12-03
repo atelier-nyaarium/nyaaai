@@ -1,0 +1,130 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-message-binds-only-to-a-run-in-flight",
+	"input": {
+		"events": [
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 2
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 2,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 3,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 4,
+				"end": "done"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r2",
+				"startsRun": true
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 2,
+			"runs": [
+				{
+					"id": "r2",
+					"startedAt": 2,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"text": "m1"
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 2,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 3,
+					"runId": "r2",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s2"
+						}
+					]
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 1,
+				"refusal": "unknownRun"
+			},
+			{
+				"at": 7,
+				"refusal": "settledRun"
+			}
+		]
+	}
+}

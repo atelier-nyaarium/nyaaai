@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-RotationEntry",
+	"input": {
+		"set": "thread",
+		"shape": "RotationEntry",
+		"texts": [
+			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}",
+			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"after\":\"e0\"}",
+			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"extra\":1}",
+			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"after\":\"e0\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"runId"
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,398 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-summary-lands-with-its-reads-and-retired-thoughts",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r1",
+				"at": 3,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r1",
+				"at": 4,
+				"text": "x1",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					},
+					{
+						"id": "d2",
+						"callId": "c-d2",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d2",
+						"isError": false,
+						"effect": {
+							"kind": "resource",
+							"key": "symbol:a"
+						}
+					}
+				],
+				"retired": [
+					{
+						"runId": "r1",
+						"stepId": "s2"
+					},
+					{
+						"runId": "r9",
+						"stepId": "s1"
+					}
+				],
+				"after": "x0",
+				"tokens": {
+					"input": 1,
+					"output": 2
+				}
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r1",
+				"at": 5,
+				"text": "x1",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
+			},
+			{
+				"kind": "summary",
+				"id": "x2",
+				"runId": "r1",
+				"at": 5,
+				"text": "x2",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": []
+			},
+			{
+				"kind": "summary",
+				"id": "x3",
+				"runId": "r1",
+				"at": 5,
+				"text": "x3",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d3",
+						"callId": "c-d3",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d3",
+						"isError": false
+					},
+					{
+						"id": "d3",
+						"callId": "c-d3",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d3",
+						"isError": false
+					}
+				],
+				"retired": []
+			},
+			{
+				"kind": "summary",
+				"id": "x4",
+				"runId": "r9",
+				"at": 5,
+				"text": "x4",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
+			},
+			{
+				"kind": "thoughtsRetired",
+				"runId": "r1",
+				"steps": [
+					{
+						"runId": "r1",
+						"stepId": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 6,
+				"end": "done"
+			},
+			{
+				"kind": "summary",
+				"id": "x5",
+				"runId": "r1",
+				"at": 7,
+				"text": "x5",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
+			},
+			{
+				"kind": "summary",
+				"id": "x6",
+				"at": 8,
+				"text": "handed over",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 6,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					],
+					"thoughtsRetired": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 3,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s2"
+						}
+					],
+					"thoughtsRetired": true
+				},
+				{
+					"kind": "summary",
+					"id": "x1",
+					"at": 4,
+					"runId": "r1",
+					"text": "x1",
+					"covers": {
+						"runs": [],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [],
+						"elided": []
+					},
+					"after": "x0",
+					"tokens": {
+						"input": 1,
+						"output": 2
+					}
+				},
+				{
+					"kind": "restoredRead",
+					"id": "d1",
+					"at": 4,
+					"runId": "r1",
+					"summary": "x1",
+					"callId": "c-d1",
+					"tool": "read",
+					"arguments": "{}",
+					"text": "d1",
+					"isError": false
+				},
+				{
+					"kind": "restoredRead",
+					"id": "d2",
+					"at": 4,
+					"runId": "r1",
+					"summary": "x1",
+					"callId": "c-d2",
+					"tool": "read",
+					"arguments": "{}",
+					"text": "d2",
+					"isError": false,
+					"effect": {
+						"kind": "resource",
+						"key": "symbol:a"
+					}
+				},
+				{
+					"kind": "summary",
+					"id": "x6",
+					"at": 8,
+					"text": "handed over",
+					"covers": {
+						"runs": [],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [],
+						"elided": []
+					}
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 6,
+				"refusal": "knownId"
+			},
+			{
+				"at": 7,
+				"refusal": "knownId"
+			},
+			{
+				"at": 8,
+				"refusal": "knownId"
+			},
+			{
+				"at": 9,
+				"refusal": "unknownRun"
+			},
+			{
+				"at": 12,
+				"refusal": "settledRun"
+			}
+		]
+	}
+}

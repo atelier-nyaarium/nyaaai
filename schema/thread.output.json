@@ -1,0 +1,1176 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "thread.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"Slots": {
+			"type": "object",
+			"propertyNames": {
+				"type": "string"
+			},
+			"additionalProperties": {}
+		},
+		"StepTokens": {
+			"type": "object",
+			"properties": {
+				"input": {
+					"type": "number"
+				},
+				"output": {
+					"type": "number"
+				},
+				"cached": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"input",
+				"output"
+			],
+			"additionalProperties": false
+		},
+		"StepProducer": {
+			"type": "object",
+			"properties": {
+				"entry": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"kind": {
+					"$ref": "provider.output.json#/$defs/ProviderKindName"
+				},
+				"plan": {
+					"$ref": "provider.output.json#/$defs/ProviderPlan"
+				},
+				"model": {
+					"type": "string"
+				},
+				"host": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"entry",
+				"label",
+				"kind",
+				"model"
+			],
+			"additionalProperties": false
+		},
+		"CallEffect": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "read"
+						},
+						"file": {
+							"type": "string"
+						},
+						"from": {
+							"type": "number"
+						},
+						"to": {
+							"type": "number"
+						},
+						"whole": {
+							"type": "boolean"
+						},
+						"hash": {
+							"type": "string"
+						},
+						"scope": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"file",
+						"from",
+						"to"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "written"
+						},
+						"files": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"views": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"file": {
+										"type": "string"
+									},
+									"hash": {
+										"type": "string"
+									},
+									"whole": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"file",
+									"hash",
+									"whole"
+								],
+								"additionalProperties": false
+							}
+						},
+						"scope": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"files"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "resource"
+						},
+						"key": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"key"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "held"
+						},
+						"file": {
+							"type": "string"
+						},
+						"tags": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"scope": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"file",
+						"tags"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"CallStatus": {
+			"type": "string",
+			"enum": [
+				"ok",
+				"refused",
+				"failed",
+				"cancelled",
+				"unknown"
+			]
+		},
+		"StoredCall": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "call"
+				},
+				"index": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"wireId": {
+					"type": "string"
+				},
+				"tool": {
+					"type": "string"
+				},
+				"arguments": {
+					"type": "string"
+				},
+				"input": {},
+				"status": {
+					"$ref": "#/$defs/CallStatus"
+				},
+				"effect": {
+					"$ref": "#/$defs/CallEffect"
+				},
+				"output": {},
+				"error": {
+					"type": "object",
+					"properties": {
+						"code": {
+							"type": "string"
+						},
+						"message": {
+							"type": "string"
+						},
+						"fix": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"code",
+						"message",
+						"fix"
+					],
+					"additionalProperties": false
+				},
+				"result": {
+					"type": "object",
+					"properties": {
+						"text": {
+							"type": "string"
+						},
+						"isError": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"text",
+						"isError"
+					],
+					"additionalProperties": false
+				},
+				"slots": {
+					"$ref": "#/$defs/Slots"
+				}
+			},
+			"required": [
+				"kind",
+				"index",
+				"tool",
+				"arguments"
+			],
+			"additionalProperties": false
+		},
+		"StepPart": {
+			"oneOf": [
+				{
+					"$ref": "step.output.json#/$defs/TextPart"
+				},
+				{
+					"$ref": "step.output.json#/$defs/ThoughtPart"
+				},
+				{
+					"$ref": "#/$defs/StoredCall"
+				}
+			],
+			"x-tag": "kind"
+		},
+		"CoveredStep": {
+			"type": "object",
+			"properties": {
+				"runId": {
+					"type": "string"
+				},
+				"stepId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"runId",
+				"stepId"
+			],
+			"additionalProperties": false
+		},
+		"CoveredMessage": {
+			"type": "object",
+			"properties": {
+				"runId": {
+					"type": "string"
+				},
+				"messageId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"runId",
+				"messageId"
+			],
+			"additionalProperties": false
+		},
+		"Coverage": {
+			"type": "object",
+			"properties": {
+				"runs": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"steps": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/CoveredStep"
+					}
+				},
+				"messages": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/CoveredMessage"
+					}
+				},
+				"affectedRuns": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"elided": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"runs",
+				"steps",
+				"messages",
+				"affectedRuns",
+				"elided"
+			],
+			"additionalProperties": false
+		},
+		"RunEnd": {
+			"type": "string",
+			"enum": [
+				"done",
+				"stopped",
+				"failed",
+				"parked",
+				"schemaFailed",
+				"lost"
+			]
+		},
+		"TurnOutcome": {
+			"type": "string",
+			"enum": [
+				"done",
+				"stopped",
+				"failed",
+				"parked",
+				"schemaFailed"
+			]
+		},
+		"ThreadRun": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"model": {
+					"type": "string"
+				},
+				"effort": {
+					"type": "string"
+				},
+				"startedAt": {
+					"type": "number"
+				},
+				"liveAt": {
+					"type": "number"
+				},
+				"stopRequestedAt": {
+					"type": "number"
+				},
+				"settledAt": {
+					"type": "number"
+				},
+				"end": {
+					"$ref": "#/$defs/RunEnd"
+				},
+				"from": {
+					"type": "string"
+				},
+				"slots": {
+					"$ref": "#/$defs/Slots"
+				}
+			},
+			"required": [
+				"id",
+				"startedAt"
+			],
+			"additionalProperties": false
+		},
+		"MessageEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "message"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"files": {
+					"type": "string"
+				},
+				"note": {
+					"type": "string"
+				},
+				"startsRun": {
+					"type": "boolean"
+				},
+				"taken": {
+					"type": "object",
+					"properties": {
+						"after": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false
+				},
+				"withdrawn": {
+					"type": "boolean",
+					"const": true
+				},
+				"slots": {
+					"$ref": "#/$defs/Slots"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"StepEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "step"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"producer": {
+					"$ref": "#/$defs/StepProducer"
+				},
+				"parts": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/StepPart"
+					}
+				},
+				"finish": {
+					"type": "string"
+				},
+				"tokens": {
+					"$ref": "#/$defs/StepTokens"
+				},
+				"cost": {
+					"$ref": "usage.output.json#/$defs/Cost"
+				},
+				"generation": {
+					"type": "string"
+				},
+				"thoughtsRetired": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"runId",
+				"producer",
+				"parts"
+			],
+			"additionalProperties": false
+		},
+		"UsageEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "usage"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"tokens": {
+					"$ref": "#/$defs/StepTokens"
+				},
+				"cost": {
+					"$ref": "usage.output.json#/$defs/Cost"
+				},
+				"model": {
+					"type": "string"
+				},
+				"finish": {
+					"type": "string"
+				},
+				"provider": {
+					"type": "string"
+				},
+				"generation": {
+					"type": "string"
+				},
+				"purpose": {
+					"type": "string",
+					"enum": [
+						"title",
+						"failed",
+						"summary"
+					]
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at"
+			],
+			"additionalProperties": false
+		},
+		"TurnEndEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "turnEnd"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"outcome": {
+					"$ref": "#/$defs/TurnOutcome"
+				},
+				"answer": {},
+				"question": {
+					"type": "string"
+				},
+				"issues": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"last": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"runId",
+				"outcome"
+			],
+			"additionalProperties": false
+		},
+		"NoticeEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "notice"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"notice": {
+					"$ref": "health.output.json#/$defs/Notice"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"runId",
+				"notice"
+			],
+			"additionalProperties": false
+		},
+		"SkippedEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "skipped"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"stepId": {
+					"type": "string"
+				},
+				"entry": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"reason": {
+					"$ref": "provider.output.json#/$defs/SkipReason"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"runId",
+				"entry",
+				"label",
+				"reason"
+			],
+			"additionalProperties": false
+		},
+		"SummaryEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "summary"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"covers": {
+					"$ref": "#/$defs/Coverage"
+				},
+				"after": {
+					"type": "string"
+				},
+				"tokens": {
+					"$ref": "#/$defs/StepTokens"
+				},
+				"cost": {
+					"$ref": "usage.output.json#/$defs/Cost"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"text",
+				"covers"
+			],
+			"additionalProperties": false
+		},
+		"RotationEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "rotation"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"covers": {
+					"$ref": "#/$defs/Coverage"
+				},
+				"after": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"runId",
+				"covers"
+			],
+			"additionalProperties": false
+		},
+		"RestoredReadEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "restoredRead"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"summary": {
+					"type": "string"
+				},
+				"callId": {
+					"type": "string"
+				},
+				"tool": {
+					"type": "string"
+				},
+				"arguments": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"isError": {
+					"type": "boolean"
+				},
+				"effect": {
+					"$ref": "#/$defs/CallEffect"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"summary",
+				"callId",
+				"tool",
+				"arguments",
+				"text",
+				"isError"
+			],
+			"additionalProperties": false
+		},
+		"RewindEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "rewind"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"entry": {
+					"type": "string"
+				},
+				"runs": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"slots": {
+					"$ref": "#/$defs/Slots"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"entry",
+				"runs"
+			],
+			"additionalProperties": false
+		},
+		"RedoEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "redo"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"rewind": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"rewind"
+			],
+			"additionalProperties": false
+		},
+		"CutSummary": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"tokens": {
+					"$ref": "#/$defs/StepTokens"
+				},
+				"cost": {
+					"$ref": "usage.output.json#/$defs/Cost"
+				}
+			},
+			"required": [
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"CutEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "cut"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"mode": {
+					"type": "string",
+					"enum": [
+						"clear",
+						"compact"
+					]
+				},
+				"through": {
+					"type": "string"
+				},
+				"summary": {
+					"$ref": "#/$defs/CutSummary"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"mode",
+				"through"
+			],
+			"additionalProperties": false
+		},
+		"UncutEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "uncut"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"cut": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"cut"
+			],
+			"additionalProperties": false
+		},
+		"CustomEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "custom"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"owner": {
+					"type": "string"
+				},
+				"payload": {}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"owner",
+				"payload"
+			],
+			"additionalProperties": false
+		},
+		"DamagedEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "damaged"
+				},
+				"value": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				}
+			},
+			"required": [
+				"kind",
+				"value"
+			],
+			"additionalProperties": false
+		},
+		"KnownEntry": {
+			"oneOf": [
+				{
+					"$ref": "#/$defs/MessageEntry"
+				},
+				{
+					"$ref": "#/$defs/StepEntry"
+				},
+				{
+					"$ref": "#/$defs/UsageEntry"
+				},
+				{
+					"$ref": "#/$defs/TurnEndEntry"
+				},
+				{
+					"$ref": "#/$defs/NoticeEntry"
+				},
+				{
+					"$ref": "#/$defs/SkippedEntry"
+				},
+				{
+					"$ref": "#/$defs/SummaryEntry"
+				},
+				{
+					"$ref": "#/$defs/RotationEntry"
+				},
+				{
+					"$ref": "#/$defs/RestoredReadEntry"
+				},
+				{
+					"$ref": "#/$defs/RewindEntry"
+				},
+				{
+					"$ref": "#/$defs/RedoEntry"
+				},
+				{
+					"$ref": "#/$defs/CutEntry"
+				},
+				{
+					"$ref": "#/$defs/UncutEntry"
+				},
+				{
+					"$ref": "#/$defs/CustomEntry"
+				},
+				{
+					"$ref": "#/$defs/DamagedEntry"
+				}
+			],
+			"x-tag": "kind"
+		},
+		"RawEntry": {
+			"type": "object",
+			"propertyNames": {
+				"type": "string"
+			},
+			"additionalProperties": {}
+		},
+		"Entry": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/KnownEntry"
+				},
+				{
+					"$ref": "#/$defs/RawEntry"
+				}
+			],
+			"x-hooks": [
+				{
+					"kind": "preprocess",
+					"name": "entryForm"
+				}
+			]
+		},
+		"Thread": {
+			"type": "object",
+			"properties": {
+				"version": {
+					"type": "number",
+					"const": 1
+				},
+				"id": {
+					"type": "string"
+				},
+				"title": {
+					"type": "string"
+				},
+				"titledBy": {
+					"type": "string",
+					"enum": [
+						"person",
+						"model"
+					]
+				},
+				"model": {
+					"type": "string"
+				},
+				"effort": {
+					"type": "string"
+				},
+				"createdAt": {
+					"type": "number"
+				},
+				"lastActivity": {
+					"type": "number"
+				},
+				"branchedFrom": {
+					"type": "object",
+					"properties": {
+						"thread": {
+							"type": "string"
+						},
+						"entry": {
+							"type": "string"
+						},
+						"root": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"thread",
+						"entry",
+						"root"
+					],
+					"additionalProperties": false
+				},
+				"convertedFrom": {
+					"$ref": "handoff.output.json#/$defs/HandoffSource"
+				},
+				"runs": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ThreadRun"
+					}
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/Entry"
+					}
+				},
+				"slots": {
+					"$ref": "#/$defs/Slots"
+				}
+			},
+			"required": [
+				"version",
+				"id",
+				"title",
+				"createdAt",
+				"lastActivity",
+				"runs",
+				"entries"
+			],
+			"additionalProperties": false
+		}
+	}
+}

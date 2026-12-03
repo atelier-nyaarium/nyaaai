@@ -1,0 +1,48 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-CallEffect",
+	"input": {
+		"set": "thread",
+		"shape": "CallEffect",
+		"texts": [
+			"{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}",
+			"{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4,\"whole\":true,\"hash\":\"h\",\"scope\":\"s\"}",
+			"{\"kind\":\"written\",\"files\":[\"/work/a.ts\"],\"views\":[{\"file\":\"f\",\"hash\":\"h\",\"whole\":true}],\"scope\":\"s\"}",
+			"{\"kind\":\"resource\",\"key\":\"k\"}",
+			"{\"kind\":\"held\",\"file\":\"/work/a.ts\",\"tags\":[\"t\"],\"scope\":\"s\"}",
+			"{\"kind\":\"moved\",\"file\":\"f\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4,\"whole\":true,\"hash\":\"h\",\"scope\":\"s\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"written\",\"files\":[\"/work/a.ts\"],\"views\":[{\"file\":\"f\",\"hash\":\"h\",\"whole\":true}],\"scope\":\"s\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"resource\",\"key\":\"k\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"held\",\"file\":\"/work/a.ts\",\"tags\":[\"t\"],\"scope\":\"s\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"kind"
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,182 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-rotation-a-skip-and-a-turn-end-need-their-run",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "rotation",
+				"id": "o1",
+				"runId": "r1",
+				"at": 2,
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": [
+						"s1/0"
+					]
+				},
+				"after": "x1"
+			},
+			{
+				"kind": "skipped",
+				"id": "k1",
+				"runId": "r1",
+				"at": 2,
+				"stepId": "s1",
+				"entry": "main",
+				"label": "Main",
+				"reason": "keyMissing"
+			},
+			{
+				"kind": "turnEnd",
+				"id": "e1",
+				"runId": "r1",
+				"at": 3,
+				"outcome": "parked",
+				"question": "Which one?"
+			},
+			{
+				"kind": "turnEnd",
+				"id": "e1",
+				"runId": "r1",
+				"at": 3,
+				"outcome": "done"
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 4,
+				"end": "parked"
+			},
+			{
+				"kind": "rotation",
+				"id": "o2",
+				"runId": "r1",
+				"at": 5,
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				}
+			},
+			{
+				"kind": "turnEnd",
+				"id": "e2",
+				"runId": "r1",
+				"at": 5,
+				"outcome": "done"
+			},
+			{
+				"kind": "skipped",
+				"id": "k2",
+				"runId": "r9",
+				"at": 5,
+				"entry": "main",
+				"label": "Main",
+				"reason": "keyMissing"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "parked"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "rotation",
+					"id": "o1",
+					"at": 2,
+					"runId": "r1",
+					"covers": {
+						"runs": [],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [],
+						"elided": [
+							"s1/0"
+						]
+					},
+					"after": "x1"
+				},
+				{
+					"kind": "skipped",
+					"id": "k1",
+					"at": 2,
+					"runId": "r1",
+					"stepId": "s1",
+					"entry": "main",
+					"label": "Main",
+					"reason": "keyMissing"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "e1",
+					"at": 3,
+					"runId": "r1",
+					"outcome": "parked",
+					"question": "Which one?"
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 6,
+				"refusal": "knownId"
+			},
+			{
+				"at": 8,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 9,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 10,
+				"refusal": "unknownRun"
+			}
+		]
+	}
+}

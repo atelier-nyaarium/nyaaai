@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-NoticeEntry",
+	"input": {
+		"set": "thread",
+		"shape": "NoticeEntry",
+		"texts": [
+			"{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"notice\":{\"kind\":\"outputCut\"}}",
+			"{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"notice\":{\"kind\":\"outputCut\",\"status\":500,\"message\":\"m\",\"reasons\":[\"r\"],\"limit\":1,\"reset\":\"s\",\"resetsAt\":2,\"nextTryAt\":3,\"model\":\"m\",\"entry\":\"e1\"}}",
+			"{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"notice\":{\"kind\":\"outputCut\"},\"extra\":1}",
+			"{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\"}",
+			"{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"notice\":{\"kind\":\"ended\"}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"notice\":{\"kind\":\"outputCut\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"notice\":{\"kind\":\"outputCut\",\"status\":500,\"message\":\"m\",\"reasons\":[\"r\"],\"limit\":1,\"reset\":\"s\",\"resetsAt\":2,\"nextTryAt\":3,\"model\":\"m\",\"entry\":\"e1\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"notice\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"notice\":{\"kind\":\"outputCut\"}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"notice"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"notice",
+					"kind"
+				]
+			}
+		]
+	}
+}

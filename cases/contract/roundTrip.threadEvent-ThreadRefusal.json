@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "threadEvent-ThreadRefusal",
+	"input": {
+		"set": "threadEvent",
+		"shape": "ThreadRefusal",
+		"texts": [
+			"\"unknownRun\"",
+			"\"damaged\"",
+			"\"staleTitle\"",
+			"\"unknown_run\"",
+			"\"other\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"unknownRun\""
+			},
+			{
+				"ok": true,
+				"text": "\"damaged\""
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-SummaryEntry",
+	"input": {
+		"set": "thread",
+		"shape": "SummaryEntry",
+		"texts": [
+			"{\"kind\":\"summary\",\"id\":\"e1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}",
+			"{\"kind\":\"summary\",\"id\":\"e1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"runId\":\"r1\",\"after\":\"e0\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false}}",
+			"{\"kind\":\"summary\",\"id\":\"e1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"extra\":1}",
+			"{\"kind\":\"summary\",\"id\":\"e1\",\"at\":1,\"text\":\"sum\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"summary\",\"id\":\"e1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"summary\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"after\":\"e0\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"summary\",\"id\":\"e1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"covers"
+				]
+			}
+		]
+	}
+}

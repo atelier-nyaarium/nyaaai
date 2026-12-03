@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-Slots",
+	"input": {
+		"set": "thread",
+		"shape": "Slots",
+		"texts": [
+			"{}",
+			"{\"note\":{\"any\":[1]}}",
+			"{\"\":null}",
+			"[]",
+			"\"x\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{}"
+			},
+			{
+				"ok": true,
+				"text": "{\"note\":{\"any\":[1]}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"\":null}"
+			},
+			{
+				"ok": false,
+				"path": []
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

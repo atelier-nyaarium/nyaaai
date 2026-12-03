@@ -1,0 +1,231 @@
+//! Reading a conversation record's entries.
+
+use std::collections::{HashMap, HashSet};
+
+use nyaaai_contract::json::{Record, Value};
+use nyaaai_contract::shapes::thread::{
+    DamagedEntry, Entry, KnownEntry, MessageEntry, StepEntry, StepPart, StoredCall, Thread,
+    ThreadRun,
+};
+use nyaaai_contract::shapes::thread_event::TitleFence;
+
+/// Kinds the fold reads; a damaged one makes it unsafe.
+const FOLD_KINDS: [&str; 9] = [
+    "message",
+    "step",
+    "summary",
+    "rotation",
+    "restoredRead",
+    "rewind",
+    "redo",
+    "cut",
+    "uncut",
+];
+
+/// Holds for every entry of a decoded record.
+pub fn is_known(entry: &Entry) -> Option<&KnownEntry> {
+    match entry {
+        Entry::KnownEntry(known) => Some(known),
+        Entry::RawEntry(_) => None,
+    }
+}
+
+pub fn known_entries(thread: &Thread) -> impl Iterator<Item = &KnownEntry> {
+    thread.entries.iter().filter_map(is_known)
+}
+
+fn text_at<'a>(held: &'a Record<Value>, key: &str) -> Option<&'a str> {
+    held.get(key)?.as_str()
+}
+
+/// None for a damaged entry.
+pub fn known_id(entry: &KnownEntry) -> Option<&str> {
+    Some(match entry {
+        KnownEntry::Message(held) => &held.id,
+        KnownEntry::Step(held) => &held.id,
+        KnownEntry::Usage(held) => &held.id,
+        KnownEntry::TurnEnd(held) => &held.id,
+        KnownEntry::Notice(held) => &held.id,
+        KnownEntry::Skipped(held) => &held.id,
+        KnownEntry::Summary(held) => &held.id,
+        KnownEntry::Rotation(held) => &held.id,
+        KnownEntry::RestoredRead(held) => &held.id,
+        KnownEntry::Rewind(held) => &held.id,
+        KnownEntry::Redo(held) => &held.id,
+        KnownEntry::Cut(held) => &held.id,
+        KnownEntry::Uncut(held) => &held.id,
+        KnownEntry::Custom(held) => &held.id,
+        KnownEntry::Damaged(_) => return None,
+    })
+}
+
+/// A damaged entry answers the id it was stored with.
+pub fn entry_id(entry: &Entry) -> Option<&str> {
+    match entry {
+        Entry::RawEntry(raw) => text_at(raw, "id"),
+        Entry::KnownEntry(KnownEntry::Damaged(damaged)) => text_at(&damaged.value, "id"),
+        Entry::KnownEntry(known) => known_id(known),
+    }
+}
+
+pub fn run_of<'a>(thread: &'a Thread, id: &str) -> Option<&'a ThreadRun> {
+    thread.runs.iter().find(|run| run.id == id)
+}
+
+pub fn call_key(step_id: &str, index: u64) -> String {
+    format!("{step_id}/{index}")
+}
+
+pub fn step_calls(step: &StepEntry) -> Vec<&StoredCall> {
+    step.parts
+        .iter()
+        .filter_map(|part| match part {
+            StepPart::Call(call) => Some(call),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Rewinds and redos in list order.
+pub fn rewound_runs(thread: &Thread) -> HashSet<&str> {
+    let mut rewound = HashSet::new();
+    let mut by_rewind: HashMap<&str, &[String]> = HashMap::new();
+    for entry in known_entries(thread) {
+        if let KnownEntry::Rewind(rewind) = entry {
+            by_rewind.insert(&rewind.id, &rewind.runs);
+            rewound.extend(rewind.runs.iter().map(String::as_str));
+        }
+        if let KnownEntry::Redo(redo) = entry {
+            for run in by_rewind.get(redo.rewind.as_str()).copied().unwrap_or(&[]) {
+                rewound.remove(run.as_str());
+            }
+        }
+    }
+    rewound
+}
+
+/// The last run, while unsettled.
+pub fn working_run(thread: &Thread) -> Option<&ThreadRun> {
+    thread.runs.last().filter(|run| run.settled_at.is_none())
+}
+
+/// The message, when it starts a shown run.
+pub fn starts_shown_run<'a>(
+    entry: &'a KnownEntry,
+    rewound: &HashSet<&str>,
+) -> Option<&'a MessageEntry> {
+    let KnownEntry::Message(message) = entry else {
+        return None;
+    };
+    let run = message.run_id.as_deref()?;
+    let shown =
+        message.starts_run == Some(true) && message.withdrawn.is_none() && !rewound.contains(run);
+    shown.then_some(message)
+}
+
+/// Shown runs from this message on, or None when it starts none.
+pub fn rewindable(thread: &Thread, message: &str) -> Option<Vec<String>> {
+    let rewound = rewound_runs(thread);
+    let from = known_entries(thread).find(|entry| known_id(entry) == Some(message))?;
+    let from = starts_shown_run(from, &rewound)?;
+    let run = from.run_id.as_deref()?;
+    let at = thread.runs.iter().position(|held| held.id == run)?;
+    Some(
+        thread.runs[at..]
+            .iter()
+            .filter(|held| !rewound.contains(held.id.as_str()))
+            .map(|held| held.id.clone())
+            .collect(),
+    )
+}
+
+/// The latest rewind, until a message or a redo follows it.
+pub fn redoable(thread: &Thread) -> Option<&str> {
+    for entry in thread.entries.iter().rev().filter_map(is_known) {
+        match entry {
+            KnownEntry::Message(_) | KnownEntry::Redo(_) => return None,
+            KnownEntry::Rewind(rewind) => return Some(&rewind.id),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// What a model's title must still find when it lands.
+pub fn title_fence(thread: &Thread) -> Option<TitleFence> {
+    let rewound = rewound_runs(thread);
+    let first = known_entries(thread).find_map(|entry| starts_shown_run(entry, &rewound))?;
+    let moves = known_entries(thread)
+        .filter(|entry| matches!(entry, KnownEntry::Rewind(_) | KnownEntry::Redo(_)))
+        .count();
+    Some(TitleFence {
+        first: first.id.clone(),
+        moves: moves as u64,
+    })
+}
+
+pub fn damaged_entries(thread: &Thread) -> Vec<&DamagedEntry> {
+    known_entries(thread)
+        .filter_map(|entry| match entry {
+            KnownEntry::Damaged(damaged) => Some(damaged),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A damaged entry the fold would have read.
+pub fn fold_damaged(thread: &Thread) -> bool {
+    damaged_entries(thread)
+        .iter()
+        .any(|damaged| FOLD_KINDS.contains(&text_at(&damaged.value, "kind").unwrap_or("")))
+}
+
+/// Display order: a taken message sits right after the step that came before it.
+pub fn placed_entries(thread: &Thread) -> Vec<&Entry> {
+    let mut moved: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (at, entry) in thread.entries.iter().enumerate() {
+        if let Some(after) = taken_after(entry) {
+            moved.entry(after).or_default().push(at);
+        }
+    }
+    if moved.is_empty() {
+        return thread.entries.iter().collect();
+    }
+    let mut step_at: HashMap<&str, usize> = HashMap::new();
+    for (at, entry) in thread.entries.iter().enumerate() {
+        if let Entry::KnownEntry(KnownEntry::Step(step)) = entry
+            && moved.contains_key(step.id.as_str())
+        {
+            step_at.insert(&step.id, at);
+        }
+    }
+    let later = |at: usize| {
+        taken_after(&thread.entries[at])
+            .and_then(|after| step_at.get(after))
+            .is_some_and(|step| *step > at)
+    };
+    let mut placed = Vec::new();
+    for (at, entry) in thread.entries.iter().enumerate() {
+        if later(at) {
+            continue;
+        }
+        placed.push(entry);
+        if let Entry::KnownEntry(KnownEntry::Step(step)) = entry {
+            let held = moved.get(step.id.as_str()).map_or(&[][..], Vec::as_slice);
+            placed.extend(
+                held.iter()
+                    .filter(|each| later(**each))
+                    .map(|each| &thread.entries[*each]),
+            );
+        }
+    }
+    placed
+}
+
+/// The step a taken message follows.
+fn taken_after(entry: &Entry) -> Option<&str> {
+    match entry {
+        Entry::KnownEntry(KnownEntry::Message(message)) => message.taken.as_ref()?.after.as_deref(),
+        _ => None,
+    }
+}

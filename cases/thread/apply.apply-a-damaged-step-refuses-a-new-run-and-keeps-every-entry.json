@@ -1,0 +1,163 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-damaged-step-refuses-a-new-run-and-keeps-every-entry",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "message",
+				"id": "s1",
+				"at": 6,
+				"text": "s1"
+			},
+			{
+				"kind": "message",
+				"id": "u1",
+				"at": 6,
+				"text": "u1"
+			},
+			{
+				"kind": "message",
+				"id": "v1",
+				"at": 6,
+				"text": "v1"
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "step",
+						"id": "s1",
+						"at": 2,
+						"runId": "r1",
+						"parts": "oops"
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "usage",
+						"id": "u1",
+						"at": 2,
+						"tokens": 3
+					}
+				},
+				{
+					"kind": "voiceNote",
+					"id": "v1",
+					"clip": "a.ogg"
+				}
+			]
+		}
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 5,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "step",
+						"id": "s1",
+						"at": 2,
+						"runId": "r1",
+						"parts": "oops"
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "usage",
+						"id": "u1",
+						"at": 2,
+						"tokens": 3
+					}
+				},
+				{
+					"kind": "voiceNote",
+					"id": "v1",
+					"clip": "a.ogg"
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 5,
+					"text": "m2"
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 0,
+				"refusal": "damaged"
+			},
+			{
+				"at": 2,
+				"refusal": "knownId"
+			},
+			{
+				"at": 3,
+				"refusal": "knownId"
+			},
+			{
+				"at": 4,
+				"refusal": "knownId"
+			}
+		]
+	}
+}

@@ -1,0 +1,152 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-spend-follows-its-run-and-a-titles-may-come-late",
+	"input": {
+		"events": [
+			{
+				"kind": "usage",
+				"id": "u0",
+				"at": 1,
+				"cost": {
+					"usd": 1,
+					"estimated": false
+				}
+			},
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "usage",
+				"id": "u1",
+				"runId": "r1",
+				"at": 2,
+				"model": "m/one",
+				"finish": "error",
+				"purpose": "failed"
+			},
+			{
+				"kind": "usage",
+				"id": "u1",
+				"runId": "r1",
+				"at": 2
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "usage",
+				"id": "u2",
+				"runId": "r1",
+				"at": 4,
+				"purpose": "summary"
+			},
+			{
+				"kind": "usage",
+				"id": "u3",
+				"runId": "r1",
+				"at": 4,
+				"purpose": "title",
+				"cost": {
+					"usd": 0,
+					"estimated": true
+				}
+			},
+			{
+				"kind": "usage",
+				"id": "u4",
+				"runId": "r9",
+				"at": 4,
+				"purpose": "title"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "usage",
+					"id": "u0",
+					"at": 1,
+					"cost": {
+						"usd": 1,
+						"estimated": false
+					}
+				},
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "usage",
+					"id": "u1",
+					"at": 2,
+					"runId": "r1",
+					"model": "m/one",
+					"finish": "error",
+					"purpose": "failed"
+				},
+				{
+					"kind": "usage",
+					"id": "u3",
+					"at": 4,
+					"runId": "r1",
+					"cost": {
+						"usd": 0,
+						"estimated": true
+					},
+					"purpose": "title"
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 5,
+				"refusal": "knownId"
+			},
+			{
+				"at": 7,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 9,
+				"refusal": "unknownRun"
+			}
+		]
+	}
+}

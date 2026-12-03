@@ -2482,6 +2482,55 @@
 				"settled"
 			]
 		},
+		"ThreadApplyInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events"
+			]
+		},
+		"ThreadApplyResult": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"refused": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"at": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"refusal": {
+								"$ref": "threadEvent.input.json#/$defs/ThreadRefusal"
+							}
+						},
+						"required": [
+							"at",
+							"refusal"
+						]
+					}
+				}
+			},
+			"required": [
+				"thread",
+				"refused"
+			]
+		},
 		"SessionsListInput": {
 			"type": "object",
 			"properties": {

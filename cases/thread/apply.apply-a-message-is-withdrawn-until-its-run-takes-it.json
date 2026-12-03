@@ -1,0 +1,162 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-message-is-withdrawn-until-its-run-takes-it",
+	"input": {
+		"events": [
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 1,
+				"text": "q1"
+			},
+			{
+				"kind": "messageWithdrawn",
+				"message": "q1"
+			},
+			{
+				"kind": "messageWithdrawn",
+				"message": "q1"
+			},
+			{
+				"kind": "messagePrepared",
+				"message": "q1",
+				"note": "late"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 2
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 2,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "messageWithdrawn",
+				"message": "m1"
+			},
+			{
+				"kind": "message",
+				"id": "j1",
+				"at": 3,
+				"text": "j1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j1",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "message",
+				"id": "j2",
+				"at": 3,
+				"text": "j2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j2",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j1"
+			},
+			{
+				"kind": "messageWithdrawn",
+				"message": "j1"
+			},
+			{
+				"kind": "messageWithdrawn",
+				"message": "j2"
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j2"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 3,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 2
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "q1",
+					"at": 1,
+					"text": "q1",
+					"withdrawn": true
+				},
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 2,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "message",
+					"id": "j1",
+					"at": 3,
+					"runId": "r1",
+					"text": "j1",
+					"startsRun": false,
+					"taken": {}
+				},
+				{
+					"kind": "message",
+					"id": "j2",
+					"at": 3,
+					"runId": "r1",
+					"text": "j2",
+					"startsRun": false,
+					"withdrawn": true
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 2,
+				"refusal": "unknownMessage"
+			},
+			{
+				"at": 3,
+				"refusal": "unknownMessage"
+			},
+			{
+				"at": 7,
+				"refusal": "boundMessage"
+			},
+			{
+				"at": 13,
+				"refusal": "takenMessage"
+			},
+			{
+				"at": 15,
+				"refusal": "unknownMessage"
+			}
+		]
+	}
+}

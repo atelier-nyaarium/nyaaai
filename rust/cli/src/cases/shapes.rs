@@ -4670,6 +4670,106 @@ impl Shape for HandoffThereAndBackResultResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadApplyInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+}
+
+impl Shape for ThreadApplyInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        Ok(Self { thread, events })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadApplyResult {
+    pub thread: nyaaai_contract::shapes::thread::Thread,
+    pub refused: Vec<ThreadApplyResultRefusedItem>,
+}
+
+impl Shape for ThreadApplyResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::required(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let refused = shape::required(object, "refused", at, |value, at| {
+            shape::list(value, at, ThreadApplyResultRefusedItem::decode_at)
+        })?;
+        Ok(Self { thread, refused })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("thread", self.thread.encode());
+        object.insert(
+            "refused",
+            Value::Array(self.refused.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadApplyResultRefusedItem {
+    pub at: u64,
+    pub refusal: nyaaai_contract::shapes::thread_event::ThreadRefusal,
+}
+
+impl Shape for ThreadApplyResultRefusedItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let at_field = shape::required(object, "at", at, shape::natural)?;
+        let refusal = shape::required(
+            object,
+            "refusal",
+            at,
+            nyaaai_contract::shapes::thread_event::ThreadRefusal::decode_at,
+        )?;
+        Ok(Self {
+            at: at_field,
+            refusal,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("at", Value::Number(self.at as f64));
+        object.insert("refusal", self.refusal.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct SessionsListInput {
     pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
     pub cli: Option<nyaaai_contract::shapes::sessions::CliName>,

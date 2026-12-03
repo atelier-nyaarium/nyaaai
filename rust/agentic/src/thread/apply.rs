@@ -1,0 +1,625 @@
+//! The one writer of a conversation record's core fields.
+//!
+//! Every check runs before any change, so a refused event leaves the thread as it was.
+
+use std::collections::HashSet;
+
+use nyaaai_contract::shapes::thread::{
+    CoveredStep, CustomEntry, CutEntry, CutEntryMode, Entry, KnownEntry, MessageEntry,
+    MessageEntryTaken, NoticeEntry, RedoEntry, RestoredReadEntry, RewindEntry, RotationEntry,
+    SkippedEntry, StepEntry, StepPart, StoredCallError, StoredCallResult, SummaryEntry, Thread,
+    ThreadRun, ThreadTitledBy, TurnEndEntry, UncutEntry, UsageEntry, UsageEntryPurpose,
+};
+use nyaaai_contract::shapes::thread_event::{
+    ThreadEvent, ThreadEventCutMode, ThreadEventMessageBound, ThreadEventMessagePrepared,
+    ThreadEventMessageTaken, ThreadEventMessageWithdrawn, ThreadEventNotice, ThreadEventRewind,
+    ThreadEventRunStarted, ThreadEventSummary, ThreadEventTitled, ThreadEventTitledBy,
+    ThreadEventToolResult, ThreadEventUsage, ThreadEventUsagePurpose, ThreadRefusal,
+};
+
+use super::entries::{
+    entry_id, fold_damaged, known_entries, redoable, rewindable, run_of, title_fence,
+};
+
+type Applied = Result<(), ThreadRefusal>;
+
+fn holds_id(thread: &Thread, id: &str) -> bool {
+    thread
+        .entries
+        .iter()
+        .any(|entry| entry_id(entry) == Some(id))
+}
+
+fn push(thread: &mut Thread, entry: KnownEntry) {
+    thread.entries.push(Entry::KnownEntry(entry));
+}
+
+/// A run that still takes entries.
+fn open_run<'a>(thread: &'a Thread, id: &str) -> Result<&'a ThreadRun, ThreadRefusal> {
+    let run = run_of(thread, id).ok_or(ThreadRefusal::UnknownRun)?;
+    match run.settled_at {
+        None => Ok(run),
+        Some(_) => Err(ThreadRefusal::SettledRun),
+    }
+}
+
+/// A new entry of a run in flight.
+fn run_entry(thread: &mut Thread, run_id: &str, id: &str, entry: KnownEntry) -> Applied {
+    open_run(thread, run_id)?;
+    if holds_id(thread, id) {
+        return Err(ThreadRefusal::KnownId);
+    }
+    push(thread, entry);
+    Ok(())
+}
+
+fn message_at(thread: &Thread, id: &str) -> Option<usize> {
+    thread.entries.iter().position(
+        |entry| matches!(entry, Entry::KnownEntry(KnownEntry::Message(message)) if message.id == id),
+    )
+}
+
+fn message_mut(thread: &mut Thread, at: usize) -> Result<&mut MessageEntry, ThreadRefusal> {
+    match &mut thread.entries[at] {
+        Entry::KnownEntry(KnownEntry::Message(message)) => Ok(message),
+        _ => Err(ThreadRefusal::UnknownMessage),
+    }
+}
+
+/// A message neither unknown nor withdrawn.
+fn held_message<'a>(
+    thread: &'a Thread,
+    id: &str,
+) -> Result<(usize, &'a MessageEntry), ThreadRefusal> {
+    let at = message_at(thread, id).ok_or(ThreadRefusal::UnknownMessage)?;
+    match &thread.entries[at] {
+        Entry::KnownEntry(KnownEntry::Message(message)) if message.withdrawn.is_none() => {
+            Ok((at, message))
+        }
+        _ => Err(ThreadRefusal::UnknownMessage),
+    }
+}
+
+fn step_at(thread: &Thread, run_id: &str, id: &str) -> Option<usize> {
+    thread.entries.iter().position(|entry| {
+        matches!(entry, Entry::KnownEntry(KnownEntry::Step(step)) if step.id == id && step.run_id == run_id)
+    })
+}
+
+fn step_mut(thread: &mut Thread, at: usize) -> Result<&mut StepEntry, ThreadRefusal> {
+    match &mut thread.entries[at] {
+        Entry::KnownEntry(KnownEntry::Step(step)) => Ok(step),
+        _ => Err(ThreadRefusal::UnknownStep),
+    }
+}
+
+fn same_runs(left: &[String], right: &[String]) -> bool {
+    let held: HashSet<&str> = left.iter().map(String::as_str).collect();
+    let wanted: HashSet<&str> = right.iter().map(String::as_str).collect();
+    held.len() == wanted.len() && right.iter().all(|run| held.contains(run.as_str()))
+}
+
+fn retired(thread: &mut Thread, steps: &[CoveredStep]) {
+    if steps.is_empty() {
+        return;
+    }
+    for entry in &mut thread.entries {
+        if let Entry::KnownEntry(KnownEntry::Step(step)) = entry
+            && step.thoughts_retired.is_none()
+            && steps
+                .iter()
+                .any(|held| held.run_id == step.run_id && held.step_id == step.id)
+        {
+            step.thoughts_retired = Some(());
+        }
+    }
+}
+
+fn prepared(thread: &mut Thread, event: ThreadEventMessagePrepared) -> Applied {
+    let (at, message) = held_message(thread, &event.message)?;
+    if message.run_id.is_some() {
+        return Err(ThreadRefusal::BoundMessage);
+    }
+    let message = message_mut(thread, at)?;
+    message.files = event.files;
+    message.note = event.note;
+    Ok(())
+}
+
+fn bound(thread: &mut Thread, event: ThreadEventMessageBound) -> Applied {
+    let (at, message) = held_message(thread, &event.message)?;
+    if message.run_id.is_some() {
+        return Err(ThreadRefusal::BoundMessage);
+    }
+    open_run(thread, &event.run_id)?;
+    let message = message_mut(thread, at)?;
+    message.run_id = Some(event.run_id);
+    message.starts_run = Some(event.starts_run);
+    Ok(())
+}
+
+fn taken(thread: &mut Thread, event: ThreadEventMessageTaken) -> Applied {
+    let (at, message) = held_message(thread, &event.message)?;
+    let Some(run_id) = message.run_id.as_deref() else {
+        return Err(ThreadRefusal::UnknownMessage);
+    };
+    if message.starts_run != Some(false) {
+        return Err(ThreadRefusal::UnknownMessage);
+    }
+    if message.taken.is_some() {
+        return Err(ThreadRefusal::TakenMessage);
+    }
+    if let Some(after) = &event.after
+        && step_at(thread, run_id, after).is_none()
+    {
+        return Err(ThreadRefusal::UnknownStep);
+    }
+    message_mut(thread, at)?.taken = Some(MessageEntryTaken { after: event.after });
+    Ok(())
+}
+
+/// An unbound message, or a join its run has not taken.
+fn withdrawn(thread: &mut Thread, event: ThreadEventMessageWithdrawn) -> Applied {
+    let (at, message) = held_message(thread, &event.message)?;
+    if message.taken.is_some() {
+        return Err(ThreadRefusal::TakenMessage);
+    }
+    if message.run_id.is_some() && message.starts_run != Some(false) {
+        return Err(ThreadRefusal::BoundMessage);
+    }
+    message_mut(thread, at)?.withdrawn = Some(());
+    Ok(())
+}
+
+fn run_started(thread: &mut Thread, event: ThreadEventRunStarted) -> Applied {
+    if run_of(thread, &event.id).is_some() {
+        return Err(ThreadRefusal::KnownRun);
+    }
+    if fold_damaged(thread) {
+        return Err(ThreadRefusal::Damaged);
+    }
+    thread.runs.push(ThreadRun {
+        id: event.id,
+        model: event.model,
+        effort: event.effort,
+        started_at: event.at,
+        live_at: None,
+        stop_requested_at: None,
+        settled_at: None,
+        end: None,
+        from: None,
+        slots: event.slots,
+    });
+    Ok(())
+}
+
+/// Every run under the id.
+fn with_run(thread: &mut Thread, id: &str, update: impl Fn(&mut ThreadRun)) {
+    thread
+        .runs
+        .iter_mut()
+        .filter(|run| run.id == id)
+        .for_each(update);
+}
+
+/// Settles one call of a stored step, once; its run may have settled.
+fn tool_result(thread: &mut Thread, event: ThreadEventToolResult) -> Applied {
+    if run_of(thread, &event.run_id).is_none() {
+        return Err(ThreadRefusal::UnknownRun);
+    }
+    let at = step_at(thread, &event.run_id, &event.step_id).ok_or(ThreadRefusal::UnknownStep)?;
+    let step = step_mut(thread, at)?;
+    let call = step
+        .parts
+        .iter_mut()
+        .find_map(|part| match part {
+            StepPart::Call(call) if call.index == event.index => Some(call),
+            _ => None,
+        })
+        .ok_or(ThreadRefusal::UnknownStep)?;
+    if call.status.is_some() {
+        return Err(ThreadRefusal::SettledCall);
+    }
+    if event.input.is_some() {
+        call.input = event.input;
+    }
+    call.status = Some(event.status);
+    if event.effect.is_some() {
+        call.effect = event.effect;
+    }
+    if event.output.is_some() {
+        call.output = event.output;
+    }
+    if let Some(error) = event.error {
+        call.error = Some(StoredCallError {
+            code: error.code,
+            message: error.message,
+            fix: error.fix,
+        });
+    }
+    if let Some(result) = event.result {
+        call.result = Some(StoredCallResult {
+            text: result.text,
+            is_error: result.is_error,
+        });
+    }
+    if let Some(slots) = event.slots {
+        let merged = call.slots.get_or_insert_default();
+        for (key, value) in slots.iter() {
+            merged.insert(key, value.clone());
+        }
+    }
+    Ok(())
+}
+
+/// The summary, its restored reads and the retired thoughts land together.
+fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
+    if let Some(run_id) = &event.run_id {
+        open_run(thread, run_id)?;
+    }
+    let ids: Vec<&str> = std::iter::once(event.id.as_str())
+        .chain(event.restored.iter().map(|read| read.id.as_str()))
+        .collect();
+    let unique: HashSet<&str> = ids.iter().copied().collect();
+    if unique.len() != ids.len() || ids.iter().any(|id| holds_id(thread, id)) {
+        return Err(ThreadRefusal::KnownId);
+    }
+    push(
+        thread,
+        KnownEntry::Summary(SummaryEntry {
+            id: event.id.clone(),
+            at: event.at,
+            run_id: event.run_id.clone(),
+            text: event.text,
+            covers: event.covers,
+            after: event.after,
+            tokens: event.tokens,
+            cost: event.cost,
+        }),
+    );
+    for read in event.restored {
+        push(
+            thread,
+            KnownEntry::RestoredRead(RestoredReadEntry {
+                id: read.id,
+                at: event.at,
+                run_id: event.run_id.clone(),
+                summary: event.id.clone(),
+                call_id: read.call_id,
+                tool: read.tool,
+                arguments: read.arguments,
+                text: read.text,
+                is_error: read.is_error,
+                effect: read.effect,
+            }),
+        );
+    }
+    retired(thread, &event.retired);
+    Ok(())
+}
+
+fn usage_purpose(purpose: ThreadEventUsagePurpose) -> UsageEntryPurpose {
+    match purpose {
+        ThreadEventUsagePurpose::Title => UsageEntryPurpose::Title,
+        ThreadEventUsagePurpose::Failed => UsageEntryPurpose::Failed,
+        ThreadEventUsagePurpose::Summary => UsageEntryPurpose::Summary,
+    }
+}
+
+/// A title spend may follow its run's settling.
+fn usage(thread: &mut Thread, event: ThreadEventUsage) -> Applied {
+    if let Some(run_id) = &event.run_id {
+        let run = run_of(thread, run_id).ok_or(ThreadRefusal::UnknownRun)?;
+        if run.settled_at.is_some() && event.purpose != Some(ThreadEventUsagePurpose::Title) {
+            return Err(ThreadRefusal::SettledRun);
+        }
+    }
+    if holds_id(thread, &event.id) {
+        return Err(ThreadRefusal::KnownId);
+    }
+    push(
+        thread,
+        KnownEntry::Usage(UsageEntry {
+            id: event.id,
+            at: event.at,
+            run_id: event.run_id,
+            tokens: event.tokens,
+            cost: event.cost,
+            model: event.model,
+            finish: event.finish,
+            provider: event.provider,
+            generation: event.generation,
+            purpose: event.purpose.map(usage_purpose),
+        }),
+    );
+    Ok(())
+}
+
+/// A notice under a held id replaces that notice in place.
+fn notice(thread: &mut Thread, event: ThreadEventNotice) -> Applied {
+    open_run(thread, &event.run_id)?;
+    let Some(at) = thread
+        .entries
+        .iter()
+        .position(|entry| entry_id(entry) == Some(event.id.as_str()))
+    else {
+        push(
+            thread,
+            KnownEntry::Notice(NoticeEntry {
+                id: event.id,
+                at: event.at,
+                run_id: event.run_id,
+                notice: event.notice,
+            }),
+        );
+        return Ok(());
+    };
+    match &mut thread.entries[at] {
+        Entry::KnownEntry(KnownEntry::Notice(stored)) if stored.run_id == event.run_id => {
+            stored.notice = event.notice;
+            Ok(())
+        }
+        _ => Err(ThreadRefusal::KnownId),
+    }
+}
+
+fn rewind(thread: &mut Thread, event: ThreadEventRewind) -> Applied {
+    let runs = rewindable(thread, &event.entry).ok_or(ThreadRefusal::NotRewindable)?;
+    if !same_runs(&runs, &event.runs) {
+        return Err(ThreadRefusal::Stale);
+    }
+    if holds_id(thread, &event.id) {
+        return Err(ThreadRefusal::KnownId);
+    }
+    push(
+        thread,
+        KnownEntry::Rewind(RewindEntry {
+            id: event.id,
+            at: event.at,
+            run_id: None,
+            entry: event.entry,
+            runs,
+            slots: event.slots,
+        }),
+    );
+    Ok(())
+}
+
+/// A person's title always lands; a model's needs an untitled thread and its fence.
+fn titled(thread: &mut Thread, event: ThreadEventTitled) -> Applied {
+    if event.by == ThreadEventTitledBy::Model {
+        let now = title_fence(thread);
+        let (Some(fence), Some(now), None) = (&event.fence, now, thread.titled_by) else {
+            return Err(ThreadRefusal::Stale);
+        };
+        if now.first != fence.first || now.moves != fence.moves {
+            return Err(ThreadRefusal::Stale);
+        }
+    }
+    thread.title = event.title;
+    thread.titled_by = Some(match event.by {
+        ThreadEventTitledBy::Person => ThreadTitledBy::Person,
+        ThreadEventTitledBy::Model => ThreadTitledBy::Model,
+    });
+    Ok(())
+}
+
+/// Applies the event, or says why nothing changed.
+pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
+    match event {
+        ThreadEvent::Message(event) => {
+            if holds_id(thread, &event.id) {
+                return Err(ThreadRefusal::KnownId);
+            }
+            thread.last_activity = event.at;
+            push(
+                thread,
+                KnownEntry::Message(MessageEntry {
+                    id: event.id,
+                    at: event.at,
+                    run_id: None,
+                    text: event.text,
+                    files: event.files,
+                    note: event.note,
+                    starts_run: None,
+                    taken: None,
+                    withdrawn: None,
+                    slots: event.slots,
+                }),
+            );
+            Ok(())
+        }
+        ThreadEvent::MessagePrepared(event) => prepared(thread, event),
+        ThreadEvent::MessageBound(event) => bound(thread, event),
+        ThreadEvent::MessageTaken(event) => taken(thread, event),
+        ThreadEvent::MessageWithdrawn(event) => withdrawn(thread, event),
+        ThreadEvent::RunStarted(event) => run_started(thread, event),
+        ThreadEvent::RunLive(event) => {
+            open_run(thread, &event.run_id)?;
+            with_run(thread, &event.run_id, |run| run.live_at = Some(event.at));
+            Ok(())
+        }
+        ThreadEvent::StopRequested(event) => {
+            open_run(thread, &event.run_id)?;
+            with_run(thread, &event.run_id, |run| {
+                run.stop_requested_at.get_or_insert(event.at);
+            });
+            Ok(())
+        }
+        ThreadEvent::RunSettled(event) => {
+            open_run(thread, &event.run_id)?;
+            with_run(thread, &event.run_id, |run| {
+                run.settled_at = Some(event.at);
+                run.end = Some(event.end);
+            });
+            Ok(())
+        }
+        ThreadEvent::StepEnded(event) => {
+            let (run_id, id) = (event.run_id.clone(), event.id.clone());
+            let step = StepEntry {
+                id: event.id,
+                at: event.at,
+                run_id: event.run_id,
+                producer: event.producer,
+                parts: event.parts,
+                finish: event.finish,
+                tokens: event.tokens,
+                cost: event.cost,
+                generation: event.generation,
+                thoughts_retired: None,
+            };
+            run_entry(thread, &run_id, &id, KnownEntry::Step(step))
+        }
+        ThreadEvent::ToolResult(event) => tool_result(thread, event),
+        ThreadEvent::Summary(event) => summary(thread, event),
+        ThreadEvent::Rotation(event) => {
+            let (run_id, id) = (event.run_id.clone(), event.id.clone());
+            let rotation = RotationEntry {
+                id: event.id,
+                at: event.at,
+                run_id: event.run_id,
+                covers: event.covers,
+                after: event.after,
+            };
+            run_entry(thread, &run_id, &id, KnownEntry::Rotation(rotation))
+        }
+        ThreadEvent::Skipped(event) => {
+            let (run_id, id) = (event.run_id.clone(), event.id.clone());
+            let skipped = SkippedEntry {
+                id: event.id,
+                at: event.at,
+                run_id: event.run_id,
+                step_id: event.step_id,
+                entry: event.entry,
+                label: event.label,
+                reason: event.reason,
+            };
+            run_entry(thread, &run_id, &id, KnownEntry::Skipped(skipped))
+        }
+        ThreadEvent::TurnEnd(event) => {
+            let (run_id, id) = (event.run_id.clone(), event.id.clone());
+            let end = TurnEndEntry {
+                id: event.id,
+                at: event.at,
+                run_id: event.run_id,
+                outcome: event.outcome,
+                answer: event.answer,
+                question: event.question,
+                issues: event.issues,
+                last: event.last,
+            };
+            run_entry(thread, &run_id, &id, KnownEntry::TurnEnd(end))
+        }
+        ThreadEvent::ThoughtsRetired(event) => {
+            retired(thread, &event.steps);
+            Ok(())
+        }
+        ThreadEvent::Usage(event) => usage(thread, event),
+        ThreadEvent::Notice(event) => notice(thread, event),
+        ThreadEvent::Rewind(event) => rewind(thread, event),
+        ThreadEvent::Redo(event) => {
+            if redoable(thread) != Some(event.rewind.as_str()) {
+                return Err(ThreadRefusal::NotRedoable);
+            }
+            if holds_id(thread, &event.id) {
+                return Err(ThreadRefusal::KnownId);
+            }
+            push(
+                thread,
+                KnownEntry::Redo(RedoEntry {
+                    id: event.id,
+                    at: event.at,
+                    run_id: None,
+                    rewind: event.rewind,
+                }),
+            );
+            Ok(())
+        }
+        ThreadEvent::Cut(event) => {
+            let cuttable =
+                run_of(thread, &event.through).is_some_and(|run| run.settled_at.is_some());
+            let compact = event.mode == ThreadEventCutMode::Compact;
+            if !cuttable || compact != event.summary.is_some() {
+                return Err(ThreadRefusal::NotCuttable);
+            }
+            if holds_id(thread, &event.id) {
+                return Err(ThreadRefusal::KnownId);
+            }
+            push(
+                thread,
+                KnownEntry::Cut(CutEntry {
+                    id: event.id,
+                    at: event.at,
+                    run_id: None,
+                    mode: if compact {
+                        CutEntryMode::Compact
+                    } else {
+                        CutEntryMode::Clear
+                    },
+                    through: event.through,
+                    summary: event.summary,
+                }),
+            );
+            Ok(())
+        }
+        ThreadEvent::Uncut(event) => {
+            let cut = known_entries(thread)
+                .any(|entry| matches!(entry, KnownEntry::Cut(cut) if cut.id == event.cut));
+            let uncut = known_entries(thread)
+                .any(|entry| matches!(entry, KnownEntry::Uncut(uncut) if uncut.cut == event.cut));
+            if !cut || uncut {
+                return Err(ThreadRefusal::UnknownEntry);
+            }
+            if holds_id(thread, &event.id) {
+                return Err(ThreadRefusal::KnownId);
+            }
+            push(
+                thread,
+                KnownEntry::Uncut(UncutEntry {
+                    id: event.id,
+                    at: event.at,
+                    run_id: None,
+                    cut: event.cut,
+                }),
+            );
+            Ok(())
+        }
+        ThreadEvent::Titled(event) => titled(thread, event),
+        ThreadEvent::Configured(event) => {
+            thread.model = Some(event.model);
+            thread.effort = event.effort;
+            Ok(())
+        }
+        ThreadEvent::Custom(event) => {
+            if let Some(run_id) = &event.run_id
+                && run_of(thread, run_id).is_none()
+            {
+                return Err(ThreadRefusal::UnknownRun);
+            }
+            if holds_id(thread, &event.id) {
+                return Err(ThreadRefusal::KnownId);
+            }
+            push(
+                thread,
+                KnownEntry::Custom(CustomEntry {
+                    id: event.id,
+                    at: event.at,
+                    run_id: event.run_id,
+                    owner: event.owner,
+                    payload: event.payload,
+                }),
+            );
+            Ok(())
+        }
+    }
+}
+
+/// Every event or none, stopping at the first refusal.
+pub fn apply_events(thread: &mut Thread, events: impl IntoIterator<Item = ThreadEvent>) -> Applied {
+    let mut held = thread.clone();
+    for event in events {
+        apply_event(&mut held, event)?;
+    }
+    *thread = held;
+    Ok(())
+}

@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-Entry",
+	"input": {
+		"set": "thread",
+		"shape": "Entry",
+		"texts": [
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}",
+			"{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}",
+			"{\"kind\":\"step\",\"id\":\"s1\",\"at\":1,\"runId\":\"r1\",\"parts\":\"oops\"}",
+			"{\"kind\":\"damaged\",\"value\":{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}}",
+			"{\"kind\":\"damaged\",\"value\":\"not an object\"}",
+			"\"oops\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"damaged\",\"value\":{\"kind\":\"step\",\"id\":\"s1\",\"at\":1,\"runId\":\"r1\",\"parts\":\"oops\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"damaged\",\"value\":{\"kind\":\"damaged\",\"value\":\"not an object\"}}"
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

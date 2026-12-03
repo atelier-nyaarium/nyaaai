@@ -54,6 +54,7 @@ pub mod step;
 pub mod strict_schema;
 pub mod testkit;
 pub mod text;
+pub mod thread;
 pub mod time;
 pub mod transport;
 pub mod url;

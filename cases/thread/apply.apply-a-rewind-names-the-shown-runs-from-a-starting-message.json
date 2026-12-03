@@ -1,0 +1,354 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-rewind-names-the-shown-runs-from-a-starting-message",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "message",
+				"id": "j1",
+				"at": 6,
+				"text": "j1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j1",
+				"runId": "r2",
+				"startsRun": false
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r3",
+				"at": 8
+			},
+			{
+				"kind": "message",
+				"id": "m3",
+				"at": 8,
+				"text": "m3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m3",
+				"runId": "r3",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r3",
+				"at": 9,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r3",
+				"at": 10,
+				"end": "done"
+			},
+			{
+				"kind": "rewind",
+				"id": "w0",
+				"at": 20,
+				"entry": "j1",
+				"runs": [
+					"r2",
+					"r3"
+				]
+			},
+			{
+				"kind": "rewind",
+				"id": "w0",
+				"at": 20,
+				"entry": "nobody",
+				"runs": []
+			},
+			{
+				"kind": "rewind",
+				"id": "w0",
+				"at": 20,
+				"entry": "m2",
+				"runs": [
+					"r3"
+				]
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 21,
+				"entry": "m3",
+				"runs": [
+					"r3"
+				],
+				"slots": {
+					"host": {
+						"receipt": "a"
+					}
+				}
+			},
+			{
+				"kind": "rewind",
+				"id": "w2",
+				"at": 22,
+				"entry": "m3",
+				"runs": [
+					"r3"
+				]
+			},
+			{
+				"kind": "rewind",
+				"id": "w2",
+				"at": 22,
+				"entry": "m2",
+				"runs": [
+					"r3",
+					"r2"
+				]
+			},
+			{
+				"kind": "rewind",
+				"id": "w3",
+				"at": 23,
+				"entry": "m1",
+				"runs": [
+					"r2",
+					"r1"
+				]
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 24,
+				"entry": "m1",
+				"runs": [
+					"r1"
+				]
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 8,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				},
+				{
+					"id": "r2",
+					"startedAt": 5,
+					"settledAt": 7,
+					"end": "done"
+				},
+				{
+					"id": "r3",
+					"startedAt": 8,
+					"settledAt": 10,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 5,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				},
+				{
+					"kind": "message",
+					"id": "j1",
+					"at": 6,
+					"runId": "r2",
+					"text": "j1",
+					"startsRun": false
+				},
+				{
+					"kind": "message",
+					"id": "m3",
+					"at": 8,
+					"runId": "r3",
+					"text": "m3",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s3",
+					"at": 9,
+					"runId": "r3",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s3"
+						}
+					]
+				},
+				{
+					"kind": "rewind",
+					"id": "w1",
+					"at": 21,
+					"entry": "m3",
+					"runs": [
+						"r3"
+					],
+					"slots": {
+						"host": {
+							"receipt": "a"
+						}
+					}
+				},
+				{
+					"kind": "rewind",
+					"id": "w3",
+					"at": 23,
+					"entry": "m1",
+					"runs": [
+						"r1",
+						"r2"
+					]
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 16,
+				"refusal": "notRewindable"
+			},
+			{
+				"at": 17,
+				"refusal": "notRewindable"
+			},
+			{
+				"at": 18,
+				"refusal": "stale"
+			},
+			{
+				"at": 20,
+				"refusal": "notRewindable"
+			},
+			{
+				"at": 21,
+				"refusal": "stale"
+			},
+			{
+				"at": 23,
+				"refusal": "notRewindable"
+			}
+		]
+	}
+}

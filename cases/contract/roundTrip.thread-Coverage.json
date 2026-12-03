@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-Coverage",
+	"input": {
+		"set": "thread",
+		"shape": "Coverage",
+		"texts": [
+			"{\"runs\":[],\"steps\":[],\"messages\":[],\"affectedRuns\":[],\"elided\":[]}",
+			"{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[\"c1\"]}",
+			"{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[],\"extra\":1}",
+			"{\"runs\":[],\"steps\":[],\"messages\":[],\"affectedRuns\":[]}",
+			"{\"runs\":\"r1\",\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"runs\":[],\"steps\":[],\"messages\":[],\"affectedRuns\":[],\"elided\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[\"c1\"]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"elided"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"runs"
+				]
+			}
+		]
+	}
+}

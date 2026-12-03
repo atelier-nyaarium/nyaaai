@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-StepTokens",
+	"input": {
+		"set": "thread",
+		"shape": "StepTokens",
+		"texts": [
+			"{\"input\":0,\"output\":0}",
+			"{\"input\":1,\"output\":2,\"cached\":3}",
+			"{\"input\":1,\"output\":2,\"extra\":true}",
+			"{\"input\":1}",
+			"{\"input\":1,\"output\":\"2\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"input\":0,\"output\":0}"
+			},
+			{
+				"ok": true,
+				"text": "{\"input\":1,\"output\":2,\"cached\":3}"
+			},
+			{
+				"ok": true,
+				"text": "{\"input\":1,\"output\":2}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"output"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"output"
+				]
+			}
+		]
+	}
+}

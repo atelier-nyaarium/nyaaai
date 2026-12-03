@@ -9,6 +9,7 @@ import { providerShapeCases } from "./providerShapes";
 import { sessionsShapeCases } from "./sessionsShapes";
 import { settingsShapeCases } from "./settingsShapes";
 import { stepShapeCases } from "./stepShapes";
+import { threadShapeCases } from "./threadShapes";
 import { usageShapeCases } from "./usageShapes";
 
 const roundTrip = (
@@ -103,6 +104,7 @@ export const contractCases: CaseSource[] = [
 	...settingsShapeCases,
 	...handoffShapeCases,
 	...sessionsShapeCases,
+	...threadShapeCases,
 	cut("CutRequest", [
 		{ mode: "trim" },
 		{ mode: "compact", targetUuid: "u", throughUuid: "v", endBefore: "e", summaryText: "s", liveTail: true },

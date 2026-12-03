@@ -1,0 +1,148 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "threadEvent-ThreadEvent",
+	"input": {
+		"set": "threadEvent",
+		"shape": "ThreadEvent",
+		"texts": [
+			"{\"kind\":\"message\",\"id\":\"m1\",\"at\":1,\"text\":\"hi\"}",
+			"{\"kind\":\"messagePrepared\",\"message\":\"m1\"}",
+			"{\"kind\":\"messageBound\",\"message\":\"m1\",\"runId\":\"r1\",\"startsRun\":true}",
+			"{\"kind\":\"messageTaken\",\"message\":\"m1\"}",
+			"{\"kind\":\"messageWithdrawn\",\"message\":\"m1\"}",
+			"{\"kind\":\"runStarted\",\"id\":\"r1\",\"at\":1,\"model\":\"m\",\"effort\":\"low\",\"slots\":{\"note\":{\"any\":[1]}}}",
+			"{\"kind\":\"runLive\",\"runId\":\"r1\",\"at\":2}",
+			"{\"kind\":\"stopRequested\",\"runId\":\"r1\",\"at\":3}",
+			"{\"kind\":\"runSettled\",\"runId\":\"r1\",\"at\":4,\"end\":\"done\"}",
+			"{\"kind\":\"stepEnded\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":5,\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[]}",
+			"{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}",
+			"{\"kind\":\"summary\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"restored\":[],\"retired\":[]}",
+			"{\"kind\":\"rotation\",\"id\":\"r1\",\"runId\":\"r1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}",
+			"{\"kind\":\"thoughtsRetired\",\"runId\":\"r1\",\"steps\":[]}",
+			"{\"kind\":\"usage\",\"id\":\"u1\",\"runId\":\"r1\",\"at\":1,\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false},\"model\":\"m\",\"purpose\":\"summary\"}",
+			"{\"kind\":\"notice\",\"id\":\"n1\",\"runId\":\"r1\",\"at\":1,\"notice\":{\"kind\":\"outputCut\"}}",
+			"{\"kind\":\"skipped\",\"id\":\"k1\",\"runId\":\"r1\",\"at\":1,\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\"}",
+			"{\"kind\":\"turnEnd\",\"id\":\"t1\",\"runId\":\"r1\",\"at\":1,\"outcome\":\"parked\",\"question\":\"q\"}",
+			"{\"kind\":\"rewind\",\"id\":\"w1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"],\"slots\":{\"note\":{\"any\":[1]}}}",
+			"{\"kind\":\"redo\",\"id\":\"d1\",\"at\":1,\"rewind\":\"w1\"}",
+			"{\"kind\":\"cut\",\"id\":\"c1\",\"at\":1,\"mode\":\"compact\",\"through\":\"m1\",\"summary\":{\"text\":\"t\"}}",
+			"{\"kind\":\"uncut\",\"id\":\"u1\",\"at\":1,\"cut\":\"c1\"}",
+			"{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\",\"moves\":0}}",
+			"{\"kind\":\"configured\",\"model\":\"m\",\"effort\":\"high\"}",
+			"{\"kind\":\"custom\",\"id\":\"c1\",\"runId\":\"r1\",\"at\":1,\"owner\":\"o\",\"payload\":null}",
+			"{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"id\":\"m1\",\"at\":1,\"text\":\"hi\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"messagePrepared\",\"message\":\"m1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"messageBound\",\"message\":\"m1\",\"runId\":\"r1\",\"startsRun\":true}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"messageTaken\",\"message\":\"m1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"messageWithdrawn\",\"message\":\"m1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"runStarted\",\"id\":\"r1\",\"at\":1,\"model\":\"m\",\"effort\":\"low\",\"slots\":{\"note\":{\"any\":[1]}}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"runLive\",\"runId\":\"r1\",\"at\":2}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"stopRequested\",\"runId\":\"r1\",\"at\":3}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"runSettled\",\"runId\":\"r1\",\"at\":4,\"end\":\"done\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"stepEnded\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":5,\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"summary\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"restored\":[],\"retired\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rotation\",\"id\":\"r1\",\"runId\":\"r1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"thoughtsRetired\",\"runId\":\"r1\",\"steps\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"usage\",\"id\":\"u1\",\"runId\":\"r1\",\"at\":1,\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false},\"model\":\"m\",\"purpose\":\"summary\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"notice\",\"id\":\"n1\",\"runId\":\"r1\",\"at\":1,\"notice\":{\"kind\":\"outputCut\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"skipped\",\"id\":\"k1\",\"runId\":\"r1\",\"at\":1,\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"turnEnd\",\"id\":\"t1\",\"runId\":\"r1\",\"at\":1,\"outcome\":\"parked\",\"question\":\"q\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"rewind\",\"id\":\"w1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"],\"slots\":{\"note\":{\"any\":[1]}}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"redo\",\"id\":\"d1\",\"at\":1,\"rewind\":\"w1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"cut\",\"id\":\"c1\",\"at\":1,\"mode\":\"compact\",\"through\":\"m1\",\"summary\":{\"text\":\"t\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"uncut\",\"id\":\"u1\",\"at\":1,\"cut\":\"c1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\",\"moves\":0}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"configured\",\"model\":\"m\",\"effort\":\"high\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"custom\",\"id\":\"c1\",\"runId\":\"r1\",\"at\":1,\"owner\":\"o\",\"payload\":null}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"kind"
+				]
+			}
+		]
+	}
+}

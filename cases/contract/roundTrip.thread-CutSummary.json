@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-CutSummary",
+	"input": {
+		"set": "thread",
+		"shape": "CutSummary",
+		"texts": [
+			"{\"text\":\"t\"}",
+			"{\"text\":\"t\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false}}",
+			"{\"text\":\"t\",\"extra\":1}",
+			"{\"tokens\":{\"input\":3,\"output\":5}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"text\":\"t\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"text\":\"t\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"text\":\"t\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"text"
+				]
+			}
+		]
+	}
+}

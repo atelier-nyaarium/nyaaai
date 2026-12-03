@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "thread-RunEnd",
+	"input": {
+		"set": "thread",
+		"shape": "RunEnd",
+		"texts": [
+			"\"done\"",
+			"\"lost\"",
+			"\"stopped\"",
+			"\"schemaFailed\"",
+			"\"ended\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"done\""
+			},
+			{
+				"ok": true,
+				"text": "\"lost\""
+			},
+			{
+				"ok": true,
+				"text": "\"stopped\""
+			},
+			{
+				"ok": true,
+				"text": "\"schemaFailed\""
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}
