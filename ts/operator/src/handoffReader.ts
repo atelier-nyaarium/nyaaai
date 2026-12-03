@@ -1,26 +1,25 @@
 // What every handoff reader shares.
 
-import { parseJson, stringifyJson } from "@nyaaai/contract/json";
-import { scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
-import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import {
 	CALLS_END,
 	CALLS_START,
+	callInput,
+	callResult,
 	cappedHandoff,
 	GAP,
 	HANDOFF_MAX_BYTES,
+	isCallRecord,
 	OPENING_END,
 	OPENING_START,
 	paragraphs,
-	shortInput,
-	shortResult,
-} from "./handoff";
-import { handoffReady, handoffUnfinished } from "./prompts";
+	type TextEdit,
+} from "@nyaaai/contract/handoff";
+import { parseJson } from "@nyaaai/contract/json";
+import { handoffReady, handoffUnfinished } from "@nyaaai/contract/prompts";
+import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 
 ////////////////////////////////
 //  Interfaces & Types
-
-export type TextEdit = (text: string) => string;
 
 export type Row = Record<string, unknown>;
 
@@ -48,28 +47,6 @@ export function textAt(row: unknown, key: string): string | undefined {
 	const value = rowOf(row)?.[key];
 	return typeof value === "string" ? value : undefined;
 }
-
-export function cleanerOf(secrets: readonly string[] = []): TextEdit {
-	const spellings = secrets.flatMap((secret) => secretSpellings(secret));
-	return (text) => (spellings.length === 0 ? text : scrubSpellings(text, spellings));
-}
-
-/** Edits every text and key. */
-function edited(value: unknown, edit: TextEdit): unknown {
-	if (typeof value === "string") return edit(value);
-	if (Array.isArray(value)) return value.map((item) => edited(item, edit));
-	if (value === null || typeof value !== "object") return value;
-	return Object.fromEntries(Object.entries(value).map(([key, item]) => [edit(key), edited(item, edit)]));
-}
-
-export const wholeInput = (input: unknown, clean: TextEdit): string =>
-	typeof input === "string" ? clean(input) : stringifyJson(edited(input ?? {}, clean));
-
-export const callInput = (input: unknown, clean: TextEdit): string => shortInput(wholeInput(input, clean));
-
-export const callResult = (text: string, clean: TextEdit): string => shortResult(clean(text));
-
-export const isCallRecord = (text: string): boolean => text.startsWith(CALLS_START) && text.endsWith(CALLS_END);
 
 /** A record of calls becomes the calls again. */
 function unrecorded(entry: HandoffEntry, clean: TextEdit): HandoffEntry[] {

@@ -1,10 +1,10 @@
 // Claude Code session files from handoffs.
 
+import { seedMessages, seedTitle } from "@nyaaai/contract/handoff";
 import type { Ids } from "@nyaaai/contract/id";
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { Handoff } from "@nyaaai/contract/shapes/handoff";
 import { type Clock, isoTime } from "@nyaaai/contract/time";
-import { seedMessages, seedTitle } from "../handoff";
 import { isFileName } from "./sessionRow";
 
 ////////////////////////////////

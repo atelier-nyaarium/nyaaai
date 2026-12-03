@@ -3,19 +3,18 @@
 use std::collections::{HashMap, HashSet};
 use std::io;
 
+use nyaaai_contract::handoff::{
+    Cleaner, Edit, call_input, call_result, is_call_record, paragraphs, turn_texts, whole_input,
+};
 use nyaaai_contract::json::{Object, Value};
+use nyaaai_contract::prompts;
 use nyaaai_contract::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryAnswer, HandoffEntryCall, HandoffEntryMessage, HandoffMade,
     HandoffRefused, HandoffSource,
 };
 use nyaaai_contract::text::trim_text;
 
-use crate::handoff::{paragraphs, turn_texts};
-use crate::handoff_reader::{
-    Cleaner, Edit, call_input, call_result, is_call_record, made_handoff, text_at, unreadable,
-    whole_input,
-};
-use crate::prompts;
+use crate::handoff_reader::{made_handoff, text_at, unreadable};
 
 use super::session_row::{
     absorbed_text, beside_results, call_parts_of, is_boundary, is_true, parse_row, parts_of,

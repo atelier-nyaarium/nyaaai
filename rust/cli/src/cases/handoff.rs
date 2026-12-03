@@ -2,8 +2,10 @@
 
 use std::io;
 
+use nyaaai_contract::handoff::handoff_text;
 use nyaaai_contract::id::CountedIds;
 use nyaaai_contract::json::{Object, Value, parse_json, stringify_json};
+use nyaaai_contract::prompts;
 use nyaaai_contract::shapes::handoff::{Handoff, HandoffMade, HandoffRefused};
 use nyaaai_contract::time::SteppedClock;
 use nyaaai_operator::claude::handoff::{ClaudeHandoffOptions, handoff_of_claude};
@@ -12,12 +14,10 @@ use nyaaai_operator::claude::seed::{
 };
 use nyaaai_operator::copilot::handoff::handoff_of_copilot;
 use nyaaai_operator::copilot::seed::{CopilotSeedOptions, copilot_seed as make_copilot_seed};
-use nyaaai_operator::handoff::handoff_text;
 use nyaaai_operator::handoff_reader::HandoffOptions;
 use nyaaai_operator::opencode::handoff::handoff_of_open_code;
 use nyaaai_operator::opencode::seed;
 use nyaaai_operator::opencode::seed::{OpenCodeModel, OpenCodeSeedOptions};
-use nyaaai_operator::prompts;
 use nyaaai_testkit::cases::{Outcome, failed};
 
 use super::shapes::*;

@@ -2,6 +2,7 @@
 
 import { stringifyJson } from "@nyaaai/contract/json";
 import { numberText } from "@nyaaai/contract/number";
+import { scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
 import type { Handoff, HandoffEntry } from "@nyaaai/contract/shapes/handoff";
 import { cutUtf8, utf8Length } from "@nyaaai/contract/text";
 import {
@@ -46,6 +47,9 @@ export interface SeedMessage {
 	kind: "opening" | "message" | "answer" | "calls";
 	text: string;
 }
+
+/** Cleans one text. */
+export type TextEdit = (text: string) => string;
 
 ////////////////////////////////
 //  Constants
@@ -221,3 +225,25 @@ export function handoffText(handoff: Handoff): string {
 		sourceText(handoff),
 	]);
 }
+
+export function cleanerOf(secrets: readonly string[] = []): TextEdit {
+	const spellings = secrets.flatMap((secret) => secretSpellings(secret));
+	return (text) => (spellings.length === 0 ? text : scrubSpellings(text, spellings));
+}
+
+/** Edits every text and key. */
+function edited(value: unknown, edit: TextEdit): unknown {
+	if (typeof value === "string") return edit(value);
+	if (Array.isArray(value)) return value.map((item) => edited(item, edit));
+	if (value === null || typeof value !== "object") return value;
+	return Object.fromEntries(Object.entries(value).map(([key, item]) => [edit(key), edited(item, edit)]));
+}
+
+export const wholeInput = (input: unknown, clean: TextEdit): string =>
+	typeof input === "string" ? clean(input) : stringifyJson(edited(input ?? {}, clean));
+
+export const callInput = (input: unknown, clean: TextEdit): string => shortInput(wholeInput(input, clean));
+
+export const callResult = (text: string, clean: TextEdit): string => shortResult(clean(text));
+
+export const isCallRecord = (text: string): boolean => text.startsWith(CALLS_START) && text.endsWith(CALLS_END);

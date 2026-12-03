@@ -1,10 +1,10 @@
 // OpenCode session import files.
 
+import { seedMessages, seedTitle } from "@nyaaai/contract/handoff";
 import type { Ids } from "@nyaaai/contract/id";
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { Handoff } from "@nyaaai/contract/shapes/handoff";
 import type { Clock } from "@nyaaai/contract/time";
-import { seedMessages, seedTitle } from "../handoff";
 
 ////////////////////////////////
 //  Interfaces & Types

@@ -19,7 +19,6 @@
 		"./copilot/handoff": "./src/copilot/handoff.ts",
 		"./copilot/seed": "./src/copilot/seed.ts",
 		"./copilot/sessions": "./src/copilot/sessions.ts",
-		"./handoff": "./src/handoff.ts",
 		"./opencode/handoff": "./src/opencode/handoff.ts",
 		"./opencode/seed": "./src/opencode/seed.ts",
 		"./opencode/sessions": "./src/opencode/sessions.ts",

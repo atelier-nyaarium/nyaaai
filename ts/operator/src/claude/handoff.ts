@@ -1,21 +1,19 @@
 // Claude Code sessions as handoffs.
 
-import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
-import { trimText } from "@nyaaai/contract/text";
-import { paragraphs, turnTexts } from "../handoff";
 import {
 	callInput,
 	callResult,
 	cleanerOf,
-	type HandoffOptions,
 	isCallRecord,
-	madeHandoff,
+	paragraphs,
 	type TextEdit,
-	textAt,
-	unreadable,
+	turnTexts,
 	wholeInput,
-} from "../handoffReader";
-import { handoffLeftOut } from "../prompts";
+} from "@nyaaai/contract/handoff";
+import { handoffLeftOut } from "@nyaaai/contract/prompts";
+import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
+import { trimText } from "@nyaaai/contract/text";
+import { type HandoffOptions, madeHandoff, textAt, unreadable } from "../handoffReader";
 import {
 	absorbedText,
 	besideResults,

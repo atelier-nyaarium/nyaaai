@@ -1,4 +1,6 @@
+import { handoffText } from "@nyaaai/contract/handoff";
 import { countedIds } from "@nyaaai/contract/id";
+import { handoffSource } from "@nyaaai/contract/prompts";
 import { z } from "@nyaaai/contract/shape";
 import { Handoff, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { steppedClock } from "@nyaaai/contract/time";
@@ -6,10 +8,8 @@ import { handoffOfClaude } from "@nyaaai/operator/claude/handoff";
 import { claudeSeed, claudeSessionPlace } from "@nyaaai/operator/claude/seed";
 import { handoffOfCopilot } from "@nyaaai/operator/copilot/handoff";
 import { copilotSeed } from "@nyaaai/operator/copilot/seed";
-import { handoffText } from "@nyaaai/operator/handoff";
 import { handoffOfOpenCode } from "@nyaaai/operator/opencode/handoff";
 import { openCodeSeed } from "@nyaaai/operator/opencode/seed";
-import { handoffSource } from "@nyaaai/operator/prompts";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { handoffCases } from "../caseSources/handoff";
 import { BODIES, BodyOf } from "./sessionCut";

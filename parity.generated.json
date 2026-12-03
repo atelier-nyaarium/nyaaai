@@ -8,6 +8,7 @@
 		"rust/contract/src/adapter_texts.rs",
 		"rust/contract/src/budgets.rs",
 		"rust/contract/src/issues.rs",
+		"rust/contract/src/prompts.rs",
 		"rust/contract/src/shapes/frames.rs",
 		"rust/contract/src/shapes/handoff.rs",
 		"rust/contract/src/shapes/health.rs",
@@ -58,6 +59,7 @@
 		"schema/tree.output.json",
 		"schema/usage.input.json",
 		"schema/usage.output.json",
+		"ts/contract/src/prompts.ts",
 		"ts/operator/src/prompts.ts"
 	],
 	"cases": [

@@ -1,19 +1,16 @@
 // GitHub Copilot CLI sessions as handoffs.
 
+import { callInput, callResult, cleanerOf, type TextEdit } from "@nyaaai/contract/handoff";
 import { parseJson } from "@nyaaai/contract/json";
 import type { HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { trimText } from "@nyaaai/contract/text";
 import {
-	callInput,
-	callResult,
-	cleanerOf,
 	type HandoffCall,
 	type HandoffOptions,
 	madeHandoff,
 	type Row,
 	rowOf,
 	rowsOf,
-	type TextEdit,
 	textAt,
 	unreadable,
 } from "../handoffReader";

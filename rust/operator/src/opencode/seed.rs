@@ -1,11 +1,10 @@
 //! OpenCode session import files.
 
+use nyaaai_contract::handoff::{SeedKind, seed_messages, seed_title};
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::time::Clock;
-
-use crate::handoff::{SeedKind, seed_messages, seed_title};
 
 pub struct OpenCodeModel {
     pub provider_id: String,

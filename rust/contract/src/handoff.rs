@@ -1,12 +1,13 @@
 //! Conversation handoffs, from any backend.
 
-use nyaaai_contract::json::{Object, Value, stringify_json};
-use nyaaai_contract::number::number_text;
-pub use nyaaai_contract::shapes::handoff::{
+use crate::json::{Object, Value, stringify_json};
+use crate::number::number_text;
+use crate::secret::{Spelling, scrub_spellings, secret_spellings};
+pub use crate::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryCall, HandoffMade, HandoffRefusal, HandoffRefused,
     HandoffSource,
 };
-use nyaaai_contract::text::{cut_utf8, utf8_length};
+use crate::text::{cut_utf8, utf8_length};
 
 use crate::prompts;
 
@@ -29,6 +30,33 @@ pub enum SeedKind {
 pub struct SeedMessage {
     pub kind: SeedKind,
     pub text: String,
+}
+
+/// Cleans one text.
+pub type Edit<'a> = &'a dyn Fn(&str) -> String;
+
+/// Scrubs the secret spellings it was made from.
+pub struct Cleaner {
+    spellings: Vec<Spelling>,
+}
+
+impl Cleaner {
+    pub fn new(secrets: &[String]) -> Self {
+        Self {
+            spellings: secrets
+                .iter()
+                .flat_map(|secret| secret_spellings(secret))
+                .collect(),
+        }
+    }
+
+    pub fn edit(&self, text: &str) -> String {
+        if self.spellings.is_empty() {
+            text.to_owned()
+        } else {
+            scrub_spellings(text, &self.spellings)
+        }
+    }
 }
 
 pub const HANDOFF_MAX_BYTES: usize = 400_000;
@@ -340,4 +368,43 @@ pub fn handoff_text(handoff: &Handoff) -> String {
     });
     parts.push(source_text(handoff));
     paragraphs(&parts)
+}
+
+/// Edits every text and key.
+fn edited(value: &Value, edit: Edit<'_>) -> Value {
+    match value {
+        Value::String(text) => Value::String(edit(text)),
+        Value::Array(items) => Value::Array(items.iter().map(|item| edited(item, edit)).collect()),
+        Value::Object(object) => {
+            let mut out = Object::new();
+            for (key, item) in object.iter() {
+                out.insert(edit(key), edited(item, edit));
+            }
+            Value::Object(out)
+        }
+        other => other.clone(),
+    }
+}
+
+pub fn whole_input(input: Option<&Value>, clean: Edit<'_>) -> String {
+    if let Some(Value::String(text)) = input {
+        return clean(text);
+    }
+    let value = match input {
+        None | Some(Value::Null) => Value::Object(Object::new()),
+        Some(held) => edited(held, clean),
+    };
+    stringify_json(&value)
+}
+
+pub fn call_input(input: Option<&Value>, clean: Edit<'_>) -> String {
+    short_input(&whole_input(input, clean))
+}
+
+pub fn call_result(text: &str, clean: Edit<'_>) -> String {
+    short_result(&clean(text))
+}
+
+pub fn is_call_record(text: &str) -> bool {
+    text.starts_with(CALLS_START) && text.ends_with(CALLS_END)
 }

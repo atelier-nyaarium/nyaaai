@@ -29,7 +29,7 @@ for (const { cli, id, folder, title } of await listSessions()) {
 Move one to another CLI and print the command that opens it:
 
 ```ts
-import { handoffText } from "@nyaaai/operator/handoff";
+import { handoffText } from "@nyaaai/contract/handoff";
 import { moveSession } from "@nyaaai/operator/sessions";
 import { shellLine } from "@nyaaai/process/shell";
 

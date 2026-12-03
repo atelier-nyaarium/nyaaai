@@ -1,19 +1,14 @@
 //! What every handoff reader shares.
 
-use nyaaai_contract::json::{Object, Value, parse_json, stringify_json};
-use nyaaai_contract::secret::{Spelling, scrub_spellings, secret_spellings};
+use nyaaai_contract::handoff::{
+    CALLS_END, CALLS_START, Edit, GAP, HANDOFF_MAX_BYTES, OPENING_END, OPENING_START, call_result,
+    capped_handoff, paragraphs, short_input,
+};
+use nyaaai_contract::json::{Object, Value, parse_json};
+use nyaaai_contract::prompts;
 use nyaaai_contract::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryCall, HandoffMade, HandoffRefusal, HandoffRefused,
 };
-
-use crate::handoff::{
-    CALLS_END, CALLS_START, GAP, HANDOFF_MAX_BYTES, OPENING_END, OPENING_START, capped_handoff,
-    paragraphs, short_input, short_result,
-};
-use crate::prompts;
-
-/// Cleans one text.
-pub type Edit<'a> = &'a dyn Fn(&str) -> String;
 
 /// What a reader is given.
 pub struct HandoffOptions<'a> {
@@ -23,30 +18,6 @@ pub struct HandoffOptions<'a> {
     pub secrets: &'a [String],
     /// `HANDOFF_MAX_BYTES` when absent.
     pub max_bytes: Option<usize>,
-}
-
-/// Scrubs the secret spellings it was made from.
-pub struct Cleaner {
-    spellings: Vec<Spelling>,
-}
-
-impl Cleaner {
-    pub fn new(secrets: &[String]) -> Self {
-        Self {
-            spellings: secrets
-                .iter()
-                .flat_map(|secret| secret_spellings(secret))
-                .collect(),
-        }
-    }
-
-    pub fn edit(&self, text: &str) -> String {
-        if self.spellings.is_empty() {
-            text.to_owned()
-        } else {
-            scrub_spellings(text, &self.spellings)
-        }
-    }
 }
 
 pub fn row_of(value: Option<&Value>) -> Option<&Object> {
@@ -66,45 +37,6 @@ pub fn text_at<'a>(row: Option<&'a Value>, key: &str) -> Option<&'a str> {
 
 pub fn text_of_key<'a>(row: &'a Object, key: &str) -> Option<&'a str> {
     row.get(key).and_then(Value::as_str)
-}
-
-/// Edits every text and key.
-fn edited(value: &Value, edit: Edit<'_>) -> Value {
-    match value {
-        Value::String(text) => Value::String(edit(text)),
-        Value::Array(items) => Value::Array(items.iter().map(|item| edited(item, edit)).collect()),
-        Value::Object(object) => {
-            let mut out = Object::new();
-            for (key, item) in object.iter() {
-                out.insert(edit(key), edited(item, edit));
-            }
-            Value::Object(out)
-        }
-        other => other.clone(),
-    }
-}
-
-pub fn whole_input(input: Option<&Value>, clean: Edit<'_>) -> String {
-    if let Some(Value::String(text)) = input {
-        return clean(text);
-    }
-    let value = match input {
-        None | Some(Value::Null) => Value::Object(Object::new()),
-        Some(held) => edited(held, clean),
-    };
-    stringify_json(&value)
-}
-
-pub fn call_input(input: Option<&Value>, clean: Edit<'_>) -> String {
-    short_input(&whole_input(input, clean))
-}
-
-pub fn call_result(text: &str, clean: Edit<'_>) -> String {
-    short_result(&clean(text))
-}
-
-pub fn is_call_record(text: &str) -> bool {
-    text.starts_with(CALLS_START) && text.ends_with(CALLS_END)
 }
 
 /// A record of calls becomes the calls again.

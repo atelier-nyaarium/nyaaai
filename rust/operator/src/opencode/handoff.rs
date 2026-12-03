@@ -1,5 +1,6 @@
 //! OpenCode sessions as handoffs.
 
+use nyaaai_contract::handoff::{Cleaner, Edit, call_input, call_result};
 use nyaaai_contract::json::{Object, Value, parse_json};
 use nyaaai_contract::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryAnswer, HandoffEntryCall, HandoffEntryMessage, HandoffMade,
@@ -9,8 +10,7 @@ use nyaaai_contract::text::trim_text;
 use nyaaai_contract::time::iso_time;
 
 use crate::handoff_reader::{
-    Cleaner, Edit, HandoffOptions, call_input, call_result, made_handoff, row_of, rows_of, text_at,
-    text_of_key, unreadable,
+    HandoffOptions, made_handoff, row_of, rows_of, text_at, text_of_key, unreadable,
 };
 
 struct HeldAnswer {
