@@ -1,9 +1,7 @@
 // The provider list, and a first provider's form.
 
 import { addDraft, addState, providerRow, type RowAction } from "@nyaaai/agentic/settings/providerRows";
-import { refusalText } from "@nyaaai/agentic/settings/text";
 import type { KindLine, ProviderView } from "@nyaaai/contract/shapes/provider";
-import type { RefusalCode } from "@nyaaai/contract/shapes/settings";
 import { trimText } from "@nyaaai/contract/text";
 import {
 	type DOMAttributes,
@@ -16,6 +14,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import type { Outcome } from "./channel";
 import { ActionButton, Checkbox, LinkButton, Refusal, Row, Section, Status } from "./parts";
 import { refusalOf, useSettings, useShown } from "./settings";
 
@@ -32,7 +31,7 @@ export interface ProviderFiles {
 /** What a row's links open in its place. */
 type Opened = "editUrl" | "editKey" | "remove";
 
-type Adding = { kind: "checking" } | { kind: "refused"; code: RefusalCode } | { kind: "added" } | null;
+type Adding = { kind: "checking" } | { kind: "refused"; outcome: Outcome<unknown> } | { kind: "added" } | null;
 
 type Drop = Pick<DOMAttributes<HTMLElement>, "onDragOver" | "onDrop">;
 
@@ -159,7 +158,7 @@ function EditField({ provider, field, onClose }: { provider: ProviderView; field
 	const { client } = useSettings();
 	const input = useRef<HTMLInputElement>(null);
 	const asking = useRef<AbortController | null>(null);
-	const [filled, setFilled] = useState(field === "url");
+	const [filled, setFilled] = useState(field === "url" && provider.url !== undefined);
 	const [checking, setChecking] = useState(false);
 	const [refusal, setRefusal] = useState<string | null>(null);
 	useEffect(() => {
@@ -281,7 +280,8 @@ function ProviderLine(props: {
 			<span className="name">{row.label}</span>
 			{opened === "editUrl" || opened === "editKey" ? (
 				<EditField
-					key={opened}
+					// A typed key is for one address.
+					key={opened === "editKey" ? `${provider.kind} ${provider.url}` : opened}
 					provider={provider}
 					field={opened === "editUrl" ? "url" : "key"}
 					onClose={close}
@@ -368,15 +368,16 @@ function AddForm(props: {
 		if (outcome.kind === "done") {
 			if (props.added === undefined) clear("label");
 			setAdding({ kind: "added" });
-		} else setAdding({ kind: "refused", code: outcome.kind === "refused" ? outcome.code : "unreachable" });
+		} else setAdding({ kind: "refused", outcome });
 	};
 
 	let status: ReactNode = null;
 	if (adding?.kind === "added") status = props.added;
+	else if (adding?.kind === "checking") status = <Status state={addState({ kind: "checking" })} />;
 	else if (adding !== null) {
-		const state = addState({ kind: adding.kind === "refused" ? adding.code : "checking" });
-		if (state.text === undefined && adding.kind === "refused") status = <Refusal text={refusalText(adding.code)} />;
-		else status = <Status state={state} />;
+		const { outcome } = adding;
+		const state = outcome.kind === "refused" ? addState({ kind: outcome.code }) : {};
+		status = state.text === undefined ? <Refusal text={refusalOf(outcome)} /> : <Status state={state} />;
 	}
 	const url = (
 		<input

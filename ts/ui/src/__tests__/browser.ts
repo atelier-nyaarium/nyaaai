@@ -42,7 +42,10 @@ async function bundle(entry: string): Promise<string> {
 
 /** `entry` mounts the page. Its tests skip where no browser is installed. */
 export async function pageTests(entry: string) {
-	const browser = await chromium.launch().catch(() => null);
+	const browser = await chromium.launch().catch((error: Error) => {
+		if (error.message.includes("Executable doesn't exist")) return null;
+		throw error;
+	});
 	const script = browser === null ? "" : await bundle(entry);
 	const style = readFileSync(path.join(SOURCES, "settings.css"), "utf8");
 	afterAll(() => browser?.close());

@@ -16,6 +16,8 @@
 		"./usage": "./src/usage.tsx"
 	},
 	"dependencies": {
+		"@nyaaai/agentic": "workspace:*",
+		"@nyaaai/contract": "workspace:*",
 		"react": "19.3.0"
 	}
 }

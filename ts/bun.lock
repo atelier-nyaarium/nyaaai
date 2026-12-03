@@ -69,6 +69,8 @@
       "name": "@nyaaai/ui",
       "version": "0.0.0",
       "dependencies": {
+        "@nyaaai/agentic": "workspace:*",
+        "@nyaaai/contract": "workspace:*",
         "react": "19.3.0",
       },
     },
