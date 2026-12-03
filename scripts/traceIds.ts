@@ -1,7 +1,7 @@
-// The id rules shared by the trace converter and the recorder.
+// The id rules of recorded traces.
 
 import { base64Decode, base64Encode } from "@nyaaai/contract/base64";
-import { parseJson, stringifyJson } from "@nyaaai/contract/json";
+import { parseJson } from "@nyaaai/contract/json";
 import { Pattern } from "@nyaaai/contract/pattern";
 import type { Trace } from "@nyaaai/testkit/trace";
 
@@ -10,7 +10,7 @@ import type { Trace } from "@nyaaai/testkit/trace";
 
 const GENERATION = Pattern.compile("gen-[0-9]+-[A-Za-z0-9]+");
 const GENERATION_STAND_IN = "gen-0-recorded";
-export const SESSION_KEY = "session_id";
+const SESSION_KEY = "session_id";
 export const SESSION = "00000000-0000-4000-8000-000000000000";
 const DATA_PREFIX = "data:";
 
@@ -18,17 +18,11 @@ const DATA_PREFIX = "data:";
 //  Functions & Helpers
 
 /** The JSON after `data:`. */
-export function dataOf(line: string): { prefix: string; payload: string; value: unknown } | undefined {
-	if (!line.startsWith(DATA_PREFIX)) return undefined;
-	const gap = line.startsWith(" ", DATA_PREFIX.length) ? 1 : 0;
-	const prefix = line.slice(0, DATA_PREFIX.length + gap);
-	const payload = line.slice(prefix.length);
-	const value = parseJson(payload);
-	return value === undefined ? undefined : { prefix, payload, value };
-}
+const dataOf = (line: string): unknown =>
+	line.startsWith(DATA_PREFIX) ? parseJson(line.slice(DATA_PREFIX.length)) : undefined;
 
 /** Every string found under a session key. */
-export function collect(value: unknown, ids: Set<string>): void {
+function collect(value: unknown, ids: Set<string>): void {
 	if (Array.isArray(value)) for (const item of value) collect(item, ids);
 	else if (value !== null && typeof value === "object") {
 		for (const [key, held] of Object.entries(value)) {
@@ -39,12 +33,12 @@ export function collect(value: unknown, ids: Set<string>): void {
 }
 
 /** Longest first. */
-export function longestFirst(ids: ReadonlySet<string>): string[] {
+function longestFirst(ids: ReadonlySet<string>): string[] {
 	return [...ids].sort((left, right) => right.length - left.length);
 }
 
 /** Scrubs by known id, by key, and every string. */
-export function scrubberOf(ids: readonly string[]) {
+function scrubberOf(ids: readonly string[]) {
 	const text = (held: string): string => {
 		let made = held;
 		for (const id of ids) made = made.split(id).join(SESSION);
@@ -69,12 +63,7 @@ export function scrubberOf(ids: readonly string[]) {
 		}
 		return held;
 	};
-	/** A stream line: JSON after `data:` is parsed, anything else is one string. */
-	const line = (held: string): string => {
-		const data = dataOf(held);
-		return data === undefined ? text(held) : data.prefix + stringifyJson(value(data.value));
-	};
-	return { text, value, line };
+	return { text, value };
 }
 
 /** One character per byte. */
@@ -100,7 +89,7 @@ function bodySessionIds(joined: Uint8Array, ids: Set<string>): void {
 		collect(whole, ids);
 		return;
 	}
-	for (const line of text.split("\n")) collect(dataOf(line)?.value, ids);
+	for (const line of text.split("\n")) collect(dataOf(line), ids);
 }
 
 /** Chunk spans in the joined body. */

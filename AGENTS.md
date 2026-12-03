@@ -195,7 +195,6 @@ bun scripts/cases.ts              # case files current, both adapters agree
 bun scripts/cases.ts --refresh    # rewrite case files from TypeScript
 bun scripts/samples.ts            # values sampled from every schema, decoded in both languages
 bun scripts/serve.ts              # the TypeScript adapter, with the case kinds
-bun scripts/convertTrace.ts <trace.jsonl> <out.json>   # an old recorded trace into the byte form, scrubbed
 bun scripts/record.ts openrouter [scenario]            # paid, run by hand; key on standard input; writes cases/traces/openrouter.<scenario>.json
 bun scripts/unicodeTables.ts <ucd folder>              # the NFC tables, from Unicode 17.0 files; run by hand
 bun scripts/modelsCheck.ts        # curated list against OpenRouter's live catalog; reads live catalogs, run by hand, outside the gate
@@ -203,7 +202,6 @@ bun scripts/crates.ts             # crate ages and advisories of rust/Cargo.lock
 bun scripts/bannedSymbols.ts      # banned characters in tracked and untracked files
 bun scripts/snapshot.ts           # commit the working tree for a consumer, print {ref, sha, subject}
 bun scripts/realSessions.ts       # both languages on this machine's real session files; prints counts, and names a file only when a result differs or the file changed mid-run (`live`)
-bun scripts/surveyedSchemas.ts <folder> # checks surveyed schemas in both languages; prints counts only
 ```
 
 Gate parts: `link`, `contract`, `biome`, `tsc`, `test`, `fmt`, `clippy`, `clippy-plain`, `cargo-test`, `crates`, `cases`, `samples`, `symbols`, `demo`.
@@ -504,8 +502,7 @@ Same in both languages. `parseJson` and `parse_json` apply them.
 - A made-up key contains `fake` and looks like no vendor's.
 - No license file.
 - Scan fixtures, cases and prompts before a push.
-- `scripts/convertTrace.ts` replaces generation ids and every id found under a `session_id` key, wherever that id recurs. It sees no other secret. Read a converted trace before committing it.
-- `scripts/record.ts` refuses a recording that holds its key, and replaces the same ids by the same rules (`scripts/traceIds.ts`) inside each chunk; an id across a chunk edge fails the recording. It sees no other secret. Read a recorded trace before committing it.
+- `scripts/record.ts` refuses a recording that holds its key, and replaces generation ids and every id found under a `session_id` key, wherever that id recurs (`scripts/traceIds.ts`), inside each chunk; an id across a chunk edge fails the recording. It sees no other secret. Read a recorded trace before committing it.
 
 ## Text
 
