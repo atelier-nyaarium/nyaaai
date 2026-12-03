@@ -39,6 +39,28 @@ struct State<T> {
     good: Option<(T, i64)>,
     failed_at: Option<i64>,
     inflight: Option<Answer<T>>,
+    /// Key changes so far.
+    keyed: u64,
+}
+
+impl<T: Clone> State<T> {
+    /// What a refresh ended with counts only for the key it began with.
+    fn store(&mut self, began: u64, outcome: Refreshed<T>) -> Option<Told> {
+        if began != self.keyed {
+            return None;
+        }
+        match outcome {
+            Refreshed::Good { value, at, told } => {
+                self.good = Some((value, at));
+                self.failed_at = None;
+                told
+            }
+            Refreshed::Failed { at } => {
+                self.failed_at = Some(at);
+                None
+            }
+        }
+    }
 }
 
 /// What a call waits for.
@@ -86,18 +108,31 @@ struct Finish<T> {
     send: Option<watch::Sender<Option<Option<T>>>>,
 }
 
-impl<T> Finish<T> {
-    fn end(&mut self, result: Option<T>) {
-        if let Some(send) = self.send.take() {
-            locked(&self.state).inflight = None;
+impl<T: Clone> Finish<T> {
+    /// Ends with the last good data; a key change since `began` answers the one to begin with.
+    fn end(&mut self, began: u64) -> Result<(), u64> {
+        let (send, result) = {
+            let mut state = locked(&self.state);
+            if began != state.keyed {
+                return Err(state.keyed);
+            }
+            state.inflight = None;
+            let result = state.good.as_ref().map(|(value, _)| value.clone());
+            (self.send.take(), result)
+        };
+        if let Some(send) = send {
             let _ = send.send(Some(result));
         }
+        Ok(())
     }
 }
 
 impl<T> Drop for Finish<T> {
     fn drop(&mut self) {
-        self.end(None);
+        if let Some(send) = self.send.take() {
+            locked(&self.state).inflight = None;
+            let _ = send.send(Some(None));
+        }
     }
 }
 
@@ -110,6 +145,7 @@ impl<T: Clone + Send + Sync + 'static> Fetcher<T> {
                 good: None,
                 failed_at: None,
                 inflight: None,
+                keyed: 0,
             })),
         }
     }
@@ -125,6 +161,11 @@ impl<T: Clone + Send + Sync + 'static> Fetcher<T> {
     /// A failure is forgotten, so the next call may refresh.
     pub fn retry(&self) {
         locked(&self.state).failed_at = None;
+    }
+
+    /// The key changed: the refresh in flight is dropped and made again once it ends.
+    pub fn rekeyed(&self) {
+        locked(&self.state).keyed += 1;
     }
 
     /// Whether a refresh is running.
@@ -146,12 +187,13 @@ impl<T: Clone + Send + Sync + 'static> Fetcher<T> {
         }
     }
 
-    /// Serves fresh or recently failed data; else one shared refresh. `start` runs at the call.
+    /// Serves fresh or recently failed data; else one shared refresh. `start` runs at the call,
+    /// and again after a key change.
     pub fn fetched(
         &self,
         now: i64,
         ttl: i64,
-        start: impl FnOnce() -> BoxFuture<'static, Refreshed<T>>,
+        start: impl Fn() -> BoxFuture<'static, Refreshed<T>> + Send + 'static,
     ) -> Waiter<T> {
         let state = locked(&self.state);
         if let Some((value, at)) = &state.good
@@ -171,7 +213,7 @@ impl<T: Clone + Send + Sync + 'static> Fetcher<T> {
     /// Refreshes whatever the age of the data, or joins the refresh in flight.
     pub fn refresh_now(
         &self,
-        start: impl FnOnce() -> BoxFuture<'static, Refreshed<T>>,
+        start: impl Fn() -> BoxFuture<'static, Refreshed<T>> + Send + 'static,
     ) -> Waiter<T> {
         let state = locked(&self.state);
         self.join_or_start(state, start)
@@ -180,41 +222,35 @@ impl<T: Clone + Send + Sync + 'static> Fetcher<T> {
     fn join_or_start(
         &self,
         mut state: MutexGuard<'_, State<T>>,
-        start: impl FnOnce() -> BoxFuture<'static, Refreshed<T>>,
+        start: impl Fn() -> BoxFuture<'static, Refreshed<T>> + Send + 'static,
     ) -> Waiter<T> {
         if let Some(answer) = &state.inflight {
             return Waiter::Pending(answer.clone());
         }
         let (send, answer) = watch::channel(None);
         state.inflight = Some(answer.clone());
+        let mut began = state.keyed;
         drop(state);
         // Its drop ends the mark, also when `start` panics.
         let mut finish = Finish {
             state: Arc::clone(&self.state),
             send: Some(send),
         };
-        let refresh = start();
+        let mut refresh = start();
         let shared = Arc::clone(&self.state);
         self.runtime.spawn(async move {
-            let outcome = refresh.await;
-            let (result, told) = {
-                let mut state = locked(&shared);
-                match outcome {
-                    Refreshed::Good { value, at, told } => {
-                        state.good = Some((value.clone(), at));
-                        state.failed_at = None;
-                        (Some(value), told)
-                    }
-                    Refreshed::Failed { at } => {
-                        state.failed_at = Some(at);
-                        (state.good.as_ref().map(|(value, _)| value.clone()), None)
-                    }
+            loop {
+                let outcome = refresh.await;
+                let told = locked(&shared).store(began, outcome);
+                if let Some(told) = told {
+                    let _ = catch_unwind(AssertUnwindSafe(told));
                 }
-            };
-            if let Some(told) = told {
-                let _ = catch_unwind(AssertUnwindSafe(told));
+                let Err(keyed) = finish.end(began) else {
+                    return;
+                };
+                began = keyed;
+                refresh = start();
             }
-            finish.end(result);
         });
         Waiter::Pending(answer)
     }
@@ -268,10 +304,11 @@ mod tests {
     #[test]
     fn a_start_that_panics_leaves_no_mark() {
         runtime().block_on(async {
-            let fetcher = Fetcher::new(Handle::current());
+            let fetcher = Arc::new(Fetcher::new(Handle::current()));
+            let reader = Arc::clone(&fetcher);
             let failed = catch_unwind(AssertUnwindSafe(|| {
                 // It may read the fetcher.
-                fetcher.fetched(0, 10, || panic!("no deadline {}", fetcher.running()))
+                fetcher.fetched(0, 10, move || panic!("no deadline {}", reader.running()))
             }));
             assert!(failed.is_err());
             let answer = fetcher.fetched(0, 10, || good(4)).wait().await;
@@ -307,6 +344,7 @@ mod tests {
             let reader = Arc::clone(&fetcher);
             let told_seen = Arc::clone(&seen);
             let waiter = fetcher.fetched(0, 10, move || {
+                let (reader, told_seen) = (Arc::clone(&reader), Arc::clone(&told_seen));
                 Box::pin(async move {
                     Refreshed::Good {
                         value: 7,

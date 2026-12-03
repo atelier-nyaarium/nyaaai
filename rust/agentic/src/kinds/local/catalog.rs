@@ -339,34 +339,41 @@ fn tell(shared: &Shared) {
     let _ = catch_unwind(AssertUnwindSafe(|| (shared.refreshed)()));
 }
 
-/// One refresh: the server's list, and the loaded contexts it carries.
-fn refresh(shared: &Arc<Shared>, known: Vec<LocalModel>) -> BoxFuture<'static, Refreshed<Models>> {
+/// Takes the loaded contexts a stored list carries, then tells the owner.
+fn listed(shared: &Shared, models: &[LocalModel]) {
+    let live = shared.server.live();
+    {
+        let mut inner = shared.locked();
+        inner
+            .loaded
+            .retain(|tag, _| models.iter().any(|model| &model.tag == tag));
+        for model in models {
+            if let Some(loaded) = model.loaded {
+                inner.loaded.insert(model.tag.clone(), loaded);
+            } else if live {
+                inner.loaded.remove(&model.tag);
+            }
+        }
+    }
+    tell(shared);
+}
+
+/// One read of the server's list.
+fn refresh(shared: &Arc<Shared>) -> BoxFuture<'static, Refreshed<Models>> {
     let shared = Arc::clone(shared);
+    let known = known_of(&shared);
     let limit = shared.span(BudgetName::Discover, None);
     Box::pin(async move {
         let read = shared.server.models(&known, &limit).await;
         limit.clear();
         match read {
             Ok(models) => {
-                {
-                    let mut inner = shared.locked();
-                    inner
-                        .loaded
-                        .retain(|tag, _| models.iter().any(|model| &model.tag == tag));
-                    for model in &models {
-                        if let Some(loaded) = model.loaded {
-                            inner.loaded.insert(model.tag.clone(), loaded);
-                        } else if shared.server.live() {
-                            inner.loaded.remove(&model.tag);
-                        }
-                    }
-                }
-                let at = shared.scheduler.now_ms();
-                let told = Arc::clone(&shared);
+                let models = Arc::new(models);
+                let (told, stored) = (Arc::clone(&shared), Arc::clone(&models));
                 Refreshed::Good {
-                    value: Arc::new(models),
-                    at,
-                    told: Some(Box::new(move || tell(&told))),
+                    value: models,
+                    at: shared.scheduler.now_ms(),
+                    told: Some(Box::new(move || listed(&told, &stored))),
                 }
             }
             Err(_) => Refreshed::Failed {
@@ -387,15 +394,15 @@ fn known_of(shared: &Shared) -> Vec<LocalModel> {
 
 fn fetched(shared: &Arc<Shared>) -> Waiter<Models> {
     let now = shared.scheduler.now_ms();
-    let known = known_of(shared);
+    let held = Arc::clone(shared);
     shared
         .fetcher
-        .fetched(now, i64::MAX, || refresh(shared, known))
+        .fetched(now, i64::MAX, move || refresh(&held))
 }
 
 fn discovering(shared: &Arc<Shared>) -> Waiter<Models> {
-    let known = known_of(shared);
-    shared.fetcher.refresh_now(|| refresh(shared, known))
+    let held = Arc::clone(shared);
+    shared.fetcher.refresh_now(move || refresh(&held))
 }
 
 /// A reply for a tag: reread an unprobed model, or learn its loaded context.
@@ -681,6 +688,10 @@ impl EntryCatalog for LocalCatalog {
 
     fn rediscover(&self) {
         LocalCatalog::rediscover(self);
+    }
+
+    fn rekeyed(&self) {
+        self.shared.fetcher.rekeyed();
     }
 
     fn idle(&self) -> BoxFuture<'_, ()> {

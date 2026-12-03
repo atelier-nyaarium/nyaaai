@@ -178,6 +178,7 @@ export const usageViewCases: CaseSource[] = [
 		{ model: A },
 	),
 	view("only-abandoned-requests", [{ cancelled: true }, { cancelled: true }]),
+	view("an-abandoned-request-that-failed-is-judged", [{ failure: "503", cancelled: true }, { failure: "503" }, {}]),
 	{
 		kind: "usage.text",
 		name: "amounts",

@@ -37,6 +37,8 @@ export class Fetcher<T> {
 	private held: { value: T; at: number } | undefined;
 	private failedAt: number | undefined;
 	private inflight: Promise<T | undefined> | undefined;
+	/** Key changes so far. */
+	private keyed = 0;
 
 	constructor(private readonly d: FetcherDeps<T>) {}
 
@@ -64,10 +66,20 @@ export class Fetcher<T> {
 
 	/** Reads whatever the value's age, or joins the read in flight. */
 	refreshNow(): Promise<T | undefined> {
-		this.inflight ??= this.refresh().finally(() => {
-			this.inflight = undefined;
+		if (this.inflight !== undefined) return this.inflight;
+		// Held first: the read may ask.
+		let settle: (refresh: Promise<T | undefined>) => void = () => {};
+		const inflight = new Promise<T | undefined>((resolve) => {
+			settle = resolve;
 		});
-		return this.inflight;
+		this.inflight = inflight;
+		settle(this.refresh());
+		return inflight;
+	}
+
+	/** The key changed: the read in flight is dropped and made again once it ends. */
+	rekeyed(): void {
+		this.keyed += 1;
 	}
 
 	/** Settles when no read is running. */
@@ -76,18 +88,32 @@ export class Fetcher<T> {
 	}
 
 	private async refresh(): Promise<T | undefined> {
+		try {
+			let began: number;
+			do {
+				began = this.keyed;
+				await this.read(began);
+			} while (began !== this.keyed);
+			return this.good;
+		} finally {
+			this.inflight = undefined;
+		}
+	}
+
+	/** One read; what it came to counts only for the key it began with. */
+	private async read(began: number): Promise<void> {
 		const limit = span(this.d.scheduler, this.d.budget);
 		try {
 			const value = await this.d.read(limit);
+			if (began !== this.keyed) return;
 			this.held = { value, at: this.d.scheduler.nowMs() };
 			this.failedAt = undefined;
 		} catch {
-			this.failedAt = this.d.scheduler.nowMs();
-			return this.good;
+			if (began === this.keyed) this.failedAt = this.d.scheduler.nowMs();
+			return;
 		} finally {
 			limit.clear();
 		}
 		told(this.d.refreshed);
-		return this.good;
 	}
 }

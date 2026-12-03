@@ -1,0 +1,96 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "usage.view",
+	"name": "an-abandoned-request-that-failed-is-judged",
+	"input": {
+		"records": [
+			{
+				"id": "call-1",
+				"at": 1794528000000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "503",
+				"cancelled": true
+			},
+			{
+				"id": "call-2",
+				"at": 1794527999000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"cost": 0.0001,
+				"failure": "503"
+			},
+			{
+				"id": "call-3",
+				"at": 1794527998000,
+				"feature": "chat",
+				"model": "vendor/model-a",
+				"ms": 1400,
+				"in": 500,
+				"out": 50,
+				"cost": 0.0001
+			}
+		],
+		"ask": {
+			"feature": "chat",
+			"model": null,
+			"entry": null,
+			"failures": false
+		},
+		"names": [
+			{
+				"model": "vendor/model-a",
+				"key": "vendor/model-a",
+				"label": "Model A",
+				"display": "vendor/model-a"
+			}
+		]
+	},
+	"expected": {
+		"view": {
+			"features": [
+				{
+					"feature": "chat",
+					"calls": 3
+				},
+				{
+					"feature": "analysis",
+					"calls": 0
+				},
+				{
+					"feature": "wand",
+					"calls": 0
+				},
+				{
+					"feature": "tester",
+					"calls": 0
+				}
+			],
+			"feature": "chat",
+			"rows": [
+				{
+					"model": "vendor/model-a",
+					"label": "Model A",
+					"display": "vendor/model-a",
+					"entry": null,
+					"via": null,
+					"calls": 3,
+					"usd": 0.00030000000000000003,
+					"estimated": false,
+					"in": 500,
+					"out": 50,
+					"firstTokenMs": 1400,
+					"tokensPerSecond": 35.714285714285715,
+					"failed": 2,
+					"rate": 0.6666666666666666,
+					"reason": "503"
+				}
+			],
+			"open": null
+		}
+	}
+}

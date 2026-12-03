@@ -784,7 +784,7 @@ fn fetched(shared: &Arc<Shared>) -> Wait {
             let deps = &held.deps.deps;
             let budgets = deps.budgets.clone().unwrap_or_default();
             let limit = span(&deps.scheduler, budgets.get(BudgetName::Catalog), None);
-            Box::pin(refresh(held, limit))
+            Box::pin(refresh(Arc::clone(&held), limit))
         })
 }
 

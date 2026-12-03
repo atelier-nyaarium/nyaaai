@@ -359,9 +359,12 @@ export class ModelResolver {
 		return (await this.rows(use)).filter((option): option is Served => option.via !== undefined);
 	}
 
-	/** Drops routes of ended incarnations. */
+	/** Drops routes of ended incarnations; tells a catalog of its new key. */
 	private observe(events: RegistryEvent[]): void {
-		for (const event of events) if (event.kind === "retired") this.release(event.incarnation);
+		for (const event of events) {
+			if (event.kind === "retired") this.release(event.incarnation);
+			if (event.kind === "rekeyed") this.made.get(event.incarnation)?.route.catalog.rekeyed?.();
+		}
 	}
 
 	/** Key check per read. */

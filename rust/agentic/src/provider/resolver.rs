@@ -478,6 +478,14 @@ struct Made {
 /// The routes a resolver made, by incarnation number, in the order made.
 type MadeRoutes = Arc<Mutex<Vec<(u64, Made)>>>;
 
+/// The route made for an incarnation, when there is one.
+fn made_of(made: &Mutex<Vec<(u64, Made)>>, number: u64) -> Option<Made> {
+    locked(made)
+        .iter()
+        .find(|(each, _)| *each == number)
+        .map(|(_, held)| held.clone())
+}
+
 /// Stops the route made for an incarnation, when there is one.
 fn release(made: &Mutex<Vec<(u64, Made)>>, number: u64) {
     let gone = {
@@ -514,8 +522,14 @@ impl ModelResolver {
                     return;
                 };
                 for event in events {
-                    if let RegistryEvent::Retired(incarnation) = event {
-                        release(&made, incarnation.number);
+                    match event {
+                        RegistryEvent::Retired(incarnation) => release(&made, incarnation.number),
+                        RegistryEvent::Rekeyed { incarnation, .. } => {
+                            if let Some(held) = made_of(&made, incarnation.number) {
+                                held.route.catalog.rekeyed();
+                            }
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -568,11 +582,8 @@ impl ModelResolver {
         if self.is_closed() {
             return Err(ResolveError("The resolver is disposed.".to_owned()));
         }
-        if let Some((_, known)) = locked(&self.made)
-            .iter()
-            .find(|(each, _)| *each == incarnation.number)
-        {
-            return Ok(known.clone());
+        if let Some(known) = made_of(&self.made, incarnation.number) {
+            return Ok(known);
         }
         let entry = incarnation.entry();
         let kind = self

@@ -79,7 +79,7 @@ function reasonOf(records: readonly UsageRecord[]): string | null {
 
 function rowOf({ name, entry, records }: Held): UsageModelRow {
 	const failures = records.filter(failed).length;
-	const judged = records.filter((record) => record.cancelled !== true).length;
+	const judged = records.filter((record) => failed(record) || record.cancelled !== true).length;
 	const done = records.filter(answered);
 	// Stats' cost prices a call recorded as unpriced.
 	const priced = records.filter((record) => record.unpriced !== true || record.stats?.cost !== undefined);

@@ -219,9 +219,9 @@ export class LocalCatalog implements EntryCatalog {
 		this.fetcher = new Fetcher({
 			scheduler: d.scheduler,
 			budget: this.budgets.discover,
-			refreshed: d.refreshed,
+			refreshed: () => this.listed(),
 			ttlMs: Number.POSITIVE_INFINITY,
-			read: (limit) => this.discover(limit),
+			read: (limit) => d.server.models(this.fetcher.good ?? [], limit),
 		});
 	}
 
@@ -285,6 +285,10 @@ export class LocalCatalog implements EntryCatalog {
 		void this.fetcher.refreshNow();
 	}
 
+	rekeyed(): void {
+		this.fetcher.rekeyed();
+	}
+
 	/** Tests read real capabilities. */
 	async warmed(tag: string, signal: AbortSignal): Promise<void> {
 		const { server } = this.d;
@@ -315,22 +319,12 @@ export class LocalCatalog implements EntryCatalog {
 		if (model.context !== undefined || this.reading !== undefined) return;
 		if (this.loaded.has(tag) && server.live !== true) return;
 		const limit = span(this.d.scheduler, this.budgets.discover);
-		this.reading = server
-			.loaded(tag, limit)
-			.then((contexts) => {
-				let changed = false;
-				for (const [name, context] of contexts) {
-					if (this.loaded.get(name) === context) continue;
-					this.loaded.set(name, context);
-					changed = true;
-				}
-				if (changed) told(this.d.refreshed);
-			})
-			.catch(() => {})
-			.finally(() => {
-				limit.clear();
-				this.reading = undefined;
-			});
+		// Held first: the server may ask.
+		let settle: (read: Promise<void>) => void = () => {};
+		this.reading = new Promise((resolve) => {
+			settle = resolve;
+		});
+		settle(this.readLoaded(tag, limit));
 	}
 
 	/** Settles when no discovery or read is running. */
@@ -341,14 +335,33 @@ export class LocalCatalog implements EntryCatalog {
 		}
 	}
 
-	/** The server's list, and the loaded contexts it carries. */
-	private async discover(limit: Span): Promise<readonly LocalModel[]> {
-		const models = await this.d.server.models(this.fetcher.good ?? [], limit);
+	/** Takes the loaded contexts a stored list carries, then tells the owner. */
+	private listed(): void {
+		const models = this.fetcher.good ?? [];
 		for (const tag of this.loaded.keys()) if (!models.some((model) => model.tag === tag)) this.loaded.delete(tag);
 		for (const model of models) {
 			if (model.loaded !== undefined) this.loaded.set(model.tag, model.loaded);
 			else if (this.d.server.live === true) this.loaded.delete(model.tag);
 		}
-		return models;
+		this.d.refreshed?.();
+	}
+
+	/** Reads the loaded contexts after a reply. */
+	private async readLoaded(tag: string, limit: Span): Promise<void> {
+		try {
+			const contexts = await this.d.server.loaded?.(tag, limit);
+			let changed = false;
+			for (const [name, context] of contexts ?? []) {
+				if (this.loaded.get(name) === context) continue;
+				this.loaded.set(name, context);
+				changed = true;
+			}
+			if (changed) told(this.d.refreshed);
+		} catch {
+			// The next reply reads again.
+		} finally {
+			limit.clear();
+			this.reading = undefined;
+		}
 	}
 }

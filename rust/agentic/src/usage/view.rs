@@ -134,7 +134,7 @@ fn row_of(held: &Held<'_>) -> UsageModelRow {
         if failed(record) {
             failures += 1;
         }
-        if record.cancelled != Some(true) {
+        if failed(record) || record.cancelled != Some(true) {
             judged += 1;
         }
         // Stats' cost prices a call recorded as unpriced.

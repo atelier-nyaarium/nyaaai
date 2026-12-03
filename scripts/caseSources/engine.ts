@@ -145,6 +145,11 @@ export const engineCases: CaseSource[] = [
 		steps: [list({ ...A, label: "Renamed" }, GO, BOX), ...changes],
 	}),
 
+	run("a-list-read-with-an-old-key-is-read-again", {
+		entries: [SERVER],
+		keys: { server: KEY },
+		steps: [hold("request"), discover("server"), key("server"), release],
+	}),
 	run("a-late-refresh-of-an-entry-added-again-does-nothing", {
 		entries: [SERVER],
 		steps: [

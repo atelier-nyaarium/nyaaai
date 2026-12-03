@@ -495,6 +495,7 @@ fn fetched(shared: &Arc<Shared>) -> Waiter<Arc<Ordered<OpenCodeModel>>> {
     let now = shared.scheduler.now_ms();
     let ttl = shared.ttl_ms.unwrap_or(TTL_MS);
     shared.fetcher.fetched(now, ttl, move || {
+        let held = Arc::clone(&held);
         let limit = span(&held.scheduler, held.budgets.get(BudgetName::Catalog), None);
         Box::pin(async move {
             let read = held

@@ -60,6 +60,8 @@ export interface EntryCatalog {
 	/** ZDR-scoped bound rows. */
 	views(use: ModelUse, zdrOnly: boolean, signal?: AbortSignal): Promise<ModelView[]>;
 	rediscover?(): void;
+	/** The entry's key changed; a read that began before it does not count. */
+	rekeyed?(): void;
 	/** Settles when no refresh or read is running. */
 	idle(): Promise<void>;
 	/** Stops its listening. */

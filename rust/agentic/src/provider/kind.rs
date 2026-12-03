@@ -79,6 +79,9 @@ pub trait EntryCatalog: Send + Sync {
     /// Reads the server again, when the kind can.
     fn rediscover(&self) {}
 
+    /// The entry's key changed; a read that began before it does not count.
+    fn rekeyed(&self) {}
+
     /// Stops what the catalog listens to; a route that goes calls it.
     fn dispose(&self) {}
 
