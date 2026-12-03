@@ -6,3 +6,4 @@ pub mod session_cut;
 pub mod session_file;
 pub mod session_row;
 pub mod session_summary;
+pub mod sessions;

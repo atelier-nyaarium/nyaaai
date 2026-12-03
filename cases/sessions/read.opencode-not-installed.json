@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.read",
+	"name": "opencode-not-installed",
+	"input": {
+		"tree": [],
+		"cli": "opencode",
+		"id": "ses_1"
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "not_installed",
+			"detail": "OpenCode is not installed."
+		}
+	}
+}

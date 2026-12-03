@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.read",
+	"name": "file-not-found",
+	"input": {
+		"tree": [],
+		"cli": "claude",
+		"id": "gone.jsonl",
+		"file": true
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "not_found",
+			"detail": "There is no file $TMP/gone.jsonl."
+		}
+	}
+}

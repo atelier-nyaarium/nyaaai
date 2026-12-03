@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-SessionRead",
+	"input": {
+		"set": "sessions",
+		"shape": "SessionRead",
+		"texts": [
+			"{\"ok\":true,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"answer\",\"text\":\"a\"}],\"files\":[],\"left\":0,\"unfinished\":false}}",
+			"{\"ok\":true,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"answer\",\"text\":\"a\"}],\"files\":[],\"left\":0,\"unfinished\":false},\"folder\":\"/work\"}",
+			"{\"ok\":false,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"answer\",\"text\":\"a\"}],\"files\":[],\"left\":0,\"unfinished\":false}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"ok\":true,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"answer\",\"text\":\"a\"}],\"files\":[],\"left\":0,\"unfinished\":false}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"ok\":true,\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"answer\",\"text\":\"a\"}],\"files\":[],\"left\":0,\"unfinished\":false},\"folder\":\"/work\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"ok"
+				]
+			}
+		]
+	}
+}

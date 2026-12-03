@@ -1,6 +1,6 @@
 //! Claude Code session rows.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
@@ -11,6 +11,7 @@ use nyaaai_process::paths::is_inside;
 use super::session_cut::{CutPorts, Lines};
 use super::session_row::is_file_name;
 use super::session_summary::BuiltPorts;
+use crate::cli_run::private_file;
 
 const READ_CHUNK_BYTES: usize = 1 << 20;
 
@@ -32,7 +33,14 @@ pub fn lines_of(bytes: &[u8]) -> Vec<String> {
 
 /// Read-only LF row stream.
 pub fn session_lines(file: &Path) -> io::Result<impl Iterator<Item = io::Result<String>> + use<>> {
-    let mut reader = BufReader::with_capacity(READ_CHUNK_BYTES, File::open(file)?);
+    session_lines_by(file, READ_CHUNK_BYTES)
+}
+
+pub(crate) fn session_lines_by(
+    file: &Path,
+    chunk_bytes: usize,
+) -> io::Result<impl Iterator<Item = io::Result<String>> + use<>> {
+    let mut reader = BufReader::with_capacity(chunk_bytes, File::open(file)?);
     Ok(std::iter::from_fn(move || {
         let mut row = Vec::new();
         match reader.read_until(b'\n', &mut row) {
@@ -93,11 +101,7 @@ impl CutPorts for FileCutPorts {
         }
         fs::create_dir_all(&self.out)?;
         let target = self.target(session_id)?;
-        let file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&target)?;
-        let mut out = BufWriter::new(file);
+        let mut out = BufWriter::new(private_file(&target)?);
         let written = lines
             .iter()
             .try_for_each(|line| {

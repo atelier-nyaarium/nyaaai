@@ -2614,6 +2614,168 @@
 			],
 			"additionalProperties": false
 		},
+		"SessionsListInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				},
+				"cli": {
+					"$ref": "sessions.output.json#/$defs/CliName"
+				},
+				"folder": {
+					"type": "string"
+				},
+				"elsewhere": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"tree"
+			],
+			"additionalProperties": false
+		},
+		"SessionsListResult": {
+			"type": "object",
+			"properties": {
+				"sessions": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.output.json#/$defs/SessionInfo"
+					}
+				}
+			},
+			"required": [
+				"sessions"
+			],
+			"additionalProperties": false
+		},
+		"SessionsReadInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				},
+				"cli": {
+					"$ref": "sessions.output.json#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"file": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"tree",
+				"cli",
+				"id"
+			],
+			"additionalProperties": false
+		},
+		"SessionsReadResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "sessions.output.json#/$defs/SessionRead"
+						},
+						{
+							"$ref": "sessions.output.json#/$defs/SessionRefused"
+						}
+					]
+				}
+			},
+			"required": [
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"SessionsMessagesInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				},
+				"cli": {
+					"$ref": "sessions.output.json#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"tree",
+				"cli",
+				"id"
+			],
+			"additionalProperties": false
+		},
+		"SessionsMessagesResult": {
+			"type": "object",
+			"properties": {
+				"messages": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.output.json#/$defs/SessionMessage"
+					}
+				},
+				"refused": {
+					"$ref": "sessions.output.json#/$defs/SessionRefused"
+				}
+			},
+			"required": [
+				"messages"
+			],
+			"additionalProperties": false
+		},
+		"SessionsOpenInput": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"$ref": "sessions.output.json#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"folder": {
+					"type": "string"
+				},
+				"model": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"cli",
+				"id",
+				"folder"
+			],
+			"additionalProperties": false
+		},
+		"SessionsOpenResult": {
+			"type": "object",
+			"properties": {
+				"open": {
+					"$ref": "sessions.output.json#/$defs/Command"
+				}
+			},
+			"required": [
+				"open"
+			],
+			"additionalProperties": false
+		},
 		"PathsIsInsideInput": {
 			"type": "object",
 			"properties": {
@@ -2673,6 +2835,40 @@
 			},
 			"required": [
 				"results"
+			],
+			"additionalProperties": false
+		},
+		"ShellLineInput": {
+			"type": "object",
+			"properties": {
+				"program": {
+					"type": "string"
+				},
+				"args": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"cwd": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"program",
+				"args"
+			],
+			"additionalProperties": false
+		},
+		"ShellLineResult": {
+			"type": "object",
+			"properties": {
+				"line": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"line"
 			],
 			"additionalProperties": false
 		},

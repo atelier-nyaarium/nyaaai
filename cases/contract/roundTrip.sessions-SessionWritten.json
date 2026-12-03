@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-SessionWritten",
+	"input": {
+		"set": "sessions",
+		"shape": "SessionWritten",
+		"texts": [
+			"{\"ok\":true,\"cli\":\"claude\",\"id\":\"s1\",\"folder\":\"/work\",\"open\":{\"program\":\"/bin/claude\",\"args\":[\"--resume\",\"s1\"],\"cwd\":\"/work\"}}",
+			"{\"ok\":true,\"cli\":\"claude\",\"id\":\"s1\",\"folder\":\"/work\",\"open\":\"claude\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"ok\":true,\"cli\":\"claude\",\"id\":\"s1\",\"folder\":\"/work\",\"open\":{\"program\":\"/bin/claude\",\"args\":[\"--resume\",\"s1\"],\"cwd\":\"/work\"}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"open"
+				]
+			}
+		]
+	}
+}

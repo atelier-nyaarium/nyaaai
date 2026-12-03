@@ -13,6 +13,7 @@ import "@nyaaai/contract/shapes/lifecycle";
 import "@nyaaai/contract/shapes/model";
 import "@nyaaai/contract/shapes/provider";
 import "@nyaaai/contract/shapes/sessionCut";
+import "@nyaaai/contract/shapes/sessions";
 import "@nyaaai/contract/shapes/step";
 import "@nyaaai/contract/shapes/usage";
 import { NYAAAI_SETS, project } from "@nyaaai/testkit/project";
@@ -60,7 +61,9 @@ import { schemaProjection } from "./scripts/caseGroups/schemaProjection";
 import { secret } from "./scripts/caseGroups/secret";
 import { sessionCut } from "./scripts/caseGroups/sessionCut";
 import { sessionFile } from "./scripts/caseGroups/sessionFile";
+import { sessions } from "./scripts/caseGroups/sessions";
 import { shape } from "./scripts/caseGroups/shape";
+import { shell } from "./scripts/caseGroups/shell";
 import { sse } from "./scripts/caseGroups/sse";
 import { stats } from "./scripts/caseGroups/stats";
 import { step } from "./scripts/caseGroups/step";
@@ -185,6 +188,11 @@ export default project({
 			file: "rust/contract/src/shapes/session_cut.rs",
 		},
 		handoff: { crate: "nyaaai_contract", module: "shapes::handoff", file: "rust/contract/src/shapes/handoff.rs" },
+		sessions: {
+			crate: "nyaaai_contract",
+			module: "shapes::sessions",
+			file: "rust/contract/src/shapes/sessions.rs",
+		},
 		provider: {
 			crate: "nyaaai_contract",
 			module: "shapes::provider",
@@ -221,7 +229,9 @@ export default project({
 		sessionCut,
 		sessionFile,
 		handoff,
+		sessions,
 		paths,
+		shell,
 		claude,
 		testkit,
 		noticeText,

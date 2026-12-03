@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-SessionRefusal",
+	"input": {
+		"set": "sessions",
+		"shape": "SessionRefusal",
+		"texts": [
+			"\"not_found\"",
+			"\"cancelled\"",
+			"\"lost\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"not_found\""
+			},
+			{
+				"ok": true,
+				"text": "\"cancelled\""
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

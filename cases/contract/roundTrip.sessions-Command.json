@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-Command",
+	"input": {
+		"set": "sessions",
+		"shape": "Command",
+		"texts": [
+			"{\"program\":\"/bin/claude\",\"args\":[\"--resume\",\"s1\"],\"cwd\":\"/work\"}",
+			"{\"program\":\"a\",\"args\":[]}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"program\":\"/bin/claude\",\"args\":[\"--resume\",\"s1\"],\"cwd\":\"/work\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"cwd"
+				]
+			}
+		]
+	}
+}

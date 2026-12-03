@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.line",
+	"name": "plain",
+	"input": {
+		"program": "/opt/bin/tool",
+		"args": [
+			"--resume",
+			"a1-b2",
+			"x/y:z@1.0"
+		]
+	},
+	"expected": {
+		"line": "/opt/bin/tool --resume a1-b2 x/y:z@1.0"
+	}
+}

@@ -68,6 +68,9 @@ const LOCAL_COMMAND: &str = "<command-name>";
 
 const FILE_PARTS: &[&str] = &["image", "document"];
 
+/// A channel carries the person's messages.
+const PERSON_ORIGINS: &[&str] = &["human", "channel"];
+
 /// An unclosed block stays.
 fn without_blocks(text: &str, tag: &str) -> String {
     let open = format!("<{tag}>");
@@ -134,6 +137,20 @@ fn message_of(row: &Object) -> Option<String> {
     } else {
         text
     }
+}
+
+/// A row's message, when a person sent it.
+pub(crate) fn person_text(row: &Object) -> Option<String> {
+    let said = message_of(row)?;
+    if is_call_record(&said) || said.starts_with(LOCAL_COMMAND) {
+        return None;
+    }
+    if !PERSON_ORIGINS.contains(&origin_of(row).unwrap_or("human")) {
+        return None;
+    }
+    let body = session_body(&said);
+    let text = trim_text(&body);
+    (!text.is_empty()).then(|| text.to_owned())
 }
 
 fn answers_of(row: &Object, clean: Edit<'_>, whole: bool) -> Vec<HeldEntry> {

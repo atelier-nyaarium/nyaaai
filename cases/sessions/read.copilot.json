@@ -1,0 +1,136 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.read",
+	"name": "copilot",
+	"input": {
+		"tree": [
+			{
+				"path": ".claude/projects/-work/named.jsonl",
+				"text": "{\"type\":\"mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"session-owner\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Write the printer.\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"parentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"It is written.\"}]},\"uuid\":\"u2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"type\":\"custom-title\",\"customTitle\":\"Old name\"}\n{\"type\":\"ai-title\",\"aiTitle\":\"Made name\"}\n{\"type\":\"custom-title\",\"customTitle\":\"The printer\"}\n{\"type\":\"ai-title\",\"aiTitle\":\"A later made name\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/made.jsonl",
+				"text": "{\"type\":\"mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"session-owner\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Write the printer.\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"parentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"It is written.\"}]},\"uuid\":\"u2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"type\":\"ai-title\",\"aiTitle\":\"Made name\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/agent-a1.jsonl",
+				"text": "{\"type\":\"mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"permission-mode\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"session-owner\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"type\":\"atis-latch\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}\n{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Write the printer.\"},\"uuid\":\"u1\",\"timestamp\":\"2026-11-13T00:00:01.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n{\"parentUuid\":\"u1\",\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"It is written.\"}]},\"uuid\":\"u2\",\"timestamp\":\"2026-11-13T00:00:02.000Z\",\"userType\":\"external\",\"entrypoint\":\"cli\",\"cwd\":\"/work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"version\":\"2.1.323\",\"gitBranch\":\"main\",\"slug\":\"a-slug\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/notes.txt",
+				"text": "x"
+			},
+			{
+				"path": ".claude/projects/-work/folder.jsonl"
+			},
+			{
+				"path": ".claude/projects/-other/elsewhere.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/other\"}\n"
+			},
+			{
+				"path": ".claude/projects/-other/continued.jsonl",
+				"text": "{\"cwd\":\"/work\"}\n{\"cwd\":\"/other\"}\n"
+			},
+			{
+				"path": ".claude/projects/-other/empty.jsonl",
+				"text": ""
+			},
+			{
+				"path": ".claude/projects/stray",
+				"text": ""
+			},
+			{
+				"path": ".copilot/session-state/plain/workspace.yaml",
+				"text": "id: plain\ncwd: /work\nname: The printer\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/plain/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/single/workspace.yaml",
+				"text": "id: single\ncwd: /work\nname: 'It''s: done'\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/single/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/double/workspace.yaml",
+				"text": "id: double\ncwd: /work\nname: \"Say \\\"done\\\"\"\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/double/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/folded/workspace.yaml",
+				"text": "id: folded\ncwd: /work\nname: A long name\n  that goes on\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/folded/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/block/workspace.yaml",
+				"text": "id: block\ncwd: /work\nname: |-\n  Two\n  lines\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/block/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/nothing/workspace.yaml",
+				"text": "id: nothing\ncwd: /work\nname:\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/nothing/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/unnamed/workspace.yaml",
+				"text": "id: unnamed\ncwd: /work\nother:\n  name: not this\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/unnamed/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/no-workspace/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/no-events/workspace.yaml",
+				"text": "id: no-events\ncwd: /work\ncreated_at: 2026-11-13\n"
+			}
+		],
+		"cli": "copilot",
+		"id": "plain"
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "GitHub Copilot CLI",
+					"path": "$TMP/.copilot/session-state/plain/events.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Write the printer."
+					},
+					{
+						"kind": "answer",
+						"text": "It is written."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			},
+			"folder": "/moved"
+		}
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.line",
+	"name": "quoted",
+	"input": {
+		"program": "/my tools/it's",
+		"args": [
+			"",
+			"a b",
+			"$HOME",
+			"`id`",
+			"a\nb",
+			"~",
+			"café",
+			"\"",
+			"a=b",
+			"*",
+			"😀"
+		],
+		"cwd": "/a folder"
+	},
+	"expected": {
+		"line": "cd '/a folder' && '/my tools/it'\\''s' '' 'a b' '$HOME' '`id`' 'a\nb' '~' 'café' '\"' 'a=b' '*' '😀'"
+	}
+}

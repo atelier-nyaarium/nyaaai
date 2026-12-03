@@ -220,11 +220,32 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::HandoffThereAndBackInput,
             shapes::HandoffThereAndBackResult,
         >(input, super::handoff::there_and_back),
+        "sessions.list" => run_with::<shapes::SessionsListInput, shapes::SessionsListResult>(
+            input,
+            root,
+            super::sessions::list,
+        ),
+        "sessions.read" => run_with::<shapes::SessionsReadInput, shapes::SessionsReadResult>(
+            input,
+            root,
+            super::sessions::read,
+        ),
+        "sessions.messages" => run_with::<
+            shapes::SessionsMessagesInput,
+            shapes::SessionsMessagesResult,
+        >(input, root, super::sessions::messages),
+        "sessions.open" => run::<shapes::SessionsOpenInput, shapes::SessionsOpenResult>(
+            input,
+            super::sessions::open,
+        ),
         "paths.isInside" => run_with::<shapes::PathsIsInsideInput, shapes::PathsIsInsideResult>(
             input,
             root,
             super::paths::is_inside,
         ),
+        "shell.line" => {
+            run::<shapes::ShellLineInput, shapes::ShellLineResult>(input, super::shell::line)
+        }
         "claude.versionIn" => run::<shapes::ClaudeVersionInInput, shapes::ClaudeVersionInResult>(
             input,
             super::claude::version_in,

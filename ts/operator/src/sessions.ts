@@ -1,0 +1,191 @@
+// The sessions of the agent CLIs on this machine.
+
+import { realpath, stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { compareText } from "@nyaaai/contract/order";
+import type { Handoff } from "@nyaaai/contract/shapes/handoff";
+import type {
+	CliName,
+	InstalledCli,
+	SessionInfo,
+	SessionMessage,
+	SessionRead,
+	SessionRefused,
+	SessionWritten,
+} from "@nyaaai/contract/shapes/sessions";
+import { type CompactTarget, claudeMessages, claudeSessions, compactClaude } from "./claude/sessions";
+import type { Env } from "./cliRun";
+import { type CliSessions, installedCli, neededCli, Refusal, type SessionContext } from "./cliSessions";
+import { copilotSessions } from "./copilot/sessions";
+import { openCodeSessions } from "./opencode/sessions";
+
+export type { CompactTarget } from "./claude/sessions";
+
+////////////////////////////////
+//  Interfaces & Types
+
+export interface SessionOptions {
+	/** The person's own when absent. */
+	home?: string;
+	/** This process's own when absent. */
+	env?: Env;
+	/** In place of those on PATH. */
+	programs?: Partial<Record<CliName, string>>;
+	signal?: AbortSignal;
+	/** For each run of a CLI. */
+	timeoutMs?: number;
+	/** Scrubbed from what is read. */
+	secrets?: readonly string[];
+}
+
+/** A file holds what the CLI keeps; OpenCode's is an export. */
+export type SessionSource = { cli: CliName; id: string } | { cli: CliName; file: string };
+
+export interface SessionTarget {
+	cli: CliName;
+	folder: string;
+	/** `provider/model` for OpenCode. */
+	model?: string;
+}
+
+////////////////////////////////
+//  Constants
+
+export const CLIS: Readonly<Record<CliName, CliSessions>> = {
+	claude: claudeSessions,
+	opencode: openCodeSessions,
+	copilot: copilotSessions,
+};
+
+////////////////////////////////
+//  Functions & Helpers
+
+function contextOf(options: SessionOptions): SessionContext {
+	const env = options.env ?? process.env;
+	const home = options.home ?? env["HOME"] ?? homedir();
+	return {
+		home,
+		env: { ...env, HOME: home },
+		programs: options.programs ?? {},
+		secrets: options.secrets ?? [],
+		...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+		...(options.signal ? { signal: options.signal } : {}),
+	};
+}
+
+async function answered<T>(
+	options: SessionOptions,
+	run: (context: SessionContext) => Promise<T>,
+): Promise<T | SessionRefused> {
+	try {
+		return await run(contextOf(options));
+	} catch (error) {
+		if (error instanceof Refusal) return error.refused;
+		if (options.signal?.aborted) return { ok: false, reason: "cancelled", detail: "It was cancelled." };
+		return { ok: false, reason: "failed", detail: error instanceof Error ? error.message : "It failed." };
+	}
+}
+
+function claudeOnly(cli: CliName): void {
+	if (cli !== "claude") throw new Refusal("not_supported", `${CLIS[cli].name} has no such call.`);
+}
+
+async function existing(folder: string): Promise<string> {
+	const held = await realpath(folder).catch(() => undefined);
+	if (held === undefined || !(await stat(held)).isDirectory())
+		throw new Refusal("not_found", `There is no folder ${folder}.`);
+	return held;
+}
+
+/** Those that answer their version. */
+export async function installedClis(options: SessionOptions = {}): Promise<InstalledCli[]> {
+	const context = contextOf(options);
+	const asked = Object.values(CLIS).map((sessions) => installedCli(sessions, context).catch(() => undefined));
+	return (await Promise.all(asked)).filter((found) => found !== undefined);
+}
+
+/** Newest first; a CLI that cannot answer lists none. */
+export async function listSessions(
+	where: { cli?: CliName; folder?: string } = {},
+	options: SessionOptions = {},
+): Promise<SessionInfo[]> {
+	const context = contextOf(options);
+	const { cli, folder } = where;
+	const inside = folder === undefined ? {} : { folder: await realpath(folder).catch(() => folder) };
+	const asked = cli === undefined ? Object.values(CLIS) : [CLIS[cli]];
+	const lists = await Promise.all(asked.map((sessions) => sessions.list(inside, context).catch(() => [])));
+	return lists.flat().sort((a, b) => b.updatedAt - a.updatedAt || compareText(a.id, b.id));
+}
+
+export async function findSession(
+	cli: CliName,
+	id: string,
+	options: SessionOptions = {},
+): Promise<SessionInfo | undefined> {
+	return CLIS[cli].find(id, contextOf(options)).catch(() => undefined);
+}
+
+export function readSession(
+	source: SessionSource,
+	options: SessionOptions = {},
+): Promise<SessionRead | SessionRefused> {
+	return answered(options, (context) => CLIS[source.cli].read(source, context));
+}
+
+/** Only for a version it is proven on. */
+export function writeSession(
+	handoff: Handoff,
+	target: SessionTarget,
+	options: SessionOptions = {},
+): Promise<SessionWritten | SessionRefused> {
+	return answered(options, async (context): Promise<SessionWritten> => {
+		const { cli, model } = target;
+		const sessions = CLIS[cli];
+		const chosen = model === undefined ? {} : { model };
+		const { program, version = "of an unknown version", proven } = await neededCli(sessions, context);
+		if (!proven) {
+			const versions = sessions.provenVersions.join(", ");
+			throw new Refusal("unproven_version", `${sessions.name} ${version} is not proven; ${versions} is.`);
+		}
+		const folder = await existing(target.folder);
+		const id = await sessions.write(handoff, { program, folder, ...chosen }, context);
+		return { ok: true, cli, id, folder, open: sessions.open({ id, folder, ...chosen }, program) };
+	});
+}
+
+/** Stays in its folder unless the target names one. A refusal to write carries the handoff. */
+export async function moveSession(
+	source: SessionSource,
+	target: Omit<SessionTarget, "folder"> & { folder?: string },
+	options: SessionOptions = {},
+): Promise<SessionWritten | SessionRefused> {
+	const read = await readSession(source, options);
+	if (!read.ok) return read;
+	const { handoff } = read;
+	const folder = target.folder ?? read.folder;
+	if (folder === undefined) {
+		return { ok: false, reason: "no_known_place", detail: "The session names no folder.", handoff };
+	}
+	const written = await writeSession(handoff, { ...target, folder }, options);
+	return written.ok ? written : { ...written, handoff };
+}
+
+/** The person's, since the last compaction; newest first. */
+export function sessionMessages(
+	cli: CliName,
+	id: string,
+	options: SessionOptions = {},
+): Promise<{ ok: true; messages: SessionMessage[] } | SessionRefused> {
+	return answered(options, async (context) => {
+		claudeOnly(cli);
+		return { ok: true as const, messages: await claudeMessages(id, context) };
+	});
+}
+
+/** Claude Code only. The caller stops the session between turns first; its file stays. */
+export function compactAbove(
+	target: CompactTarget,
+	options: SessionOptions = {},
+): Promise<SessionWritten | SessionRefused> {
+	return answered(options, (context) => compactClaude(target, context));
+}

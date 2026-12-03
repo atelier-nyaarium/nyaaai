@@ -1,0 +1,36 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-CliName",
+	"input": {
+		"set": "sessions",
+		"shape": "CliName",
+		"texts": [
+			"\"claude\"",
+			"\"opencode\"",
+			"\"copilot\"",
+			"\"codex\""
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "\"claude\""
+			},
+			{
+				"ok": true,
+				"text": "\"opencode\""
+			},
+			{
+				"ok": true,
+				"text": "\"copilot\""
+			},
+			{
+				"ok": false,
+				"path": []
+			}
+		]
+	}
+}

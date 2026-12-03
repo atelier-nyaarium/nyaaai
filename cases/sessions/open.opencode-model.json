@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.open",
+	"name": "opencode-model",
+	"input": {
+		"cli": "opencode",
+		"id": "s1",
+		"folder": "/work",
+		"model": "made/up-1"
+	},
+	"expected": {
+		"open": {
+			"program": "/bin/opencode",
+			"args": [
+				"--session",
+				"s1",
+				"/work"
+			],
+			"cwd": "/work"
+		}
+	}
+}

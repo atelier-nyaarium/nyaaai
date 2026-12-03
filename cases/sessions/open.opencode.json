@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.open",
+	"name": "opencode",
+	"input": {
+		"cli": "opencode",
+		"id": "s1",
+		"folder": "/a folder"
+	},
+	"expected": {
+		"open": {
+			"program": "/bin/opencode",
+			"args": [
+				"--session",
+				"s1",
+				"/a folder"
+			],
+			"cwd": "/a folder"
+		}
+	}
+}

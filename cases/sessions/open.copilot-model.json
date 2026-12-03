@@ -1,0 +1,24 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.open",
+	"name": "copilot-model",
+	"input": {
+		"cli": "copilot",
+		"id": "s1",
+		"folder": "/work",
+		"model": "made/up-1"
+	},
+	"expected": {
+		"open": {
+			"program": "/bin/copilot",
+			"args": [
+				"--resume",
+				"s1",
+				"--model",
+				"made/up-1"
+			],
+			"cwd": "/work"
+		}
+	}
+}

@@ -73,6 +73,9 @@ const LOCAL_COMMAND = "<command-name>";
 
 const FILE_PARTS = new Set(["image", "document"]);
 
+/** A channel carries the person's messages. */
+const PERSON_ORIGINS = ["human", "channel"];
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -112,6 +115,15 @@ function messageOf(row: Row): string | undefined {
 	const text = besideResults(row, fileNote);
 	const own = row["isMeta"] === true && originOf(row) === undefined;
 	return own && !isCallRecord(text ?? "") ? undefined : text;
+}
+
+/** A row's message, when a person sent it. */
+export function personText(row: Row): string | undefined {
+	const said = messageOf(row);
+	if (said === undefined || isCallRecord(said) || said.startsWith(LOCAL_COMMAND)) return undefined;
+	if (!PERSON_ORIGINS.includes(originOf(row) ?? "human")) return undefined;
+	const text = trimText(sessionBody(said));
+	return text === "" ? undefined : text;
 }
 
 function answersOf(row: Row, clean: TextEdit, inputOf: typeof callInput): HeldEntry[] {

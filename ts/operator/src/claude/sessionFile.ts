@@ -47,10 +47,10 @@ export function* linesOf(bytes: Uint8Array): Generator<string> {
 }
 
 /** LF rows; drops incomplete tails. */
-export async function* sessionLines(file: string): AsyncGenerator<string> {
+export async function* sessionLines(file: string, chunkBytes = READ_CHUNK_BYTES): AsyncGenerator<string> {
 	const text = decoder();
 	let rest: Uint8Array[] = [];
-	const chunks: AsyncIterable<Uint8Array> = createReadStream(file, { highWaterMark: READ_CHUNK_BYTES });
+	const chunks: AsyncIterable<Uint8Array> = createReadStream(file, { highWaterMark: chunkBytes });
 	for await (const chunk of chunks) {
 		let from = 0;
 		for (let at = chunk.indexOf(LF, from); at >= 0; at = chunk.indexOf(LF, from)) {
@@ -89,7 +89,7 @@ export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact
 			}
 			await mkdir(options.out, { recursive: true });
 			const target = builtFile(options.out, sessionId);
-			const file = await open(target, "wx");
+			const file = await open(target, "wx", 0o600);
 			try {
 				let held = "";
 				for await (const line of lines) {

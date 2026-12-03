@@ -31,6 +31,7 @@
 		"./shapes/model": "./src/shapes/model.ts",
 		"./shapes/provider": "./src/shapes/provider.ts",
 		"./shapes/sessionCut": "./src/shapes/sessionCut.ts",
+		"./shapes/sessions": "./src/shapes/sessions.ts",
 		"./shapes/step": "./src/shapes/step.ts",
 		"./shapes/usage": "./src/shapes/usage.ts",
 		"./text": "./src/text.ts",

@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.read",
+	"name": "damaged",
+	"input": {
+		"tree": [
+			{
+				"path": ".claude/projects/-work/torn.jsonl",
+				"text": "{\n{\n"
+			}
+		],
+		"cli": "claude",
+		"id": "torn"
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "damaged",
+			"detail": "The session file has a damaged row."
+		}
+	}
+}

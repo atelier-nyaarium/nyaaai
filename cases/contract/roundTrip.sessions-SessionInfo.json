@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-SessionInfo",
+	"input": {
+		"set": "sessions",
+		"shape": "SessionInfo",
+		"texts": [
+			"{\"cli\":\"copilot\",\"id\":\"s1\",\"updatedAt\":1}",
+			"{\"cli\":\"copilot\",\"id\":\"s1\",\"updatedAt\":1,\"folder\":\"/work\",\"title\":\"t\",\"extra\":1}",
+			"{\"cli\":\"copilot\",\"id\":\"s1\",\"updatedAt\":1.5}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"cli\":\"copilot\",\"id\":\"s1\",\"updatedAt\":1}"
+			},
+			{
+				"ok": true,
+				"text": "{\"cli\":\"copilot\",\"id\":\"s1\",\"folder\":\"/work\",\"title\":\"t\",\"updatedAt\":1}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"updatedAt"
+				]
+			}
+		]
+	}
+}

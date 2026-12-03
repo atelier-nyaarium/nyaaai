@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-InstalledCli",
+	"input": {
+		"set": "sessions",
+		"shape": "InstalledCli",
+		"texts": [
+			"{\"cli\":\"claude\",\"program\":\"/bin/claude\",\"proven\":false}",
+			"{\"cli\":\"claude\",\"program\":\"/bin/claude\",\"proven\":false,\"version\":\"1.2.3\"}",
+			"{\"cli\":\"claude\",\"program\":\"/bin/claude\",\"proven\":false,\"version\":null}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"cli\":\"claude\",\"program\":\"/bin/claude\",\"proven\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"cli\":\"claude\",\"program\":\"/bin/claude\",\"version\":\"1.2.3\",\"proven\":false}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"version"
+				]
+			}
+		]
+	}
+}

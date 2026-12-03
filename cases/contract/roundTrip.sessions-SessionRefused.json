@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-SessionRefused",
+	"input": {
+		"set": "sessions",
+		"shape": "SessionRefused",
+		"texts": [
+			"{\"ok\":false,\"reason\":\"cannot_compact\",\"detail\":\"\"}",
+			"{\"ok\":false,\"reason\":\"cannot_compact\",\"detail\":\"\",\"cut\":\"target_missing\",\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"answer\",\"text\":\"a\"}],\"files\":[],\"left\":0,\"unfinished\":false}}",
+			"{\"ok\":true,\"reason\":\"cannot_compact\",\"detail\":\"\"}",
+			"{\"ok\":false,\"reason\":\"cannot_compact\",\"detail\":\"\",\"cut\":\"none\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"ok\":false,\"reason\":\"cannot_compact\",\"detail\":\"\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"ok\":false,\"reason\":\"cannot_compact\",\"detail\":\"\",\"cut\":\"target_missing\",\"handoff\":{\"from\":{\"cli\":\"Claude Code\",\"path\":\"/sessions/old.jsonl\"},\"entries\":[{\"kind\":\"answer\",\"text\":\"a\"}],\"files\":[],\"left\":0,\"unfinished\":false}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"ok"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"cut"
+				]
+			}
+		]
+	}
+}

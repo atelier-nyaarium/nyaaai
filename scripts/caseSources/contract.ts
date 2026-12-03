@@ -6,6 +6,7 @@ import { healthShapeCases } from "./healthShapes";
 import { lifecycleShapeCases } from "./lifecycleShapes";
 import { modelShapeCases } from "./modelShapes";
 import { providerShapeCases } from "./providerShapes";
+import { sessionsShapeCases } from "./sessionsShapes";
 import { stepShapeCases } from "./stepShapes";
 import { usageShapeCases } from "./usageShapes";
 
@@ -99,6 +100,7 @@ export const contractCases: CaseSource[] = [
 	...healthShapeCases,
 	...lifecycleShapeCases,
 	...handoffShapeCases,
+	...sessionsShapeCases,
 	cut("CutRequest", [
 		{ mode: "trim" },
 		{ mode: "compact", targetUuid: "u", throughUuid: "v", endBefore: "e", summaryText: "s", liveTail: true },

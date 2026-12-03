@@ -13,12 +13,18 @@
 		"./claude/sessionCut": "./src/claude/sessionCut.ts",
 		"./claude/sessionFile": "./src/claude/sessionFile.ts",
 		"./claude/sessionSummary": "./src/claude/sessionSummary.ts",
+		"./claude/sessions": "./src/claude/sessions.ts",
+		"./cliRun": "./src/cliRun.ts",
+		"./cliSessions": "./src/cliSessions.ts",
 		"./copilot/handoff": "./src/copilot/handoff.ts",
 		"./copilot/seed": "./src/copilot/seed.ts",
+		"./copilot/sessions": "./src/copilot/sessions.ts",
 		"./handoff": "./src/handoff.ts",
 		"./opencode/handoff": "./src/opencode/handoff.ts",
 		"./opencode/seed": "./src/opencode/seed.ts",
-		"./prompts": "./src/prompts.ts"
+		"./opencode/sessions": "./src/opencode/sessions.ts",
+		"./prompts": "./src/prompts.ts",
+		"./sessions": "./src/sessions.ts"
 	},
 	"dependencies": {
 		"@nyaaai/contract": "workspace:*",

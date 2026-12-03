@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "sessions-SessionMessage",
+	"input": {
+		"set": "sessions",
+		"shape": "SessionMessage",
+		"texts": [
+			"{\"id\":\"u1\",\"text\":\"t\"}",
+			"{\"id\":\"u1\",\"text\":\"t\",\"time\":\"x\"}",
+			"{\"text\":\"t\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"id\":\"u1\",\"text\":\"t\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"u1\",\"text\":\"t\",\"time\":\"x\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"id"
+				]
+			}
+		]
+	}
+}

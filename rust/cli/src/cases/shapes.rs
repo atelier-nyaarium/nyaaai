@@ -4670,6 +4670,313 @@ impl Shape for HandoffThereAndBackResultResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct SessionsListInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub cli: Option<nyaaai_contract::shapes::sessions::CliName>,
+    pub folder: Option<String>,
+    pub elsewhere: Option<()>,
+}
+
+impl Shape for SessionsListInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let cli = shape::optional(
+            object,
+            "cli",
+            at,
+            nyaaai_contract::shapes::sessions::CliName::decode_at,
+        )?;
+        let folder = shape::optional(object, "folder", at, shape::text)?;
+        let elsewhere = shape::optional(object, "elsewhere", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            tree,
+            cli,
+            folder,
+            elsewhere,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.cli {
+            object.insert("cli", held.encode());
+        }
+        if let Some(held) = &self.folder {
+            object.insert("folder", Value::from(held.as_str()));
+        }
+        if self.elsewhere.is_some() {
+            object.insert("elsewhere", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsListResult {
+    pub sessions: Vec<nyaaai_contract::shapes::sessions::SessionInfo>,
+}
+
+impl Shape for SessionsListResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let sessions = shape::required(object, "sessions", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::sessions::SessionInfo::decode_at,
+            )
+        })?;
+        Ok(Self { sessions })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "sessions",
+            Value::Array(self.sessions.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsReadInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub cli: nyaaai_contract::shapes::sessions::CliName,
+    pub id: String,
+    pub file: Option<()>,
+}
+
+impl Shape for SessionsReadInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let cli = shape::required(
+            object,
+            "cli",
+            at,
+            nyaaai_contract::shapes::sessions::CliName::decode_at,
+        )?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let file = shape::optional(object, "file", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            tree,
+            cli,
+            id,
+            file,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("cli", self.cli.encode());
+        object.insert("id", Value::from(self.id.as_str()));
+        if self.file.is_some() {
+            object.insert("file", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsReadResult {
+    pub result: SessionsReadResultResult,
+}
+
+impl Shape for SessionsReadResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let result = shape::required(object, "result", at, SessionsReadResultResult::decode_at)?;
+        Ok(Self { result })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("result", self.result.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionsReadResultResult {
+    SessionRead(nyaaai_contract::shapes::sessions::SessionRead),
+    SessionRefused(nyaaai_contract::shapes::sessions::SessionRefused),
+}
+
+impl Shape for SessionsReadResultResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::sessions::SessionRead::decode_at(value, at) {
+            return Ok(Self::SessionRead(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::sessions::SessionRefused::decode_at(value, at) {
+            return Ok(Self::SessionRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::SessionRead(held) => held.encode(),
+            Self::SessionRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsMessagesInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub cli: nyaaai_contract::shapes::sessions::CliName,
+    pub id: String,
+}
+
+impl Shape for SessionsMessagesInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let cli = shape::required(
+            object,
+            "cli",
+            at,
+            nyaaai_contract::shapes::sessions::CliName::decode_at,
+        )?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { tree, cli, id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("cli", self.cli.encode());
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsMessagesResult {
+    pub messages: Vec<nyaaai_contract::shapes::sessions::SessionMessage>,
+    pub refused: Option<nyaaai_contract::shapes::sessions::SessionRefused>,
+}
+
+impl Shape for SessionsMessagesResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let messages = shape::required(object, "messages", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::sessions::SessionMessage::decode_at,
+            )
+        })?;
+        let refused = shape::optional(
+            object,
+            "refused",
+            at,
+            nyaaai_contract::shapes::sessions::SessionRefused::decode_at,
+        )?;
+        Ok(Self { messages, refused })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "messages",
+            Value::Array(self.messages.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.refused {
+            object.insert("refused", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsOpenInput {
+    pub cli: nyaaai_contract::shapes::sessions::CliName,
+    pub id: String,
+    pub folder: String,
+    pub model: Option<String>,
+}
+
+impl Shape for SessionsOpenInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let cli = shape::required(
+            object,
+            "cli",
+            at,
+            nyaaai_contract::shapes::sessions::CliName::decode_at,
+        )?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        let model = shape::optional(object, "model", at, shape::text)?;
+        Ok(Self {
+            cli,
+            id,
+            folder,
+            model,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("cli", self.cli.encode());
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("folder", Value::from(self.folder.as_str()));
+        if let Some(held) = &self.model {
+            object.insert("model", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsOpenResult {
+    pub open: nyaaai_contract::shapes::sessions::Command,
+}
+
+impl Shape for SessionsOpenResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let open = shape::required(
+            object,
+            "open",
+            at,
+            nyaaai_contract::shapes::sessions::Command::decode_at,
+        )?;
+        Ok(Self { open })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("open", self.open.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct PathsIsInsideInput {
     pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
     pub checks: Vec<PathsIsInsideInputChecksItem>,
@@ -4780,6 +5087,62 @@ impl Shape for PathsIsInsideResultResultsItem {
             Self::Flag(held) => Value::Bool(*held),
             Self::Error => Value::from("error"),
         }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLineInput {
+    pub program: String,
+    pub args: Vec<String>,
+    pub cwd: Option<String>,
+}
+
+impl Shape for ShellLineInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let program = shape::required(object, "program", at, shape::text)?;
+        let args = shape::required(object, "args", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let cwd = shape::optional(object, "cwd", at, shape::text)?;
+        Ok(Self { program, args, cwd })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("program", Value::from(self.program.as_str()));
+        object.insert(
+            "args",
+            Value::Array(
+                self.args
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.cwd {
+            object.insert("cwd", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLineResult {
+    pub line: String,
+}
+
+impl Shape for ShellLineResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let line = shape::required(object, "line", at, shape::text)?;
+        Ok(Self { line })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("line", Value::from(self.line.as_str()));
+        Value::Object(object)
     }
 }
 

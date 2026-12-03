@@ -1,0 +1,201 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "sessions.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"CliName": {
+			"type": "string",
+			"enum": [
+				"claude",
+				"opencode",
+				"copilot"
+			]
+		},
+		"InstalledCli": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"$ref": "#/$defs/CliName"
+				},
+				"program": {
+					"type": "string"
+				},
+				"version": {
+					"type": "string"
+				},
+				"proven": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"cli",
+				"program",
+				"proven"
+			],
+			"additionalProperties": false
+		},
+		"SessionInfo": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"$ref": "#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"folder": {
+					"type": "string"
+				},
+				"title": {
+					"type": "string"
+				},
+				"updatedAt": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"cli",
+				"id",
+				"updatedAt"
+			],
+			"additionalProperties": false
+		},
+		"Command": {
+			"type": "object",
+			"properties": {
+				"program": {
+					"type": "string"
+				},
+				"args": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"cwd": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"program",
+				"args",
+				"cwd"
+			],
+			"additionalProperties": false
+		},
+		"SessionRead": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"handoff": {
+					"$ref": "handoff.output.json#/$defs/Handoff"
+				},
+				"folder": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"ok",
+				"handoff"
+			],
+			"additionalProperties": false
+		},
+		"SessionWritten": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"cli": {
+					"$ref": "#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"folder": {
+					"type": "string"
+				},
+				"open": {
+					"$ref": "#/$defs/Command"
+				}
+			},
+			"required": [
+				"ok",
+				"cli",
+				"id",
+				"folder",
+				"open"
+			],
+			"additionalProperties": false
+		},
+		"SessionMessage": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"time": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"id",
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"SessionRefusal": {
+			"type": "string",
+			"enum": [
+				"not_found",
+				"damaged",
+				"no_conversation",
+				"not_installed",
+				"unproven_version",
+				"no_known_place",
+				"bad_model",
+				"cli_refused",
+				"cannot_compact",
+				"not_supported",
+				"cancelled",
+				"failed"
+			]
+		},
+		"SessionRefused": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"reason": {
+					"$ref": "#/$defs/SessionRefusal"
+				},
+				"detail": {
+					"type": "string"
+				},
+				"cut": {
+					"$ref": "sessionCut.output.json#/$defs/CutRefusal"
+				},
+				"handoff": {
+					"$ref": "handoff.output.json#/$defs/Handoff"
+				}
+			},
+			"required": [
+				"ok",
+				"reason",
+				"detail"
+			],
+			"additionalProperties": false
+		}
+	}
+}

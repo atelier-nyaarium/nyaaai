@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.open",
+	"name": "claude",
+	"input": {
+		"cli": "claude",
+		"id": "s1",
+		"folder": "/a folder"
+	},
+	"expected": {
+		"open": {
+			"program": "/bin/claude",
+			"args": [
+				"--resume",
+				"s1"
+			],
+			"cwd": "/a folder"
+		}
+	}
+}
