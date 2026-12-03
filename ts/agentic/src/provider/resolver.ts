@@ -294,7 +294,13 @@ export class ModelResolver {
 			},
 		});
 		const made = { route: { transport, catalog }, deps };
-		this.made.set(incarnation, made);
+		// A host's call above may have closed this, made it first or ended the entry.
+		const first = this.made.get(incarnation);
+		if (this.closed || first !== undefined) disposed(catalog);
+		if (this.closed) throw new Error("The resolver is disposed.");
+		if (first !== undefined) return first;
+		if (incarnation.live) this.made.set(incarnation, made);
+		else disposed(catalog);
 		return made;
 	}
 

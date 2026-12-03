@@ -10,6 +10,7 @@ import type { Scheduler } from "@nyaaai/contract/time";
 
 export class KeyReader {
 	private abort: AbortController | undefined;
+	private limit: Span | undefined;
 	private readonly running = new Set<Promise<void>>();
 
 	constructor(
@@ -24,11 +25,12 @@ export class KeyReader {
 
 	/** Shows `checking`, then the state; a failed or late check shows `unreachable`. */
 	read(): Promise<void> {
-		this.abort?.abort();
+		this.dispose();
 		const abort = new AbortController();
 		this.abort = abort;
 		this.shown({ kind: "checking" });
 		const limit = span(this.scheduler, this.budget, abort.signal);
+		if (this.abort === abort) this.limit = limit;
 		const raced = new Promise<KeyState | undefined>((resolve, reject) => {
 			const end = () => reject(limit.signal.reason);
 			if (limit.signal.aborted) return end();
@@ -65,7 +67,9 @@ export class KeyReader {
 		while (this.running.size > 0) await Promise.allSettled([...this.running]);
 	}
 
+	/** Drops the running check, its timer at once. */
 	dispose(): void {
 		this.abort?.abort();
+		this.limit?.clear();
 	}
 }

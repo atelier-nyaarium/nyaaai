@@ -32,8 +32,40 @@ struct Inner {
     runtime: Handle,
     check: Check,
     shown: Shown,
-    last: Mutex<Option<CancelToken>>,
+    last: Mutex<Option<Arc<Read>>>,
     running: watch::Sender<usize>,
+}
+
+/// One read, and its span once made.
+struct Read {
+    abort: CancelToken,
+    limit: Mutex<Option<Arc<Span>>>,
+}
+
+impl Read {
+    /// Drops the check, its timer at once.
+    fn end(&self) {
+        self.abort.cancel();
+        let limit = locked(&self.limit).take();
+        if let Some(limit) = limit {
+            limit.clear();
+        }
+    }
+
+    /// Cancelled before the span was made: it is cleared here.
+    fn hold(&self, limit: &Arc<Span>) {
+        let ended = {
+            let mut held = locked(&self.limit);
+            let ended = self.abort.is_cancelled();
+            if !ended {
+                *held = Some(Arc::clone(limit));
+            }
+            ended
+        };
+        if ended {
+            limit.clear();
+        }
+    }
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -97,9 +129,13 @@ impl KeyReader {
     /// Shows `checking`, then the state unless a newer read or dispose won; failure or deadline shows `unreachable`.
     pub fn read(&self) -> BoxFuture<'static, ()> {
         let abort = CancelToken::new();
-        let previous = locked(&self.inner.last).replace(abort.clone());
+        let own = Arc::new(Read {
+            abort: abort.clone(),
+            limit: Mutex::new(None),
+        });
+        let previous = locked(&self.inner.last).replace(Arc::clone(&own));
         if let Some(previous) = previous {
-            previous.cancel();
+            previous.end();
         }
         (self.inner.shown)(KeyState::Checking(KeyStateChecking {}));
         let limit = Arc::new(span(
@@ -107,6 +143,7 @@ impl KeyReader {
             &self.inner.budget,
             Some(&abort),
         ));
+        own.hold(&limit);
         // A check that throws at once is a failed check and leaves no timer.
         let Ok(work) = catch_unwind(AssertUnwindSafe(|| (self.inner.check)(Arc::clone(&limit))))
         else {
@@ -156,9 +193,11 @@ impl KeyReader {
         })
     }
 
+    /// Drops the running check, its timer at once.
     pub fn dispose(&self) {
-        if let Some(last) = locked(&self.inner.last).as_ref() {
-            last.cancel();
+        let last = locked(&self.inner.last).clone();
+        if let Some(last) = last {
+            last.end();
         }
     }
 }

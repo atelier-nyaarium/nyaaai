@@ -203,7 +203,12 @@ class Engine {
 		if (this.started || this.disposed) return;
 		this.started = true;
 		this.begun += 1;
-		this.restoring = this.stats.restore((id) => this.delayed(id) !== undefined);
+		// Held first: the port may ask `idle`.
+		let settle: (restore: Promise<void>) => void = () => {};
+		this.restoring = new Promise((resolve) => {
+			settle = resolve;
+		});
+		settle(this.stats.restore((id) => this.delayed(id) !== undefined));
 	}
 
 	/** Settles when no restore, key check or stats read is running. */
