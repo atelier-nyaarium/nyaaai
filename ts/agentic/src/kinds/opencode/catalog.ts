@@ -1,6 +1,6 @@
 // The OpenCode plan catalog: decoder, join, browser and tester.
 
-import { BUDGETS, type Budgets, span } from "@nyaaai/contract/fetch";
+import { BUDGETS, type Budgets } from "@nyaaai/contract/fetch";
 import type { ModelRegistry } from "@nyaaai/contract/modelRegistry";
 import type {
 	Binding,
@@ -21,7 +21,7 @@ import { CHAT } from "../../models/uses";
 import { raced, unknownView } from "../../models/view";
 import type { Browser, EntryCatalog, Tester } from "../../provider/kind";
 import type { Transport } from "../../transport";
-import { told } from "../join";
+import { Fetcher } from "../fetcher";
 import {
 	booleanField,
 	dataList,
@@ -89,9 +89,6 @@ export interface OpenCodeCatalogDeps {
 
 ////////////////////////////////
 //  Constants
-
-const TTL_MS = 12 * 60 * 60 * 1000;
-const RETRY_MS = 60_000;
 
 const FAMILIES: readonly ApiFamily[] = ["chat-completions", "responses", "messages", "generate-content"];
 
@@ -365,26 +362,36 @@ export function joinOpenCode(
 
 /** One entry's plan catalog; keeps the last list on errors. */
 export class OpenCodeCatalog implements EntryCatalog {
-	private good: { models: Map<string, OpenCodeModel>; at: number } | undefined;
-	private failedAt: number | undefined;
-	private inflight: Promise<Map<string, OpenCodeModel> | undefined> | undefined;
+	private readonly fetcher: Fetcher<ReadonlyMap<string, OpenCodeModel>>;
 
-	constructor(private readonly d: OpenCodeCatalogDeps) {}
+	constructor(private readonly d: OpenCodeCatalogDeps) {
+		this.fetcher = new Fetcher({
+			scheduler: d.scheduler,
+			budget: (d.budgets ?? BUDGETS).catalog,
+			refreshed: d.refreshed,
+			ttlMs: d.ttlMs,
+			read: async (limit) => {
+				const models = parseOpenCode(await d.transport.getJson("/v1/models", limit, "none"));
+				if (models === undefined) throw new Error("The catalog did not parse.");
+				return models;
+			},
+		});
+	}
 
 	async views(use: ModelUse = CHAT, zdrOnly = true, signal?: AbortSignal): Promise<ModelView[]> {
-		const models = await raced(this.fetched(), signal);
+		const models = await raced(this.fetcher.fetched(), signal);
 		return joinOpenCode(this.d.rows.rows(), models, this.d.plan, use, zdrOnly, this.d.scheduler.nowMs());
 	}
 
 	/** Fresh retries failures. */
 	async models(fresh = false, signal?: AbortSignal): Promise<ReadonlyMap<string, OpenCodeModel> | undefined> {
-		if (fresh) this.failedAt = undefined;
-		return raced(this.fetched(), signal);
+		if (fresh) this.fetcher.retry();
+		return raced(this.fetcher.fetched(), signal);
 	}
 
 	/** Tester ZDR view. */
 	async viewFor(row: ModelRow, use: ModelUse = CHAT, signal?: AbortSignal): Promise<ModelView> {
-		const models = await raced(this.fetched(), signal);
+		const models = await raced(this.fetcher.fetched(), signal);
 		const id = row.bindings["opencode"]?.id;
 		if (models === undefined || id === undefined) return unknownView(row);
 		const model = models.get(id);
@@ -399,36 +406,8 @@ export class OpenCodeCatalog implements EntryCatalog {
 		);
 	}
 
-	private fetched(): Promise<Map<string, OpenCodeModel> | undefined> {
-		const now = this.d.scheduler.nowMs();
-		if (this.good !== undefined && now - this.good.at < (this.d.ttlMs ?? TTL_MS))
-			return Promise.resolve(this.good.models);
-		if (this.failedAt !== undefined && now - this.failedAt < RETRY_MS) return Promise.resolve(this.good?.models);
-		this.inflight ??= this.refresh().finally(() => {
-			this.inflight = undefined;
-		});
-		return this.inflight;
-	}
-
-	private async refresh(): Promise<Map<string, OpenCodeModel> | undefined> {
-		const limit = span(this.d.scheduler, (this.d.budgets ?? BUDGETS).catalog);
-		try {
-			const models = parseOpenCode(await this.d.transport.getJson("/v1/models", limit, "none"));
-			if (models === undefined) throw new Error("The catalog did not parse.");
-			this.good = { models, at: this.d.scheduler.nowMs() };
-			this.failedAt = undefined;
-		} catch {
-			this.failedAt = this.d.scheduler.nowMs();
-			return this.good?.models;
-		} finally {
-			limit.clear();
-		}
-		told(this.d.refreshed);
-		return this.good?.models;
-	}
-
 	/** Settles when no refresh is running. */
-	async idle(): Promise<void> {
-		while (this.inflight !== undefined) await this.inflight;
+	idle(): Promise<void> {
+		return this.fetcher.idle();
 	}
 }

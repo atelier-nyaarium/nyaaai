@@ -11,6 +11,7 @@ import { opencodeHost } from "../../hosts/opencode";
 import { messagesCodec } from "../../messages/codec";
 import { codecFactsOf } from "../../models/view";
 import { dispositionOf } from "../../provider/disposition";
+import { ENTRY_RULES, formField } from "../../provider/entryRules";
 import type { KindDeps, ProviderKind, Route } from "../../provider/kind";
 import { responsesCodec } from "../../responses/codec";
 import { staticKey, Transport } from "../../transport";
@@ -19,10 +20,7 @@ import { OpenCodeCatalog, opencodeBrowser, opencodeTester } from "./catalog";
 ////////////////////////////////
 //  Constants
 
-const PLANS = [
-	{ plan: "go", label: "OpenCode Go" },
-	{ plan: "payg", label: "OpenCode (pay-as-you-go)" },
-] as const satisfies readonly { plan: ProviderPlan; label: string }[];
+const LABELS: Record<ProviderPlan, string> = { go: "OpenCode Go", payg: "OpenCode (pay-as-you-go)" };
 
 const BASE_URLS: Record<ProviderPlan, string> = {
 	go: "https://opencode.ai/inference/go",
@@ -38,10 +36,6 @@ const DOT = " \u{b7} ";
 
 function planOf(entry: EntryFields): ProviderPlan {
 	return entry.plan ?? DEFAULT_PLAN;
-}
-
-function labelOf(entry: EntryFields): string {
-	return PLANS.find(({ plan }) => plan === planOf(entry))?.label ?? "OpenCode";
 }
 
 /** OpenCode route catalog. */
@@ -81,16 +75,15 @@ function codecOf(view: ModelView | undefined, deps: KindDeps): Codec {
 	}
 }
 
-export const OPENCODE: ProviderKind = (() => {
-	const self: ProviderKind = {
+export const OPENCODE: ProviderKind<"opencode"> = (() => {
+	const self: ProviderKind<"opencode"> = {
 		kind: "opencode",
 		label: "OpenCode",
-		plans: PLANS,
+		plans: ENTRY_RULES.opencode.plans.map(({ plan }) => ({ plan, label: LABELS[plan] })),
 		defaultPlan: DEFAULT_PLAN,
-		field: "key",
+		field: formField("opencode"),
 		address: (entry) => BASE_URLS[planOf(entry)],
 		balance: "https://opencode.ai/console",
-		extraUsage: ["go"],
 		facts: billingFacts,
 		check: async (entry, secret, deps, span) => {
 			if (secret === undefined) return { kind: "none" };
@@ -110,7 +103,7 @@ export const OPENCODE: ProviderKind = (() => {
 				key,
 				log: deps.log,
 				baseUrl: deps.baseUrl ?? BASE_URLS[planOf(entry)],
-				label: labelOf(entry),
+				label: LABELS[planOf(entry)],
 				errors: opencodeErrors(deps.scheduler),
 				scheduler: deps.scheduler,
 				userAgent: deps.userAgent,

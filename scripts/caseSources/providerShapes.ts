@@ -1,5 +1,6 @@
 // Provider shape round-trip cases.
 
+import { PROVIDER_KINDS } from "@nyaaai/agentic/provider/entry";
 import type { CaseSource } from "../caseAdapter";
 
 type Text = string | object | number | boolean | null;
@@ -30,11 +31,7 @@ const view = { id: "e1", kind: "openrouter", label: "Main", status: { kind: "non
 const skip = { entry: "e1", label: "Main", reason: "credit" };
 
 export const providerShapeCases: CaseSource[] = [
-	provider("ProviderKindName", [
-		...quoted("openrouter", "opencode", "ollama", "lmstudio", "llamacpp", "compatible", "other", ""),
-		1,
-		null,
-	]),
+	provider("ProviderKindName", [...quoted(...PROVIDER_KINDS, "other", ""), 1, null]),
 	provider("ProviderPlan", [...quoted("go", "payg", "free"), null, 1]),
 	provider("ProviderEntry", [
 		entry,

@@ -1,6 +1,6 @@
 // The OpenRouter catalog: decoders, the join to rows and the cached fetch.
 
-import { BUDGETS, type Budgets, span } from "@nyaaai/contract/fetch";
+import { BUDGETS, type Budgets, type Span } from "@nyaaai/contract/fetch";
 import { canonicalJson, parseJson, stringifyJson } from "@nyaaai/contract/json";
 import type { ModelRegistry } from "@nyaaai/contract/modelRegistry";
 import { numberOfText, roundHalfUp } from "@nyaaai/contract/number";
@@ -10,7 +10,8 @@ import { EFFORTS } from "../../effort";
 import { CHAT } from "../../models/uses";
 import { raced, unknownView } from "../../models/view";
 import type { Transport } from "../../transport";
-import { joinSettled, told } from "../join";
+import { Fetcher } from "../fetcher";
+import { joinSettled } from "../join";
 import { dataList, type Fields, fieldOf, fieldsOf, numberField, objectField, textField, textsField } from "../readers";
 
 ////////////////////////////////
@@ -66,7 +67,6 @@ interface Fetched {
 	endpoints: Map<string, Endpoint[]>;
 	/** Raw `/models` items for browsing. */
 	raw: readonly unknown[];
-	at: number;
 }
 
 /** One fetch's `/models` items and zero-retention endpoints. */
@@ -98,8 +98,6 @@ interface Joined {
 ////////////////////////////////
 //  Constants
 
-const TTL_MS = 12 * 60 * 60 * 1000;
-const RETRY_MS = 60_000;
 const STRUCTURED_PARAMS = ["response_format", "structured_outputs"];
 /** Characters of a date alone. */
 const DATE_CHARS = 10;
@@ -373,9 +371,6 @@ function joinParsed(
 	});
 }
 
-////////////////////////////////
-//  Classes
-
 /** A caller's own views; the cached ones are never handed out. */
 function copyOf(views: readonly ModelView[]): ModelView[] {
 	return views.map((view) => {
@@ -384,17 +379,39 @@ function copyOf(views: readonly ModelView[]): ModelView[] {
 	});
 }
 
+/** Both lists under one span. */
+async function listed(transport: ModelCatalogDeps["transport"], limit: Span): Promise<Fetched> {
+	const [models, zdr] = await joinSettled([
+		() => transport.getJson("/models", limit, "none"),
+		() => transport.getJson("/endpoints/zdr", limit, "none"),
+	]);
+	const entries = parseModels(models);
+	const endpoints = parseEndpoints(zdr);
+	const raw = dataList(models);
+	if (entries === undefined || endpoints === undefined || raw === undefined)
+		throw new Error("The catalog did not parse.");
+	return { entries, endpoints, raw };
+}
+
+////////////////////////////////
+//  Classes
+
 /** Shared 12-hour cache; failed refreshes keep the last good data. */
 export class ModelCatalog {
-	private good: Fetched | undefined;
-	private failedAt: number | undefined;
-	private inflight: Promise<Fetched | undefined> | undefined;
+	private readonly fetcher: Fetcher<Fetched>;
 	private readonly joined = new Map<string, Joined>();
 	/** Counts the registry's changes; a join taken before one is stale. */
 	private version = 0;
 	private readonly unsubscribe: () => void;
 
 	constructor(private readonly d: ModelCatalogDeps) {
+		this.fetcher = new Fetcher({
+			scheduler: d.scheduler,
+			budget: (d.budgets ?? BUDGETS).catalog,
+			refreshed: d.refreshed,
+			ttlMs: d.ttlMs,
+			read: (limit) => listed(d.transport, limit),
+		});
 		this.unsubscribe = d.rows.onChange(() => {
 			this.version += 1;
 		});
@@ -406,13 +423,13 @@ export class ModelCatalog {
 	}
 
 	/** Settles when no refresh is running. */
-	async idle(): Promise<void> {
-		while (this.inflight !== undefined) await this.inflight;
+	idle(): Promise<void> {
+		return this.fetcher.idle();
 	}
 
 	/** Rows bound under OpenRouter; off `zdrOnly`, hosts that keep data count. */
 	async views(use: ModelUse = CHAT, zdrOnly = true, signal?: AbortSignal): Promise<ModelView[]> {
-		return this.join(await raced(this.fetched(), signal), use, zdrOnly);
+		return this.join(await raced(this.fetcher.fetched(), signal), use, zdrOnly);
 	}
 
 	async view(
@@ -426,31 +443,21 @@ export class ModelCatalog {
 
 	/** Joins a non-registry row on zero-retention hosts, as the tester checks it. */
 	async viewFor(row: ModelRow, use: ModelUse = CHAT, signal?: AbortSignal): Promise<ModelView> {
-		const data = await raced(this.fetched(), signal);
+		const data = await raced(this.fetcher.fetched(), signal);
 		if (data === undefined) return unknownView(row);
 		const [view] = joinParsed([row], data.entries, data.endpoints, this.d.scheduler.nowMs(), use, true);
 		return view ?? unknownView(row);
 	}
 
 	async entry(id: string, signal?: AbortSignal): Promise<ModelEntry | undefined> {
-		return (await raced(this.fetched(), signal))?.entries.get(id);
+		return (await raced(this.fetcher.fetched(), signal))?.entries.get(id);
 	}
 
 	/** Undefined if fetching has never succeeded. */
 	async listing(signal?: AbortSignal, retry = false): Promise<CatalogListing | undefined> {
-		if (retry) this.failedAt = undefined;
-		const data = await raced(this.fetched(), signal);
+		if (retry) this.fetcher.retry();
+		const data = await raced(this.fetcher.fetched(), signal);
 		return data === undefined ? undefined : { raw: data.raw, endpoints: data.endpoints };
-	}
-
-	private fetched(): Promise<Fetched | undefined> {
-		const now = this.d.scheduler.nowMs();
-		if (this.good !== undefined && now - this.good.at < (this.d.ttlMs ?? TTL_MS)) return Promise.resolve(this.good);
-		if (this.failedAt !== undefined && now - this.failedAt < RETRY_MS) return Promise.resolve(this.good);
-		this.inflight ??= this.refresh().finally(() => {
-			this.inflight = undefined;
-		});
-		return this.inflight;
 	}
 
 	/** Reuses views until rows, data, flag or a removal date change. */
@@ -480,29 +487,5 @@ export class ModelCatalog {
 			until: Math.min(Number.POSITIVE_INFINITY, ...removals),
 		});
 		return copyOf(views);
-	}
-
-	private async refresh(): Promise<Fetched | undefined> {
-		const limit = span(this.d.scheduler, (this.d.budgets ?? BUDGETS).catalog);
-		try {
-			const [models, zdr] = await joinSettled([
-				() => this.d.transport.getJson("/models", limit, "none"),
-				() => this.d.transport.getJson("/endpoints/zdr", limit, "none"),
-			]);
-			const entries = parseModels(models);
-			const endpoints = parseEndpoints(zdr);
-			const listed = dataList(models);
-			if (entries === undefined || endpoints === undefined || listed === undefined)
-				throw new Error("The catalog did not parse.");
-			this.good = { entries, endpoints, raw: listed, at: this.d.scheduler.nowMs() };
-			this.failedAt = undefined;
-		} catch {
-			this.failedAt = this.d.scheduler.nowMs();
-			return this.good;
-		} finally {
-			limit.clear();
-		}
-		told(this.d.refreshed);
-		return this.good;
 	}
 }

@@ -17,7 +17,7 @@ use crate::codec::Codec;
 use crate::dialects::local::{LocalDialect, LocalReplay, local_chat};
 use crate::models::view::codec_facts_of;
 use crate::provider::disposition::disposition_of;
-use crate::provider::entry::{KeyKind, KindField};
+use crate::provider::entry::KeyKind;
 use crate::provider::host::is_local_host;
 use crate::provider::kind::{
     Browser, CatalogDeps, EntryCatalog, KindDeps, KindError, ProviderKind, Route, Tester,
@@ -177,10 +177,6 @@ impl KeyKind for LocalKind {
 
     fn label(&self) -> &str {
         self.spec.label
-    }
-
-    fn field(&self) -> KindField {
-        KindField::Url
     }
 
     fn optional_key(&self) -> bool {

@@ -11,6 +11,8 @@ use nyaaai_contract::shapes::provider::{
 use nyaaai_contract::text::{text_length, trim_text};
 use nyaaai_contract::url::{UrlParts, parse_url};
 
+use super::entry_rules::{UrlForm, entry_rule, form_field};
+
 /// The third field of the add form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KindField {
@@ -35,7 +37,9 @@ pub trait KeyKind: Send + Sync {
     }
 
     /// Add-form third field: `Key` for the kind's own address.
-    fn field(&self) -> KindField;
+    fn field(&self) -> KindField {
+        form_field(self.kind())
+    }
 
     /// A URL kind that takes a key at the entry's address.
     fn optional_key(&self) -> bool {
@@ -43,15 +47,9 @@ pub trait KeyKind: Send + Sync {
     }
 }
 
-pub const PROVIDER_KINDS: [ProviderKindName; 6] = ProviderKindName::ALL;
+pub const PROVIDER_KINDS: &[ProviderKindName] = &ProviderKindName::ALL;
 
-pub const PROVIDER_PLANS: [ProviderPlan; 2] = ProviderPlan::ALL;
-
-const URL_KINDS: [ProviderKindName; 3] = [
-    ProviderKindName::Ollama,
-    ProviderKindName::Lmstudio,
-    ProviderKindName::Llamacpp,
-];
+pub const PROVIDER_PLANS: &[ProviderPlan] = &ProviderPlan::ALL;
 
 static ENTRY_ID: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compile("^[\\w-]{1,64}$", "").expect("a fixed pattern"));
@@ -196,27 +194,28 @@ pub fn parse_entry(value: &Value) -> Option<ProviderEntry> {
         url: None,
         extra_usage: None,
     };
-    if kind == ProviderKindName::Opencode {
+    let rule = entry_rule(kind);
+    if !rule.plans.is_empty() {
         let plan = raw
             .get("plan")
             .and_then(Value::as_str)
             .and_then(ProviderPlan::parse)?;
+        let held = rule.plans.iter().find(|held| held.plan == plan)?;
         entry.plan = Some(plan);
-        if plan == ProviderPlan::Go
+        if held.extra_usage
             && let Some(Value::Bool(extra)) = raw.get("extraUsage")
         {
             entry.extra_usage = Some(*extra);
         }
     }
-    let text_of = |value: &Value| value.as_str().map(str::to_owned);
-    if URL_KINDS.contains(&kind)
-        && let Some(url) = raw.get("url")
+    if let Some(url) = rule.url
+        && (url.required || raw.get("url").is_some())
     {
-        entry.url = Some(server_origin(text_of(url).as_deref())?);
-    }
-    if kind == ProviderKindName::Compatible {
-        let url = raw.get("url").and_then(text_of);
-        entry.url = Some(server_base(url.as_deref())?);
+        let text = raw.get("url").and_then(Value::as_str);
+        entry.url = Some(match url.form {
+            UrlForm::Origin => server_origin(text)?,
+            UrlForm::Base => server_base(text)?,
+        });
     }
     Some(entry)
 }

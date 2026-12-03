@@ -6,6 +6,7 @@ import { Pattern } from "@nyaaai/contract/pattern";
 import { type EntryFields, type ProviderEntry, ProviderKindName, ProviderPlan } from "@nyaaai/contract/shapes/provider";
 import { trimText } from "@nyaaai/contract/text";
 import { parseUrl, type UrlParts } from "@nyaaai/contract/url";
+import { ENTRY_RULES } from "./entryRules";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -31,8 +32,6 @@ export type KeyKinds = Partial<Record<ProviderKindName, KeyKind>>;
 export const PROVIDER_KINDS: readonly ProviderKindName[] = ProviderKindName.options;
 
 export const PROVIDER_PLANS: readonly ProviderPlan[] = ProviderPlan.options;
-
-const URL_KINDS: readonly ProviderKindName[] = ["ollama", "lmstudio", "llamacpp"];
 
 const ENTRY_ID = Pattern.compile("^[\\w-]{1,64}$");
 
@@ -143,20 +142,16 @@ export function parseEntry(value: unknown): ProviderEntry | undefined {
 	const id = raw["id"];
 	if (!isEntryId(id) || kind === undefined || label.length === 0 || label.length > LABEL_CHARS) return undefined;
 	const entry: ProviderEntry = { id, kind, label };
-	if (kind === "opencode") {
-		const plan = PROVIDER_PLANS.find((each) => each === raw["plan"]);
-		if (plan === undefined) return undefined;
-		entry.plan = plan;
+	const rule = ENTRY_RULES[kind];
+	if (rule.plans.length > 0) {
+		const held = rule.plans.find(({ plan }) => plan === raw["plan"]);
+		if (held === undefined) return undefined;
+		entry.plan = held.plan;
 		const extraUsage = raw["extraUsage"];
-		if (plan === "go" && typeof extraUsage === "boolean") entry.extraUsage = extraUsage;
+		if (held.extraUsage && typeof extraUsage === "boolean") entry.extraUsage = extraUsage;
 	}
-	if (URL_KINDS.includes(kind) && raw["url"] !== undefined) {
-		const url = serverOrigin(raw["url"]);
-		if (url === undefined) return undefined;
-		entry.url = url;
-	}
-	if (kind === "compatible") {
-		const url = serverBase(raw["url"]);
+	if (rule.url !== undefined && (rule.url.required || raw["url"] !== undefined)) {
+		const url = rule.url.form === "origin" ? serverOrigin(raw["url"]) : serverBase(raw["url"]);
 		if (url === undefined) return undefined;
 		entry.url = url;
 	}

@@ -1,5 +1,6 @@
 // The resolver on scripted ports and stub kinds. Every value is made up.
 
+import { PROVIDER_KINDS } from "@nyaaai/agentic/provider/entry";
 import type { CaseSource } from "../caseAdapter";
 import { caseOf } from "./catalogKit";
 
@@ -13,8 +14,6 @@ const HOSTED = "ollama:qwen";
 const LOCAL = "local:lab/local-a:27b";
 const OTHER = "local:lab2/local-a:27b";
 const MISSING = "openrouter:lab/none";
-
-const ALL_KINDS = ["openrouter", "opencode", "ollama", "lmstudio", "llamacpp", "compatible"];
 
 const KEY = { kind: "key", key: "fake-key-one" };
 const OTHER_KEY = { kind: "key", key: "fake-key-two" };
@@ -72,7 +71,7 @@ const run = (name: string, input: Record<string, unknown>): CaseSource =>
 		answers: { a: KEY, b: KEY },
 		failing: [],
 		rows: ROWS,
-		kinds: ALL_KINDS,
+		kinds: PROVIDER_KINDS,
 		listings: {},
 		zdrOnly: true,
 		...input,

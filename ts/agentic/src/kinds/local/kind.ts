@@ -1,12 +1,13 @@
 // A provider kind for a server named by URL.
 
 import type { Span } from "@nyaaai/contract/fetch";
-import type { EntryFields, KeyState, ProviderKindName } from "@nyaaai/contract/shapes/provider";
+import type { EntryFields, KeyState } from "@nyaaai/contract/shapes/provider";
 import { parseUrl } from "@nyaaai/contract/url";
 import { type LocalDialect, localChat } from "../../dialects/local";
 import { failureOf } from "../../failure";
 import { codecFactsOf } from "../../models/view";
 import { dispositionOf } from "../../provider/disposition";
+import { formField, type UrlKindName } from "../../provider/entryRules";
 import { isLocalHost } from "../../provider/host";
 import type { ProviderKind, Route } from "../../provider/kind";
 import { type KeySource, Transport } from "../../transport";
@@ -23,8 +24,8 @@ export interface Terms {
 }
 
 /** One local server type. */
-export interface LocalKindSpec extends LocalDialect {
-	kind: ProviderKindName;
+export interface LocalKindSpec<K extends UrlKindName> extends LocalDialect {
+	kind: K;
 	/** Default URL. */
 	url?: string;
 	/** Request root from the URL. */
@@ -76,17 +77,17 @@ export function termsOf(entry: EntryFields): Terms {
 }
 
 /** A server named by URL. */
-export function localKind(spec: LocalKindSpec): ProviderKind {
+export function localKind<K extends UrlKindName>(spec: LocalKindSpec<K>): ProviderKind<K> {
 	const baseOf = (entry: EntryFields) => {
 		const url = withoutSlashes(entry.url ?? spec.url ?? "");
 		return spec.base?.(url) ?? url;
 	};
 	const errors = localChat(undefined, spec.label, spec);
 
-	const self: ProviderKind = {
+	const self: ProviderKind<K> = {
 		kind: spec.kind,
 		label: spec.label,
-		field: "url",
+		field: formField(spec.kind),
 		...(spec.url === undefined ? {} : { url: spec.url }),
 		...(spec.optionalKey === undefined ? {} : { optionalKey: spec.optionalKey }),
 		address: (entry) => entry.url ?? spec.url,

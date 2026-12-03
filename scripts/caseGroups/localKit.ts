@@ -17,12 +17,13 @@ import type { Scheduler } from "@nyaaai/contract/time";
 import { fakeKeys } from "@nyaaai/testkit/keys";
 import { fakeScheduler, TimerWheel } from "@nyaaai/testkit/scheduler";
 import { type ScriptedExchange, scriptedFetch } from "@nyaaai/testkit/scriptedFetch";
+import { URL_KINDS } from "../caseSources/providerKinds";
 import type { NetExchange } from "./catalogKit";
 
 ////////////////////////////////
 //  Shapes
 
-export const LocalKindName = z.enum(["ollama", "lmstudio", "llamacpp", "compatible"]);
+export const LocalKindName = z.enum(URL_KINDS);
 export type LocalKindName = z.infer<typeof LocalKindName>;
 
 /** A model a server reported, as the catalog keeps it. */

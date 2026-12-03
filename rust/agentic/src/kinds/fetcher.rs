@@ -185,14 +185,16 @@ impl<T: Clone + Send + Sync + 'static> Fetcher<T> {
         if let Some(answer) = &state.inflight {
             return Waiter::Pending(answer.clone());
         }
-        let refresh = start();
         let (send, answer) = watch::channel(None);
+        state.inflight = Some(answer.clone());
+        drop(state);
+        // Its drop ends the mark, also when `start` panics.
         let mut finish = Finish {
             state: Arc::clone(&self.state),
             send: Some(send),
         };
+        let refresh = start();
         let shared = Arc::clone(&self.state);
-        // The mark is set once the task exists; the task waits for this lock.
         self.runtime.spawn(async move {
             let outcome = refresh.await;
             let (result, told) = {
@@ -214,7 +216,6 @@ impl<T: Clone + Send + Sync + 'static> Fetcher<T> {
             }
             finish.end(result);
         });
-        state.inflight = Some(answer.clone());
         Waiter::Pending(answer)
     }
 }
@@ -269,7 +270,8 @@ mod tests {
         runtime().block_on(async {
             let fetcher = Fetcher::new(Handle::current());
             let failed = catch_unwind(AssertUnwindSafe(|| {
-                fetcher.fetched(0, 10, || panic!("no deadline"))
+                // It may read the fetcher.
+                fetcher.fetched(0, 10, || panic!("no deadline {}", fetcher.running()))
             }));
             assert!(failed.is_err());
             let answer = fetcher.fetched(0, 10, || good(4)).wait().await;

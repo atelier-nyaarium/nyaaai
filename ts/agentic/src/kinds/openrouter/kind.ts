@@ -4,6 +4,7 @@ import { fixedText } from "@nyaaai/contract/number";
 import type { EntryFields, KeyState } from "@nyaaai/contract/shapes/provider";
 import { OPENROUTER_CHAT } from "../../dialects/openrouter";
 import { dispositionOf } from "../../provider/disposition";
+import { formField } from "../../provider/entryRules";
 import type { ProviderKind, Route } from "../../provider/kind";
 import { staticKey, Transport } from "../../transport";
 import { openRouterBrowser, openRouterTester } from "./browser";
@@ -49,11 +50,11 @@ function keyStateOf(check: KeyCheck): KeyState {
 	};
 }
 
-export const OPENROUTER: ProviderKind = (() => {
-	const self: ProviderKind = {
+export const OPENROUTER: ProviderKind<"openrouter"> = (() => {
+	const self: ProviderKind<"openrouter"> = {
 		kind: "openrouter",
 		label: "OpenRouter",
-		field: "key",
+		field: formField("openrouter"),
 		address: () => BASE_URL,
 		balance: "https://openrouter.ai/settings/credits",
 		stats: true,

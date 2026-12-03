@@ -22,7 +22,7 @@ use crate::hosts::opencode::opencode_host;
 use crate::messages::codec::messages_codec;
 use crate::models::view::codec_facts_of;
 use crate::provider::disposition::disposition_of;
-use crate::provider::entry::{KeyKind, KindField};
+use crate::provider::entry::KeyKind;
 use crate::provider::kind::{
     Browser, CatalogDeps, EntryCatalog, KindDeps, KindError, ProviderKind, Route, Tester,
 };
@@ -33,8 +33,6 @@ const PLANS: [(ProviderPlan, &str); 2] = [
     (ProviderPlan::Go, "OpenCode Go"),
     (ProviderPlan::Payg, "OpenCode (pay-as-you-go)"),
 ];
-
-const EXTRA_USAGE: [ProviderPlan; 1] = [ProviderPlan::Go];
 
 const DEFAULT_PLAN: ProviderPlan = ProviderPlan::Go;
 
@@ -119,10 +117,6 @@ impl KeyKind for OpenCodeKind {
     fn default_plan(&self) -> Option<ProviderPlan> {
         Some(DEFAULT_PLAN)
     }
-
-    fn field(&self) -> KindField {
-        KindField::Key
-    }
 }
 
 impl ProviderKind for OpenCodeKind {
@@ -132,10 +126,6 @@ impl ProviderKind for OpenCodeKind {
 
     fn balance(&self) -> Option<&str> {
         Some("https://opencode.ai/console")
-    }
-
-    fn extra_usage(&self) -> &[ProviderPlan] {
-        &EXTRA_USAGE
     }
 
     fn facts(

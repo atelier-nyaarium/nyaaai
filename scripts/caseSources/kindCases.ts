@@ -1,12 +1,12 @@
 // What the kinds say and build.
 
+import type { ProviderEntry, ProviderKindName } from "@nyaaai/contract/shapes/provider";
 import type { CaseSource } from "../caseAdapter";
 import { caseOf } from "./catalogKit";
+import { HOSTED_KINDS } from "./providerKinds";
 
 ////////////////////////////////
 //  Fixtures
-
-const NAMES = ["opencode", "openrouter", "ollama", "lmstudio", "llamacpp", "compatible"];
 
 const STATES = [
 	{ kind: "none" },
@@ -33,7 +33,7 @@ const BILLS = [
 ];
 
 /** An entry per kind; the local ones have a URL. */
-const ENTRIES = {
+const ENTRIES: Record<ProviderKindName, ProviderEntry> = {
 	opencode: { id: "e1", kind: "opencode", label: "Zen" },
 	openrouter: { id: "e1", kind: "openrouter", label: "Router" },
 	ollama: { id: "e1", kind: "ollama", label: "Lab", url: "http://lab.local:11434" },
@@ -41,6 +41,8 @@ const ENTRIES = {
 	llamacpp: { id: "e1", kind: "llamacpp", label: "Lab", url: "http://lab.local:8080" },
 	compatible: { id: "e1", kind: "compatible", label: "Lab", url: "http://lab.local:8000/v1" },
 };
+
+const NAMES = Object.keys(ENTRIES);
 
 const LUNA = "openai/gpt-6-luna";
 
@@ -135,10 +137,8 @@ export const kindCases: CaseSource[] = [
 	lines("lines-a-kind-twice-is-one", { kinds: ["opencode", "ollama", "opencode"] }),
 
 	// The provider list.
-	...NAMES.flatMap((name) =>
-		STATES.map((status, at) =>
-			view(`view-${name}-state-${at}`, { entry: ENTRIES[name as keyof typeof ENTRIES], status }),
-		),
+	...Object.entries(ENTRIES).flatMap(([name, entry]) =>
+		STATES.map((status, at) => view(`view-${name}-state-${at}`, { entry, status })),
 	),
 	...["go", "payg"].flatMap((plan) =>
 		[undefined, false, true].map((extraUsage) =>
@@ -214,7 +214,7 @@ export const kindCases: CaseSource[] = [
 	}),
 
 	// The codec.
-	...["openrouter", "opencode"].flatMap((kind) => [
+	...HOSTED_KINDS.flatMap((kind) => [
 		codecCase(`codec-${kind}-a-stream-request-no-view`, kind, { failures: FAILURES }),
 		codecCase(`codec-${kind}-a-complete-request-no-view`, kind, { mode: "complete" }),
 		codecCase(`codec-${kind}-an-offered-effort-is-sent`, kind, {
@@ -290,13 +290,13 @@ export const kindCases: CaseSource[] = [
 	}),
 
 	// Failures.
-	...["openrouter", "opencode"].map((kind) =>
+	...HOSTED_KINDS.map((kind) =>
 		disposition(`disposition-${kind}-every-category-against-every-view`, {
 			kind,
 			rows: CATEGORIES.flatMap((category) => VIEWS.map((status) => ({ failure: failure(category), status }))),
 		}),
 	),
-	...["openrouter", "opencode"].map((kind) =>
+	...HOSTED_KINDS.map((kind) =>
 		disposition(`disposition-${kind}-out-of-credit-with-retry-after`, {
 			kind,
 			rows: [
@@ -306,13 +306,13 @@ export const kindCases: CaseSource[] = [
 			],
 		}),
 	),
-	...["openrouter", "opencode"].map((kind) =>
+	...HOSTED_KINDS.map((kind) =>
 		disposition(`disposition-${kind}-not-found-against-every-view`, {
 			kind,
 			rows: VIEWS.map((status) => ({ failure: failure("notFound", { status: 404 }), status })),
 		}),
 	),
-	...["openrouter", "opencode"].map((kind) =>
+	...HOSTED_KINDS.map((kind) =>
 		disposition(`disposition-${kind}-bad-request-and-replay-rejected`, {
 			kind,
 			rows: ["badRequest", "replayRejected"].flatMap((category) =>

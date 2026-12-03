@@ -1,6 +1,7 @@
 // Row key cases.
 
 import type { CaseSource } from "../caseAdapter";
+import { URL_KINDS } from "./providerKinds";
 
 ////////////////////////////////
 //  Helpers
@@ -34,10 +35,7 @@ const TABLE: Identity[] = [
 	hosted("openrouter", "a:b:c"),
 	hosted("openrouter", "a+b/c-d.e"),
 	hosted("opencode", "mimo-v2.6-flash"),
-	hosted("ollama", "model"),
-	hosted("lmstudio", "vendor/model"),
-	hosted("llamacpp", "model"),
-	hosted("compatible", "model"),
+	...URL_KINDS.map((kind) => hosted(kind, kind === "lmstudio" ? "vendor/model" : "model")),
 	local(ENTRY, "local-a:27b"),
 	local("lab", "hf.co/user/repo:Q4_K_M"),
 	local("opencode", "local-b:9b"),

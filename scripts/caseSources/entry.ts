@@ -1,6 +1,7 @@
 // Provider entry cases.
 
 import type { CaseSource } from "../caseAdapter";
+import { DEFAULT_URL_KINDS, ORIGIN_KINDS, URL_KINDS } from "./providerKinds";
 
 ////////////////////////////////
 //  Helpers
@@ -19,9 +20,9 @@ const ollama = (url: unknown) => ({ id: "box", kind: "ollama", label: "Lab", url
 
 const compatible = (url: unknown) => ({ id: "api", kind: "compatible", label: "Lab", url });
 
-/** A parse of a URL for each local kind, as a case per kind. */
+/** A parse of a URL for each origin kind, as a case per kind. */
 const localUrl = (name: string, url: unknown): CaseSource[] =>
-	["ollama", "lmstudio", "llamacpp"].map((kind) => parse(`${name}-${kind}`, { id: "box", kind, label: "Lab", url }));
+	ORIGIN_KINDS.map((kind) => parse(`${name}-${kind}`, { id: "box", kind, label: "Lab", url }));
 
 const BASE = { id: "or1", kind: "openrouter", label: "OpenRouter" };
 
@@ -76,9 +77,7 @@ export const entryCases: CaseSource[] = [
 	parse("opencode-plan-unknown", { id: "go1", kind: "opencode", label: "Go", plan: "team" }),
 	parse("opencode-plan-case", { id: "go1", kind: "opencode", label: "Go", plan: "GO" }),
 	parse("opencode-plan-number", { id: "go1", kind: "opencode", label: "Go", plan: 1 }),
-	parse("ollama-no-url", { id: "box", kind: "ollama", label: "Lab" }),
-	parse("lmstudio-no-url", { id: "box", kind: "lmstudio", label: "Lab" }),
-	parse("llamacpp-no-url", { id: "box", kind: "llamacpp", label: "Lab" }),
+	...DEFAULT_URL_KINDS.map((kind) => parse(`${kind}-no-url`, { id: "box", kind, label: "Lab" })),
 	parse("compatible-full", { id: "api", kind: "compatible", label: "Lab", url: "https://lab.local:8443/v1" }),
 
 	// Fields that belong to another kind are dropped.
@@ -244,6 +243,17 @@ export const entryCases: CaseSource[] = [
 		{ id: "a", kind: "openrouter", label: " One " },
 		{ id: "a", kind: "openrouter", label: "One" },
 	]),
+	list(
+		"list-url-kinds-drop-plan-and-extra-usage",
+		URL_KINDS.map((kind) => ({
+			id: kind,
+			kind,
+			label: "Lab",
+			url: "http://lab.local:8080",
+			plan: "go",
+			extraUsage: true,
+		})),
+	),
 	list("list-proto-id-dropped", [{ id: "__proto__", kind: "openrouter", label: "x" }, BASE]),
 	list("list-ids-are-case-sensitive", [
 		{ id: "a", kind: "openrouter", label: "x" },

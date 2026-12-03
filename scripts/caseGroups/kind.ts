@@ -26,6 +26,7 @@ import { kindCases } from "../caseSources/kindCases";
 import { kindCheckCases } from "../caseSources/kindCheck";
 import { kindKeyCases } from "../caseSources/kindKey";
 import { kindRouteCases } from "../caseSources/kindRoute";
+import { HOSTED_KINDS } from "../caseSources/providerKinds";
 import { withUses } from "../caseSources/uses";
 import {
 	abortOptions,
@@ -43,7 +44,7 @@ import { keysOf, networkOf as kindNetworkOf } from "./localKit";
 //  Shapes
 
 /** The kinds of this group. */
-const HostedKindName = z.enum(["openrouter", "opencode"]);
+const HostedKindName = z.enum(HOSTED_KINDS);
 type HostedKindName = z.infer<typeof HostedKindName>;
 
 /** An entry as a hosted kind reads it. */

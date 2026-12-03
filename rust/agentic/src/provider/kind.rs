@@ -21,6 +21,7 @@ use crate::codec::Codec;
 use crate::failure::ProviderError;
 use crate::kinds::fetcher::Aborted;
 use crate::provider::entry::{KeyKind, KindField};
+use crate::provider::entry_rules::entry_rule;
 use crate::transport::{KeySource, Transport, TransportError};
 
 /// What a catalog stands on.
@@ -193,11 +194,6 @@ pub trait ProviderKind: KeyKind {
         None
     }
 
-    /// Plans with extra usage.
-    fn extra_usage(&self) -> &[ProviderPlan] {
-        &[]
-    }
-
     /// Delayed generation stats.
     fn stats(&self) -> bool {
         false
@@ -348,11 +344,12 @@ pub fn provider_view(
         status: status.clone(),
         facts: kind.and_then(|held| held.facts(status, &fields, bill)),
         balance: kind.and_then(|held| held.balance()).map(|_| ()),
-        extra_usage: match (entry.plan, kind) {
-            (Some(plan), Some(held)) if held.extra_usage().contains(&plan) => {
-                Some(entry.extra_usage == Some(true))
-            }
-            _ => None,
-        },
+        extra_usage: kind
+            .and_then(|held| {
+                let mut plans = entry_rule(held.kind()).plans.iter();
+                plans.find(|rule| Some(rule.plan) == entry.plan)
+            })
+            .filter(|rule| rule.extra_usage)
+            .map(|_| entry.extra_usage == Some(true)),
     }
 }

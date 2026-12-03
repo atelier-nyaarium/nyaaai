@@ -2,11 +2,10 @@
 
 import type { CaseSource } from "../caseAdapter";
 import { caseOf } from "./catalogKit";
+import { DEFAULT_URL_KINDS, URL_KINDS } from "./providerKinds";
 
 ////////////////////////////////
 //  Fixtures
-
-const KINDS = ["ollama", "lmstudio", "llamacpp", "compatible"];
 
 const A = "local-a:27b";
 
@@ -102,10 +101,8 @@ const codecCase = (name: string, kind: string, input: Record<string, unknown>) =
 
 export const localKindCases: CaseSource[] = [
 	// The Settings line.
-	...KINDS.filter((kind) => kind !== "compatible").map((kind) =>
-		facts(`facts-${kind}-the-default-url-and-each-state`, { kind, states: STATES }),
-	),
-	...KINDS.flatMap((kind) => [
+	...DEFAULT_URL_KINDS.map((kind) => facts(`facts-${kind}-the-default-url-and-each-state`, { kind, states: STATES })),
+	...URL_KINDS.flatMap((kind) => [
 		facts(`facts-${kind}-a-url-of-the-entry`, { kind, url: "http://lab.local:9000", states: STATES }),
 		facts(`facts-${kind}-trailing-slashes-are-trimmed`, {
 			kind,
@@ -145,7 +142,7 @@ export const localKindCases: CaseSource[] = [
 	}),
 
 	// The codec.
-	...KINDS.flatMap((kind) => [
+	...URL_KINDS.flatMap((kind) => [
 		codecCase(`codec-${kind}-a-stream-request-no-view`, kind, { failures: FAILURES }),
 		codecCase(`codec-${kind}-a-complete-request-no-view`, kind, { mode: "complete" }),
 		codecCase(`codec-${kind}-an-offered-effort-is-sent`, kind, {
@@ -212,13 +209,13 @@ export const localKindCases: CaseSource[] = [
 	}),
 
 	// Failures.
-	...KINDS.map((kind) =>
+	...URL_KINDS.map((kind) =>
 		disposition(`disposition-${kind}-every-category-against-every-view`, {
 			kind,
 			rows: CATEGORIES.flatMap((category) => VIEWS.map((status) => ({ failure: failure(category), status }))),
 		}),
 	),
-	...KINDS.map((kind) =>
+	...URL_KINDS.map((kind) =>
 		disposition(`disposition-${kind}-out-of-credit-with-retry-after`, {
 			kind,
 			rows: [
@@ -227,7 +224,7 @@ export const localKindCases: CaseSource[] = [
 			],
 		}),
 	),
-	...KINDS.map((kind) =>
+	...URL_KINDS.map((kind) =>
 		disposition(`disposition-${kind}-not-found-is-unavailable-whatever-the-view`, {
 			kind,
 			rows: VIEWS.map((status) => ({ failure: failure("notFound", { status: 404 }), status })),

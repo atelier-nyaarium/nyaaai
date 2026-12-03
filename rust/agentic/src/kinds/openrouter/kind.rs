@@ -18,7 +18,7 @@ use super::key::{KeyCheck, KeyFailure, check_key};
 use crate::codec::Codec;
 use crate::dialects::openrouter::OPENROUTER_CHAT;
 use crate::provider::disposition::disposition_of;
-use crate::provider::entry::{KeyKind, KindField};
+use crate::provider::entry::KeyKind;
 use crate::provider::kind::{
     Browser, CatalogDeps, EntryCatalog, KindDeps, KindError, ProviderKind, Route, Tester,
 };
@@ -90,10 +90,6 @@ impl KeyKind for OpenRouterKind {
 
     fn label(&self) -> &str {
         "OpenRouter"
-    }
-
-    fn field(&self) -> KindField {
-        KindField::Key
     }
 }
 

@@ -3088,6 +3088,7 @@
 		"cases/entry/parseList.list-order.json",
 		"cases/entry/parseList.list-proto-id-dropped.json",
 		"cases/entry/parseList.list-text.json",
+		"cases/entry/parseList.list-url-kinds-drop-plan-and-extra-usage.json",
 		"cases/entry/readBoundKey.read-anything-else-is-none.json",
 		"cases/entry/readBoundKey.read-the-stored-object.json",
 		"cases/entry/sameOrigin.origin-absent.json",

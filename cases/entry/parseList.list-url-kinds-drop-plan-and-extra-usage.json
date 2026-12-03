@@ -1,0 +1,70 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "entry.parseList",
+	"name": "list-url-kinds-drop-plan-and-extra-usage",
+	"input": {
+		"value": [
+			{
+				"id": "ollama",
+				"kind": "ollama",
+				"label": "Lab",
+				"url": "http://lab.local:8080",
+				"plan": "go",
+				"extraUsage": true
+			},
+			{
+				"id": "lmstudio",
+				"kind": "lmstudio",
+				"label": "Lab",
+				"url": "http://lab.local:8080",
+				"plan": "go",
+				"extraUsage": true
+			},
+			{
+				"id": "llamacpp",
+				"kind": "llamacpp",
+				"label": "Lab",
+				"url": "http://lab.local:8080",
+				"plan": "go",
+				"extraUsage": true
+			},
+			{
+				"id": "compatible",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "http://lab.local:8080",
+				"plan": "go",
+				"extraUsage": true
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"id": "ollama",
+				"kind": "ollama",
+				"label": "Lab",
+				"url": "http://lab.local:8080"
+			},
+			{
+				"id": "lmstudio",
+				"kind": "lmstudio",
+				"label": "Lab",
+				"url": "http://lab.local:8080"
+			},
+			{
+				"id": "llamacpp",
+				"kind": "llamacpp",
+				"label": "Lab",
+				"url": "http://lab.local:8080"
+			},
+			{
+				"id": "compatible",
+				"kind": "compatible",
+				"label": "Lab",
+				"url": "http://lab.local:8080"
+			}
+		]
+	}
+}

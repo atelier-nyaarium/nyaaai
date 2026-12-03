@@ -12,6 +12,7 @@ import { CHAT } from "../../models/uses";
 import { raced } from "../../models/view";
 import type { Browser, EntryCatalog, Tester } from "../../provider/kind";
 import type { Transport } from "../../transport";
+import { Fetcher } from "../fetcher";
 import { told } from "../join";
 import { fieldOf, fieldsOf } from "../readers";
 import type { Terms } from "./kind";
@@ -76,7 +77,8 @@ export interface LocalCatalogDeps {
 ////////////////////////////////
 //  Constants
 
-const RETRY_MS = 60_000;
+/** Between rereads of one tag. */
+const REREAD_MS = 60_000;
 
 /** Thinking-on efforts. */
 const ON: readonly Effort[] = ["low", "medium", "high"];
@@ -203,18 +205,25 @@ export function localTester(catalog: Pick<LocalCatalog, "discovered" | "viewFor"
 
 /** One entry's discovered models; keeps the last list on errors. */
 export class LocalCatalog implements EntryCatalog {
-	private good: readonly LocalModel[] | undefined;
-	private failedAt: number | undefined;
-	private inflight: Promise<readonly LocalModel[] | undefined> | undefined;
+	private readonly fetcher: Fetcher<readonly LocalModel[]>;
+	private readonly budgets: Budgets;
 	/** Loaded context by tag. */
 	private readonly loaded = new Map<string, number>();
 	/** Last reread by tag. */
 	private readonly reread = new Map<string, number>();
-	private reading = false;
-	/** Every discovery and loaded read that is running. */
-	private readonly work = new Set<Promise<unknown>>();
+	/** The loaded-context read that is running. */
+	private reading: Promise<void> | undefined;
 
-	constructor(private readonly d: LocalCatalogDeps) {}
+	constructor(private readonly d: LocalCatalogDeps) {
+		this.budgets = d.budgets ?? BUDGETS;
+		this.fetcher = new Fetcher({
+			scheduler: d.scheduler,
+			budget: this.budgets.discover,
+			refreshed: d.refreshed,
+			ttlMs: Number.POSITIVE_INFINITY,
+			read: (limit) => this.discover(limit),
+		});
+	}
 
 	get terms(): Terms {
 		return this.d.terms;
@@ -222,7 +231,7 @@ export class LocalCatalog implements EntryCatalog {
 
 	/** Tested local model views. */
 	async views(use: ModelUse = CHAT, zdrOnly = true, signal?: AbortSignal): Promise<ModelView[]> {
-		const found = await raced(this.fetched(), signal);
+		const found = await raced(this.fetcher.fetched(), signal);
 		if (found === undefined) return [];
 		const tested = new Map(
 			this.d.rows.rows().flatMap((row) => {
@@ -240,7 +249,7 @@ export class LocalCatalog implements EntryCatalog {
 
 	/** Refreshes server discovery. */
 	async discovered(fresh = false, signal?: AbortSignal): Promise<Discovered[] | undefined> {
-		const found = await raced(fresh ? this.discovering() : this.fetched(), signal);
+		const found = await raced(fresh ? this.fetcher.refreshNow() : this.fetcher.fetched(), signal);
 		return found?.map((model) => {
 			const context = contextOf(model, this.loaded.get(model.tag));
 			const identity: RowIdentity = { kind: "local", entry: this.d.entry, tag: model.tag };
@@ -257,7 +266,7 @@ export class LocalCatalog implements EntryCatalog {
 
 	/** Tester view; its prompts are synthetic. */
 	async viewFor(row: ModelRow, use: ModelUse = CHAT, signal?: AbortSignal): Promise<ModelView> {
-		const found = await raced(this.fetched(), signal);
+		const found = await raced(this.fetcher.fetched(), signal);
 		const tag = this.tagOf(row);
 		const model = found?.find((each) => each.tag === tag);
 		if (model === undefined) throw new Error(`${row.label} is not on the server.`);
@@ -273,40 +282,40 @@ export class LocalCatalog implements EntryCatalog {
 	}
 
 	rediscover(): void {
-		void this.discovering();
+		void this.fetcher.refreshNow();
 	}
 
 	/** Tests read real capabilities. */
 	async warmed(tag: string, signal: AbortSignal): Promise<void> {
 		const { server } = this.d;
-		const model = (await raced(this.fetched(), signal))?.find((each) => each.tag === tag);
+		const model = (await raced(this.fetcher.fetched(), signal))?.find((each) => each.tag === tag);
 		if (server.warm === undefined || model?.probed !== false) return;
-		const limit = span(this.d.scheduler, this.budgets().warm, signal);
+		const limit = span(this.d.scheduler, this.budgets.warm, signal);
 		try {
 			await server.warm(tag, limit);
 		} finally {
 			limit.clear();
 		}
-		await raced(this.discovering(), signal);
+		await raced(this.fetcher.refreshNow(), signal);
 	}
 
 	/** Load context after replies. */
 	settled(tag: string): void {
 		const { server } = this.d;
-		const model = this.good?.find((each) => each.tag === tag);
+		const model = this.fetcher.good?.find((each) => each.tag === tag);
 		if (model?.probed === false) {
 			const now = this.d.scheduler.nowMs();
 			const at = this.reread.get(tag);
-			if (at !== undefined && now - at < RETRY_MS) return;
+			if (at !== undefined && now - at < REREAD_MS) return;
 			this.reread.set(tag, now);
 			this.rediscover();
 			return;
 		}
 		if (server.loaded === undefined || model === undefined) return;
-		if (model.context !== undefined || this.reading || (this.loaded.has(tag) && server.live !== true)) return;
-		this.reading = true;
-		const limit = span(this.d.scheduler, this.budgets().discover);
-		const reading = server
+		if (model.context !== undefined || this.reading !== undefined) return;
+		if (this.loaded.has(tag) && server.live !== true) return;
+		const limit = span(this.d.scheduler, this.budgets.discover);
+		this.reading = server
 			.loaded(tag, limit)
 			.then((contexts) => {
 				let changed = false;
@@ -320,59 +329,26 @@ export class LocalCatalog implements EntryCatalog {
 			.catch(() => {})
 			.finally(() => {
 				limit.clear();
-				this.reading = false;
-				this.work.delete(reading);
+				this.reading = undefined;
 			});
-		this.work.add(reading);
 	}
 
 	/** Settles when no discovery or read is running. */
 	async idle(): Promise<void> {
-		while (this.work.size > 0) await Promise.allSettled([...this.work]);
-	}
-
-	private fetched(): Promise<readonly LocalModel[] | undefined> {
-		if (this.good !== undefined) return Promise.resolve(this.good);
-		if (this.failedAt !== undefined && this.d.scheduler.nowMs() - this.failedAt < RETRY_MS)
-			return Promise.resolve(undefined);
-		return this.discovering();
-	}
-
-	private discovering(): Promise<readonly LocalModel[] | undefined> {
-		if (this.inflight === undefined) {
-			const running = this.discover().finally(() => {
-				this.inflight = undefined;
-				this.work.delete(running);
-			});
-			this.inflight = running;
-			this.work.add(running);
+		while (this.fetcher.running || this.reading !== undefined) {
+			await this.fetcher.idle();
+			await this.reading;
 		}
-		return this.inflight;
 	}
 
-	private budgets(): Budgets {
-		return this.d.budgets ?? BUDGETS;
-	}
-
-	private async discover(): Promise<readonly LocalModel[] | undefined> {
-		const limit = span(this.d.scheduler, this.budgets().discover);
-		try {
-			const models = await this.d.server.models(this.good ?? [], limit);
-			this.good = models;
-			for (const tag of this.loaded.keys())
-				if (!models.some((model) => model.tag === tag)) this.loaded.delete(tag);
-			for (const model of models) {
-				if (model.loaded !== undefined) this.loaded.set(model.tag, model.loaded);
-				else if (this.d.server.live === true) this.loaded.delete(model.tag);
-			}
-			this.failedAt = undefined;
-		} catch {
-			this.failedAt = this.d.scheduler.nowMs();
-			return this.good;
-		} finally {
-			limit.clear();
+	/** The server's list, and the loaded contexts it carries. */
+	private async discover(limit: Span): Promise<readonly LocalModel[]> {
+		const models = await this.d.server.models(this.fetcher.good ?? [], limit);
+		for (const tag of this.loaded.keys()) if (!models.some((model) => model.tag === tag)) this.loaded.delete(tag);
+		for (const model of models) {
+			if (model.loaded !== undefined) this.loaded.set(model.tag, model.loaded);
+			else if (this.d.server.live === true) this.loaded.delete(model.tag);
 		}
-		told(this.d.refreshed);
-		return this.good;
+		return models;
 	}
 }

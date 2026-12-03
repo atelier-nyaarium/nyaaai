@@ -12,7 +12,6 @@ import type {
 	Limits,
 	ProviderEntry,
 	ProviderKindName,
-	ProviderPlan,
 	ProviderView,
 } from "@nyaaai/contract/shapes/provider";
 import type { Failure } from "@nyaaai/contract/shapes/step";
@@ -26,6 +25,7 @@ import { OPENCODE } from "../kinds/opencode/kind";
 import { OPENROUTER } from "../kinds/openrouter/kind";
 import type { KeySource, Transport } from "../transport";
 import type { KeyKind } from "./entry";
+import { ENTRY_RULES } from "./entryRules";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -103,16 +103,14 @@ export interface Route {
 }
 
 /** Provider engine. */
-export interface ProviderKind extends KeyKind {
-	readonly kind: ProviderKindName;
+export interface ProviderKind<K extends ProviderKindName = ProviderKindName> extends KeyKind {
+	readonly kind: K;
 	/** Default URL. */
 	readonly url?: string;
 	/** Where its requests go, unless `KindDeps.baseUrl` says. */
 	address(entry: EntryFields): string | undefined;
 	/** The balance page. */
 	readonly balance?: string;
-	/** Plans with extra usage. */
-	readonly extraUsage?: readonly ProviderPlan[];
 	/** Delayed generation stats. */
 	readonly stats?: true;
 	/** Provider status facts. */
@@ -143,7 +141,7 @@ export const KINDS: Partial<Record<ProviderKindName, ProviderKind>> = {
 	lmstudio: LMSTUDIO,
 	llamacpp: LLAMACPP,
 	compatible: COMPATIBLE,
-};
+} satisfies { [K in ProviderKindName]: ProviderKind<K> };
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -171,6 +169,8 @@ export function providerView(
 ): ProviderView {
 	const kind = kinds[entry.kind];
 	const facts = kind?.facts?.(status, entry, bill);
+	const plan =
+		kind === undefined ? undefined : ENTRY_RULES[entry.kind].plans.find((each) => each.plan === entry.plan);
 	return {
 		id: entry.id,
 		kind: entry.kind,
@@ -180,8 +180,6 @@ export function providerView(
 		status,
 		...(facts === undefined ? {} : { facts }),
 		...(kind?.balance === undefined ? {} : { balance: true as const }),
-		...(entry.plan !== undefined && kind?.extraUsage?.includes(entry.plan) === true
-			? { extraUsage: entry.extraUsage === true }
-			: {}),
+		...(plan?.extraUsage === true ? { extraUsage: entry.extraUsage === true } : {}),
 	};
 }
