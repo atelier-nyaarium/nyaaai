@@ -20,8 +20,10 @@ use nyaaai_testkit::cases::Outcome;
 use super::shapes::*;
 
 mod settings;
+mod snapshot;
 
 pub use settings::{model_edits, model_picks, model_table, settings_text, test_refusals};
+pub use snapshot::settings_snapshot;
 
 /// One generated shape as another with the same wire form.
 fn convert<From: Shape, To: Shape>(held: &From) -> Outcome<To> {

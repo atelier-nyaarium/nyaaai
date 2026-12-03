@@ -2,26 +2,15 @@
 
 import { fixedText } from "@nyaaai/contract/number";
 import type { BrowseDetail, BrowseModel, ProviderRow, TestRecord } from "@nyaaai/contract/shapes/model";
+import type { Check, RecordView, RefusalCode, TestVerdict } from "@nyaaai/contract/shapes/settings";
 import type { ApiFamily } from "@nyaaai/contract/shapes/step";
 import { asciiLower, trimText } from "@nyaaai/contract/text";
 import { costText, tokensText, usd } from "../usage/text";
 import type { StateText } from "./providerRows";
-import { type RefusalCode, refusalText } from "./text";
+import { refusalText } from "./text";
 
 ////////////////////////////////
 //  Interfaces & Types
-
-export type Check = keyof TestRecord["checks"] | "cache";
-
-/** A passed model is added. */
-export type TestVerdict = { kind: "passed" } | { kind: "failed"; gate: Exclude<Check, "schema" | "cache"> };
-
-export interface RecordView extends Pick<TestRecord, "checks" | "cache" | "cost" | "date"> {
-	verdict: TestVerdict;
-	/** Still added. */
-	added: boolean;
-	estimated: boolean;
-}
 
 export interface ModelSearch {
 	query: string;

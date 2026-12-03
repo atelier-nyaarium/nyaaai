@@ -3,10 +3,21 @@
 use nyaaai_contract::json::Record;
 use nyaaai_contract::shapes::model::{
     BrowseModel, ModelRowCache, ModelUse, ModelView, ModelViewCache, ModelViewPrice,
-    ModelViewStatus, RowIdentity, StoredRegistry, TestRecordCache, TestRecordChecks, Via,
+    ModelViewStatus, RowIdentity, StoredRegistry, TestRecordCache, TestRecordChecks,
+    TestRecordChecksReasoning, TestRecordChecksRecovery, TestRecordChecksSchema,
+    TestRecordChecksToolPlus, Via,
 };
 use nyaaai_contract::shapes::provider::KeyReach;
+use nyaaai_contract::shapes::settings::{
+    RecordViewCache, RecordViewChecks, RecordViewChecksReasoning, RecordViewChecksRecovery,
+    RecordViewChecksSchema, RecordViewChecksToolPlus, TableRowCache, TableRowStatus,
+    TestVerdictFailed, TestVerdictFailedGate, TestVerdictPassed,
+};
 use nyaaai_contract::shapes::step::Effort;
+
+pub use nyaaai_contract::shapes::settings::{
+    ModelOption, ModelPick, RecordView, TableGroup, TableRow, TestVerdict,
+};
 
 use crate::models::registry::{
     Gate, RegistrySettings, failed_gate, model_list, registry_for, registry_of, select,
@@ -28,83 +39,12 @@ pub struct StoredPick {
     pub effort: Option<Effort>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ModelPick {
-    /// Absent when nothing can serve it.
-    pub picked: Option<String>,
-    /// The stored key is not on the list.
-    pub marked: bool,
-    /// Effort sent, if any.
-    pub effort: Option<Effort>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ModelOption {
-    pub key: String,
-    pub label: String,
-    pub via: Via,
-    /// Price, context and provider.
-    pub facts: String,
-    /// Lowest first.
-    pub efforts: Vec<Effort>,
-}
-
 /// A served row: its option with the entry that serves it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Served {
     pub key: String,
     pub view: ModelView,
     pub via: Via,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct TableRow {
-    pub key: String,
-    pub display: String,
-    pub label: String,
-    pub via: Option<Via>,
-    /// The entry whose test added it.
-    pub added_by: Option<String>,
-    /// Its family is not hidden.
-    pub shown: bool,
-    pub status: ModelViewStatus,
-    /// Why it may not serve.
-    pub warning: Option<String>,
-    pub context: Option<f64>,
-    /// USD per million tokens, low and high.
-    pub prompt: Option<(f64, f64)>,
-    pub completion: Option<(f64, f64)>,
-    pub tools: bool,
-    pub schema: bool,
-    pub reasoning: bool,
-    pub cache: TestRecordCache,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct TableGroup {
-    /// Absent for hosted models.
-    pub entry: Option<String>,
-    pub label: String,
-    pub rows: Vec<TableRow>,
-}
-
-/// A passed model is added.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TestVerdict {
-    Passed,
-    Failed(Gate),
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct RecordView {
-    pub verdict: TestVerdict,
-    /// Still added.
-    pub added: bool,
-    pub checks: TestRecordChecks,
-    pub cache: TestRecordCache,
-    pub cost: f64,
-    pub estimated: bool,
-    pub date: String,
 }
 
 /// A listed entry's id and label.
@@ -114,17 +54,76 @@ pub struct EntryLabel<'a> {
     pub label: &'a str,
 }
 
-fn catalog_cache(cache: Option<ModelViewCache>) -> Option<TestRecordCache> {
+fn catalog_cache(cache: Option<ModelViewCache>) -> Option<TableRowCache> {
     cache.map(|held| match held {
-        ModelViewCache::Implicit => TestRecordCache::Implicit,
-        ModelViewCache::Explicit => TestRecordCache::Explicit,
+        ModelViewCache::Implicit => TableRowCache::Implicit,
+        ModelViewCache::Explicit => TableRowCache::Explicit,
     })
 }
 
-fn row_cache(cache: ModelRowCache) -> TestRecordCache {
+fn table_cache(cache: TestRecordCache) -> TableRowCache {
     match cache {
-        ModelRowCache::Implicit => TestRecordCache::Implicit,
-        ModelRowCache::Explicit => TestRecordCache::Explicit,
+        TestRecordCache::Implicit => TableRowCache::Implicit,
+        TestRecordCache::Explicit => TableRowCache::Explicit,
+        TestRecordCache::None => TableRowCache::None,
+    }
+}
+
+fn row_cache(cache: ModelRowCache) -> TableRowCache {
+    match cache {
+        ModelRowCache::Implicit => TableRowCache::Implicit,
+        ModelRowCache::Explicit => TableRowCache::Explicit,
+    }
+}
+
+fn table_status(status: ModelViewStatus) -> TableRowStatus {
+    match status {
+        ModelViewStatus::Ok => TableRowStatus::Ok,
+        ModelViewStatus::Retired => TableRowStatus::Retired,
+        ModelViewStatus::NoZdrHost => TableRowStatus::NoZdrHost,
+        ModelViewStatus::NoTools => TableRowStatus::NoTools,
+        ModelViewStatus::Unknown => TableRowStatus::Unknown,
+    }
+}
+
+fn verdict_gate(gate: Gate) -> TestVerdictFailedGate {
+    match gate {
+        Gate::ToolPlus => TestVerdictFailedGate::ToolPlus,
+        Gate::Recovery => TestVerdictFailedGate::Recovery,
+        Gate::Reasoning => TestVerdictFailedGate::Reasoning,
+    }
+}
+
+fn record_view_checks(checks: &TestRecordChecks) -> RecordViewChecks {
+    RecordViewChecks {
+        tool_plus: match checks.tool_plus {
+            TestRecordChecksToolPlus::Pass => RecordViewChecksToolPlus::Pass,
+            TestRecordChecksToolPlus::Fail => RecordViewChecksToolPlus::Fail,
+            TestRecordChecksToolPlus::NA => RecordViewChecksToolPlus::NA,
+        },
+        recovery: match checks.recovery {
+            TestRecordChecksRecovery::Pass => RecordViewChecksRecovery::Pass,
+            TestRecordChecksRecovery::Fail => RecordViewChecksRecovery::Fail,
+            TestRecordChecksRecovery::NA => RecordViewChecksRecovery::NA,
+        },
+        reasoning: match checks.reasoning {
+            TestRecordChecksReasoning::Pass => RecordViewChecksReasoning::Pass,
+            TestRecordChecksReasoning::Fail => RecordViewChecksReasoning::Fail,
+            TestRecordChecksReasoning::NA => RecordViewChecksReasoning::NA,
+        },
+        schema: match checks.schema {
+            TestRecordChecksSchema::Pass => RecordViewChecksSchema::Pass,
+            TestRecordChecksSchema::Fail => RecordViewChecksSchema::Fail,
+            TestRecordChecksSchema::NA => RecordViewChecksSchema::NA,
+        },
+    }
+}
+
+fn record_view_cache(cache: TestRecordCache) -> RecordViewCache {
+    match cache {
+        TestRecordCache::Implicit => RecordViewCache::Implicit,
+        TestRecordCache::Explicit => RecordViewCache::Explicit,
+        TestRecordCache::None => RecordViewCache::None,
     }
 }
 
@@ -275,7 +274,7 @@ fn table_row(
         .tested
         .iter()
         .find(|(key, _)| *key == row.key)
-        .map(|(_, record)| record.cache);
+        .map(|(_, record)| table_cache(record.cache));
     let cache = if curated {
         catalog_cache(view.cache)
     } else {
@@ -293,7 +292,7 @@ fn table_row(
         via: option.via.clone(),
         added_by: added_by.map(str::to_owned),
         shown: !registry.hidden.contains(&row.family),
-        status: view.status,
+        status: table_status(view.status),
         warning: (!warning.is_empty()).then(|| warning.to_owned()),
         context: view.prompt_limit,
         prompt,
@@ -308,8 +307,10 @@ fn table_row(
 
 pub fn test_verdict(checks: &TestRecordChecks) -> TestVerdict {
     match failed_gate(checks) {
-        None => TestVerdict::Passed,
-        Some(gate) => TestVerdict::Failed(gate),
+        None => TestVerdict::Passed(TestVerdictPassed {}),
+        Some(gate) => TestVerdict::Failed(TestVerdictFailed {
+            gate: verdict_gate(gate),
+        }),
     }
 }
 
@@ -323,13 +324,13 @@ pub fn record_views(stored: &StoredRegistry, entries: &[&str]) -> Record<Record<
             views.insert(
                 key.as_str(),
                 RecordView {
+                    checks: record_view_checks(&record.checks),
+                    cache: record_view_cache(record.cache),
+                    cost: record.cost,
+                    date: record.date.clone(),
                     verdict: test_verdict(&record.checks),
                     added: settings.added.contains(key),
-                    checks: record.checks.clone(),
-                    cache: record.cache,
-                    cost: record.cost,
                     estimated: record.estimated == Some(true),
-                    date: record.date.clone(),
                 },
             );
         }

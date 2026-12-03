@@ -9600,6 +9600,109 @@
 			],
 			"additionalProperties": false
 		},
+		"RegistrySettingsSnapshotInput": {
+			"type": "object",
+			"properties": {
+				"raw": {
+					"$ref": "#/$defs/SettingsRaw"
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/SettingsEntry"
+					}
+				},
+				"uses": {
+					"anyOf": [
+						{
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"use": {
+										"$ref": "model.output.json#/$defs/ModelUse"
+									},
+									"seen": {
+										"type": "array",
+										"items": {
+											"$ref": "#/$defs/SettingsSeen"
+										}
+									},
+									"stored": {
+										"$ref": "#/$defs/SettingsPick"
+									}
+								},
+								"required": [
+									"use",
+									"seen",
+									"stored"
+								],
+								"additionalProperties": false
+							}
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"host": {
+					"type": "object",
+					"properties": {
+						"providers": {
+							"type": "array",
+							"items": {
+								"$ref": "provider.output.json#/$defs/ProviderView"
+							}
+						},
+						"kinds": {
+							"type": "array",
+							"items": {
+								"$ref": "provider.output.json#/$defs/KindLine"
+							}
+						},
+						"zdrOnly": {
+							"type": "boolean"
+						},
+						"test": {
+							"anyOf": [
+								{
+									"$ref": "settings.output.json#/$defs/TestView"
+								},
+								{
+									"type": "null"
+								}
+							]
+						}
+					},
+					"required": [
+						"providers",
+						"kinds",
+						"zdrOnly",
+						"test"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"raw",
+				"entries",
+				"uses",
+				"host"
+			],
+			"additionalProperties": false
+		},
+		"RegistrySettingsSnapshotResult": {
+			"type": "object",
+			"properties": {
+				"snapshot": {
+					"$ref": "settings.output.json#/$defs/SettingsSnapshot"
+				}
+			},
+			"required": [
+				"snapshot"
+			],
+			"additionalProperties": false
+		},
 		"RegistryModelEditsInput": {
 			"type": "object",
 			"properties": {

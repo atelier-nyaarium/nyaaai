@@ -85,7 +85,6 @@ export {
 	servedBy,
 } from "./provider/resolver";
 export { cleanSchema, nullableOptionals, withoutNulls } from "./schemaProjection";
-export type { RecordView, TestVerdict } from "./settings/browser";
 export { ModelDetails } from "./settings/modelDetails";
 export {
 	addModel,
@@ -99,8 +98,6 @@ export {
 	removeModel,
 } from "./settings/modelEdits";
 export {
-	type ModelOption,
-	type ModelPick,
 	modelOption,
 	modelTable,
 	pickOf,
@@ -108,8 +105,6 @@ export {
 	recordViews,
 	type StoredPick,
 	servedList,
-	type TableGroup,
-	type TableRow,
 	testRefusal,
 	testVerdict,
 } from "./settings/models";
@@ -123,7 +118,7 @@ export {
 } from "./settings/providerEdits";
 export { exportProviders, importProviders } from "./settings/providerFile";
 export type { Refusal } from "./settings/providerList";
-export type { RefusalCode } from "./settings/text";
+export { type SnapshotParts, settingsSnapshot, type UseChoices } from "./settings/snapshot";
 export { type FailureBilled, type ReplyCall, replyCalls, replyText, StepAssembler } from "./step";
 export type { Transport } from "./transport";
 export { price, stepCost, wantsLongCache } from "./usage/cost";

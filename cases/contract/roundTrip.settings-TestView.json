@@ -1,0 +1,63 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "settings-TestView",
+	"input": {
+		"set": "settings",
+		"shape": "TestView",
+		"texts": [
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}",
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"tested\",\"verdict\":{\"kind\":\"passed\"}}}",
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"cancelled\"}}",
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"unavailable\",\"status\":\"retired\"}}",
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"refused\",\"code\":\"badRecord\"}}",
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"error\",\"message\":\"left out\"}}",
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"other\"}}",
+			"{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":-1,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}"
+			},
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"tested\",\"verdict\":{\"kind\":\"passed\"}}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"cancelled\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"unavailable\",\"status\":\"retired\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"refused\",\"code\":\"badRecord\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true,\"free\":true,\"outcome\":{\"kind\":\"error\"}}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"outcome",
+					"kind"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"checks",
+					"cache",
+					"done"
+				]
+			}
+		]
+	}
+}

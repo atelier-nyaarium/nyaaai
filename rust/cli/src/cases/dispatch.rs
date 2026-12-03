@@ -545,6 +545,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::RegistryModelTableInput,
             shapes::RegistryModelTableResult,
         >(input, super::registry::model_table),
+        "registry.settingsSnapshot" => run::<
+            shapes::RegistrySettingsSnapshotInput,
+            shapes::RegistrySettingsSnapshotResult,
+        >(input, super::registry::settings_snapshot),
         "registry.modelEdits" => run::<
             shapes::RegistryModelEditsInput,
             shapes::RegistryModelEditsResult,

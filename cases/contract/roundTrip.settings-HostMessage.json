@@ -1,0 +1,68 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "settings-HostMessage",
+	"input": {
+		"set": "settings",
+		"shape": "HostMessage",
+		"texts": [
+			"{\"type\":\"hello\",\"version\":\"0.1.0\"}",
+			"{\"type\":\"snapshot\",\"snapshot\":{\"providers\":[{\"id\":\"e1\",\"kind\":\"openrouter\",\"label\":\"Main\",\"status\":{\"kind\":\"ok\"}}],\"kinds\":[{\"kind\":\"openrouter\",\"label\":\"OpenRouter\",\"field\":\"key\"}],\"models\":{\"uses\":[{\"use\":\"chat\",\"options\":[{\"key\":\"model-a\",\"label\":\"Model A\",\"via\":{\"entry\":\"e1\",\"label\":\"Main\"},\"facts\":\"$1 / $2\",\"efforts\":[\"low\"]}],\"pick\":{\"picked\":\"model-a\",\"marked\":false}}],\"table\":[{\"label\":\"Hosted\",\"rows\":[{\"key\":\"model-a\",\"display\":\"vendor/model-a\",\"label\":\"Model A\",\"shown\":true,\"status\":\"ok\",\"tools\":true,\"schema\":true,\"reasoning\":false,\"cache\":\"none\"}]}]},\"records\":{\"e1\":{\"openrouter:acme/model-b\":{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}}},\"zdrOnly\":true,\"test\":{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}}}",
+			"{\"type\":\"done\",\"id\":\"1\"}",
+			"{\"type\":\"refused\",\"id\":\"1\",\"code\":\"rejected\",\"message\":\"left out\"}",
+			"{\"type\":\"refused\",\"id\":\"1\",\"code\":\"other\"}",
+			"{\"type\":\"failed\",\"id\":\"1\",\"code\":\"error\"}",
+			"{\"type\":\"exportProviders\",\"id\":\"1\",\"file\":\"{}\"}",
+			"{\"type\":\"browse\",\"id\":\"1\",\"entry\":\"e1\",\"models\":[{\"id\":\"openrouter:acme/model-b\",\"display\":\"acme/model-b\",\"label\":\"Model B\",\"curated\":false,\"description\":\"\",\"inputs\":[\"text\"],\"outputs\":[\"text\"],\"parameters\":[],\"price\":\"free\",\"tools\":\"ok\"}]}",
+			"{\"type\":\"detail\",\"id\":\"1\",\"detail\":{}}",
+			"{\"type\":\"usage\",\"id\":\"1\",\"usage\":{\"features\":[],\"feature\":\"chat\",\"rows\":[],\"open\":null}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"type\":\"hello\",\"version\":\"0.1.0\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"snapshot\",\"snapshot\":{\"providers\":[{\"id\":\"e1\",\"kind\":\"openrouter\",\"label\":\"Main\",\"status\":{\"kind\":\"ok\"}}],\"kinds\":[{\"kind\":\"openrouter\",\"label\":\"OpenRouter\",\"field\":\"key\"}],\"models\":{\"uses\":[{\"use\":\"chat\",\"options\":[{\"key\":\"model-a\",\"label\":\"Model A\",\"via\":{\"entry\":\"e1\",\"label\":\"Main\"},\"facts\":\"$1 / $2\",\"efforts\":[\"low\"]}],\"pick\":{\"picked\":\"model-a\",\"marked\":false}}],\"table\":[{\"label\":\"Hosted\",\"rows\":[{\"key\":\"model-a\",\"display\":\"vendor/model-a\",\"label\":\"Model A\",\"shown\":true,\"status\":\"ok\",\"tools\":true,\"schema\":true,\"reasoning\":false,\"cache\":\"none\"}]}]},\"records\":{\"e1\":{\"openrouter:acme/model-b\":{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}}},\"zdrOnly\":true,\"test\":{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"done\",\"id\":\"1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"refused\",\"id\":\"1\",\"code\":\"rejected\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"code"
+				]
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"failed\",\"id\":\"1\",\"code\":\"error\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"exportProviders\",\"id\":\"1\",\"file\":\"{}\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"browse\",\"id\":\"1\",\"entry\":\"e1\",\"models\":[{\"id\":\"openrouter:acme/model-b\",\"display\":\"acme/model-b\",\"label\":\"Model B\",\"curated\":false,\"description\":\"\",\"inputs\":[\"text\"],\"outputs\":[\"text\"],\"parameters\":[],\"price\":\"free\",\"tools\":\"ok\"}]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"detail\",\"id\":\"1\",\"detail\":{}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"usage\",\"id\":\"1\",\"usage\":{\"features\":[],\"feature\":\"chat\",\"rows\":[],\"open\":null}}"
+			}
+		]
+	}
+}

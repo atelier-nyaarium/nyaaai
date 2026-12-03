@@ -1,0 +1,1394 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "settings.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"RefusalCode": {
+			"type": "string",
+			"enum": [
+				"invalid",
+				"rejected",
+				"unreachable",
+				"insecure",
+				"changed",
+				"missing",
+				"noKey",
+				"keyUnread",
+				"notOffered",
+				"noEffort",
+				"notInTable",
+				"notAdded",
+				"notPassed",
+				"notRecordable",
+				"badRecord",
+				"testRunning",
+				"noLister",
+				"untestable",
+				"noTools",
+				"noZdrHost"
+			]
+		},
+		"FailureCode": {
+			"type": "string",
+			"enum": [
+				"cancelled",
+				"error",
+				"malformed",
+				"unsupported"
+			]
+		},
+		"ModelPick": {
+			"type": "object",
+			"properties": {
+				"picked": {
+					"type": "string"
+				},
+				"marked": {
+					"type": "boolean"
+				},
+				"effort": {
+					"$ref": "step.output.json#/$defs/Effort"
+				}
+			},
+			"required": [
+				"marked"
+			],
+			"additionalProperties": false
+		},
+		"ModelOption": {
+			"type": "object",
+			"properties": {
+				"key": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"via": {
+					"$ref": "model.output.json#/$defs/Via"
+				},
+				"facts": {
+					"type": "string"
+				},
+				"efforts": {
+					"type": "array",
+					"items": {
+						"$ref": "step.output.json#/$defs/Effort"
+					}
+				}
+			},
+			"required": [
+				"key",
+				"label",
+				"via",
+				"facts",
+				"efforts"
+			],
+			"additionalProperties": false
+		},
+		"UseView": {
+			"type": "object",
+			"properties": {
+				"use": {
+					"type": "string"
+				},
+				"options": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ModelOption"
+					}
+				},
+				"pick": {
+					"$ref": "#/$defs/ModelPick"
+				}
+			},
+			"required": [
+				"use",
+				"options",
+				"pick"
+			],
+			"additionalProperties": false
+		},
+		"TableRow": {
+			"type": "object",
+			"properties": {
+				"key": {
+					"type": "string"
+				},
+				"display": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"via": {
+					"$ref": "model.output.json#/$defs/Via"
+				},
+				"addedBy": {
+					"type": "string"
+				},
+				"shown": {
+					"type": "boolean"
+				},
+				"status": {
+					"type": "string",
+					"enum": [
+						"ok",
+						"retired",
+						"noZdrHost",
+						"noTools",
+						"unknown"
+					]
+				},
+				"warning": {
+					"type": "string"
+				},
+				"context": {
+					"type": "number"
+				},
+				"prompt": {
+					"type": "array",
+					"prefixItems": [
+						{
+							"type": "number"
+						},
+						{
+							"type": "number"
+						}
+					],
+					"items": false,
+					"minItems": 2,
+					"maxItems": 2
+				},
+				"completion": {
+					"type": "array",
+					"prefixItems": [
+						{
+							"type": "number"
+						},
+						{
+							"type": "number"
+						}
+					],
+					"items": false,
+					"minItems": 2,
+					"maxItems": 2
+				},
+				"tools": {
+					"type": "boolean"
+				},
+				"schema": {
+					"type": "boolean"
+				},
+				"reasoning": {
+					"type": "boolean"
+				},
+				"cache": {
+					"type": "string",
+					"enum": [
+						"implicit",
+						"explicit",
+						"none"
+					]
+				}
+			},
+			"required": [
+				"key",
+				"display",
+				"label",
+				"shown",
+				"status",
+				"tools",
+				"schema",
+				"reasoning",
+				"cache"
+			],
+			"additionalProperties": false
+		},
+		"TableGroup": {
+			"type": "object",
+			"properties": {
+				"entry": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/TableRow"
+					}
+				}
+			},
+			"required": [
+				"label",
+				"rows"
+			],
+			"additionalProperties": false
+		},
+		"ModelsView": {
+			"type": "object",
+			"properties": {
+				"uses": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/UseView"
+					}
+				},
+				"table": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/TableGroup"
+					}
+				}
+			},
+			"required": [
+				"uses",
+				"table"
+			],
+			"additionalProperties": false
+		},
+		"Check": {
+			"type": "string",
+			"enum": [
+				"toolPlus",
+				"recovery",
+				"reasoning",
+				"schema",
+				"cache"
+			]
+		},
+		"TestVerdict": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "passed"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "failed"
+						},
+						"gate": {
+							"type": "string",
+							"enum": [
+								"toolPlus",
+								"recovery",
+								"reasoning"
+							]
+						}
+					},
+					"required": [
+						"kind",
+						"gate"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"RecordView": {
+			"type": "object",
+			"properties": {
+				"checks": {
+					"type": "object",
+					"properties": {
+						"toolPlus": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						},
+						"recovery": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						},
+						"reasoning": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						},
+						"schema": {
+							"type": "string",
+							"enum": [
+								"pass",
+								"fail",
+								"n/a"
+							]
+						}
+					},
+					"required": [
+						"toolPlus",
+						"recovery",
+						"reasoning",
+						"schema"
+					],
+					"additionalProperties": false
+				},
+				"cache": {
+					"type": "string",
+					"enum": [
+						"implicit",
+						"explicit",
+						"none"
+					]
+				},
+				"cost": {
+					"type": "number",
+					"minimum": 0
+				},
+				"date": {
+					"type": "string",
+					"x-hooks": [
+						{
+							"kind": "match",
+							"source": "^\\d{4}-\\d{2}-\\d{2}$",
+							"flags": ""
+						}
+					]
+				},
+				"verdict": {
+					"$ref": "#/$defs/TestVerdict"
+				},
+				"added": {
+					"type": "boolean"
+				},
+				"estimated": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"checks",
+				"cache",
+				"cost",
+				"date",
+				"verdict",
+				"added",
+				"estimated"
+			],
+			"additionalProperties": false
+		},
+		"CheckState": {
+			"type": "object",
+			"properties": {
+				"done": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"passed": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"verdict": {
+					"type": "string",
+					"enum": [
+						"pass",
+						"fail",
+						"n/a"
+					]
+				}
+			},
+			"required": [
+				"done",
+				"passed"
+			],
+			"additionalProperties": false
+		},
+		"TestOutcome": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "tested"
+						},
+						"verdict": {
+							"$ref": "#/$defs/TestVerdict"
+						}
+					},
+					"required": [
+						"kind",
+						"verdict"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "cancelled"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "unavailable"
+						},
+						"status": {
+							"type": "string",
+							"enum": [
+								"ok",
+								"retired",
+								"noZdrHost",
+								"noTools",
+								"unknown"
+							]
+						}
+					},
+					"required": [
+						"kind",
+						"status"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "refused"
+						},
+						"code": {
+							"$ref": "#/$defs/RefusalCode"
+						}
+					},
+					"required": [
+						"kind",
+						"code"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "error"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"TestView": {
+			"type": "object",
+			"properties": {
+				"entry": {
+					"type": "string"
+				},
+				"model": {
+					"type": "string"
+				},
+				"label": {
+					"type": "string"
+				},
+				"checks": {
+					"type": "object",
+					"properties": {
+						"toolPlus": {
+							"$ref": "#/$defs/CheckState"
+						},
+						"recovery": {
+							"$ref": "#/$defs/CheckState"
+						},
+						"reasoning": {
+							"$ref": "#/$defs/CheckState"
+						},
+						"schema": {
+							"$ref": "#/$defs/CheckState"
+						},
+						"cache": {
+							"$ref": "#/$defs/CheckState"
+						}
+					},
+					"required": [
+						"toolPlus",
+						"recovery",
+						"reasoning",
+						"schema",
+						"cache"
+					],
+					"additionalProperties": false
+				},
+				"current": {
+					"$ref": "#/$defs/Check"
+				},
+				"spent": {
+					"type": "number"
+				},
+				"estimated": {
+					"type": "boolean"
+				},
+				"free": {
+					"type": "boolean",
+					"const": true
+				},
+				"outcome": {
+					"$ref": "#/$defs/TestOutcome"
+				}
+			},
+			"required": [
+				"entry",
+				"model",
+				"label",
+				"checks",
+				"spent",
+				"estimated"
+			],
+			"additionalProperties": false
+		},
+		"SettingsSnapshot": {
+			"type": "object",
+			"properties": {
+				"providers": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.output.json#/$defs/ProviderView"
+					}
+				},
+				"kinds": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.output.json#/$defs/KindLine"
+					}
+				},
+				"models": {
+					"anyOf": [
+						{
+							"$ref": "#/$defs/ModelsView"
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"records": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "object",
+						"propertyNames": {
+							"type": "string"
+						},
+						"additionalProperties": {
+							"$ref": "#/$defs/RecordView"
+						}
+					}
+				},
+				"zdrOnly": {
+					"type": "boolean"
+				},
+				"test": {
+					"anyOf": [
+						{
+							"$ref": "#/$defs/TestView"
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": [
+				"providers",
+				"kinds",
+				"models",
+				"records",
+				"zdrOnly",
+				"test"
+			],
+			"additionalProperties": false
+		},
+		"AddFields": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"$ref": "provider.output.json#/$defs/ProviderKindName"
+				},
+				"plan": {
+					"$ref": "provider.output.json#/$defs/ProviderPlan"
+				},
+				"label": {
+					"type": "string"
+				},
+				"url": {
+					"type": "string"
+				},
+				"secret": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"label"
+			],
+			"additionalProperties": false
+		},
+		"PageMessage": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "hello"
+						},
+						"version": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"version"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "cancel"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"type",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "addProvider"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"fields": {
+							"$ref": "#/$defs/AddFields"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"fields"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "editUrl"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"url": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"url"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "editKey"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"secret": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"secret"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "extraUsage"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"on": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"on"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "removeProvider"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "reorderProviders"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entries": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entries"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "balance"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "exportProviders"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"type",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "importProviders"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"file": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"file"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "browse"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "detail"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"model": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "test"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"model": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "cancelTest"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"type",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "clearTest"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"type",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "usage"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"ask": {
+							"$ref": "usage.output.json#/$defs/UsageAsk"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"ask"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "pick"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"use": {
+							"type": "string"
+						},
+						"model": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"use",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "effort"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"use": {
+							"type": "string"
+						},
+						"effort": {
+							"$ref": "step.output.json#/$defs/Effort"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"use",
+						"effort"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "addModel"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"model": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "removeModel"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"model": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "showModel"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"model": {
+							"type": "string"
+						},
+						"shown": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"model",
+						"shown"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "zdrOnly"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"on": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"on"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "type"
+		},
+		"HostMessage": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "hello"
+						},
+						"version": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"version"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "snapshot"
+						},
+						"snapshot": {
+							"$ref": "#/$defs/SettingsSnapshot"
+						}
+					},
+					"required": [
+						"type",
+						"snapshot"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "done"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"type",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "refused"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"code": {
+							"$ref": "#/$defs/RefusalCode"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"code"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "failed"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"code": {
+							"$ref": "#/$defs/FailureCode"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"code"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "exportProviders"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"file": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"file"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "browse"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"entry": {
+							"type": "string"
+						},
+						"models": {
+							"type": "array",
+							"items": {
+								"$ref": "model.output.json#/$defs/BrowseModel"
+							}
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"entry",
+						"models"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "detail"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"detail": {
+							"$ref": "model.output.json#/$defs/BrowseDetail"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"detail"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "usage"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						},
+						"usage": {
+							"$ref": "usage.output.json#/$defs/UsageView"
+						}
+					},
+					"required": [
+						"type",
+						"id",
+						"usage"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "type"
+		}
+	}
+}

@@ -2,6 +2,7 @@
 
 import type { StoredRegistry, TestRecord } from "@nyaaai/contract/shapes/model";
 import type { ProviderEntry } from "@nyaaai/contract/shapes/provider";
+import type { RefusalCode } from "@nyaaai/contract/shapes/settings";
 import type { Effort } from "@nyaaai/contract/shapes/step";
 import { EFFORTS } from "../effort";
 import {
@@ -18,7 +19,6 @@ import {
 import { parseRowKey } from "../models/rowKey";
 import type { Served } from "../provider/resolver";
 import type { StoredPick } from "./models";
-import type { RefusalCode } from "./text";
 
 ////////////////////////////////
 //  Interfaces & Types

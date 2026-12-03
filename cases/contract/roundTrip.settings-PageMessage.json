@@ -1,0 +1,157 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "settings-PageMessage",
+	"input": {
+		"set": "settings",
+		"shape": "PageMessage",
+		"texts": [
+			"{\"type\":\"hello\",\"version\":\"0.1.0\"}",
+			"{\"type\":\"cancel\",\"id\":\"1\"}",
+			"{\"type\":\"addProvider\",\"id\":\"1\",\"fields\":{\"kind\":\"openrouter\",\"label\":\"\",\"secret\":\"made-up\"}}",
+			"{\"type\":\"editUrl\",\"id\":\"1\",\"entry\":\"e1\",\"url\":\"http://127.0.0.1:1234\"}",
+			"{\"type\":\"editKey\",\"id\":\"1\",\"entry\":\"e1\",\"secret\":\"made-up\"}",
+			"{\"type\":\"extraUsage\",\"id\":\"1\",\"entry\":\"e1\",\"on\":true}",
+			"{\"type\":\"removeProvider\",\"id\":\"1\",\"entry\":\"e1\"}",
+			"{\"type\":\"reorderProviders\",\"id\":\"1\",\"entries\":[\"e2\",\"e1\"]}",
+			"{\"type\":\"balance\",\"id\":\"1\",\"entry\":\"e1\"}",
+			"{\"type\":\"exportProviders\",\"id\":\"1\"}",
+			"{\"type\":\"importProviders\",\"id\":\"1\",\"file\":\"{}\"}",
+			"{\"type\":\"browse\",\"id\":\"1\"}",
+			"{\"type\":\"detail\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}",
+			"{\"type\":\"test\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}",
+			"{\"type\":\"cancelTest\",\"id\":\"1\"}",
+			"{\"type\":\"clearTest\",\"id\":\"1\"}",
+			"{\"type\":\"usage\",\"id\":\"1\",\"ask\":{\"feature\":\"chat\",\"model\":null,\"entry\":null,\"failures\":false}}",
+			"{\"type\":\"pick\",\"id\":\"1\",\"use\":\"chat\",\"model\":\"model-a\"}",
+			"{\"type\":\"effort\",\"id\":\"1\",\"use\":\"chat\",\"effort\":\"low\"}",
+			"{\"type\":\"addModel\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}",
+			"{\"type\":\"removeModel\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}",
+			"{\"type\":\"showModel\",\"id\":\"1\",\"model\":\"model-a\",\"shown\":false}",
+			"{\"type\":\"zdrOnly\",\"id\":\"1\",\"on\":false}",
+			"{\"type\":\"zdrOnly\",\"id\":\"1\",\"on\":false,\"secret\":\"left out\"}",
+			"{\"type\":\"zdrOnly\",\"id\":\"\",\"on\":false}",
+			"{\"type\":\"zdrOnly\",\"on\":false}",
+			"{\"type\":\"other\",\"id\":\"1\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"type\":\"hello\",\"version\":\"0.1.0\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"cancel\",\"id\":\"1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"addProvider\",\"id\":\"1\",\"fields\":{\"kind\":\"openrouter\",\"label\":\"\",\"secret\":\"made-up\"}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"editUrl\",\"id\":\"1\",\"entry\":\"e1\",\"url\":\"http://127.0.0.1:1234\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"editKey\",\"id\":\"1\",\"entry\":\"e1\",\"secret\":\"made-up\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"extraUsage\",\"id\":\"1\",\"entry\":\"e1\",\"on\":true}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"removeProvider\",\"id\":\"1\",\"entry\":\"e1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"reorderProviders\",\"id\":\"1\",\"entries\":[\"e2\",\"e1\"]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"balance\",\"id\":\"1\",\"entry\":\"e1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"exportProviders\",\"id\":\"1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"importProviders\",\"id\":\"1\",\"file\":\"{}\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"browse\",\"id\":\"1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"detail\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"test\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"cancelTest\",\"id\":\"1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"clearTest\",\"id\":\"1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"usage\",\"id\":\"1\",\"ask\":{\"feature\":\"chat\",\"model\":null,\"entry\":null,\"failures\":false}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"pick\",\"id\":\"1\",\"use\":\"chat\",\"model\":\"model-a\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"effort\",\"id\":\"1\",\"use\":\"chat\",\"effort\":\"low\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"addModel\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"removeModel\",\"id\":\"1\",\"entry\":\"e1\",\"model\":\"model-a\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"showModel\",\"id\":\"1\",\"model\":\"model-a\",\"shown\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"zdrOnly\",\"id\":\"1\",\"on\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"type\":\"zdrOnly\",\"id\":\"1\",\"on\":false}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"id"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"id"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"type"
+				]
+			}
+		]
+	}
+}

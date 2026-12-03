@@ -18024,6 +18024,177 @@ impl Shape for RegistryModelTableResultRecordsValueValueChecksSchema {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsSnapshotInput {
+    pub raw: SettingsRaw,
+    pub entries: Vec<SettingsEntry>,
+    pub uses: Option<Vec<RegistrySettingsSnapshotInputUsesItem>>,
+    pub host: RegistrySettingsSnapshotInputHost,
+}
+
+impl Shape for RegistrySettingsSnapshotInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let raw = shape::required(object, "raw", at, SettingsRaw::decode_at)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(value, at, SettingsEntry::decode_at)
+        })?;
+        let uses = shape::required(object, "uses", at, |value, at| {
+            shape::nullable(value, at, |value, at| {
+                shape::list(value, at, RegistrySettingsSnapshotInputUsesItem::decode_at)
+            })
+        })?;
+        let host = shape::required(
+            object,
+            "host",
+            at,
+            RegistrySettingsSnapshotInputHost::decode_at,
+        )?;
+        Ok(Self {
+            raw,
+            entries,
+            uses,
+            host,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("raw", self.raw.encode());
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "uses",
+            self.uses.as_ref().map_or(Value::Null, |held| {
+                Value::Array(held.iter().map(|held| held.encode()).collect())
+            }),
+        );
+        object.insert("host", self.host.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsSnapshotInputUsesItem {
+    pub use_: nyaaai_contract::shapes::model::ModelUse,
+    pub seen: Vec<SettingsSeen>,
+    pub stored: SettingsPick,
+}
+
+impl Shape for RegistrySettingsSnapshotInputUsesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let use_ = shape::required(
+            object,
+            "use",
+            at,
+            nyaaai_contract::shapes::model::ModelUse::decode_at,
+        )?;
+        let seen = shape::required(object, "seen", at, |value, at| {
+            shape::list(value, at, SettingsSeen::decode_at)
+        })?;
+        let stored = shape::required(object, "stored", at, SettingsPick::decode_at)?;
+        Ok(Self { use_, seen, stored })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("use", self.use_.encode());
+        object.insert(
+            "seen",
+            Value::Array(self.seen.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("stored", self.stored.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsSnapshotInputHost {
+    pub providers: Vec<nyaaai_contract::shapes::provider::ProviderView>,
+    pub kinds: Vec<nyaaai_contract::shapes::provider::KindLine>,
+    pub zdr_only: bool,
+    pub test: Option<nyaaai_contract::shapes::settings::TestView>,
+}
+
+impl Shape for RegistrySettingsSnapshotInputHost {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let providers = shape::required(object, "providers", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::ProviderView::decode_at,
+            )
+        })?;
+        let kinds = shape::required(object, "kinds", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::KindLine::decode_at,
+            )
+        })?;
+        let zdr_only = shape::required(object, "zdrOnly", at, shape::flag)?;
+        let test = shape::required(object, "test", at, |value, at| {
+            shape::nullable(
+                value,
+                at,
+                nyaaai_contract::shapes::settings::TestView::decode_at,
+            )
+        })?;
+        Ok(Self {
+            providers,
+            kinds,
+            zdr_only,
+            test,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "providers",
+            Value::Array(self.providers.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "kinds",
+            Value::Array(self.kinds.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("zdrOnly", Value::Bool(self.zdr_only));
+        object.insert(
+            "test",
+            self.test.as_ref().map_or(Value::Null, |held| held.encode()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsSnapshotResult {
+    pub snapshot: nyaaai_contract::shapes::settings::SettingsSnapshot,
+}
+
+impl Shape for RegistrySettingsSnapshotResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let snapshot = shape::required(
+            object,
+            "snapshot",
+            at,
+            nyaaai_contract::shapes::settings::SettingsSnapshot::decode_at,
+        )?;
+        Ok(Self { snapshot })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("snapshot", self.snapshot.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct RegistryModelEditsInput {
     pub raw: SettingsRaw,
     pub entries: Vec<SettingsEntry>,

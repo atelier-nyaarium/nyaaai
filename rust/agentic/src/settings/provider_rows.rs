@@ -1,9 +1,9 @@
 //! What a provider's row and the add form say.
 
-use nyaaai_contract::shapes::provider::{
-    KeyState, KindLine, KindLineField, ProviderKindName, ProviderPlan, ProviderView,
-};
+use nyaaai_contract::shapes::provider::{KeyState, KindLine, KindLineField, ProviderView};
 use nyaaai_contract::text::trim_text;
+
+pub use nyaaai_contract::shapes::settings::AddFields;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
@@ -51,16 +51,7 @@ pub struct AddTyped {
 }
 
 /// What an add gives.
-#[derive(Clone, PartialEq, Eq)]
-pub struct AddFields {
-    pub kind: ProviderKindName,
-    pub plan: Option<ProviderPlan>,
-    pub label: String,
-    pub url: Option<String>,
-    pub secret: Option<String>,
-}
-
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq)]
 pub struct AddDraft {
     /// The form may be sent.
     pub ready: bool,

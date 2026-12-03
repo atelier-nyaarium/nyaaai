@@ -80,6 +80,19 @@ const SEEN = [
 	{ key: TAG, status: "ok", via: ON_DESK, price: "free", promptLimit: 8192 },
 ];
 
+const WAITING = { done: 0, passed: 0 };
+
+/** A test that runs, as a host holds it. */
+const RUNNING = {
+	entry: "or1",
+	model: FRESH,
+	label: "Fresh",
+	checks: { toolPlus: WAITING, recovery: WAITING, reasoning: WAITING, schema: WAITING, cache: WAITING },
+	current: "toolPlus",
+	spent: 0.01,
+	estimated: false,
+};
+
 ////////////////////////////////
 //  Helpers
 
@@ -100,6 +113,20 @@ const edits = (name: string, steps: object[], over: object = {}): CaseSource =>
 		zdrOnly: true,
 		edits: steps,
 		...over,
+	});
+
+const snapshot = (name: string, uses: object[] | null, over: object = {}): CaseSource =>
+	source("settingsSnapshot")(name, {
+		raw: RAW,
+		entries: ENTRIES,
+		uses,
+		host: {
+			providers: ENTRIES.map((entry) => ({ ...entry, status: { kind: "ok" } })),
+			kinds: [{ kind: "ollama", label: "Ollama", field: "url" }],
+			zdrOnly: true,
+			test: null,
+			...over,
+		},
 	});
 
 const about = (code: string, held: object = {}) => ({ code, about: held });
@@ -128,6 +155,12 @@ export const modelSettingsCases: CaseSource[] = [
 		seen: [...SEEN, { key: "x-ai/grok-4.7", status: "ok", dataKept: true, cache: "explicit" }],
 	}),
 	source("modelTable")("no-catalog", { raw: RAW, entries: [DESK], seen: [] }),
+	snapshot("loaded", [
+		{ use: "compaction", seen: SEEN.slice(0, 2), stored: { key: KIMI, effort: "low" } },
+		{ use: "chat", seen: SEEN, stored: { key: SONNET, effort: "xhigh" } },
+	]),
+	snapshot("no-use-hides", [{ use: "compaction", seen: SEEN, stored: { key: LUNA } }], { test: RUNNING }),
+	snapshot("not-loaded", null),
 	edits("picks", [
 		{ kind: "pick", key: KIMI },
 		{ kind: "pick", key: SONNET },

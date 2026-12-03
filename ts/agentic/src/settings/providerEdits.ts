@@ -5,6 +5,7 @@ import type { Ids } from "@nyaaai/contract/id";
 import { canonicalJson } from "@nyaaai/contract/json";
 import type { ProviderList } from "@nyaaai/contract/providerList";
 import type { EntryFields, KeyState, ProviderEntry, ProviderKindName } from "@nyaaai/contract/shapes/provider";
+import type { AddFields } from "@nyaaai/contract/shapes/settings";
 import { trimText } from "@nyaaai/contract/text";
 import { boundKey, keyBindingOf, parseEntry } from "../provider/entry";
 import { checkTyped, type Keyring } from "../provider/keyring";
@@ -18,7 +19,6 @@ import {
 	reorderEntries,
 	setExtraUsage,
 } from "./providerList";
-import type { AddFields } from "./providerRows";
 
 ////////////////////////////////
 //  Interfaces & Types

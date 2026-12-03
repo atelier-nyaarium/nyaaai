@@ -71,6 +71,7 @@
 		"./settings/providerFile": "./src/settings/providerFile.ts",
 		"./settings/providerList": "./src/settings/providerList.ts",
 		"./settings/providerRows": "./src/settings/providerRows.ts",
+		"./settings/snapshot": "./src/settings/snapshot.ts",
 		"./settings/text": "./src/settings/text.ts",
 		"./sse": "./src/sse.ts",
 		"./step": "./src/step.ts",

@@ -3,16 +3,18 @@
 use nyaaai_contract::number::fixed_text;
 use nyaaai_contract::shapes::model::{
     BrowseDetail, BrowseDetailCache, BrowseModel, BrowseModelPrice, BrowseModelTools, ProviderRow,
-    TestRecordCache, TestRecordChecks, TestRecordChecksReasoning, TestRecordChecksRecovery,
-    TestRecordChecksSchema, TestRecordChecksToolPlus,
+    TestRecordChecksSchema,
+};
+use nyaaai_contract::shapes::settings::{
+    Check, RecordViewCache, RecordViewChecks, RecordViewChecksReasoning, RecordViewChecksRecovery,
+    RecordViewChecksSchema, RecordViewChecksToolPlus, TestVerdict, TestVerdictFailedGate,
 };
 use nyaaai_contract::shapes::step::ApiFamily;
 use nyaaai_contract::text::{ascii_lower, trim_text};
 
-use crate::models::registry::Gate;
 use crate::usage::text::{cost_text, tokens_text, usd};
 
-use super::models::{RecordView, TestVerdict};
+use super::models::RecordView;
 use super::provider_rows::{StateText, Tone};
 use super::text::{RefusalAbout, RefusalCode, refusal_text};
 
@@ -21,44 +23,6 @@ const DOT: &str = " \u{b7} ";
 
 /// An arrow before the outputs.
 const ARROW: &str = " \u{2192} ";
-
-/// In the order a test runs them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Check {
-    ToolPlus,
-    Recovery,
-    Reasoning,
-    Schema,
-    Cache,
-}
-
-impl Check {
-    pub const ALL: [Self; 5] = [
-        Self::ToolPlus,
-        Self::Recovery,
-        Self::Reasoning,
-        Self::Schema,
-        Self::Cache,
-    ];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::ToolPlus => "toolPlus",
-            Self::Recovery => "recovery",
-            Self::Reasoning => "reasoning",
-            Self::Schema => "schema",
-            Self::Cache => "cache",
-        }
-    }
-
-    /// Its text, as the table spells it.
-    pub fn text(self) -> &'static str {
-        CHECK_TEXTS
-            .iter()
-            .find(|(check, _)| *check == self)
-            .map_or("", |(_, text)| *text)
-    }
-}
 
 pub const CHECKS: [Check; 5] = Check::ALL;
 
@@ -70,6 +34,13 @@ pub const CHECK_TEXTS: [(Check, &str); 5] = [
     (Check::Schema, "Schema"),
     (Check::Cache, "Cache"),
 ];
+
+fn check_text(check: Check) -> &'static str {
+    CHECK_TEXTS
+        .iter()
+        .find(|(held, _)| *held == check)
+        .map_or("", |(_, text)| *text)
+}
 
 /// Parameters the library sends.
 pub const SENT_PARAMETERS: [&str; 4] = [
@@ -99,24 +70,28 @@ fn cache_text(cache: BrowseDetailCache) -> &'static str {
     }
 }
 
-fn check_verdict(checks: &TestRecordChecks, check: Check) -> TestRecordChecksSchema {
+fn check_verdict(checks: &RecordViewChecks, check: Check) -> TestRecordChecksSchema {
     match check {
         Check::ToolPlus => match checks.tool_plus {
-            TestRecordChecksToolPlus::Pass => TestRecordChecksSchema::Pass,
-            TestRecordChecksToolPlus::Fail => TestRecordChecksSchema::Fail,
-            TestRecordChecksToolPlus::NA => TestRecordChecksSchema::NA,
+            RecordViewChecksToolPlus::Pass => TestRecordChecksSchema::Pass,
+            RecordViewChecksToolPlus::Fail => TestRecordChecksSchema::Fail,
+            RecordViewChecksToolPlus::NA => TestRecordChecksSchema::NA,
         },
         Check::Recovery => match checks.recovery {
-            TestRecordChecksRecovery::Pass => TestRecordChecksSchema::Pass,
-            TestRecordChecksRecovery::Fail => TestRecordChecksSchema::Fail,
-            TestRecordChecksRecovery::NA => TestRecordChecksSchema::NA,
+            RecordViewChecksRecovery::Pass => TestRecordChecksSchema::Pass,
+            RecordViewChecksRecovery::Fail => TestRecordChecksSchema::Fail,
+            RecordViewChecksRecovery::NA => TestRecordChecksSchema::NA,
         },
         Check::Reasoning => match checks.reasoning {
-            TestRecordChecksReasoning::Pass => TestRecordChecksSchema::Pass,
-            TestRecordChecksReasoning::Fail => TestRecordChecksSchema::Fail,
-            TestRecordChecksReasoning::NA => TestRecordChecksSchema::NA,
+            RecordViewChecksReasoning::Pass => TestRecordChecksSchema::Pass,
+            RecordViewChecksReasoning::Fail => TestRecordChecksSchema::Fail,
+            RecordViewChecksReasoning::NA => TestRecordChecksSchema::NA,
         },
-        Check::Schema => checks.schema,
+        Check::Schema => match checks.schema {
+            RecordViewChecksSchema::Pass => TestRecordChecksSchema::Pass,
+            RecordViewChecksSchema::Fail => TestRecordChecksSchema::Fail,
+            RecordViewChecksSchema::NA => TestRecordChecksSchema::NA,
+        },
         Check::Cache => TestRecordChecksSchema::NA,
     }
 }
@@ -196,7 +171,7 @@ pub fn model_tag(model: &BrowseModel, record: Option<&RecordView>, testing: bool
     if record.added {
         return "added".to_owned();
     }
-    if record.verdict == TestVerdict::Passed {
+    if matches!(record.verdict, TestVerdict::Passed(_)) {
         "tested".to_owned()
     } else {
         "tested, failed".to_owned()
@@ -301,13 +276,13 @@ pub fn model_hosts(hosts: &[ProviderRow]) -> Vec<ProviderRow> {
         .collect()
 }
 
-pub fn record_lines(checks: &TestRecordChecks, cache: TestRecordCache) -> Vec<RecordLine> {
+pub fn record_lines(checks: &RecordViewChecks, cache: RecordViewCache) -> Vec<RecordLine> {
     CHECKS
         .iter()
         .map(|check| {
-            let label = check.text().to_owned();
+            let label = check_text(*check).to_owned();
             if *check == Check::Cache {
-                let verdict = if cache == TestRecordCache::None {
+                let verdict = if cache == RecordViewCache::None {
                     TestRecordChecksSchema::NA
                 } else {
                     TestRecordChecksSchema::Pass
@@ -337,8 +312,8 @@ pub fn record_lines(checks: &TestRecordChecks, cache: TestRecordCache) -> Vec<Re
 
 /// Why a model cannot be tested, judged before its key.
 pub fn test_block(model: &BrowseModel, verdict: Option<&TestVerdict>) -> Option<RefusalCode> {
-    let final_read =
-        verdict.is_some_and(|held| model.retestable.is_none() || *held == TestVerdict::Passed);
+    let final_read = verdict
+        .is_some_and(|held| model.retestable.is_none() || matches!(held, TestVerdict::Passed(_)));
     if model.curated || final_read {
         return Some(RefusalCode::Untestable);
     }
@@ -382,7 +357,7 @@ pub fn model_action(
             state: Some(record_state(record)),
             spent: (model.price != BrowseModelPrice::Free)
                 .then(|| cost_text(record.cost, record.estimated)),
-            add: record.verdict == TestVerdict::Passed && !record.added,
+            add: matches!(record.verdict, TestVerdict::Passed(_)) && !record.added,
             test: blocked.is_none().then_some(test),
         };
     }
@@ -414,23 +389,26 @@ pub fn model_action(
 }
 
 fn record_state(record: &RecordView) -> StateText {
-    match record.verdict {
-        TestVerdict::Failed(gate) => StateText {
+    match &record.verdict {
+        TestVerdict::Failed(held) => StateText {
             tone: Some(Tone::Bad),
-            text: Some(format!("Not added: {} failed", gate_check(gate).text())),
+            text: Some(format!(
+                "Not added: {} failed",
+                check_text(gate_check(held.gate))
+            )),
         },
-        TestVerdict::Passed => StateText {
+        TestVerdict::Passed(_) => StateText {
             tone: Some(Tone::Ok),
             text: Some(if record.added { "Added" } else { "Passed" }.to_owned()),
         },
     }
 }
 
-fn gate_check(gate: Gate) -> Check {
+fn gate_check(gate: TestVerdictFailedGate) -> Check {
     match gate {
-        Gate::ToolPlus => Check::ToolPlus,
-        Gate::Recovery => Check::Recovery,
-        Gate::Reasoning => Check::Reasoning,
+        TestVerdictFailedGate::ToolPlus => Check::ToolPlus,
+        TestVerdictFailedGate::Recovery => Check::Recovery,
+        TestVerdictFailedGate::Reasoning => Check::Reasoning,
     }
 }
 

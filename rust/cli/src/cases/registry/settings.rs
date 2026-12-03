@@ -1,7 +1,7 @@
 //! Model settings cases.
 
 use nyaaai_agentic::models::registry::{
-    Gate, RawRegistry, parse_registry, registry_for, registry_of, registry_rows,
+    RawRegistry, parse_registry, registry_for, registry_of, registry_rows,
 };
 use nyaaai_agentic::models::view::unknown_view;
 use nyaaai_agentic::provider::resolver::ResolvedOption;
@@ -19,6 +19,7 @@ use nyaaai_contract::shapes::model::{
     TestRecordVerifiedPrice,
 };
 use nyaaai_contract::shapes::provider::{KindLineField, ProviderKindName};
+use nyaaai_contract::shapes::settings::{TableRowStatus, TestVerdictFailedGate};
 use nyaaai_testkit::cases::Outcome;
 
 use super::super::shapes::*;
@@ -28,7 +29,7 @@ fn convert<From: Shape, To: Shape>(held: &From) -> Outcome<To> {
     To::decode(&held.encode()).map_err(|refused| refused.to_string())
 }
 
-fn ids_of(entries: &[SettingsEntry]) -> Vec<&str> {
+pub(super) fn ids_of(entries: &[SettingsEntry]) -> Vec<&str> {
     entries.iter().map(|entry| entry.id.as_str()).collect()
 }
 
@@ -39,7 +40,7 @@ fn listed(entries: &[SettingsEntry]) -> Vec<(&str, ProviderKindName)> {
         .collect()
 }
 
-fn stored_of(raw: &SettingsRaw, ids: &[&str]) -> StoredRegistry {
+pub(super) fn stored_of(raw: &SettingsRaw, ids: &[&str]) -> StoredRegistry {
     let value = raw.encode();
     parse_registry(
         RawRegistry {
@@ -51,7 +52,7 @@ fn stored_of(raw: &SettingsRaw, ids: &[&str]) -> StoredRegistry {
     )
 }
 
-fn options_of(
+pub(super) fn options_of(
     raw: &SettingsRaw,
     entries: &[SettingsEntry],
     seen: &[SettingsSeen],
@@ -101,7 +102,7 @@ fn code_of(code: SettingsRefusal) -> Outcome<RefusalCode> {
     RefusalCode::parse(code.as_str()).ok_or_else(|| format!("No refusal {}.", code.as_str()))
 }
 
-fn status_result(status: ModelViewStatus) -> Outcome<SettingsStatus> {
+fn status_result(status: TableRowStatus) -> Outcome<SettingsStatus> {
     SettingsStatus::parse(status.as_str()).ok_or_else(|| format!("No status {}.", status.as_str()))
 }
 
@@ -109,7 +110,7 @@ fn view_status(status: SettingsStatus) -> Outcome<ModelViewStatus> {
     ModelViewStatus::parse(status.as_str()).ok_or_else(|| format!("No status {}.", status.as_str()))
 }
 
-fn gate_result(gate: Gate) -> Outcome<SettingsGate> {
+fn gate_result(gate: TestVerdictFailedGate) -> Outcome<SettingsGate> {
     SettingsGate::parse(gate.as_str()).ok_or_else(|| format!("No gate {}.", gate.as_str()))
 }
 
@@ -156,15 +157,15 @@ pub fn model_picks(input: RegistryModelPicksInput) -> Outcome<RegistryModelPicks
 }
 
 fn verdict_result(
-    verdict: TestVerdict,
+    verdict: &TestVerdict,
 ) -> Outcome<RegistryModelTableResultRecordsValueValueVerdict> {
     Ok(match verdict {
-        TestVerdict::Passed => RegistryModelTableResultRecordsValueValueVerdict::Passed(
+        TestVerdict::Passed(_) => RegistryModelTableResultRecordsValueValueVerdict::Passed(
             RegistryModelTableResultRecordsValueValueVerdictPassed {},
         ),
-        TestVerdict::Failed(gate) => RegistryModelTableResultRecordsValueValueVerdict::Failed(
+        TestVerdict::Failed(held) => RegistryModelTableResultRecordsValueValueVerdict::Failed(
             RegistryModelTableResultRecordsValueValueVerdictFailed {
-                gate: gate_result(gate)?,
+                gate: gate_result(held.gate)?,
             },
         ),
     })
@@ -212,7 +213,7 @@ fn records_result(
             inner.insert(
                 key,
                 RegistryModelTableResultRecordsValueValue {
-                    verdict: verdict_result(view.verdict)?,
+                    verdict: verdict_result(&view.verdict)?,
                     added: view.added,
                     checks: convert::<_, RegistryModelTableResultRecordsValueValueChecks>(
                         &view.checks,

@@ -2,19 +2,10 @@
 
 import type { ModelView } from "@nyaaai/contract/shapes/model";
 import type { KindLine } from "@nyaaai/contract/shapes/provider";
+import type { RefusalCode } from "@nyaaai/contract/shapes/settings";
 
 ////////////////////////////////
 //  Interfaces & Types
-
-/** Every refusal of a settings edit or a model test. */
-export type RefusalCode =
-	| "invalid"
-	| "rejected"
-	| "unreachable"
-	| "noKey"
-	| "keyUnread"
-	| "notOffered"
-	| keyof typeof TEXTS;
 
 /** What a refusal is about. */
 export interface RefusalAbout {

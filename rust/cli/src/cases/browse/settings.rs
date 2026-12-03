@@ -2,7 +2,6 @@
 
 use std::sync::{Arc, Mutex};
 
-use nyaaai_agentic::models::registry::Gate;
 use nyaaai_agentic::provider::incarnation::EntryRegistry;
 use nyaaai_agentic::provider::kind::{Browser, KindError};
 use nyaaai_agentic::settings::browser::{self, ModelAction, ModelSearch};
@@ -16,6 +15,9 @@ use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::model::{BrowseDetail, BrowseModel};
 use nyaaai_contract::shapes::provider::ProviderEntry;
+use nyaaai_contract::shapes::settings::{
+    RecordViewCache, RecordViewChecks, TestVerdictFailed, TestVerdictFailedGate, TestVerdictPassed,
+};
 use nyaaai_testkit::cases::{Outcome, block_on, runtime};
 use nyaaai_testkit::scripted_ports::{ScriptedEntryKeys, ScriptedProviderList};
 
@@ -26,23 +28,25 @@ fn convert<From: Shape, To: Shape>(held: &From) -> Outcome<To> {
     To::decode(&held.encode()).map_err(|refused| refused.to_string())
 }
 
-fn gate_of(gate: BrowserRecordVerdictFailedGate) -> Gate {
+fn gate_of(gate: BrowserRecordVerdictFailedGate) -> TestVerdictFailedGate {
     match gate {
-        BrowserRecordVerdictFailedGate::ToolPlus => Gate::ToolPlus,
-        BrowserRecordVerdictFailedGate::Recovery => Gate::Recovery,
-        BrowserRecordVerdictFailedGate::Reasoning => Gate::Reasoning,
+        BrowserRecordVerdictFailedGate::ToolPlus => TestVerdictFailedGate::ToolPlus,
+        BrowserRecordVerdictFailedGate::Recovery => TestVerdictFailedGate::Recovery,
+        BrowserRecordVerdictFailedGate::Reasoning => TestVerdictFailedGate::Reasoning,
     }
 }
 
 fn record_of(record: &BrowserRecord) -> Outcome<RecordView> {
     Ok(RecordView {
         verdict: match &record.verdict {
-            BrowserRecordVerdict::Passed(_) => TestVerdict::Passed,
-            BrowserRecordVerdict::Failed(held) => TestVerdict::Failed(gate_of(held.gate)),
+            BrowserRecordVerdict::Passed(_) => TestVerdict::Passed(TestVerdictPassed {}),
+            BrowserRecordVerdict::Failed(held) => TestVerdict::Failed(TestVerdictFailed {
+                gate: gate_of(held.gate),
+            }),
         },
         added: record.added,
-        checks: convert(&record.checks)?,
-        cache: convert(&record.cache)?,
+        checks: convert::<_, RecordViewChecks>(&record.checks)?,
+        cache: convert::<_, RecordViewCache>(&record.cache)?,
         cost: record.cost,
         estimated: record.estimated,
         date: record.date.clone(),

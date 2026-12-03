@@ -1,0 +1,35 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "settings-RecordView",
+	"input": {
+		"set": "settings",
+		"shape": "RecordView",
+		"texts": [
+			"{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}",
+			"{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}",
+			"{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"date"
+				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"estimated"
+				]
+			}
+		]
+	}
+}

@@ -1,24 +1,24 @@
 // What the settings show of the models.
 
-import type {
-	BrowseModel,
-	ModelRow,
-	ModelUse,
-	ModelView,
-	Price,
-	StoredRegistry,
-	TestRecord,
-	Via,
-} from "@nyaaai/contract/shapes/model";
+import type { BrowseModel, ModelRow, ModelUse, StoredRegistry, TestRecord } from "@nyaaai/contract/shapes/model";
 import type { KeyReach, ProviderEntry } from "@nyaaai/contract/shapes/provider";
+import type {
+	ModelOption,
+	ModelPick,
+	RecordView,
+	RefusalCode,
+	TableGroup,
+	TableRow,
+	TestVerdict,
+} from "@nyaaai/contract/shapes/settings";
 import type { Effort } from "@nyaaai/contract/shapes/step";
 import { failedGate, modelList, type RegistrySettings, registryFor, registryOf, select } from "../models/registry";
 import { parseRowKey, shownId } from "../models/rowKey";
 import { runEffort } from "../models/view";
 import type { ResolvedOption, Served } from "../provider/resolver";
 import { tokensText, usd } from "../usage/text";
-import { type RecordView, type TestVerdict, testBlock } from "./browser";
-import { type RefusalCode, statusText } from "./text";
+import { testBlock } from "./browser";
+import { statusText } from "./text";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -27,55 +27,6 @@ import { type RefusalCode, statusText } from "./text";
 export interface StoredPick {
 	key: string;
 	effort?: Effort;
-}
-
-export interface ModelPick {
-	/** Absent when nothing can serve it. */
-	picked?: string;
-	/** The stored key is not on the list. */
-	marked: boolean;
-	/** Effort sent, if any. */
-	effort?: Effort;
-}
-
-export interface ModelOption {
-	key: string;
-	label: string;
-	via: Via;
-	/** Price, context and provider. */
-	facts: string;
-	/** Lowest first. */
-	efforts: Effort[];
-}
-
-export interface TableRow {
-	key: string;
-	display: string;
-	label: string;
-	via?: Via;
-	/** The entry whose test added it. */
-	addedBy?: string;
-	/** Its family is not hidden. */
-	shown: boolean;
-	status: ModelView["status"];
-	/** Why it may not serve. */
-	warning?: string;
-	context?: number;
-	/** USD per million tokens, low and high. */
-	prompt?: Price["prompt"];
-	completion?: Price["completion"];
-	/** Unknown is false. */
-	tools: boolean;
-	schema: boolean;
-	reasoning: boolean;
-	cache: TestRecord["cache"];
-}
-
-export interface TableGroup {
-	/** Absent for hosted models. */
-	entry?: string;
-	label: string;
-	rows: TableRow[];
 }
 
 ////////////////////////////////

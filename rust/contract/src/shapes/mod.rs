@@ -9,5 +9,6 @@ pub mod model_hooks;
 pub mod provider;
 pub mod session_cut;
 pub mod sessions;
+pub mod settings;
 pub mod step;
 pub mod usage;

@@ -14,6 +14,7 @@ import "@nyaaai/contract/shapes/model";
 import "@nyaaai/contract/shapes/provider";
 import "@nyaaai/contract/shapes/sessionCut";
 import "@nyaaai/contract/shapes/sessions";
+import "@nyaaai/contract/shapes/settings";
 import "@nyaaai/contract/shapes/step";
 import "@nyaaai/contract/shapes/usage";
 import { NYAAAI_SETS, project } from "@nyaaai/testkit/project";
@@ -201,6 +202,11 @@ export default project({
 		model: { crate: "nyaaai_contract", module: "shapes::model", file: "rust/contract/src/shapes/model.rs" },
 		step: { crate: "nyaaai_contract", module: "shapes::step", file: "rust/contract/src/shapes/step.rs" },
 		usage: { crate: "nyaaai_contract", module: "shapes::usage", file: "rust/contract/src/shapes/usage.rs" },
+		settings: {
+			crate: "nyaaai_contract",
+			module: "shapes::settings",
+			file: "rust/contract/src/shapes/settings.rs",
+		},
 		health: { crate: "nyaaai_contract", module: "shapes::health", file: "rust/contract/src/shapes/health.rs" },
 		lifecycle: {
 			crate: "nyaaai_contract",

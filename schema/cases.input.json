@@ -9150,6 +9150,105 @@
 				"records"
 			]
 		},
+		"RegistrySettingsSnapshotInput": {
+			"type": "object",
+			"properties": {
+				"raw": {
+					"$ref": "#/$defs/SettingsRaw"
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/SettingsEntry"
+					}
+				},
+				"uses": {
+					"anyOf": [
+						{
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"use": {
+										"$ref": "model.input.json#/$defs/ModelUse"
+									},
+									"seen": {
+										"type": "array",
+										"items": {
+											"$ref": "#/$defs/SettingsSeen"
+										}
+									},
+									"stored": {
+										"$ref": "#/$defs/SettingsPick"
+									}
+								},
+								"required": [
+									"use",
+									"seen",
+									"stored"
+								]
+							}
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"host": {
+					"type": "object",
+					"properties": {
+						"providers": {
+							"type": "array",
+							"items": {
+								"$ref": "provider.input.json#/$defs/ProviderView"
+							}
+						},
+						"kinds": {
+							"type": "array",
+							"items": {
+								"$ref": "provider.input.json#/$defs/KindLine"
+							}
+						},
+						"zdrOnly": {
+							"type": "boolean"
+						},
+						"test": {
+							"anyOf": [
+								{
+									"$ref": "settings.input.json#/$defs/TestView"
+								},
+								{
+									"type": "null"
+								}
+							]
+						}
+					},
+					"required": [
+						"providers",
+						"kinds",
+						"zdrOnly",
+						"test"
+					]
+				}
+			},
+			"required": [
+				"raw",
+				"entries",
+				"uses",
+				"host"
+			]
+		},
+		"RegistrySettingsSnapshotResult": {
+			"type": "object",
+			"properties": {
+				"snapshot": {
+					"$ref": "settings.input.json#/$defs/SettingsSnapshot"
+				}
+			},
+			"required": [
+				"snapshot"
+			]
+		},
 		"RegistryModelEditsInput": {
 			"type": "object",
 			"properties": {

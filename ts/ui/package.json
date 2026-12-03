@@ -5,6 +5,7 @@
 	"type": "module",
 	"description": "React screens",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./channel": "./src/channel.ts"
 	}
 }

@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "settings-SettingsSnapshot",
+	"input": {
+		"set": "settings",
+		"shape": "SettingsSnapshot",
+		"texts": [
+			"{\"providers\":[{\"id\":\"e1\",\"kind\":\"openrouter\",\"label\":\"Main\",\"status\":{\"kind\":\"ok\"}}],\"kinds\":[{\"kind\":\"openrouter\",\"label\":\"OpenRouter\",\"field\":\"key\"}],\"models\":{\"uses\":[{\"use\":\"chat\",\"options\":[{\"key\":\"model-a\",\"label\":\"Model A\",\"via\":{\"entry\":\"e1\",\"label\":\"Main\"},\"facts\":\"$1 / $2\",\"efforts\":[\"low\"]}],\"pick\":{\"picked\":\"model-a\",\"marked\":false}}],\"table\":[{\"label\":\"Hosted\",\"rows\":[{\"key\":\"model-a\",\"display\":\"vendor/model-a\",\"label\":\"Model A\",\"shown\":true,\"status\":\"ok\",\"tools\":true,\"schema\":true,\"reasoning\":false,\"cache\":\"none\"}]}]},\"records\":{\"e1\":{\"openrouter:acme/model-b\":{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}}},\"zdrOnly\":true,\"test\":{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}}",
+			"{\"providers\":[{\"id\":\"e1\",\"kind\":\"openrouter\",\"label\":\"Main\",\"status\":{\"kind\":\"ok\"}}],\"kinds\":[{\"kind\":\"openrouter\",\"label\":\"OpenRouter\",\"field\":\"key\"}],\"models\":null,\"records\":{\"e1\":{\"openrouter:acme/model-b\":{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}}},\"zdrOnly\":true,\"test\":null}",
+			"{\"providers\":[{\"id\":\"e1\",\"kind\":\"openrouter\",\"label\":\"Main\",\"status\":{\"kind\":\"ok\"}}],\"kinds\":[{\"kind\":\"openrouter\",\"label\":\"OpenRouter\",\"field\":\"key\"}],\"records\":{\"e1\":{\"openrouter:acme/model-b\":{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}}},\"zdrOnly\":true,\"test\":{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"providers\":[{\"id\":\"e1\",\"kind\":\"openrouter\",\"label\":\"Main\",\"status\":{\"kind\":\"ok\"}}],\"kinds\":[{\"kind\":\"openrouter\",\"label\":\"OpenRouter\",\"field\":\"key\"}],\"models\":{\"uses\":[{\"use\":\"chat\",\"options\":[{\"key\":\"model-a\",\"label\":\"Model A\",\"via\":{\"entry\":\"e1\",\"label\":\"Main\"},\"facts\":\"$1 / $2\",\"efforts\":[\"low\"]}],\"pick\":{\"picked\":\"model-a\",\"marked\":false}}],\"table\":[{\"label\":\"Hosted\",\"rows\":[{\"key\":\"model-a\",\"display\":\"vendor/model-a\",\"label\":\"Model A\",\"shown\":true,\"status\":\"ok\",\"tools\":true,\"schema\":true,\"reasoning\":false,\"cache\":\"none\"}]}]},\"records\":{\"e1\":{\"openrouter:acme/model-b\":{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}}},\"zdrOnly\":true,\"test\":{\"entry\":\"e1\",\"model\":\"openrouter:acme/model-b\",\"label\":\"Model B\",\"checks\":{\"toolPlus\":{\"done\":3,\"passed\":3,\"verdict\":\"pass\"},\"recovery\":{\"done\":0,\"passed\":0},\"reasoning\":{\"done\":0,\"passed\":0},\"schema\":{\"done\":0,\"passed\":0},\"cache\":{\"done\":0,\"passed\":0}},\"current\":\"recovery\",\"spent\":0.01,\"estimated\":true}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"providers\":[{\"id\":\"e1\",\"kind\":\"openrouter\",\"label\":\"Main\",\"status\":{\"kind\":\"ok\"}}],\"kinds\":[{\"kind\":\"openrouter\",\"label\":\"OpenRouter\",\"field\":\"key\"}],\"models\":null,\"records\":{\"e1\":{\"openrouter:acme/model-b\":{\"checks\":{\"toolPlus\":\"pass\",\"recovery\":\"fail\",\"reasoning\":\"n/a\",\"schema\":\"pass\"},\"cache\":\"explicit\",\"cost\":0.01,\"date\":\"2026-01-02\",\"verdict\":{\"kind\":\"failed\",\"gate\":\"recovery\"},\"added\":false,\"estimated\":false}}},\"zdrOnly\":true,\"test\":null}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"models"
+				]
+			}
+		]
+	}
+}

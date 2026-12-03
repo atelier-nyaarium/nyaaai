@@ -1,6 +1,7 @@
 // What a provider's row and the add form say.
 
-import type { EntryFields, KeyState, KindLine, ProviderView } from "@nyaaai/contract/shapes/provider";
+import type { KeyState, KindLine, ProviderView } from "@nyaaai/contract/shapes/provider";
+import type { AddFields, RefusalCode } from "@nyaaai/contract/shapes/settings";
 import { trimText } from "@nyaaai/contract/text";
 
 ////////////////////////////////
@@ -34,11 +35,6 @@ export interface AddTyped {
 	key: string;
 	/** An add is being checked. */
 	checking: boolean;
-}
-
-/** What an add gives. */
-export interface AddFields extends Pick<EntryFields, "kind" | "plan" | "label" | "url"> {
-	secret?: string;
 }
 
 export interface AddDraft {
@@ -105,8 +101,8 @@ export function providerRow(view: ProviderView, lines: readonly KindLine[]): Pro
 	};
 }
 
-/** The add line's check, then why it added nothing. */
-export function addState(state: KeyState | null): StateText {
+/** The add line's check, then why it added nothing. A page gives the refusal as the kind. */
+export function addState(state: { kind: KeyState["kind"] | RefusalCode } | null): StateText {
 	switch (state?.kind) {
 		case "checking":
 			return { text: "Checking" };

@@ -13,10 +13,12 @@ import {
 	servedList,
 	testRefusal,
 } from "@nyaaai/agentic/settings/models";
-import { type RefusalCode, refusalText, statusText } from "@nyaaai/agentic/settings/text";
+import { settingsSnapshot } from "@nyaaai/agentic/settings/snapshot";
+import { refusalText, statusText } from "@nyaaai/agentic/settings/text";
 import { z } from "@nyaaai/contract/shape";
 import { type BrowseModel, ModelUse, Price, TestRecord, Via } from "@nyaaai/contract/shapes/model";
 import { KeyReach, ProviderKindName } from "@nyaaai/contract/shapes/provider";
+import { type RefusalCode, SettingsSnapshot } from "@nyaaai/contract/shapes/settings";
 import { Effort } from "@nyaaai/contract/shapes/step";
 import { kind } from "@nyaaai/testkit/caseGroup";
 
@@ -239,6 +241,27 @@ export const modelSettingsKinds = {
 				records: recordViews(stored, entries),
 			};
 		},
+	),
+	settingsSnapshot: kind(
+		z.object({
+			raw: SettingsRaw,
+			entries: z.array(SettingsEntry),
+			/** Null until the rows load. */
+			uses: z.array(z.object({ use: ModelUse, seen: z.array(SettingsSeen), stored: SettingsPick })).nullable(),
+			/** Passed on as they are. */
+			host: SettingsSnapshot.pick({ providers: true, kinds: true, zdrOnly: true, test: true }),
+		}),
+		z.object({ snapshot: SettingsSnapshot }),
+		({ raw, entries, uses, host }) => ({
+			snapshot: settingsSnapshot({
+				...host,
+				entries,
+				stored: parseRegistry(raw, entries),
+				uses:
+					uses?.map(({ use, seen, stored }) => ({ use, stored, options: optionsOf(raw, entries, seen) })) ??
+					null,
+			}),
+		}),
 	),
 	/** Each edit runs over what the edits before it stored. */
 	modelEdits: kind(

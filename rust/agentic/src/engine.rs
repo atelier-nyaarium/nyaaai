@@ -58,6 +58,7 @@ pub use crate::settings::provider_edits::{
 };
 pub use crate::settings::provider_file::{export_providers, import_providers};
 pub use crate::settings::provider_list::Refusal;
+pub use crate::settings::snapshot::{SnapshotParts, UseChoices, settings_snapshot};
 pub use crate::settings::text::{RefusalAbout, RefusalCode, refusal_text, status_text};
 pub use crate::step::{StepAssembler, reply_calls, reply_text};
 pub use crate::transport::TransportError;
