@@ -6,6 +6,13 @@
 	"description": "React screens",
 	"exports": {
 		".": "./src/index.ts",
-		"./channel": "./src/channel.ts"
+		"./channel": "./src/channel.ts",
+		"./parts": "./src/parts.tsx",
+		"./providers": "./src/providers.tsx",
+		"./settings": "./src/settings.tsx",
+		"./settings.css": "./src/settings.css"
+	},
+	"dependencies": {
+		"react": "19.3.0"
 	}
 }

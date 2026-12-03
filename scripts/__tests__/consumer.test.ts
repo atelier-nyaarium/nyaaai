@@ -52,7 +52,7 @@ function makeSource(): string {
 		if (!file || !existsSync(from)) continue;
 		cpSync(from, path.join(dir, file), { recursive: true });
 	}
-	for (const name of ["contract", "testkit"]) {
+	for (const name of ["contract", "testkit", "ui"]) {
 		const manifest = path.join(dir, "ts", name, "package.json");
 		const parsed = JSON.parse(readFileSync(manifest, "utf8")) as { dependencies?: Record<string, string> };
 		const own = Object.entries(parsed.dependencies ?? {}).filter(([dep]) => dep.startsWith("@nyaaai/"));

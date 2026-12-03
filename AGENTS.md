@@ -174,6 +174,9 @@ Same names in both languages; Rust files are snake case.
   - `PageClient`: `state` and `subscribe` give the snapshot, `ask` sends a request and answers its `Outcome`, `send` posts a host's own message. `HostRouter`: `handlers` by request type, `show(snapshot)`, `send`.
   - Each side says `hello` with its `CONTRACT_VERSION`; after one that does not fit, neither acts on another message. A newer read supersedes the older one of its type. A new `hello` or a `dispose` cancels what runs.
   - A message of no shared type goes to the host's own listener. A malformed shared one never does.
+  - React components over a `PageClient`, under one `SettingsProvider` (`settings`), which renders the root element. `providers`: `Providers`, `FirstProvider`. `parts`: what they and a host's own sections share. `Notice` is where a refused control says why.
+  - `settings.css`: every rule sits under the root element's class. A host sets the `--ui-` properties and supplies the codicon font. A component stores nothing, and a typed key is in no state.
+  - Component tests run a page in headless Chromium (`__tests__/browser.ts`), and skip where none is installed.
 
 ## To add a provider kind
 

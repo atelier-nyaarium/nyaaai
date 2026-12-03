@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Pattern } from "@nyaaai/contract/pattern";
 import { ROOT } from "../child";
@@ -357,7 +357,10 @@ function platformUses(file: SourceFile): string[] {
 
 /** The file a specifier names from `file`; undefined outside the packages. */
 function packageFile(file: string, specifier: string): string | undefined {
-	if (specifier.startsWith(".")) return path.join(path.dirname(file), `${specifier}.ts`);
+	if (specifier.startsWith(".")) {
+		const named = path.join(path.dirname(file), specifier);
+		return existsSync(`${named}.tsx`) ? `${named}.tsx` : `${named}.ts`;
+	}
 	if (!specifier.startsWith("@nyaaai/")) return undefined;
 	const [, name, ...rest] = specifier.split("/");
 	const folder = path.join(ROOT, "ts", name ?? "");
