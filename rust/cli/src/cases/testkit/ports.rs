@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use nyaaai_contract::cancel::{CancelToken, Unsubscribe};
 use nyaaai_contract::entry_keys::{EntryKeys, KeyAnswer};
 use nyaaai_contract::json::Record;
-use nyaaai_contract::model_registry::ModelRegistry;
+use nyaaai_contract::model_registry::{ModelRegistry, Recorded};
 use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shapes::model::{
     Binding, ModelRow, ModelRowCache, ModelRowVerifiedPrice, RowIdentity, RowIdentityCurated,
@@ -226,6 +226,7 @@ pub fn model_registry(input: TestkitModelRegistryInput) -> Outcome<TestkitModelR
             let keys = step.keys.clone().unwrap_or_default();
             let mut seen = None;
             let mut outcome = None;
+            let mut cancelled = None;
             match step.op {
                 TestkitModelRegistryInputStepsItemOp::Listen => {
                     let heard = Arc::clone(&heard);
@@ -253,14 +254,23 @@ pub fn model_registry(input: TestkitModelRegistryInput) -> Outcome<TestkitModelR
                 }
                 TestkitModelRegistryInputStepsItemOp::Allow => registry.refuse(None),
                 TestkitModelRegistryInputStepsItemOp::Record => {
-                    let why = registry
+                    let cancel = CancelToken::new();
+                    if step.cancelled.is_some() {
+                        cancel.cancel();
+                    }
+                    let recorded = registry
                         .record(
                             step.entry.as_deref().unwrap_or(""),
                             step.id.as_deref().unwrap_or(""),
                             record_of(step.label.as_deref().unwrap_or("")),
+                            &cancel,
                         )
                         .await;
-                    outcome = Some(why);
+                    match recorded {
+                        Recorded::Written => outcome = Some(None),
+                        Recorded::Refused(why) => outcome = Some(Some(why)),
+                        Recorded::Cancelled => cancelled = Some(()),
+                    }
                 }
                 TestkitModelRegistryInputStepsItemOp::Read => {
                     let stored = registry.stored();
@@ -287,6 +297,7 @@ pub fn model_registry(input: TestkitModelRegistryInput) -> Outcome<TestkitModelR
                 hidden,
                 tested,
                 outcome,
+                cancelled,
                 reads: registry.reads() as i64,
                 written: registry.written().len() as i64,
             });

@@ -19,6 +19,10 @@ use nyaaai_testkit::cases::Outcome;
 
 use super::shapes::*;
 
+mod settings;
+
+pub use settings::{model_edits, model_picks, model_table, settings_text, test_refusals};
+
 /// One generated shape as another with the same wire form.
 fn convert<From: Shape, To: Shape>(held: &From) -> Outcome<To> {
     To::decode(&held.encode()).map_err(|refused| refused.to_string())

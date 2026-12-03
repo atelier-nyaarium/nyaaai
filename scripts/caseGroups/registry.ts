@@ -19,8 +19,10 @@ import { z } from "@nyaaai/contract/shape";
 import { ModelRow, ModelUse, type ModelView, Price, StoredRegistry, TestRecord } from "@nyaaai/contract/shapes/model";
 import { ProviderKindName } from "@nyaaai/contract/shapes/provider";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
+import { modelSettingsCases } from "../caseSources/modelSettings";
 import { registryCases } from "../caseSources/registry";
 import { withUses } from "../caseSources/uses";
+import { modelSettingsKinds, modelSettingsShapes } from "./modelSettingsKit";
 
 ////////////////////////////////
 //  Shapes
@@ -69,6 +71,7 @@ function viewOf(rows: readonly ModelRow[], key: string, status: ModelView["statu
 //  Group
 
 export const registry = caseGroup("registry", {
+	shapes: modelSettingsShapes,
 	kinds: {
 		/** Null: the value is not a test record. */
 		testRecord: kind(
@@ -222,6 +225,7 @@ export const registry = caseGroup("registry", {
 				tested: input.tested.map((each) => testedUnder(each.key, each.entry)),
 			}),
 		),
+		...modelSettingsKinds,
 	},
-	sources: withUses(casesFor("registry", registryCases)),
+	sources: withUses(casesFor("registry", registryCases, modelSettingsCases)),
 });

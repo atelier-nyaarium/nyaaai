@@ -1,0 +1,309 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "registry.modelPicks",
+	"name": "schema-only",
+	"input": {
+		"raw": {
+			"records": {
+				"or1": {
+					"openrouter:acme/shared-1": {
+						"label": "Shared",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					},
+					"openrouter:acme/removed-1": {
+						"label": "Removed",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					},
+					"openrouter:acme/failed-1": {
+						"label": "Failed",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "fail",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						},
+						"estimated": true
+					}
+				},
+				"or2": {
+					"openrouter:acme/shared-1": {
+						"label": "Shared",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					},
+					"broken": {
+						"label": 1
+					}
+				},
+				"box1": {
+					"local:box1/acme:7b": {
+						"label": "Acme 7B",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "fail"
+						},
+						"reasoning": false,
+						"cache": "none",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					}
+				}
+			},
+			"added": {
+				"or1": [
+					"openrouter:acme/shared-1"
+				],
+				"or2": [
+					"openrouter:acme/shared-1"
+				],
+				"box1": [
+					"local:box1/acme:7b"
+				]
+			},
+			"hidden": [
+				"openai/gpt-*-luna",
+				"openrouter:acme/shared-1"
+			]
+		},
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "or2",
+				"kind": "openrouter",
+				"label": "Spare"
+			},
+			{
+				"id": "box1",
+				"kind": "ollama",
+				"label": "Desk"
+			}
+		],
+		"use": {
+			"name": "compaction",
+			"requires": [
+				"schema"
+			],
+			"hides": false
+		},
+		"seen": [
+			{
+				"key": "openai/gpt-6-luna",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"price": {
+					"prompt": [
+						0.1,
+						0.2
+					],
+					"completion": [
+						0.4,
+						0.8
+					],
+					"tiers": []
+				},
+				"promptLimit": 400000,
+				"efforts": [
+					"low",
+					"high"
+				]
+			},
+			{
+				"key": "anthropic/claude-sonnet-5.5",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"price": {
+					"prompt": [
+						3,
+						6
+					],
+					"completion": [
+						15,
+						30
+					],
+					"tiers": []
+				},
+				"promptLimit": 1000000,
+				"efforts": [
+					"low",
+					"xhigh"
+				]
+			},
+			{
+				"key": "moonshotai/kimi-k3",
+				"status": "noZdrHost"
+			},
+			{
+				"key": "openrouter:acme/shared-1",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"price": "unknown"
+			},
+			{
+				"key": "openrouter:acme/removed-1",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				}
+			},
+			{
+				"key": "local:box1/acme:7b",
+				"status": "ok",
+				"via": {
+					"entry": "box1",
+					"label": "Desk"
+				},
+				"price": "free",
+				"promptLimit": 8192
+			}
+		],
+		"picks": [
+			{
+				"key": "openai/gpt-6-luna",
+				"effort": "max"
+			},
+			{
+				"key": "anthropic/claude-sonnet-5.5"
+			},
+			{
+				"key": "moonshotai/kimi-k3",
+				"effort": "low"
+			},
+			{
+				"key": "local:box1/acme:7b"
+			},
+			{
+				"key": ""
+			}
+		]
+	},
+	"expected": {
+		"options": [
+			{
+				"key": "openai/gpt-6-luna",
+				"label": "GPT-6 Luna",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"facts": "$0.10 / $0.40 · 400k · Main",
+				"efforts": [
+					"low",
+					"high"
+				]
+			},
+			{
+				"key": "anthropic/claude-sonnet-5.5",
+				"label": "Claude Sonnet 5.5",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"facts": "$3.00 / $15.00 · 1M · Main",
+				"efforts": [
+					"low",
+					"xhigh"
+				]
+			},
+			{
+				"key": "openrouter:acme/shared-1",
+				"label": "Shared",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"facts": "Main",
+				"efforts": []
+			}
+		],
+		"picks": [
+			{
+				"picked": "openai/gpt-6-luna",
+				"marked": false,
+				"effort": "high"
+			},
+			{
+				"picked": "anthropic/claude-sonnet-5.5",
+				"marked": false
+			},
+			{
+				"picked": "openai/gpt-6-luna",
+				"marked": true,
+				"effort": "low"
+			},
+			{
+				"marked": true
+			},
+			{
+				"picked": "openai/gpt-6-luna",
+				"marked": true
+			}
+		]
+	}
+}

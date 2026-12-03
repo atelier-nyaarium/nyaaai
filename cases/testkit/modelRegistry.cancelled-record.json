@@ -1,0 +1,77 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "testkit.modelRegistry",
+	"name": "cancelled-record",
+	"input": {
+		"steps": [
+			{
+				"op": "listen",
+				"name": "a"
+			},
+			{
+				"op": "refuse",
+				"why": "full"
+			},
+			{
+				"op": "record",
+				"entry": "e1",
+				"id": "openrouter:a/b",
+				"label": "L",
+				"cancelled": true
+			},
+			{
+				"op": "allow"
+			},
+			{
+				"op": "record",
+				"entry": "e1",
+				"id": "openrouter:a/b",
+				"label": "L",
+				"cancelled": true
+			},
+			{
+				"op": "read"
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"heard": [],
+				"reads": 0,
+				"written": 0
+			},
+			{
+				"heard": [],
+				"reads": 0,
+				"written": 0
+			},
+			{
+				"heard": [],
+				"cancelled": true,
+				"reads": 0,
+				"written": 0
+			},
+			{
+				"heard": [],
+				"reads": 0,
+				"written": 0
+			},
+			{
+				"heard": [],
+				"cancelled": true,
+				"reads": 0,
+				"written": 0
+			},
+			{
+				"heard": [],
+				"rows": [],
+				"hidden": [],
+				"tested": [],
+				"reads": 2,
+				"written": 0
+			}
+		]
+	}
+}

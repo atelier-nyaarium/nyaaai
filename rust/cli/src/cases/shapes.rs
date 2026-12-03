@@ -5816,6 +5816,7 @@ pub struct TestkitModelRegistryInputStepsItem {
     pub entry: Option<String>,
     pub id: Option<String>,
     pub label: Option<String>,
+    pub cancelled: Option<()>,
     pub why: Option<String>,
     pub unlistens: Option<String>,
 }
@@ -5836,6 +5837,9 @@ impl Shape for TestkitModelRegistryInputStepsItem {
         let entry = shape::optional(object, "entry", at, shape::text)?;
         let id = shape::optional(object, "id", at, shape::text)?;
         let label = shape::optional(object, "label", at, shape::text)?;
+        let cancelled = shape::optional(object, "cancelled", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let why = shape::optional(object, "why", at, shape::text)?;
         let unlistens = shape::optional(object, "unlistens", at, shape::text)?;
         Ok(Self {
@@ -5845,6 +5849,7 @@ impl Shape for TestkitModelRegistryInputStepsItem {
             entry,
             id,
             label,
+            cancelled,
             why,
             unlistens,
         })
@@ -5870,6 +5875,9 @@ impl Shape for TestkitModelRegistryInputStepsItem {
         }
         if let Some(held) = &self.label {
             object.insert("label", Value::from(held.as_str()));
+        }
+        if self.cancelled.is_some() {
+            object.insert("cancelled", Value::Bool(true));
         }
         if let Some(held) = &self.why {
             object.insert("why", Value::from(held.as_str()));
@@ -5967,6 +5975,7 @@ pub struct TestkitModelRegistryResultStepsItem {
     pub hidden: Option<Vec<String>>,
     pub tested: Option<Vec<String>>,
     pub outcome: Option<Option<String>>,
+    pub cancelled: Option<()>,
     pub reads: i64,
     pub written: i64,
 }
@@ -5989,6 +5998,9 @@ impl Shape for TestkitModelRegistryResultStepsItem {
         let outcome = shape::optional(object, "outcome", at, |value, at| {
             shape::nullable(value, at, shape::text)
         })?;
+        let cancelled = shape::optional(object, "cancelled", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let reads = shape::required(object, "reads", at, shape::integer)?;
         let written = shape::required(object, "written", at, shape::integer)?;
         Ok(Self {
@@ -5997,6 +6009,7 @@ impl Shape for TestkitModelRegistryResultStepsItem {
             hidden,
             tested,
             outcome,
+            cancelled,
             reads,
             written,
         })
@@ -6037,6 +6050,9 @@ impl Shape for TestkitModelRegistryResultStepsItem {
                 held.as_ref()
                     .map_or(Value::Null, |held| Value::from(held.as_str())),
             );
+        }
+        if self.cancelled.is_some() {
+            object.insert("cancelled", Value::Bool(true));
         }
         object.insert("reads", Value::Number(self.reads as f64));
         object.insert("written", Value::Number(self.written as f64));
@@ -15013,6 +15029,959 @@ impl Shape for CuratedRowsResult {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsRefusal {
+    Invalid,
+    Rejected,
+    Unreachable,
+    Insecure,
+    Changed,
+    Missing,
+    NoKey,
+    KeyUnread,
+    NotOffered,
+    NoEffort,
+    NotInTable,
+    NotAdded,
+    NotPassed,
+    NotRecordable,
+    BadRecord,
+    TestRunning,
+    NoLister,
+    Untestable,
+    NoTools,
+    NoZdrHost,
+}
+
+impl SettingsRefusal {
+    pub const ALL: [Self; 20] = [
+        Self::Invalid,
+        Self::Rejected,
+        Self::Unreachable,
+        Self::Insecure,
+        Self::Changed,
+        Self::Missing,
+        Self::NoKey,
+        Self::KeyUnread,
+        Self::NotOffered,
+        Self::NoEffort,
+        Self::NotInTable,
+        Self::NotAdded,
+        Self::NotPassed,
+        Self::NotRecordable,
+        Self::BadRecord,
+        Self::TestRunning,
+        Self::NoLister,
+        Self::Untestable,
+        Self::NoTools,
+        Self::NoZdrHost,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Invalid => "invalid",
+            Self::Rejected => "rejected",
+            Self::Unreachable => "unreachable",
+            Self::Insecure => "insecure",
+            Self::Changed => "changed",
+            Self::Missing => "missing",
+            Self::NoKey => "noKey",
+            Self::KeyUnread => "keyUnread",
+            Self::NotOffered => "notOffered",
+            Self::NoEffort => "noEffort",
+            Self::NotInTable => "notInTable",
+            Self::NotAdded => "notAdded",
+            Self::NotPassed => "notPassed",
+            Self::NotRecordable => "notRecordable",
+            Self::BadRecord => "badRecord",
+            Self::TestRunning => "testRunning",
+            Self::NoLister => "noLister",
+            Self::Untestable => "untestable",
+            Self::NoTools => "noTools",
+            Self::NoZdrHost => "noZdrHost",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SettingsRefusal {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsStatus {
+    Ok,
+    Retired,
+    NoZdrHost,
+    NoTools,
+    Unknown,
+}
+
+impl SettingsStatus {
+    pub const ALL: [Self; 5] = [
+        Self::Ok,
+        Self::Retired,
+        Self::NoZdrHost,
+        Self::NoTools,
+        Self::Unknown,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::Retired => "retired",
+            Self::NoZdrHost => "noZdrHost",
+            Self::NoTools => "noTools",
+            Self::Unknown => "unknown",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SettingsStatus {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsRaw {
+    pub records: Record<Record<Value>>,
+    pub added: Record<Vec<String>>,
+    pub hidden: Vec<String>,
+}
+
+impl Shape for SettingsRaw {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let records = shape::required(object, "records", at, |value, at| {
+            shape::record(value, at, |value, at| shape::record(value, at, shape::any))
+        })?;
+        let added = shape::required(object, "added", at, |value, at| {
+            shape::record(value, at, |value, at| shape::list(value, at, shape::text))
+        })?;
+        let hidden = shape::required(object, "hidden", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            records,
+            added,
+            hidden,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "records",
+            shape::record_value(&self.records, |held| {
+                shape::record_value(held, |held| held.clone())
+            }),
+        );
+        object.insert(
+            "added",
+            shape::record_value(&self.added, |held| {
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect())
+            }),
+        );
+        object.insert(
+            "hidden",
+            Value::Array(
+                self.hidden
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEntry {
+    pub id: String,
+    pub kind: nyaaai_contract::shapes::provider::ProviderKindName,
+    pub label: String,
+}
+
+impl Shape for SettingsEntry {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let kind = shape::required(
+            object,
+            "kind",
+            at,
+            nyaaai_contract::shapes::provider::ProviderKindName::decode_at,
+        )?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        Ok(Self { id, kind, label })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("kind", self.kind.encode());
+        object.insert("label", Value::from(self.label.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsSeen {
+    pub key: String,
+    pub status: SettingsStatus,
+    pub via: Option<nyaaai_contract::shapes::model::Via>,
+    pub price: Option<SettingsSeenPrice>,
+    pub prompt_limit: Option<f64>,
+    pub efforts: Option<Vec<nyaaai_contract::shapes::step::Effort>>,
+    pub data_kept: Option<()>,
+    pub cache: Option<SettingsSeenCache>,
+}
+
+impl Shape for SettingsSeen {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let status = shape::required(object, "status", at, SettingsStatus::decode_at)?;
+        let via = shape::optional(
+            object,
+            "via",
+            at,
+            nyaaai_contract::shapes::model::Via::decode_at,
+        )?;
+        let price = shape::optional(object, "price", at, SettingsSeenPrice::decode_at)?;
+        let prompt_limit = shape::optional(object, "promptLimit", at, shape::number)?;
+        let efforts = shape::optional(object, "efforts", at, |value, at| {
+            shape::list(value, at, nyaaai_contract::shapes::step::Effort::decode_at)
+        })?;
+        let data_kept = shape::optional(object, "dataKept", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let cache = shape::optional(object, "cache", at, SettingsSeenCache::decode_at)?;
+        Ok(Self {
+            key,
+            status,
+            via,
+            price,
+            prompt_limit,
+            efforts,
+            data_kept,
+            cache,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("key", Value::from(self.key.as_str()));
+        object.insert("status", self.status.encode());
+        if let Some(held) = &self.via {
+            object.insert("via", held.encode());
+        }
+        if let Some(held) = &self.price {
+            object.insert("price", held.encode());
+        }
+        if let Some(held) = &self.prompt_limit {
+            object.insert("promptLimit", Value::Number(*held));
+        }
+        if let Some(held) = &self.efforts {
+            object.insert(
+                "efforts",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if self.data_kept.is_some() {
+            object.insert("dataKept", Value::Bool(true));
+        }
+        if let Some(held) = &self.cache {
+            object.insert("cache", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SettingsSeenPrice {
+    Price(nyaaai_contract::shapes::model::Price),
+    Free,
+    Unknown,
+}
+
+impl Shape for SettingsSeenPrice {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::model::Price::decode_at(value, at) {
+            return Ok(Self::Price(held));
+        }
+        if shape::is_text(value, at, "free").is_ok() {
+            return Ok(Self::Free);
+        }
+        if shape::is_text(value, at, "unknown").is_ok() {
+            return Ok(Self::Unknown);
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Price(held) => held.encode(),
+            Self::Free => Value::from("free"),
+            Self::Unknown => Value::from("unknown"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsSeenCache {
+    Implicit,
+    Explicit,
+}
+
+impl SettingsSeenCache {
+    pub const ALL: [Self; 2] = [Self::Implicit, Self::Explicit];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Implicit => "implicit",
+            Self::Explicit => "explicit",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SettingsSeenCache {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsPick {
+    pub key: String,
+    pub effort: Option<nyaaai_contract::shapes::step::Effort>,
+}
+
+impl Shape for SettingsPick {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let effort = shape::optional(
+            object,
+            "effort",
+            at,
+            nyaaai_contract::shapes::step::Effort::decode_at,
+        )?;
+        Ok(Self { key, effort })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("key", Value::from(self.key.as_str()));
+        if let Some(held) = &self.effort {
+            object.insert("effort", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsGate {
+    ToolPlus,
+    Recovery,
+    Reasoning,
+}
+
+impl SettingsGate {
+    pub const ALL: [Self; 3] = [Self::ToolPlus, Self::Recovery, Self::Reasoning];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ToolPlus => "toolPlus",
+            Self::Recovery => "recovery",
+            Self::Reasoning => "reasoning",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SettingsGate {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsCache {
+    Implicit,
+    Explicit,
+    None,
+}
+
+impl SettingsCache {
+    pub const ALL: [Self; 3] = [Self::Implicit, Self::Explicit, Self::None];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Implicit => "implicit",
+            Self::Explicit => "explicit",
+            Self::None => "none",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SettingsCache {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsRow {
+    pub key: String,
+    pub display: String,
+    pub label: String,
+    pub via: Option<nyaaai_contract::shapes::model::Via>,
+    pub added_by: Option<String>,
+    pub shown: bool,
+    pub status: SettingsStatus,
+    pub warning: Option<String>,
+    pub context: Option<f64>,
+    pub prompt: Option<(f64, f64)>,
+    pub completion: Option<(f64, f64)>,
+    pub tools: bool,
+    pub schema: bool,
+    pub reasoning: bool,
+    pub cache: SettingsCache,
+}
+
+impl Shape for SettingsRow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let display = shape::required(object, "display", at, shape::text)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let via = shape::optional(
+            object,
+            "via",
+            at,
+            nyaaai_contract::shapes::model::Via::decode_at,
+        )?;
+        let added_by = shape::optional(object, "addedBy", at, shape::text)?;
+        let shown = shape::required(object, "shown", at, shape::flag)?;
+        let status = shape::required(object, "status", at, SettingsStatus::decode_at)?;
+        let warning = shape::optional(object, "warning", at, shape::text)?;
+        let context = shape::optional(object, "context", at, shape::number)?;
+        let prompt = shape::optional(object, "prompt", at, |value, at| {
+            shape::tuple(value, at, 2).and_then(|items| {
+                Ok((
+                    shape::place(items, 0, at, shape::number)?,
+                    shape::place(items, 1, at, shape::number)?,
+                ))
+            })
+        })?;
+        let completion = shape::optional(object, "completion", at, |value, at| {
+            shape::tuple(value, at, 2).and_then(|items| {
+                Ok((
+                    shape::place(items, 0, at, shape::number)?,
+                    shape::place(items, 1, at, shape::number)?,
+                ))
+            })
+        })?;
+        let tools = shape::required(object, "tools", at, shape::flag)?;
+        let schema = shape::required(object, "schema", at, shape::flag)?;
+        let reasoning = shape::required(object, "reasoning", at, shape::flag)?;
+        let cache = shape::required(object, "cache", at, SettingsCache::decode_at)?;
+        Ok(Self {
+            key,
+            display,
+            label,
+            via,
+            added_by,
+            shown,
+            status,
+            warning,
+            context,
+            prompt,
+            completion,
+            tools,
+            schema,
+            reasoning,
+            cache,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("key", Value::from(self.key.as_str()));
+        object.insert("display", Value::from(self.display.as_str()));
+        object.insert("label", Value::from(self.label.as_str()));
+        if let Some(held) = &self.via {
+            object.insert("via", held.encode());
+        }
+        if let Some(held) = &self.added_by {
+            object.insert("addedBy", Value::from(held.as_str()));
+        }
+        object.insert("shown", Value::Bool(self.shown));
+        object.insert("status", self.status.encode());
+        if let Some(held) = &self.warning {
+            object.insert("warning", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.context {
+            object.insert("context", Value::Number(*held));
+        }
+        if let Some(held) = &self.prompt {
+            object.insert(
+                "prompt",
+                Value::Array(vec![Value::Number(held.0), Value::Number(held.1)]),
+            );
+        }
+        if let Some(held) = &self.completion {
+            object.insert(
+                "completion",
+                Value::Array(vec![Value::Number(held.0), Value::Number(held.1)]),
+            );
+        }
+        object.insert("tools", Value::Bool(self.tools));
+        object.insert("schema", Value::Bool(self.schema));
+        object.insert("reasoning", Value::Bool(self.reasoning));
+        object.insert("cache", self.cache.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SettingsEdit {
+    Pick(SettingsEditPick),
+    Effort(SettingsEditEffort),
+    Shown(SettingsEditShown),
+    Add(SettingsEditAdd),
+    Remove(SettingsEditRemove),
+    ZdrOnly(SettingsEditZdrOnly),
+    Record(SettingsEditRecord),
+}
+
+impl Shape for SettingsEdit {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "pick" => SettingsEditPick::decode_at(value, at).map(Self::Pick),
+            "effort" => SettingsEditEffort::decode_at(value, at).map(Self::Effort),
+            "shown" => SettingsEditShown::decode_at(value, at).map(Self::Shown),
+            "add" => SettingsEditAdd::decode_at(value, at).map(Self::Add),
+            "remove" => SettingsEditRemove::decode_at(value, at).map(Self::Remove),
+            "zdrOnly" => SettingsEditZdrOnly::decode_at(value, at).map(Self::ZdrOnly),
+            "record" => SettingsEditRecord::decode_at(value, at).map(Self::Record),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Pick(held) => held.encode(),
+            Self::Effort(held) => held.encode(),
+            Self::Shown(held) => held.encode(),
+            Self::Add(held) => held.encode(),
+            Self::Remove(held) => held.encode(),
+            Self::ZdrOnly(held) => held.encode(),
+            Self::Record(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEditPick {
+    pub key: String,
+}
+
+impl Shape for SettingsEditPick {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "pick")
+        })?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        Ok(Self { key })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("pick"));
+        object.insert("key", Value::from(self.key.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEditEffort {
+    pub effort: String,
+}
+
+impl Shape for SettingsEditEffort {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "effort")
+        })?;
+        let effort = shape::required(object, "effort", at, shape::text)?;
+        Ok(Self { effort })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("effort"));
+        object.insert("effort", Value::from(self.effort.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEditShown {
+    pub key: String,
+    pub shown: bool,
+}
+
+impl Shape for SettingsEditShown {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "shown")
+        })?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let shown = shape::required(object, "shown", at, shape::flag)?;
+        Ok(Self { key, shown })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("shown"));
+        object.insert("key", Value::from(self.key.as_str()));
+        object.insert("shown", Value::Bool(self.shown));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEditAdd {
+    pub entry: String,
+    pub key: String,
+}
+
+impl Shape for SettingsEditAdd {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "add")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        Ok(Self { entry, key })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("add"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        object.insert("key", Value::from(self.key.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEditRemove {
+    pub entry: String,
+    pub key: String,
+}
+
+impl Shape for SettingsEditRemove {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "remove")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        Ok(Self { entry, key })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("remove"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        object.insert("key", Value::from(self.key.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEditZdrOnly {
+    pub on: bool,
+}
+
+impl Shape for SettingsEditZdrOnly {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "zdrOnly")
+        })?;
+        let on = shape::required(object, "on", at, shape::flag)?;
+        Ok(Self { on })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("zdrOnly"));
+        object.insert("on", Value::Bool(self.on));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsEditRecord {
+    pub entry: String,
+    pub key: String,
+    pub label: String,
+    pub tool_plus: SettingsEditRecordToolPlus,
+}
+
+impl Shape for SettingsEditRecord {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "record")
+        })?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let tool_plus = shape::required(
+            object,
+            "toolPlus",
+            at,
+            SettingsEditRecordToolPlus::decode_at,
+        )?;
+        Ok(Self {
+            entry,
+            key,
+            label,
+            tool_plus,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("record"));
+        object.insert("entry", Value::from(self.entry.as_str()));
+        object.insert("key", Value::from(self.key.as_str()));
+        object.insert("label", Value::from(self.label.as_str()));
+        object.insert("toolPlus", self.tool_plus.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsEditRecordToolPlus {
+    Pass,
+    Fail,
+}
+
+impl SettingsEditRecordToolPlus {
+    pub const ALL: [Self; 2] = [Self::Pass, Self::Fail];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SettingsEditRecordToolPlus {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsChange {
+    pub pick: Option<SettingsChangePick>,
+    pub effort: Option<SettingsChangeEffort>,
+    pub added: Option<Record<Vec<String>>>,
+    pub hidden: Option<Vec<String>>,
+    pub zdr_only: Option<bool>,
+    pub record: Option<nyaaai_contract::shapes::model::TestRecord>,
+}
+
+impl Shape for SettingsChange {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let pick = shape::optional(object, "pick", at, SettingsChangePick::decode_at)?;
+        let effort = shape::optional(object, "effort", at, SettingsChangeEffort::decode_at)?;
+        let added = shape::optional(object, "added", at, |value, at| {
+            shape::record(value, at, |value, at| shape::list(value, at, shape::text))
+        })?;
+        let hidden = shape::optional(object, "hidden", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let zdr_only = shape::optional(object, "zdrOnly", at, shape::flag)?;
+        let record = shape::optional(
+            object,
+            "record",
+            at,
+            nyaaai_contract::shapes::model::TestRecord::decode_at,
+        )?;
+        Ok(Self {
+            pick,
+            effort,
+            added,
+            hidden,
+            zdr_only,
+            record,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.pick {
+            object.insert("pick", held.encode());
+        }
+        if let Some(held) = &self.effort {
+            object.insert("effort", held.encode());
+        }
+        if let Some(held) = &self.added {
+            object.insert(
+                "added",
+                shape::record_value(held, |held| {
+                    Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect())
+                }),
+            );
+        }
+        if let Some(held) = &self.hidden {
+            object.insert(
+                "hidden",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.zdr_only {
+            object.insert("zdrOnly", Value::Bool(*held));
+        }
+        if let Some(held) = &self.record {
+            object.insert("record", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsChangePick {
+    pub use_: String,
+    pub key: String,
+}
+
+impl Shape for SettingsChangePick {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let use_ = shape::required(object, "use", at, shape::text)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        Ok(Self { use_, key })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("use", Value::from(self.use_.as_str()));
+        object.insert("key", Value::from(self.key.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsChangeEffort {
+    pub use_: String,
+    pub effort: nyaaai_contract::shapes::step::Effort,
+}
+
+impl Shape for SettingsChangeEffort {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let use_ = shape::required(object, "use", at, shape::text)?;
+        let effort = shape::required(
+            object,
+            "effort",
+            at,
+            nyaaai_contract::shapes::step::Effort::decode_at,
+        )?;
+        Ok(Self { use_, effort })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("use", Value::from(self.use_.as_str()));
+        object.insert("effort", self.effort.encode());
+        Value::Object(object)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RegistryTestRecordInput {
     pub values: Vec<Value>,
@@ -16444,6 +17413,1105 @@ impl Shape for RegistryIdsResult {
         object.insert(
             "tested",
             Value::Array(self.tested.iter().map(|held| Value::Bool(*held)).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelPicksInput {
+    pub raw: SettingsRaw,
+    pub entries: Vec<SettingsEntry>,
+    pub use_: nyaaai_contract::shapes::model::ModelUse,
+    pub seen: Vec<SettingsSeen>,
+    pub picks: Vec<SettingsPick>,
+}
+
+impl Shape for RegistryModelPicksInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let raw = shape::required(object, "raw", at, SettingsRaw::decode_at)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(value, at, SettingsEntry::decode_at)
+        })?;
+        let use_ = shape::required(
+            object,
+            "use",
+            at,
+            nyaaai_contract::shapes::model::ModelUse::decode_at,
+        )?;
+        let seen = shape::required(object, "seen", at, |value, at| {
+            shape::list(value, at, SettingsSeen::decode_at)
+        })?;
+        let picks = shape::required(object, "picks", at, |value, at| {
+            shape::list(value, at, SettingsPick::decode_at)
+        })?;
+        Ok(Self {
+            raw,
+            entries,
+            use_,
+            seen,
+            picks,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("raw", self.raw.encode());
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("use", self.use_.encode());
+        object.insert(
+            "seen",
+            Value::Array(self.seen.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "picks",
+            Value::Array(self.picks.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelPicksResult {
+    pub options: Vec<RegistryModelPicksResultOptionsItem>,
+    pub picks: Vec<RegistryModelPicksResultPicksItem>,
+}
+
+impl Shape for RegistryModelPicksResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let options = shape::required(object, "options", at, |value, at| {
+            shape::list(value, at, RegistryModelPicksResultOptionsItem::decode_at)
+        })?;
+        let picks = shape::required(object, "picks", at, |value, at| {
+            shape::list(value, at, RegistryModelPicksResultPicksItem::decode_at)
+        })?;
+        Ok(Self { options, picks })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "options",
+            Value::Array(self.options.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "picks",
+            Value::Array(self.picks.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelPicksResultOptionsItem {
+    pub key: String,
+    pub label: String,
+    pub via: nyaaai_contract::shapes::model::Via,
+    pub facts: String,
+    pub efforts: Vec<nyaaai_contract::shapes::step::Effort>,
+}
+
+impl Shape for RegistryModelPicksResultOptionsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let via = shape::required(
+            object,
+            "via",
+            at,
+            nyaaai_contract::shapes::model::Via::decode_at,
+        )?;
+        let facts = shape::required(object, "facts", at, shape::text)?;
+        let efforts = shape::required(object, "efforts", at, |value, at| {
+            shape::list(value, at, nyaaai_contract::shapes::step::Effort::decode_at)
+        })?;
+        Ok(Self {
+            key,
+            label,
+            via,
+            facts,
+            efforts,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("key", Value::from(self.key.as_str()));
+        object.insert("label", Value::from(self.label.as_str()));
+        object.insert("via", self.via.encode());
+        object.insert("facts", Value::from(self.facts.as_str()));
+        object.insert(
+            "efforts",
+            Value::Array(self.efforts.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelPicksResultPicksItem {
+    pub picked: Option<String>,
+    pub marked: bool,
+    pub effort: Option<nyaaai_contract::shapes::step::Effort>,
+}
+
+impl Shape for RegistryModelPicksResultPicksItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let picked = shape::optional(object, "picked", at, shape::text)?;
+        let marked = shape::required(object, "marked", at, shape::flag)?;
+        let effort = shape::optional(
+            object,
+            "effort",
+            at,
+            nyaaai_contract::shapes::step::Effort::decode_at,
+        )?;
+        Ok(Self {
+            picked,
+            marked,
+            effort,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.picked {
+            object.insert("picked", Value::from(held.as_str()));
+        }
+        object.insert("marked", Value::Bool(self.marked));
+        if let Some(held) = &self.effort {
+            object.insert("effort", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelTableInput {
+    pub raw: SettingsRaw,
+    pub entries: Vec<SettingsEntry>,
+    pub seen: Vec<SettingsSeen>,
+}
+
+impl Shape for RegistryModelTableInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let raw = shape::required(object, "raw", at, SettingsRaw::decode_at)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(value, at, SettingsEntry::decode_at)
+        })?;
+        let seen = shape::required(object, "seen", at, |value, at| {
+            shape::list(value, at, SettingsSeen::decode_at)
+        })?;
+        Ok(Self { raw, entries, seen })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("raw", self.raw.encode());
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "seen",
+            Value::Array(self.seen.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelTableResult {
+    pub groups: Vec<RegistryModelTableResultGroupsItem>,
+    pub records: Record<Record<RegistryModelTableResultRecordsValueValue>>,
+}
+
+impl Shape for RegistryModelTableResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let groups = shape::required(object, "groups", at, |value, at| {
+            shape::list(value, at, RegistryModelTableResultGroupsItem::decode_at)
+        })?;
+        let records = shape::required(object, "records", at, |value, at| {
+            shape::record(value, at, |value, at| {
+                shape::record(
+                    value,
+                    at,
+                    RegistryModelTableResultRecordsValueValue::decode_at,
+                )
+            })
+        })?;
+        Ok(Self { groups, records })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "groups",
+            Value::Array(self.groups.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "records",
+            shape::record_value(&self.records, |held| {
+                shape::record_value(held, |held| held.encode())
+            }),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelTableResultGroupsItem {
+    pub entry: Option<String>,
+    pub label: String,
+    pub rows: Vec<SettingsRow>,
+}
+
+impl Shape for RegistryModelTableResultGroupsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let entry = shape::optional(object, "entry", at, shape::text)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, SettingsRow::decode_at)
+        })?;
+        Ok(Self { entry, label, rows })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.entry {
+            object.insert("entry", Value::from(held.as_str()));
+        }
+        object.insert("label", Value::from(self.label.as_str()));
+        object.insert(
+            "rows",
+            Value::Array(self.rows.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelTableResultRecordsValueValue {
+    pub verdict: RegistryModelTableResultRecordsValueValueVerdict,
+    pub added: bool,
+    pub checks: RegistryModelTableResultRecordsValueValueChecks,
+    pub cache: SettingsCache,
+    pub cost: f64,
+    pub estimated: bool,
+    pub date: String,
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValue {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let verdict = shape::required(
+            object,
+            "verdict",
+            at,
+            RegistryModelTableResultRecordsValueValueVerdict::decode_at,
+        )?;
+        let added = shape::required(object, "added", at, shape::flag)?;
+        let checks = shape::required(
+            object,
+            "checks",
+            at,
+            RegistryModelTableResultRecordsValueValueChecks::decode_at,
+        )?;
+        let cache = shape::required(object, "cache", at, SettingsCache::decode_at)?;
+        let cost = shape::required(object, "cost", at, shape::number)?;
+        let estimated = shape::required(object, "estimated", at, shape::flag)?;
+        let date = shape::required(object, "date", at, shape::text)?;
+        Ok(Self {
+            verdict,
+            added,
+            checks,
+            cache,
+            cost,
+            estimated,
+            date,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("verdict", self.verdict.encode());
+        object.insert("added", Value::Bool(self.added));
+        object.insert("checks", self.checks.encode());
+        object.insert("cache", self.cache.encode());
+        object.insert("cost", Value::Number(self.cost));
+        object.insert("estimated", Value::Bool(self.estimated));
+        object.insert("date", Value::from(self.date.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RegistryModelTableResultRecordsValueValueVerdict {
+    Passed(RegistryModelTableResultRecordsValueValueVerdictPassed),
+    Failed(RegistryModelTableResultRecordsValueValueVerdictFailed),
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValueVerdict {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "passed" => {
+                RegistryModelTableResultRecordsValueValueVerdictPassed::decode_at(value, at)
+                    .map(Self::Passed)
+            }
+            "failed" => {
+                RegistryModelTableResultRecordsValueValueVerdictFailed::decode_at(value, at)
+                    .map(Self::Failed)
+            }
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Passed(held) => held.encode(),
+            Self::Failed(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelTableResultRecordsValueValueChecks {
+    pub tool_plus: RegistryModelTableResultRecordsValueValueChecksToolPlus,
+    pub recovery: RegistryModelTableResultRecordsValueValueChecksRecovery,
+    pub reasoning: RegistryModelTableResultRecordsValueValueChecksReasoning,
+    pub schema: RegistryModelTableResultRecordsValueValueChecksSchema,
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValueChecks {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tool_plus = shape::required(
+            object,
+            "toolPlus",
+            at,
+            RegistryModelTableResultRecordsValueValueChecksToolPlus::decode_at,
+        )?;
+        let recovery = shape::required(
+            object,
+            "recovery",
+            at,
+            RegistryModelTableResultRecordsValueValueChecksRecovery::decode_at,
+        )?;
+        let reasoning = shape::required(
+            object,
+            "reasoning",
+            at,
+            RegistryModelTableResultRecordsValueValueChecksReasoning::decode_at,
+        )?;
+        let schema = shape::required(
+            object,
+            "schema",
+            at,
+            RegistryModelTableResultRecordsValueValueChecksSchema::decode_at,
+        )?;
+        Ok(Self {
+            tool_plus,
+            recovery,
+            reasoning,
+            schema,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("toolPlus", self.tool_plus.encode());
+        object.insert("recovery", self.recovery.encode());
+        object.insert("reasoning", self.reasoning.encode());
+        object.insert("schema", self.schema.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelTableResultRecordsValueValueVerdictPassed {}
+
+impl Shape for RegistryModelTableResultRecordsValueValueVerdictPassed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "passed")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("passed"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelTableResultRecordsValueValueVerdictFailed {
+    pub gate: SettingsGate,
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValueVerdictFailed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "failed")
+        })?;
+        let gate = shape::required(object, "gate", at, SettingsGate::decode_at)?;
+        Ok(Self { gate })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("failed"));
+        object.insert("gate", self.gate.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RegistryModelTableResultRecordsValueValueChecksToolPlus {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl RegistryModelTableResultRecordsValueValueChecksToolPlus {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValueChecksToolPlus {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RegistryModelTableResultRecordsValueValueChecksRecovery {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl RegistryModelTableResultRecordsValueValueChecksRecovery {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValueChecksRecovery {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RegistryModelTableResultRecordsValueValueChecksReasoning {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl RegistryModelTableResultRecordsValueValueChecksReasoning {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValueChecksReasoning {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RegistryModelTableResultRecordsValueValueChecksSchema {
+    Pass,
+    Fail,
+    NA,
+}
+
+impl RegistryModelTableResultRecordsValueValueChecksSchema {
+    pub const ALL: [Self; 3] = [Self::Pass, Self::Fail, Self::NA];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::NA => "n/a",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for RegistryModelTableResultRecordsValueValueChecksSchema {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelEditsInput {
+    pub raw: SettingsRaw,
+    pub entries: Vec<SettingsEntry>,
+    pub use_: nyaaai_contract::shapes::model::ModelUse,
+    pub seen: Vec<SettingsSeen>,
+    pub pick: SettingsPick,
+    pub zdr_only: bool,
+    pub edits: Vec<SettingsEdit>,
+}
+
+impl Shape for RegistryModelEditsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let raw = shape::required(object, "raw", at, SettingsRaw::decode_at)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(value, at, SettingsEntry::decode_at)
+        })?;
+        let use_ = shape::required(
+            object,
+            "use",
+            at,
+            nyaaai_contract::shapes::model::ModelUse::decode_at,
+        )?;
+        let seen = shape::required(object, "seen", at, |value, at| {
+            shape::list(value, at, SettingsSeen::decode_at)
+        })?;
+        let pick = shape::required(object, "pick", at, SettingsPick::decode_at)?;
+        let zdr_only = shape::required(object, "zdrOnly", at, shape::flag)?;
+        let edits = shape::required(object, "edits", at, |value, at| {
+            shape::list(value, at, SettingsEdit::decode_at)
+        })?;
+        Ok(Self {
+            raw,
+            entries,
+            use_,
+            seen,
+            pick,
+            zdr_only,
+            edits,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("raw", self.raw.encode());
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("use", self.use_.encode());
+        object.insert(
+            "seen",
+            Value::Array(self.seen.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("pick", self.pick.encode());
+        object.insert("zdrOnly", Value::Bool(self.zdr_only));
+        object.insert(
+            "edits",
+            Value::Array(self.edits.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelEditsResult {
+    pub steps: Vec<RegistryModelEditsResultStepsItem>,
+}
+
+impl Shape for RegistryModelEditsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(value, at, RegistryModelEditsResultStepsItem::decode_at)
+        })?;
+        Ok(Self { steps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryModelEditsResultStepsItem {
+    pub refused: Option<SettingsRefusal>,
+    pub change: Option<SettingsChange>,
+}
+
+impl Shape for RegistryModelEditsResultStepsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let refused = shape::optional(object, "refused", at, SettingsRefusal::decode_at)?;
+        let change = shape::optional(object, "change", at, SettingsChange::decode_at)?;
+        Ok(Self { refused, change })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.refused {
+            object.insert("refused", held.encode());
+        }
+        if let Some(held) = &self.change {
+            object.insert("change", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryTestRefusalsInput {
+    pub raw: SettingsRaw,
+    pub entry: String,
+    pub models: Vec<Option<RegistryTestRefusalsInputModelsItem>>,
+    pub reaches: Vec<nyaaai_contract::shapes::provider::KeyReach>,
+}
+
+impl Shape for RegistryTestRefusalsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let raw = shape::required(object, "raw", at, SettingsRaw::decode_at)?;
+        let entry = shape::required(object, "entry", at, shape::text)?;
+        let models = shape::required(object, "models", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, RegistryTestRefusalsInputModelsItem::decode_at)
+            })
+        })?;
+        let reaches = shape::required(object, "reaches", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::KeyReach::decode_at,
+            )
+        })?;
+        Ok(Self {
+            raw,
+            entry,
+            models,
+            reaches,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("raw", self.raw.encode());
+        object.insert("entry", Value::from(self.entry.as_str()));
+        object.insert(
+            "models",
+            Value::Array(
+                self.models
+                    .iter()
+                    .map(|held| held.as_ref().map_or(Value::Null, |held| held.encode()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "reaches",
+            Value::Array(self.reaches.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryTestRefusalsInputModelsItem {
+    pub id: String,
+    pub curated: bool,
+    pub tools: RegistryTestRefusalsInputModelsItemTools,
+    pub retestable: Option<()>,
+}
+
+impl Shape for RegistryTestRefusalsInputModelsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let curated = shape::required(object, "curated", at, shape::flag)?;
+        let tools = shape::required(
+            object,
+            "tools",
+            at,
+            RegistryTestRefusalsInputModelsItemTools::decode_at,
+        )?;
+        let retestable = shape::optional(object, "retestable", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            id,
+            curated,
+            tools,
+            retestable,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("curated", Value::Bool(self.curated));
+        object.insert("tools", self.tools.encode());
+        if self.retestable.is_some() {
+            object.insert("retestable", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RegistryTestRefusalsInputModelsItemTools {
+    Ok,
+    None,
+    NoZdrHost,
+}
+
+impl RegistryTestRefusalsInputModelsItemTools {
+    pub const ALL: [Self; 3] = [Self::Ok, Self::None, Self::NoZdrHost];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::None => "none",
+            Self::NoZdrHost => "noZdrHost",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for RegistryTestRefusalsInputModelsItemTools {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistryTestRefusalsResult {
+    pub models: Vec<Option<SettingsRefusal>>,
+    pub reaches: Vec<Option<SettingsRefusal>>,
+}
+
+impl Shape for RegistryTestRefusalsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let models = shape::required(object, "models", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, SettingsRefusal::decode_at)
+            })
+        })?;
+        let reaches = shape::required(object, "reaches", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, SettingsRefusal::decode_at)
+            })
+        })?;
+        Ok(Self { models, reaches })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "models",
+            Value::Array(
+                self.models
+                    .iter()
+                    .map(|held| held.as_ref().map_or(Value::Null, |held| held.encode()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "reaches",
+            Value::Array(
+                self.reaches
+                    .iter()
+                    .map(|held| held.as_ref().map_or(Value::Null, |held| held.encode()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsTextInput {
+    pub refusals: Vec<RegistrySettingsTextInputRefusalsItem>,
+    pub views: Vec<RegistrySettingsTextInputViewsItem>,
+}
+
+impl Shape for RegistrySettingsTextInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let refusals = shape::required(object, "refusals", at, |value, at| {
+            shape::list(value, at, RegistrySettingsTextInputRefusalsItem::decode_at)
+        })?;
+        let views = shape::required(object, "views", at, |value, at| {
+            shape::list(value, at, RegistrySettingsTextInputViewsItem::decode_at)
+        })?;
+        Ok(Self { refusals, views })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "refusals",
+            Value::Array(self.refusals.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "views",
+            Value::Array(self.views.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsTextInputRefusalsItem {
+    pub code: SettingsRefusal,
+    pub about: RegistrySettingsTextInputRefusalsItemAbout,
+}
+
+impl Shape for RegistrySettingsTextInputRefusalsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let code = shape::required(object, "code", at, SettingsRefusal::decode_at)?;
+        let about = shape::required(
+            object,
+            "about",
+            at,
+            RegistrySettingsTextInputRefusalsItemAbout::decode_at,
+        )?;
+        Ok(Self { code, about })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("code", self.code.encode());
+        object.insert("about", self.about.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsTextInputViewsItem {
+    pub status: SettingsStatus,
+    pub data_kept: Option<()>,
+}
+
+impl Shape for RegistrySettingsTextInputViewsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let status = shape::required(object, "status", at, SettingsStatus::decode_at)?;
+        let data_kept = shape::optional(object, "dataKept", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self { status, data_kept })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("status", self.status.encode());
+        if self.data_kept.is_some() {
+            object.insert("dataKept", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsTextInputRefusalsItemAbout {
+    pub provider: Option<String>,
+    pub field: Option<RegistrySettingsTextInputRefusalsItemAboutField>,
+    pub list: Option<String>,
+}
+
+impl Shape for RegistrySettingsTextInputRefusalsItemAbout {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let provider = shape::optional(object, "provider", at, shape::text)?;
+        let field = shape::optional(
+            object,
+            "field",
+            at,
+            RegistrySettingsTextInputRefusalsItemAboutField::decode_at,
+        )?;
+        let list = shape::optional(object, "list", at, shape::text)?;
+        Ok(Self {
+            provider,
+            field,
+            list,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.provider {
+            object.insert("provider", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.field {
+            object.insert("field", held.encode());
+        }
+        if let Some(held) = &self.list {
+            object.insert("list", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RegistrySettingsTextInputRefusalsItemAboutField {
+    Key,
+    Url,
+}
+
+impl RegistrySettingsTextInputRefusalsItemAboutField {
+    pub const ALL: [Self; 2] = [Self::Key, Self::Url];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Key => "key",
+            Self::Url => "url",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for RegistrySettingsTextInputRefusalsItemAboutField {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegistrySettingsTextResult {
+    pub refusals: Vec<String>,
+    pub views: Vec<String>,
+}
+
+impl Shape for RegistrySettingsTextResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let refusals = shape::required(object, "refusals", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let views = shape::required(object, "views", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { refusals, views })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "refusals",
+            Value::Array(
+                self.refusals
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "views",
+            Value::Array(
+                self.views
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
         );
         Value::Object(object)
     }

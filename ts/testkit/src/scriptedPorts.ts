@@ -143,7 +143,8 @@ export function scriptedModelRegistry(
 			reads += 1;
 			return stored;
 		},
-		record: async (entry, id, record) => {
+		record: async (entry, id, record, signal) => {
+			signal.throwIfAborted();
 			if (refused !== null) return refused;
 			written.push({ entry, id, record });
 			stored = { ...stored, tested: { ...stored.tested, [entry]: { ...stored.tested[entry], [id]: record } } };

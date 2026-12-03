@@ -1,0 +1,435 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "registry.modelEdits",
+	"name": "records",
+	"input": {
+		"raw": {
+			"records": {
+				"or1": {
+					"openrouter:acme/shared-1": {
+						"label": "Shared",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					},
+					"openrouter:acme/removed-1": {
+						"label": "Removed",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					},
+					"openrouter:acme/failed-1": {
+						"label": "Failed",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "fail",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						},
+						"estimated": true
+					}
+				},
+				"or2": {
+					"openrouter:acme/shared-1": {
+						"label": "Shared",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "explicit",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					},
+					"broken": {
+						"label": 1
+					}
+				},
+				"box1": {
+					"local:box1/acme:7b": {
+						"label": "Acme 7B",
+						"date": "2026-01-02",
+						"cost": 0.02,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "fail"
+						},
+						"reasoning": false,
+						"cache": "none",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					}
+				}
+			},
+			"added": {
+				"or1": [
+					"openrouter:acme/shared-1"
+				],
+				"or2": [
+					"openrouter:acme/shared-1"
+				],
+				"box1": [
+					"local:box1/acme:7b"
+				]
+			},
+			"hidden": [
+				"openai/gpt-*-luna",
+				"openrouter:acme/shared-1"
+			]
+		},
+		"entries": [
+			{
+				"id": "or1",
+				"kind": "openrouter",
+				"label": "Main"
+			},
+			{
+				"id": "or2",
+				"kind": "openrouter",
+				"label": "Spare"
+			},
+			{
+				"id": "box1",
+				"kind": "ollama",
+				"label": "Desk"
+			}
+		],
+		"use": {
+			"name": "compaction",
+			"requires": [
+				"schema"
+			],
+			"hides": false
+		},
+		"seen": [
+			{
+				"key": "openai/gpt-6-luna",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"price": {
+					"prompt": [
+						0.1,
+						0.2
+					],
+					"completion": [
+						0.4,
+						0.8
+					],
+					"tiers": []
+				},
+				"promptLimit": 400000,
+				"efforts": [
+					"low",
+					"high"
+				]
+			},
+			{
+				"key": "anthropic/claude-sonnet-5.5",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"price": {
+					"prompt": [
+						3,
+						6
+					],
+					"completion": [
+						15,
+						30
+					],
+					"tiers": []
+				},
+				"promptLimit": 1000000,
+				"efforts": [
+					"low",
+					"xhigh"
+				]
+			},
+			{
+				"key": "moonshotai/kimi-k3",
+				"status": "noZdrHost"
+			},
+			{
+				"key": "openrouter:acme/shared-1",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				},
+				"price": "unknown"
+			},
+			{
+				"key": "openrouter:acme/removed-1",
+				"status": "ok",
+				"via": {
+					"entry": "or1",
+					"label": "Main"
+				}
+			},
+			{
+				"key": "local:box1/acme:7b",
+				"status": "ok",
+				"via": {
+					"entry": "box1",
+					"label": "Desk"
+				},
+				"price": "free",
+				"promptLimit": 8192
+			}
+		],
+		"pick": {
+			"key": "anthropic/claude-sonnet-5.5",
+			"effort": "low"
+		},
+		"zdrOnly": true,
+		"edits": [
+			{
+				"kind": "record",
+				"entry": "or1",
+				"key": "openrouter:acme/fresh-1",
+				"label": "Fresh",
+				"toolPlus": "fail"
+			},
+			{
+				"kind": "record",
+				"entry": "or1",
+				"key": "openrouter:acme/fresh-1",
+				"label": " Fresh ",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "or1",
+				"key": "openrouter:acme/fresh-1",
+				"label": "Again",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "or1",
+				"key": "openrouter:acme/fresh-1",
+				"label": " ",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "or9",
+				"key": "openrouter:acme/fresh-1",
+				"label": "Fresh",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "or1",
+				"key": "openai/gpt-6-luna",
+				"label": "Luna",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "or1",
+				"key": "openrouter:openai/gpt-6-luna",
+				"label": "Luna",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "box1",
+				"key": "openrouter:acme/fresh-1",
+				"label": "Fresh",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "or1",
+				"key": "local:box1/gone:1b",
+				"label": "Gone",
+				"toolPlus": "pass"
+			},
+			{
+				"kind": "record",
+				"entry": "box1",
+				"key": "local:box1/gone:1b",
+				"label": "Gone",
+				"toolPlus": "pass"
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"change": {
+					"record": {
+						"label": "Fresh",
+						"date": "2026-01-01",
+						"cost": 0.01,
+						"checks": {
+							"toolPlus": "fail",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "none",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					}
+				}
+			},
+			{
+				"change": {
+					"added": {
+						"or1": [
+							"openrouter:acme/shared-1",
+							"openrouter:acme/fresh-1"
+						],
+						"or2": [
+							"openrouter:acme/shared-1"
+						],
+						"box1": [
+							"local:box1/acme:7b"
+						]
+					},
+					"record": {
+						"label": "Fresh",
+						"date": "2026-01-01",
+						"cost": 0.01,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "none",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					}
+				}
+			},
+			{
+				"change": {
+					"record": {
+						"label": "Again",
+						"date": "2026-01-01",
+						"cost": 0.01,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "none",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					}
+				}
+			},
+			{
+				"refused": "badRecord"
+			},
+			{
+				"refused": "missing"
+			},
+			{
+				"refused": "notRecordable"
+			},
+			{
+				"refused": "notRecordable"
+			},
+			{
+				"refused": "notRecordable"
+			},
+			{
+				"refused": "notRecordable"
+			},
+			{
+				"change": {
+					"added": {
+						"or1": [
+							"openrouter:acme/shared-1",
+							"openrouter:acme/fresh-1"
+						],
+						"or2": [
+							"openrouter:acme/shared-1"
+						],
+						"box1": [
+							"local:box1/acme:7b",
+							"local:box1/gone:1b"
+						]
+					},
+					"record": {
+						"label": "Gone",
+						"date": "2026-01-01",
+						"cost": 0.01,
+						"checks": {
+							"toolPlus": "pass",
+							"recovery": "pass",
+							"reasoning": "n/a",
+							"schema": "pass"
+						},
+						"reasoning": false,
+						"cache": "none",
+						"verifiedPrice": {
+							"prompt": 1,
+							"completion": 2
+						}
+					}
+				}
+			}
+		]
+	}
+}

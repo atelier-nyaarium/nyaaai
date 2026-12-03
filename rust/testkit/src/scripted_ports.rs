@@ -4,11 +4,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use nyaaai_contract::cancel::Unsubscribe;
+use nyaaai_contract::cancel::{CancelToken, Unsubscribe};
 use nyaaai_contract::entry_keys::{EntryKeys, KeyAnswer};
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::Record;
-use nyaaai_contract::model_registry::ModelRegistry;
+use nyaaai_contract::model_registry::{ModelRegistry, Recorded};
 use nyaaai_contract::provider_list::ProviderList;
 use nyaaai_contract::shapes::model::{ModelRow, StoredRegistry, TestRecord};
 use nyaaai_contract::shapes::provider::ProviderEntry;
@@ -219,13 +219,22 @@ impl ModelRegistry for ScriptedModelRegistry {
         locked(&self.state).stored.clone()
     }
 
-    fn record(&self, entry: &str, id: &str, record: TestRecord) -> BoxFuture<'_, Option<String>> {
-        let (entry, id) = (entry.to_owned(), id.to_owned());
+    fn record(
+        &self,
+        entry: &str,
+        id: &str,
+        record: TestRecord,
+        cancel: &CancelToken,
+    ) -> BoxFuture<'_, Recorded> {
+        let (entry, id, cancel) = (entry.to_owned(), id.to_owned(), cancel.clone());
         Box::pin(async move {
+            if cancel.is_cancelled() {
+                return Recorded::Cancelled;
+            }
             {
                 let mut state = locked(&self.state);
                 if let Some(why) = &state.refused {
-                    return Some(why.clone());
+                    return Recorded::Refused(why.clone());
                 }
                 let mut held = state.stored.tested.get(&entry).cloned().unwrap_or_default();
                 held.insert(id.clone(), record.clone());
@@ -233,7 +242,7 @@ impl ModelRegistry for ScriptedModelRegistry {
                 state.written.push((entry, id, record));
             }
             self.listeners.tell(|listener| listener());
-            None
+            Recorded::Written
         })
     }
 

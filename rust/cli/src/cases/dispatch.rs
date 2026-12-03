@@ -537,6 +537,26 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "registry.ids" => {
             run::<shapes::RegistryIdsInput, shapes::RegistryIdsResult>(input, super::registry::ids)
         }
+        "registry.modelPicks" => run::<
+            shapes::RegistryModelPicksInput,
+            shapes::RegistryModelPicksResult,
+        >(input, super::registry::model_picks),
+        "registry.modelTable" => run::<
+            shapes::RegistryModelTableInput,
+            shapes::RegistryModelTableResult,
+        >(input, super::registry::model_table),
+        "registry.modelEdits" => run::<
+            shapes::RegistryModelEditsInput,
+            shapes::RegistryModelEditsResult,
+        >(input, super::registry::model_edits),
+        "registry.testRefusals" => run::<
+            shapes::RegistryTestRefusalsInput,
+            shapes::RegistryTestRefusalsResult,
+        >(input, super::registry::test_refusals),
+        "registry.settingsText" => run::<
+            shapes::RegistrySettingsTextInput,
+            shapes::RegistrySettingsTextResult,
+        >(input, super::registry::settings_text),
         "view.unknown" => {
             run::<shapes::ViewUnknownInput, shapes::ViewUnknownResult>(input, super::view::unknown)
         }

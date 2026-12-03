@@ -42,12 +42,22 @@ pub use crate::provider::incarnation::EntryRegistry;
 pub use crate::provider::keyring::{Keyring, KeyringDeps, VouchedRead, vouched_keys};
 pub use crate::provider::kind::{KINDS, KindDeps, ProviderKind, kind_lines, provider_view};
 pub use crate::provider::resolver::{ModelResolver, Planned, Resolved};
+pub use crate::settings::model_edits::{
+    EffortChange, ModelChange, PickChange, RecordPlan, add_model, edit_effort, edit_pick,
+    edit_shown, edit_zdr_only, plan_record, remove_model,
+};
+pub use crate::settings::models::{
+    EntryLabel, ModelOption, ModelPick, RecordView, Served, StoredPick, TableGroup, TableRow,
+    TestVerdict, model_option, model_table, pick_of, reach_refusal, record_views, served_list,
+    test_refusal, test_verdict,
+};
 pub use crate::settings::provider_edits::{
     AddLine, EditError, KeyChange, ProviderChange, ProviderEdits, ProviderEditsDeps,
     ProviderStorage, ProviderStore, StoredProviders,
 };
 pub use crate::settings::provider_file::{export_providers, import_providers};
 pub use crate::settings::provider_list::Refusal;
+pub use crate::settings::text::{RefusalAbout, RefusalCode, refusal_text, status_text};
 pub use crate::step::{StepAssembler, reply_calls, reply_text};
 pub use crate::transport::TransportError;
 pub use crate::usage::meter::Meter;

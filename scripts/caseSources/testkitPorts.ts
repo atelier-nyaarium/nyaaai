@@ -307,6 +307,20 @@ export const testkitPortCases: CaseSource[] = [
 			],
 		},
 	},
+	{
+		kind: "testkit.modelRegistry",
+		name: "cancelled-record",
+		input: {
+			steps: [
+				{ op: "listen", name: "a" },
+				{ op: "refuse", why: "full" },
+				{ op: "record", entry: "e1", id: "openrouter:a/b", label: "L", cancelled: true },
+				{ op: "allow" },
+				{ op: "record", entry: "e1", id: "openrouter:a/b", label: "L", cancelled: true },
+				{ op: "read" },
+			],
+		},
+	},
 	offsetCase("none-set-stepped", "stepped", [], around(0, MIDNIGHT)),
 	offsetCase("none-set-wheel", "wheel", [], around(0, MIDNIGHT)),
 	offsetCase("none-set-scheduler", "scheduler", [], around(0, MIDNIGHT)),

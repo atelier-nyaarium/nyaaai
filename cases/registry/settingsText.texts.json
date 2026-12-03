@@ -1,0 +1,219 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "registry.settingsText",
+	"name": "texts",
+	"input": {
+		"refusals": [
+			{
+				"code": "invalid",
+				"about": {
+					"provider": "Main",
+					"field": "key"
+				}
+			},
+			{
+				"code": "rejected",
+				"about": {
+					"provider": "Main",
+					"field": "key"
+				}
+			},
+			{
+				"code": "unreachable",
+				"about": {
+					"provider": "Main",
+					"field": "key"
+				}
+			},
+			{
+				"code": "invalid",
+				"about": {
+					"provider": "Main",
+					"field": "url"
+				}
+			},
+			{
+				"code": "rejected",
+				"about": {
+					"provider": "Main",
+					"field": "url"
+				}
+			},
+			{
+				"code": "unreachable",
+				"about": {
+					"provider": "Main",
+					"field": "url"
+				}
+			},
+			{
+				"code": "invalid",
+				"about": {}
+			},
+			{
+				"code": "rejected",
+				"about": {}
+			},
+			{
+				"code": "unreachable",
+				"about": {}
+			},
+			{
+				"code": "noKey",
+				"about": {}
+			},
+			{
+				"code": "keyUnread",
+				"about": {}
+			},
+			{
+				"code": "notOffered",
+				"about": {}
+			},
+			{
+				"code": "unreachable",
+				"about": {
+					"provider": "Main"
+				}
+			},
+			{
+				"code": "noKey",
+				"about": {
+					"provider": "Main"
+				}
+			},
+			{
+				"code": "keyUnread",
+				"about": {
+					"provider": "Main"
+				}
+			},
+			{
+				"code": "notOffered",
+				"about": {
+					"list": "Chat"
+				}
+			},
+			{
+				"code": "insecure",
+				"about": {}
+			},
+			{
+				"code": "changed",
+				"about": {}
+			},
+			{
+				"code": "missing",
+				"about": {}
+			},
+			{
+				"code": "noEffort",
+				"about": {}
+			},
+			{
+				"code": "notInTable",
+				"about": {}
+			},
+			{
+				"code": "notAdded",
+				"about": {}
+			},
+			{
+				"code": "notPassed",
+				"about": {}
+			},
+			{
+				"code": "notRecordable",
+				"about": {}
+			},
+			{
+				"code": "badRecord",
+				"about": {}
+			},
+			{
+				"code": "testRunning",
+				"about": {}
+			},
+			{
+				"code": "noLister",
+				"about": {}
+			},
+			{
+				"code": "untestable",
+				"about": {}
+			},
+			{
+				"code": "noTools",
+				"about": {}
+			},
+			{
+				"code": "noZdrHost",
+				"about": {}
+			}
+		],
+		"views": [
+			{
+				"status": "ok"
+			},
+			{
+				"status": "retired"
+			},
+			{
+				"status": "noZdrHost"
+			},
+			{
+				"status": "noTools"
+			},
+			{
+				"status": "unknown"
+			},
+			{
+				"status": "unknown",
+				"dataKept": true
+			}
+		]
+	},
+	"expected": {
+		"refusals": [
+			"Not a key.",
+			"Main rejected the key.",
+			"Main is unreachable. The key was not saved.",
+			"Not a URL.",
+			"Main rejected the URL.",
+			"Main is unreachable. The URL was not saved.",
+			"Not a valid value.",
+			"The provider rejected the key.",
+			"The provider is unreachable.",
+			"Set a working key first.",
+			"The key could not be read.",
+			"That model is not on the list.",
+			"Main is unreachable.",
+			"Set a working Main key first.",
+			"The Main key could not be read.",
+			"That model is not on the Chat list.",
+			"Key not sent over http.",
+			"That provider was changed.",
+			"That provider was removed.",
+			"The model does not offer that effort.",
+			"That model is not in the table.",
+			"That model was not added manually.",
+			"Only a model that passed its test can be added.",
+			"Not a model to record.",
+			"The test result does not parse.",
+			"A test is already running.",
+			"No provider here lists models to test.",
+			"That model cannot be tested here.",
+			"This model has no tool support.",
+			"No zero-retention host takes tools for that model."
+		],
+		"views": [
+			"",
+			"Retired",
+			"No zero-retention host",
+			"No tool support",
+			"Not in the catalog",
+			"No zero-retention host"
+		]
+	}
+}

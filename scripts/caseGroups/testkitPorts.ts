@@ -192,6 +192,7 @@ export const portKinds = {
 					entry: z.string().exactOptional(),
 					id: z.string().exactOptional(),
 					label: z.string().exactOptional(),
+					cancelled: z.literal(true).exactOptional(),
 					why: z.string().exactOptional(),
 					unlistens: z.string().exactOptional(),
 				}),
@@ -207,6 +208,7 @@ export const portKinds = {
 					tested: z.array(z.string()).exactOptional(),
 					/** Null: written. */
 					outcome: z.string().nullable().exactOptional(),
+					cancelled: z.literal(true).exactOptional(),
 					reads: z.int(),
 					written: z.int(),
 				}),
@@ -237,7 +239,14 @@ export const portKinds = {
 				} else if (step.op === "refuse") registry.refuse(step.why ?? "");
 				else if (step.op === "allow") registry.refuse(null);
 				else if (step.op === "record") {
-					outcome = await registry.record(step.entry ?? "", step.id ?? "", recordOf(step.label ?? ""));
+					const caller = new AbortController();
+					if (step.cancelled) caller.abort();
+					outcome = await registry
+						.record(step.entry ?? "", step.id ?? "", recordOf(step.label ?? ""), caller.signal)
+						.catch((thrown) => {
+							if (thrown !== caller.signal.reason) throw thrown;
+							return undefined;
+						});
 					await settle();
 				} else {
 					const stored = registry.stored();
@@ -253,6 +262,7 @@ export const portKinds = {
 					heard,
 					...(seen ?? {}),
 					...(outcome === undefined ? {} : { outcome }),
+					...(step.op === "record" && outcome === undefined ? { cancelled: true as const } : {}),
 					reads: registry.reads(),
 					written: registry.written().length,
 				});
