@@ -489,4 +489,10 @@ export const threadShapeCases: CaseSource[] = [
 			head: "e1",
 		},
 	]),
+	history("VisibleFile", [
+		{ file: "f", whole: false },
+		{ file: "f", scope: "p", whole: true, hash: "h", held: ["a"] },
+		{ file: "f", whole: true, extra: 1 },
+		{ file: "f" },
+	]),
 ];

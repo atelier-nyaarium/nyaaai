@@ -1,0 +1,159 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.effects",
+	"name": "effects-a-rewound-run-leaves-the-view",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1a",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1a",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "f",
+					"from": 1,
+					"to": 99,
+					"whole": true,
+					"hash": "f1"
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 5,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 10,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "2a",
+				"runId": "r2",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r2",
+				"stepId": "2a",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "g",
+					"from": 1,
+					"to": 99,
+					"whole": true,
+					"hash": "g1"
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 15,
+				"end": "done"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 20,
+				"entry": "m2",
+				"runs": [
+					"r2"
+				]
+			}
+		]
+	},
+	"expected": {
+		"targets": [
+			{
+				"call": "1a/0",
+				"key": "file::f"
+			}
+		],
+		"stale": [],
+		"visible": [
+			{
+				"file": "f",
+				"whole": true,
+				"hash": "f1"
+			}
+		]
+	}
+}

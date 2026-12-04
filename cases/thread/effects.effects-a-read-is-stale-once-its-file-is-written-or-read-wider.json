@@ -1,0 +1,502 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.effects",
+	"name": "effects-a-read-is-stale-once-its-file-is-written-or-read-wider",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1a",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1a",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "f",
+					"from": 1,
+					"to": 10
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1b",
+				"runId": "r1",
+				"at": 3,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1b",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "f",
+					"from": 1,
+					"to": 50
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1c",
+				"runId": "r1",
+				"at": 4,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1c",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "g",
+					"from": 1,
+					"to": 10
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1d",
+				"runId": "r1",
+				"at": 5,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1d",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"g"
+					]
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1e",
+				"runId": "r1",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1e",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "f",
+					"from": 20,
+					"to": 30
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1f",
+				"runId": "r1",
+				"at": 7,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1f",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "short",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "h",
+					"from": 1,
+					"to": 5
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1g",
+				"runId": "r1",
+				"at": 8,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1g",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "h",
+					"from": 1,
+					"to": 9
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1h",
+				"runId": "r1",
+				"at": 9,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1h",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "k",
+					"from": 1,
+					"to": 5
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1i",
+				"runId": "r1",
+				"at": 10,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1i",
+				"index": 0,
+				"status": "failed",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": true
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"k"
+					]
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1j",
+				"runId": "r1",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1j",
+				"index": 0,
+				"status": "failed",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": true
+				},
+				"effect": {
+					"kind": "read",
+					"file": "k",
+					"from": 1,
+					"to": 9
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1k",
+				"runId": "r1",
+				"at": 12,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1k",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "resource",
+					"key": "symbol:a"
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 20,
+				"end": "done"
+			}
+		]
+	},
+	"expected": {
+		"targets": [
+			{
+				"call": "1a/0",
+				"key": "file::f"
+			},
+			{
+				"call": "1b/0",
+				"key": "file::f"
+			},
+			{
+				"call": "1c/0",
+				"key": "file::g"
+			},
+			{
+				"call": "1d/0"
+			},
+			{
+				"call": "1e/0",
+				"key": "file::f"
+			},
+			{
+				"call": "1f/0",
+				"key": "file::h"
+			},
+			{
+				"call": "1g/0",
+				"key": "file::h"
+			},
+			{
+				"call": "1h/0",
+				"key": "file::k"
+			},
+			{
+				"call": "1i/0"
+			},
+			{
+				"call": "1j/0",
+				"key": "file::k"
+			},
+			{
+				"call": "1k/0",
+				"key": "symbol:a"
+			}
+		],
+		"stale": [
+			"1c/0",
+			"1a/0"
+		],
+		"visible": [
+			{
+				"file": "f",
+				"whole": false
+			},
+			{
+				"file": "h",
+				"whole": false
+			},
+			{
+				"file": "k",
+				"whole": false
+			}
+		]
+	}
+}

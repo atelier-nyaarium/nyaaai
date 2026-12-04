@@ -4,8 +4,10 @@ use std::collections::HashSet;
 
 use nyaaai_agentic::thread::apply::{apply_event, apply_events, replay as replay_events};
 use nyaaai_agentic::thread::branch::{BranchInit, branch_of};
-use nyaaai_agentic::thread::entries::plan_cut as plan_cut_at;
+use nyaaai_agentic::thread::effects::{resource_key, stale_reads, visible_files_of};
+use nyaaai_agentic::thread::entries::{plan_cut as plan_cut_at, working_run};
 use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
+use nyaaai_contract::shapes::history::HistoryPart;
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::{ThreadEvent, ThreadRefusal};
 use nyaaai_testkit::cases::Outcome;
@@ -101,6 +103,33 @@ pub fn branch(input: ThreadBranchInput) -> Outcome<ThreadBranchResult> {
         })
         .collect();
     Ok(ThreadBranchResult { branches })
+}
+
+/// What the folded history's calls touched: each shown call's target, the stale reads, the files in view.
+pub fn effects(input: ThreadEffectsInput) -> Outcome<ThreadEffectsResult> {
+    let (thread, _) = applied(input.thread, input.events);
+    let history = history_of(&thread);
+    let targets = history
+        .runs
+        .iter()
+        .flat_map(|run| &run.steps)
+        .flat_map(|step| {
+            step.parts.iter().filter_map(move |part| match part {
+                HistoryPart::Call(call) => Some(ThreadEffectsResultTargetsItem {
+                    call: format!("{}/{}", step.id, call.index),
+                    key: resource_key(call.effect.as_ref()),
+                }),
+                _ => None,
+            })
+        })
+        .collect();
+    let current = working_run(&thread).map(|run| run.id.as_str());
+    let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
+    Ok(ThreadEffectsResult {
+        targets,
+        stale: stale_reads(&history.runs, &elided, current),
+        visible: visible_files_of(&history.runs, &elided, &history.restored),
+    })
 }
 
 /// The fold of the record the events leave, and the turns a request carries.

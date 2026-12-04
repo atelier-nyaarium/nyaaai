@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-VisibleFile",
+	"input": {
+		"set": "history",
+		"shape": "VisibleFile",
+		"texts": [
+			"{\"file\":\"f\",\"whole\":false}",
+			"{\"file\":\"f\",\"scope\":\"p\",\"whole\":true,\"hash\":\"h\",\"held\":[\"a\"]}",
+			"{\"file\":\"f\",\"whole\":true,\"extra\":1}",
+			"{\"file\":\"f\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"file\":\"f\",\"whole\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"file\":\"f\",\"scope\":\"p\",\"whole\":true,\"hash\":\"h\",\"held\":[\"a\"]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"file\":\"f\",\"whole\":true}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"whole"
+				]
+			}
+		]
+	}
+}

@@ -1,15 +1,17 @@
 import { applyEvent, applyEvents, replay } from "@nyaaai/agentic/thread/apply";
 import { branchOf } from "@nyaaai/agentic/thread/branch";
-import { planCut } from "@nyaaai/agentic/thread/entries";
+import { resourceKey, staleReads, visibleFilesOf } from "@nyaaai/agentic/thread/effects";
+import { planCut, workingRun } from "@nyaaai/agentic/thread/entries";
 import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
 import { z } from "@nyaaai/contract/shape";
-import { History } from "@nyaaai/contract/shapes/history";
+import { History, VisibleFile } from "@nyaaai/contract/shapes/history";
 import { Turn } from "@nyaaai/contract/shapes/step";
 import { Thread } from "@nyaaai/contract/shapes/thread";
 import { Replayed, ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { threadCases } from "../caseSources/thread";
 import { branchCases } from "../caseSources/threadBranch";
+import { effectCases } from "../caseSources/threadEffects";
 import { foldCases } from "../caseSources/threadFold";
 import { EMPTY } from "../caseSources/threadKit";
 
@@ -87,6 +89,34 @@ export const thread = caseGroup("thread", {
 				};
 			},
 		),
+		/** What the folded history's calls touched: each shown call's target, the stale reads, the files in view. */
+		effects: kind(
+			z.object(Start),
+			z.object({
+				targets: z.array(z.object({ call: z.string(), key: z.string().exactOptional() })),
+				stale: z.array(z.string()),
+				visible: z.array(VisibleFile),
+			}),
+			(input) => {
+				const { thread: held } = applied(input);
+				const history = historyOf(held);
+				const targets = history.runs.flatMap((run) =>
+					run.steps.flatMap((step) =>
+						step.parts.flatMap((part) => {
+							if (part.kind !== "call") return [];
+							const key = resourceKey(part.effect);
+							return [{ call: `${step.id}/${part.index}`, ...(key === undefined ? {} : { key }) }];
+						}),
+					),
+				);
+				const elided = new Set(history.covers.elided);
+				return {
+					targets,
+					stale: staleReads(history.runs, elided, workingRun(held)?.id),
+					visible: visibleFilesOf(history.runs, elided, history.restored),
+				};
+			},
+		),
 		/** The fold of the record the events leave, and the turns a request carries. */
 		fold: kind(
 			z.object({ ...Start, thoughts: z.boolean() }),
@@ -108,5 +138,5 @@ export const thread = caseGroup("thread", {
 			},
 		),
 	},
-	sources: casesFor("thread", [...threadCases, ...foldCases, ...branchCases]),
+	sources: casesFor("thread", [...threadCases, ...foldCases, ...branchCases, ...effectCases]),
 });

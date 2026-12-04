@@ -239,6 +239,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::thread::branch,
         ),
+        "thread.effects" => run::<shapes::ThreadEffectsInput, shapes::ThreadEffectsResult>(
+            input,
+            super::thread::effects,
+        ),
         "thread.fold" => {
             run::<shapes::ThreadFoldInput, shapes::ThreadFoldResult>(input, super::thread::fold)
         }

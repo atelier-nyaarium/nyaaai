@@ -2838,6 +2838,65 @@
 			],
 			"additionalProperties": false
 		},
+		"ThreadEffectsInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events"
+			],
+			"additionalProperties": false
+		},
+		"ThreadEffectsResult": {
+			"type": "object",
+			"properties": {
+				"targets": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"call": {
+								"type": "string"
+							},
+							"key": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"call"
+						],
+						"additionalProperties": false
+					}
+				},
+				"stale": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"visible": {
+					"type": "array",
+					"items": {
+						"$ref": "history.output.json#/$defs/VisibleFile"
+					}
+				}
+			},
+			"required": [
+				"targets",
+				"stale",
+				"visible"
+			],
+			"additionalProperties": false
+		},
 		"ThreadFoldInput": {
 			"type": "object",
 			"properties": {

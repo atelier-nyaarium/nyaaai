@@ -2693,6 +2693,62 @@
 				"branches"
 			]
 		},
+		"ThreadEffectsInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events"
+			]
+		},
+		"ThreadEffectsResult": {
+			"type": "object",
+			"properties": {
+				"targets": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"call": {
+								"type": "string"
+							},
+							"key": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"call"
+						]
+					}
+				},
+				"stale": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"visible": {
+					"type": "array",
+					"items": {
+						"$ref": "history.input.json#/$defs/VisibleFile"
+					}
+				}
+			},
+			"required": [
+				"targets",
+				"stale",
+				"visible"
+			]
+		},
 		"ThreadFoldInput": {
 			"type": "object",
 			"properties": {

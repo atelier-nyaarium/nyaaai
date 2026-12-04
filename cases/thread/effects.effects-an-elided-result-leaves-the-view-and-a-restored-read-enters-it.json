@@ -1,0 +1,241 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.effects",
+	"name": "effects-an-elided-result-leaves-the-view-and-a-restored-read-enters-it",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1a",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1a",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "f",
+					"from": 1,
+					"to": 99,
+					"whole": true,
+					"hash": "f1"
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1b",
+				"runId": "r1",
+				"at": 3,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1b",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "g",
+					"from": 1,
+					"to": 99,
+					"whole": true,
+					"hash": "g1"
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1c",
+				"runId": "r1",
+				"at": 4,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1c",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"f"
+					]
+				}
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r1",
+				"at": 9,
+				"text": "x1",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": [
+						"1a/0"
+					]
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false,
+						"effect": {
+							"kind": "read",
+							"file": "z",
+							"from": 1,
+							"to": 99,
+							"whole": true,
+							"hash": "z1"
+						}
+					},
+					{
+						"id": "d2",
+						"callId": "c-d2",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d2",
+						"isError": true,
+						"effect": {
+							"kind": "read",
+							"file": "y",
+							"from": 1,
+							"to": 99,
+							"whole": true,
+							"hash": "y1"
+						}
+					},
+					{
+						"id": "d3",
+						"callId": "c-d3",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d3",
+						"isError": false,
+						"effect": {
+							"kind": "resource",
+							"key": "symbol:a"
+						}
+					}
+				],
+				"retired": []
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 20,
+				"end": "done"
+			}
+		]
+	},
+	"expected": {
+		"targets": [
+			{
+				"call": "1a/0",
+				"key": "file::f"
+			},
+			{
+				"call": "1b/0",
+				"key": "file::g"
+			},
+			{
+				"call": "1c/0"
+			}
+		],
+		"stale": [],
+		"visible": [
+			{
+				"file": "z",
+				"whole": true,
+				"hash": "z1"
+			},
+			{
+				"file": "g",
+				"whole": true,
+				"hash": "g1"
+			}
+		]
+	}
+}

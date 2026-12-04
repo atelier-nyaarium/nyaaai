@@ -5120,6 +5120,121 @@ impl Shape for ThreadBranchResultBranchesItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadEffectsInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+}
+
+impl Shape for ThreadEffectsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        Ok(Self { thread, events })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadEffectsResult {
+    pub targets: Vec<ThreadEffectsResultTargetsItem>,
+    pub stale: Vec<String>,
+    pub visible: Vec<nyaaai_contract::shapes::history::VisibleFile>,
+}
+
+impl Shape for ThreadEffectsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let targets = shape::required(object, "targets", at, |value, at| {
+            shape::list(value, at, ThreadEffectsResultTargetsItem::decode_at)
+        })?;
+        let stale = shape::required(object, "stale", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let visible = shape::required(object, "visible", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::history::VisibleFile::decode_at,
+            )
+        })?;
+        Ok(Self {
+            targets,
+            stale,
+            visible,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "targets",
+            Value::Array(self.targets.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "stale",
+            Value::Array(
+                self.stale
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "visible",
+            Value::Array(self.visible.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadEffectsResultTargetsItem {
+    pub call: String,
+    pub key: Option<String>,
+}
+
+impl Shape for ThreadEffectsResultTargetsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let call = shape::required(object, "call", at, shape::text)?;
+        let key = shape::optional(object, "key", at, shape::text)?;
+        Ok(Self { call, key })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("call", Value::from(self.call.as_str()));
+        if let Some(held) = &self.key {
+            object.insert("key", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThreadFoldInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,

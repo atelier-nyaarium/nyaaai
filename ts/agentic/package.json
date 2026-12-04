@@ -78,6 +78,7 @@
 		"./step": "./src/step.ts",
 		"./thread/apply": "./src/thread/apply.ts",
 		"./thread/branch": "./src/thread/branch.ts",
+		"./thread/effects": "./src/thread/effects.ts",
 		"./thread/entries": "./src/thread/entries.ts",
 		"./thread/fold": "./src/thread/fold.ts",
 		"./transport": "./src/transport.ts",

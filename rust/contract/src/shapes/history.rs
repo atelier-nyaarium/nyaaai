@@ -391,6 +391,54 @@ impl Shape for HistorySummary {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct VisibleFile {
+    pub file: String,
+    pub scope: Option<String>,
+    pub whole: bool,
+    pub hash: Option<String>,
+    pub held: Option<Vec<String>>,
+}
+
+impl Shape for VisibleFile {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let file = shape::required(object, "file", at, shape::text)?;
+        let scope = shape::optional(object, "scope", at, shape::text)?;
+        let whole = shape::required(object, "whole", at, shape::flag)?;
+        let hash = shape::optional(object, "hash", at, shape::text)?;
+        let held_field = shape::optional(object, "held", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            file,
+            scope,
+            whole,
+            hash,
+            held: held_field,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("file", Value::from(self.file.as_str()));
+        if let Some(held) = &self.scope {
+            object.insert("scope", Value::from(held.as_str()));
+        }
+        object.insert("whole", Value::Bool(self.whole));
+        if let Some(held) = &self.hash {
+            object.insert("hash", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.held {
+            object.insert(
+                "held",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
 /// Decodes then encodes a named shape.
 pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
     let at = &mut Path::new();
@@ -402,6 +450,7 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "HistoryRun" => HistoryRun::decode_at(value, at).map(|held| held.encode()),
         "HistoryRead" => HistoryRead::decode_at(value, at).map(|held| held.encode()),
         "History" => History::decode_at(value, at).map(|held| held.encode()),
+        "VisibleFile" => VisibleFile::decode_at(value, at).map(|held| held.encode()),
         _ => return None,
     })
 }

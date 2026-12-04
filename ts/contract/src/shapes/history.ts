@@ -72,6 +72,17 @@ export const History = z.object({
 });
 export type History = z.infer<typeof History>;
 
+/** A file the model has in view. */
+export const VisibleFile = z.object({
+	file: z.string(),
+	scope: z.string().exactOptional(),
+	whole: z.boolean(),
+	hash: z.string().exactOptional(),
+	/** Tags of the calls held on it, for the consumer. */
+	held: z.array(z.string()).exactOptional(),
+});
+export type VisibleFile = z.infer<typeof VisibleFile>;
+
 export const historySet = shapeSet("history", {
 	HistoryCall,
 	HistoryPart,
@@ -80,4 +91,5 @@ export const historySet = shapeSet("history", {
 	HistoryRun,
 	HistoryRead,
 	History,
+	VisibleFile,
 });

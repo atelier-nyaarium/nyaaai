@@ -237,6 +237,34 @@
 				"restored"
 			],
 			"additionalProperties": false
+		},
+		"VisibleFile": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string"
+				},
+				"scope": {
+					"type": "string"
+				},
+				"whole": {
+					"type": "boolean"
+				},
+				"hash": {
+					"type": "string"
+				},
+				"held": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"file",
+				"whole"
+			],
+			"additionalProperties": false
 		}
 	}
 }
