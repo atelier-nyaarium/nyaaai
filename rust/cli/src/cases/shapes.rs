@@ -4770,6 +4770,73 @@ impl Shape for ThreadApplyResultRefusedItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadReplayInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<Value>,
+}
+
+impl Shape for ThreadReplayInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(value, at, shape::any)
+        })?;
+        Ok(Self { thread, events })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert("events", Value::Array(self.events.clone()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadReplayResult {
+    pub thread: nyaaai_contract::shapes::thread::Thread,
+    pub skipped: Vec<nyaaai_contract::shapes::thread_event::ReplaySkip>,
+}
+
+impl Shape for ThreadReplayResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::required(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let skipped = shape::required(object, "skipped", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ReplaySkip::decode_at,
+            )
+        })?;
+        Ok(Self { thread, skipped })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("thread", self.thread.encode());
+        object.insert(
+            "skipped",
+            Value::Array(self.skipped.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThreadFoldInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,

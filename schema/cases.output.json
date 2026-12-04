@@ -2666,6 +2666,41 @@
 			],
 			"additionalProperties": false
 		},
+		"ThreadReplayInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {}
+				}
+			},
+			"required": [
+				"events"
+			],
+			"additionalProperties": false
+		},
+		"ThreadReplayResult": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"skipped": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ReplaySkip"
+					}
+				}
+			},
+			"required": [
+				"thread",
+				"skipped"
+			],
+			"additionalProperties": false
+		},
 		"ThreadFoldInput": {
 			"type": "object",
 			"properties": {

@@ -14,6 +14,7 @@ import {
 	StepPart,
 	StepProducer,
 	StepTokens,
+	Thread,
 	TurnOutcome,
 } from "./thread";
 import { Cost } from "./usage";
@@ -36,6 +37,16 @@ export type RestoredRead = z.infer<typeof RestoredRead>;
 /** The first shown message and the count of rewinds and redos a title was made on. */
 export const TitleFence = z.object({ first: z.string(), moves: z.int().min(0) });
 export type TitleFence = z.infer<typeof TitleFence>;
+
+/** What holds a consumer's slots. */
+export const SlotHolder = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("thread") }),
+	z.object({ kind: z.literal("run"), id: z.string() }),
+	/** A message or a rewind. */
+	z.object({ kind: z.literal("entry"), id: z.string() }),
+	z.object({ kind: z.literal("call"), runId: z.string(), stepId: z.string(), index: z.int().min(0) }),
+]);
+export type SlotHolder = z.infer<typeof SlotHolder>;
 
 /** Each carries its own ids and times. */
 export const ThreadEvent = z.discriminatedUnion("kind", [
@@ -186,6 +197,7 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 	}),
 	/** The next run's defaults; an absent `effort` clears it. */
 	z.object({ kind: z.literal("configured"), model: z.string(), effort: z.string().exactOptional() }),
+	/** A held id of the same owner and run replaces that entry's payload. */
 	z.object({
 		kind: z.literal("custom"),
 		id: z.string(),
@@ -194,6 +206,8 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		owner: z.string(),
 		payload: z.unknown(),
 	}),
+	/** A consumer's data under one name. An absent `value` removes the name. */
+	z.object({ kind: z.literal("slots"), on: SlotHolder, name: z.string(), value: z.unknown().exactOptional() }),
 ]);
 export type ThreadEvent = z.infer<typeof ThreadEvent>;
 
@@ -217,4 +231,23 @@ export const ThreadRefusal = z.enum([
 ]);
 export type ThreadRefusal = z.infer<typeof ThreadRefusal>;
 
-export const threadEventSet = shapeSet("threadEvent", { RestoredRead, TitleFence, ThreadEvent, ThreadRefusal });
+/** A stored event that changed nothing on replay. `refusal` when `why` is `refused`. */
+export const ReplaySkip = z.object({
+	at: z.int().min(0),
+	why: z.enum(["refused", "unknownKind", "malformed"]),
+	refusal: ThreadRefusal.exactOptional(),
+});
+export type ReplaySkip = z.infer<typeof ReplaySkip>;
+
+export const Replayed = z.object({ thread: Thread, skipped: z.array(ReplaySkip) });
+export type Replayed = z.infer<typeof Replayed>;
+
+export const threadEventSet = shapeSet("threadEvent", {
+	RestoredRead,
+	TitleFence,
+	SlotHolder,
+	ThreadEvent,
+	ThreadRefusal,
+	ReplaySkip,
+	Replayed,
+});

@@ -84,6 +84,134 @@ impl Shape for TitleFence {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum SlotHolder {
+    Thread(SlotHolderThread),
+    Run(SlotHolderRun),
+    Entry(SlotHolderEntry),
+    Call(SlotHolderCall),
+}
+
+impl Shape for SlotHolder {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "thread" => SlotHolderThread::decode_at(value, at).map(Self::Thread),
+            "run" => SlotHolderRun::decode_at(value, at).map(Self::Run),
+            "entry" => SlotHolderEntry::decode_at(value, at).map(Self::Entry),
+            "call" => SlotHolderCall::decode_at(value, at).map(Self::Call),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Thread(held) => held.encode(),
+            Self::Run(held) => held.encode(),
+            Self::Entry(held) => held.encode(),
+            Self::Call(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlotHolderThread {}
+
+impl Shape for SlotHolderThread {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "thread")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("thread"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlotHolderRun {
+    pub id: String,
+}
+
+impl Shape for SlotHolderRun {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "run")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("run"));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlotHolderEntry {
+    pub id: String,
+}
+
+impl Shape for SlotHolderEntry {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "entry")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("entry"));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlotHolderCall {
+    pub run_id: String,
+    pub step_id: String,
+    pub index: u64,
+}
+
+impl Shape for SlotHolderCall {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "call")
+        })?;
+        let run_id = shape::required(object, "runId", at, shape::text)?;
+        let step_id = shape::required(object, "stepId", at, shape::text)?;
+        let index = shape::required(object, "index", at, shape::natural)?;
+        Ok(Self {
+            run_id,
+            step_id,
+            index,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("call"));
+        object.insert("runId", Value::from(self.run_id.as_str()));
+        object.insert("stepId", Value::from(self.step_id.as_str()));
+        object.insert("index", Value::Number(self.index as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum ThreadEvent {
     Message(ThreadEventMessage),
     MessagePrepared(ThreadEventMessagePrepared),
@@ -110,6 +238,7 @@ pub enum ThreadEvent {
     Titled(ThreadEventTitled),
     Configured(ThreadEventConfigured),
     Custom(ThreadEventCustom),
+    Slots(ThreadEventSlots),
 }
 
 impl Shape for ThreadEvent {
@@ -149,6 +278,7 @@ impl Shape for ThreadEvent {
             "titled" => ThreadEventTitled::decode_at(value, at).map(Self::Titled),
             "configured" => ThreadEventConfigured::decode_at(value, at).map(Self::Configured),
             "custom" => ThreadEventCustom::decode_at(value, at).map(Self::Custom),
+            "slots" => ThreadEventSlots::decode_at(value, at).map(Self::Slots),
             _ => Err(shape::no_branch(at, "kind")),
         }
     }
@@ -180,6 +310,7 @@ impl Shape for ThreadEvent {
             Self::Titled(held) => held.encode(),
             Self::Configured(held) => held.encode(),
             Self::Custom(held) => held.encode(),
+            Self::Slots(held) => held.encode(),
         }
     }
 }
@@ -1344,6 +1475,41 @@ impl Shape for ThreadEventCustom {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadEventSlots {
+    pub on: SlotHolder,
+    pub name: String,
+    pub value: Option<Value>,
+}
+
+impl Shape for ThreadEventSlots {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "slots")
+        })?;
+        let on = shape::required(object, "on", at, SlotHolder::decode_at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let value_field = shape::optional(object, "value", at, shape::any)?;
+        Ok(Self {
+            on,
+            name,
+            value: value_field,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("slots"));
+        object.insert("on", self.on.encode());
+        object.insert("name", Value::from(self.name.as_str()));
+        if let Some(held) = &self.value {
+            object.insert("value", held.clone());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThreadEventToolResultError {
     pub code: String,
     pub message: String,
@@ -1570,14 +1736,116 @@ impl Shape for ThreadRefusal {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReplaySkip {
+    pub at: u64,
+    pub why: ReplaySkipWhy,
+    pub refusal: Option<ThreadRefusal>,
+}
+
+impl Shape for ReplaySkip {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let at_field = shape::required(object, "at", at, shape::natural)?;
+        let why = shape::required(object, "why", at, ReplaySkipWhy::decode_at)?;
+        let refusal = shape::optional(object, "refusal", at, ThreadRefusal::decode_at)?;
+        Ok(Self {
+            at: at_field,
+            why,
+            refusal,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("at", Value::Number(self.at as f64));
+        object.insert("why", self.why.encode());
+        if let Some(held) = &self.refusal {
+            object.insert("refusal", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ReplaySkipWhy {
+    Refused,
+    UnknownKind,
+    Malformed,
+}
+
+impl ReplaySkipWhy {
+    pub const ALL: [Self; 3] = [Self::Refused, Self::UnknownKind, Self::Malformed];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Refused => "refused",
+            Self::UnknownKind => "unknownKind",
+            Self::Malformed => "malformed",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ReplaySkipWhy {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Replayed {
+    pub thread: crate::shapes::thread::Thread,
+    pub skipped: Vec<ReplaySkip>,
+}
+
+impl Shape for Replayed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::required(
+            object,
+            "thread",
+            at,
+            crate::shapes::thread::Thread::decode_at,
+        )?;
+        let skipped = shape::required(object, "skipped", at, |value, at| {
+            shape::list(value, at, ReplaySkip::decode_at)
+        })?;
+        Ok(Self { thread, skipped })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("thread", self.thread.encode());
+        object.insert(
+            "skipped",
+            Value::Array(self.skipped.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
 /// Decodes then encodes a named shape.
 pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
     let at = &mut Path::new();
     Some(match shape {
         "RestoredRead" => RestoredRead::decode_at(value, at).map(|held| held.encode()),
         "TitleFence" => TitleFence::decode_at(value, at).map(|held| held.encode()),
+        "SlotHolder" => SlotHolder::decode_at(value, at).map(|held| held.encode()),
         "ThreadEvent" => ThreadEvent::decode_at(value, at).map(|held| held.encode()),
         "ThreadRefusal" => ThreadRefusal::decode_at(value, at).map(|held| held.encode()),
+        "ReplaySkip" => ReplaySkip::decode_at(value, at).map(|held| held.encode()),
+        "Replayed" => Replayed::decode_at(value, at).map(|held| held.encode()),
         _ => return None,
     })
 }

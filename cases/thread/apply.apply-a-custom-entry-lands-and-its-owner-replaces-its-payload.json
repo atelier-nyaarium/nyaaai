@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.apply",
-	"name": "apply-a-custom-entry-lands-with-or-without-a-run",
+	"name": "apply-a-custom-entry-lands-and-its-owner-replaces-its-payload",
 	"input": {
 		"events": [
 			{
@@ -78,6 +78,30 @@
 				"at": 9,
 				"owner": "host",
 				"payload": 1
+			},
+			{
+				"kind": "custom",
+				"id": "c1",
+				"at": 20,
+				"owner": "host",
+				"payload": {
+					"type": "rules",
+					"session": "b"
+				}
+			},
+			{
+				"kind": "custom",
+				"id": "c1",
+				"at": 21,
+				"owner": "other",
+				"payload": 1
+			},
+			{
+				"kind": "custom",
+				"id": "m1",
+				"at": 22,
+				"owner": "host",
+				"payload": 1
 			}
 		]
 	},
@@ -104,7 +128,7 @@
 					"owner": "host",
 					"payload": {
 						"type": "rules",
-						"session": "a"
+						"session": "b"
 					}
 				},
 				{
@@ -151,6 +175,14 @@
 			{
 				"at": 8,
 				"refusal": "unknownRun"
+			},
+			{
+				"at": 10,
+				"refusal": "knownId"
+			},
+			{
+				"at": 11,
+				"refusal": "knownId"
 			}
 		]
 	}

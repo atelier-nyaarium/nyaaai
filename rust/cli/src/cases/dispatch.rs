@@ -223,6 +223,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "thread.apply" => {
             run::<shapes::ThreadApplyInput, shapes::ThreadApplyResult>(input, super::thread::apply)
         }
+        "thread.replay" => run::<shapes::ThreadReplayInput, shapes::ThreadReplayResult>(
+            input,
+            super::thread::replay,
+        ),
         "thread.fold" => {
             run::<shapes::ThreadFoldInput, shapes::ThreadFoldResult>(input, super::thread::fold)
         }

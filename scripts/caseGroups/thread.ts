@@ -1,10 +1,10 @@
-import { applyEvent } from "@nyaaai/agentic/thread/apply";
+import { applyEvent, replay } from "@nyaaai/agentic/thread/apply";
 import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
 import { z } from "@nyaaai/contract/shape";
 import { History } from "@nyaaai/contract/shapes/history";
 import { Turn } from "@nyaaai/contract/shapes/step";
 import { Thread } from "@nyaaai/contract/shapes/thread";
-import { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
+import { Replayed, ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { threadCases } from "../caseSources/thread";
 import { foldCases } from "../caseSources/threadFold";
@@ -40,6 +40,12 @@ function applied(input: { thread?: Thread; events: ThreadEvent[] }): { thread: T
 export const thread = caseGroup("thread", {
 	kinds: {
 		apply: kind(z.object(Start), z.object({ thread: Thread, refused: z.array(ThreadRefused) }), applied),
+		/** Stored events as a host reads them back. */
+		replay: kind(
+			z.object({ thread: Thread.exactOptional(), events: z.array(z.unknown()) }),
+			z.object({ ...Replayed.shape }),
+			(input) => replay(input.thread ?? EMPTY, input.events),
+		),
 		/** The fold of the record the events leave, and the turns a request carries. */
 		fold: kind(
 			z.object({ ...Start, thoughts: z.boolean() }),

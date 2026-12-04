@@ -1,15 +1,17 @@
 // The one writer of a conversation record's core fields.
 
+import { type Decoded, decode } from "@nyaaai/contract/shape";
 import type {
 	Entry,
 	KnownEntry,
 	MessageEntry,
+	Slots,
 	StepEntry,
 	StoredCall,
 	Thread,
 	ThreadRun,
 } from "@nyaaai/contract/shapes/thread";
-import type { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
+import { type Replayed, type ReplaySkip, ThreadEvent, type ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { entryId, foldDamaged, isKnown, redoable, rewindable, runOf, titleFence } from "./entries";
 
 ////////////////////////////////
@@ -67,6 +69,24 @@ function stepAt(thread: Thread, runId: string, id: string): { at: number; step: 
 	);
 	const step = thread.entries[at];
 	return step !== undefined && isKnown(step) && step.kind === "step" ? { at, step } : undefined;
+}
+
+/** One call of a stored step. */
+function callAt(
+	thread: Thread,
+	at: { runId: string; stepId: string; index: number },
+): { at: number; step: StepEntry; part: number; call: StoredCall } | ThreadRefusal {
+	if (runOf(thread, at.runId) === undefined) return "unknownRun";
+	const held = stepAt(thread, at.runId, at.stepId);
+	if (held === undefined) return "unknownStep";
+	const part = held.step.parts.findIndex((each) => each.kind === "call" && each.index === at.index);
+	const call = held.step.parts[part];
+	return call?.kind === "call" ? { ...held, part, call } : "unknownStep";
+}
+
+function withCall(thread: Thread, held: { at: number; step: StepEntry; part: number }, call: StoredCall): Thread {
+	const parts = held.step.parts.map((each, at) => (at === held.part ? call : each));
+	return replaced(thread, held.at, { ...held.step, parts });
 }
 
 function sameRuns(left: readonly string[], right: readonly string[]): boolean {
@@ -139,21 +159,16 @@ function runStarted(thread: Thread, event: EventOf<"runStarted">): Applied {
 
 /** Settles one call of a stored step, once; its run may have settled. */
 function toolResult(thread: Thread, event: EventOf<"toolResult">): Applied {
-	if (runOf(thread, event.runId) === undefined) return "unknownRun";
-	const held = stepAt(thread, event.runId, event.stepId);
-	if (held === undefined) return "unknownStep";
-	const part = held.step.parts.findIndex((each) => each.kind === "call" && each.index === event.index);
-	const call = held.step.parts[part];
-	if (call?.kind !== "call") return "unknownStep";
+	const held = callAt(thread, event);
+	if (typeof held === "string") return held;
+	const { call } = held;
 	if (call.status !== undefined) return "settledCall";
 	const { kind: _kind, runId: _runId, stepId: _stepId, index: _index, slots, ...outcome } = event;
-	const settled: StoredCall = {
+	return withCall(thread, held, {
 		...call,
 		...outcome,
 		...(slots === undefined ? {} : { slots: { ...call.slots, ...slots } }),
-	};
-	const parts = held.step.parts.map((each, at) => (at === part ? settled : each));
-	return replaced(thread, held.at, { ...held.step, parts });
+	});
 }
 
 /** The summary, its restored reads and the retired thoughts land together. */
@@ -235,9 +250,45 @@ function configured(thread: Thread, event: EventOf<"configured">): Thread {
 	return { ...rest, model: event.model, ...(event.effort === undefined ? {} : { effort: event.effort }) };
 }
 
+/** A held id of the same owner and run replaces that entry's payload in place. */
 function custom(thread: Thread, event: EventOf<"custom">): Applied {
 	if (event.runId !== undefined && runOf(thread, event.runId) === undefined) return "unknownRun";
-	return holdsId(thread, event.id) ? "knownId" : pushed(thread, event);
+	const at = thread.entries.findIndex((entry) => entryId(entry) === event.id);
+	const stored = thread.entries[at];
+	if (stored === undefined) return pushed(thread, event);
+	if (!isKnown(stored) || stored.kind !== "custom") return "knownId";
+	if (stored.owner !== event.owner || stored.runId !== event.runId) return "knownId";
+	return replaced(thread, at, { ...stored, payload: event.payload });
+}
+
+/** An absent value removes the name. A holder left with no name keeps no `slots`. */
+function slotted<T extends { slots?: Slots }>(holder: T, name: string, value: unknown): T {
+	const { slots: held, ...rest } = holder;
+	const { [name]: _dropped, ...kept } = held ?? {};
+	const next = value === undefined ? kept : { ...held, [name]: value };
+	return (Object.keys(next).length === 0 ? rest : { ...rest, slots: next }) as T;
+}
+
+function slots(thread: Thread, event: EventOf<"slots">): Applied {
+	const { on, name, value } = event;
+	switch (on.kind) {
+		case "thread":
+			return slotted(thread, name, value);
+		case "run":
+			if (runOf(thread, on.id) === undefined) return "unknownRun";
+			return withRun(thread, on.id, (run) => slotted(run, name, value));
+		case "entry": {
+			const at = thread.entries.findIndex((entry) => entryId(entry) === on.id);
+			const held = thread.entries[at];
+			if (held === undefined || !isKnown(held)) return "unknownEntry";
+			if (held.kind !== "message" && held.kind !== "rewind") return "unknownEntry";
+			return replaced(thread, at, slotted(held, name, value));
+		}
+		case "call": {
+			const held = callAt(thread, on);
+			return typeof held === "string" ? held : withCall(thread, held, slotted(held.call, name, value));
+		}
+	}
 }
 
 /** The thread with the event applied, or why nothing changed. */
@@ -298,6 +349,8 @@ export function applyEvent(thread: Thread, event: ThreadEvent): Applied {
 			return configured(thread, event);
 		case "custom":
 			return custom(thread, event);
+		case "slots":
+			return slots(thread, event);
 	}
 }
 
@@ -310,4 +363,28 @@ export function applyEvents(thread: Thread, events: readonly ThreadEvent[]): App
 		held = next;
 	}
 	return held;
+}
+
+const unknownKind = (raw: unknown, path: readonly unknown[]): boolean =>
+	path.length === 1 &&
+	path[0] === "kind" &&
+	typeof raw === "object" &&
+	raw !== null &&
+	typeof (raw as { kind?: unknown }).kind === "string";
+
+/** Loads a log: each stored event in turn. One this build cannot read or apply is skipped and listed. */
+export function replay(thread: Thread, events: readonly unknown[]): Replayed {
+	const skipped: ReplaySkip[] = [];
+	let held = thread;
+	for (const [at, raw] of events.entries()) {
+		const event = decode(ThreadEvent, raw) as Decoded<ThreadEvent>;
+		if (!event.ok) {
+			skipped.push({ at, why: unknownKind(raw, event.path) ? "unknownKind" : "malformed" });
+			continue;
+		}
+		const next = applyEvent(held, event.value);
+		if (isRefusal(next)) skipped.push({ at, why: "refused", refusal: next });
+		else held = next;
+	}
+	return { thread: held, skipped };
 }

@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use nyaaai_agentic::thread::apply::apply_event;
+use nyaaai_agentic::thread::apply::{apply_event, replay as replay_events};
 use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::{ThreadEvent, ThreadRefusal};
@@ -50,6 +50,15 @@ pub fn apply(input: ThreadApplyInput) -> Outcome<ThreadApplyResult> {
         .map(|(at, refusal)| ThreadApplyResultRefusedItem { at, refusal })
         .collect();
     Ok(ThreadApplyResult { thread, refused })
+}
+
+/// Stored events as a host reads them back.
+pub fn replay(input: ThreadReplayInput) -> Outcome<ThreadReplayResult> {
+    let replayed = replay_events(input.thread.unwrap_or_else(empty), &input.events);
+    Ok(ThreadReplayResult {
+        thread: replayed.thread,
+        skipped: replayed.skipped,
+    })
 }
 
 /// The fold of the record the events leave, and the turns a request carries.

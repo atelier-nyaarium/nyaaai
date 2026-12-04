@@ -9,7 +9,7 @@
 		"texts": [
 			"\"unknownRun\"",
 			"\"damaged\"",
-			"\"staleTitle\"",
+			"\"stale\"",
 			"\"unknown_run\"",
 			"\"other\""
 		]
@@ -25,8 +25,8 @@
 				"text": "\"damaged\""
 			},
 			{
-				"ok": false,
-				"path": []
+				"ok": true,
+				"text": "\"stale\""
 			},
 			{
 				"ok": false,

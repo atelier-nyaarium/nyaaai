@@ -2531,6 +2531,39 @@
 				"refused"
 			]
 		},
+		"ThreadReplayInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {}
+				}
+			},
+			"required": [
+				"events"
+			]
+		},
+		"ThreadReplayResult": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"skipped": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ReplaySkip"
+					}
+				}
+			},
+			"required": [
+				"thread",
+				"skipped"
+			]
+		},
 		"ThreadFoldInput": {
 			"type": "object",
 			"properties": {

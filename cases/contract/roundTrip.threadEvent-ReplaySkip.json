@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "threadEvent-ReplaySkip",
+	"input": {
+		"set": "threadEvent",
+		"shape": "ReplaySkip",
+		"texts": [
+			"{\"at\":0,\"why\":\"refused\",\"refusal\":\"unknownRun\"}",
+			"{\"at\":1,\"why\":\"unknownKind\"}",
+			"{\"at\":2,\"why\":\"malformed\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"at\":0,\"why\":\"refused\",\"refusal\":\"unknownRun\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"at\":1,\"why\":\"unknownKind\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"at\":2,\"why\":\"malformed\"}"
+			}
+		]
+	}
+}

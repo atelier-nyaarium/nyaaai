@@ -1,7 +1,7 @@
 // Conversation record cases.
 
 import type { Thread } from "@nyaaai/contract/shapes/thread";
-import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
+import type { SlotHolder, ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { CaseSource } from "../caseAdapter";
 import {
 	bound,
@@ -27,6 +27,13 @@ const apply = (name: string, events: ThreadEvent[], thread?: Thread): CaseSource
 	kind: "thread.apply",
 	name: `apply-${name}`,
 	input: { events, ...(thread === undefined ? {} : { thread }) },
+});
+
+const slot = (on: SlotHolder, name: string, value?: unknown): ThreadEvent => ({
+	kind: "slots",
+	on,
+	name,
+	...(value === undefined ? {} : { value }),
 });
 
 ////////////////////////////////
@@ -246,13 +253,53 @@ export const threadCases: CaseSource[] = [
 		{ kind: "configured", model: "m/one", effort: "high" },
 		{ kind: "configured", model: "m/two" },
 	]),
-	apply("a-custom-entry-lands-with-or-without-a-run", [
+	apply("a-custom-entry-lands-and-its-owner-replaces-its-payload", [
 		{ kind: "custom", id: "c1", at: 1, owner: "host", payload: { type: "rules", session: "a" } },
 		...ran(1, 2),
 		{ kind: "custom", id: "c2", runId: "r1", at: 9, owner: "host", payload: null },
 		{ kind: "custom", id: "c2", at: 9, owner: "host", payload: 1 },
 		{ kind: "custom", id: "c3", runId: "r9", at: 9, owner: "host", payload: 1 },
+		{ kind: "custom", id: "c1", at: 20, owner: "host", payload: { type: "rules", session: "b" } },
+		{ kind: "custom", id: "c1", at: 21, owner: "other", payload: 1 },
+		{ kind: "custom", id: "m1", at: 22, owner: "host", payload: 1 },
 	]),
+	apply("a-slot-is-set-replaced-and-removed-on-what-holds-it", [
+		...opened(1, 1),
+		step("r1", "s1", 2, [call(0)]),
+		settled("r1", 3),
+		{ kind: "rewind", id: "w1", at: 4, entry: "m1", runs: ["r1"] },
+		slot({ kind: "thread" }, "host", { tab: 1 }),
+		slot({ kind: "thread" }, "notes", null),
+		slot({ kind: "thread" }, "host", { tab: 2 }),
+		slot({ kind: "run", id: "r1" }, "host", "kept"),
+		slot({ kind: "entry", id: "m1" }, "host", [1]),
+		slot({ kind: "entry", id: "w1" }, "host", { receipt: "a" }),
+		slot({ kind: "call", runId: "r1", stepId: "s1", index: 0 }, "host", true),
+		slot({ kind: "run", id: "r1" }, "host"),
+		slot({ kind: "run", id: "r1" }, "never"),
+		slot({ kind: "run", id: "r9" }, "host", 1),
+		slot({ kind: "entry", id: "s1" }, "host", 1),
+		slot({ kind: "entry", id: "nobody" }, "host", 1),
+		slot({ kind: "call", runId: "r1", stepId: "s1", index: 4 }, "host", 1),
+		slot({ kind: "call", runId: "r1", stepId: "s9", index: 0 }, "host", 1),
+	]),
+	{
+		kind: "thread.replay",
+		name: "replay-a-log-skips-what-this-build-cannot-read-or-apply",
+		input: {
+			events: [
+				said("m1", 1),
+				{ kind: "pinned", id: "p1", at: 2 },
+				{ kind: "redo", id: 1 },
+				{ kind: 5 },
+				{ id: "x" },
+				"text",
+				bound("m1", "r1"),
+				started("r1", 3),
+				bound("m1", "r1"),
+			],
+		},
+	},
 	apply(
 		"a-damaged-step-refuses-a-new-run-and-keeps-every-entry",
 		[started("r2", 5), said("m2", 5), said("s1", 6), said("u1", 6), said("v1", 6)],

@@ -4,17 +4,22 @@
 
 use std::collections::HashSet;
 
+use nyaaai_contract::json::{Record, Value};
+use nyaaai_contract::shape::{PathPart, Shape};
 use nyaaai_contract::shapes::thread::{
     CoveredStep, CustomEntry, CutEntry, CutEntryMode, Entry, KnownEntry, MessageEntry,
     MessageEntryTaken, NoticeEntry, RedoEntry, RestoredReadEntry, RewindEntry, RotationEntry,
-    SkippedEntry, StepEntry, StepPart, StoredCallError, StoredCallResult, SummaryEntry, Thread,
-    ThreadRun, ThreadTitledBy, TurnEndEntry, UncutEntry, UsageEntry, UsageEntryPurpose,
+    SkippedEntry, Slots, StepEntry, StepPart, StoredCall, StoredCallError, StoredCallResult,
+    SummaryEntry, Thread, ThreadRun, ThreadTitledBy, TurnEndEntry, UncutEntry, UsageEntry,
+    UsageEntryPurpose,
 };
 use nyaaai_contract::shapes::thread_event::{
-    ThreadEvent, ThreadEventCutMode, ThreadEventMessageBound, ThreadEventMessagePrepared,
+    ReplaySkip, ReplaySkipWhy, Replayed, SlotHolder, ThreadEvent, ThreadEventCustom,
+    ThreadEventCutMode, ThreadEventMessageBound, ThreadEventMessagePrepared,
     ThreadEventMessageTaken, ThreadEventMessageWithdrawn, ThreadEventNotice, ThreadEventRewind,
-    ThreadEventRunStarted, ThreadEventSummary, ThreadEventTitled, ThreadEventTitledBy,
-    ThreadEventToolResult, ThreadEventUsage, ThreadEventUsagePurpose, ThreadRefusal,
+    ThreadEventRunStarted, ThreadEventSlots, ThreadEventSummary, ThreadEventTitled,
+    ThreadEventTitledBy, ThreadEventToolResult, ThreadEventUsage, ThreadEventUsagePurpose,
+    ThreadRefusal,
 };
 
 use super::entries::{
@@ -90,6 +95,57 @@ fn step_mut(thread: &mut Thread, at: usize) -> Result<&mut StepEntry, ThreadRefu
     match &mut thread.entries[at] {
         Entry::KnownEntry(KnownEntry::Step(step)) => Ok(step),
         _ => Err(ThreadRefusal::UnknownStep),
+    }
+}
+
+/// One call of a stored step, as its entry and part.
+fn call_at(
+    thread: &Thread,
+    run_id: &str,
+    step_id: &str,
+    index: u64,
+) -> Result<(usize, usize), ThreadRefusal> {
+    if run_of(thread, run_id).is_none() {
+        return Err(ThreadRefusal::UnknownRun);
+    }
+    let at = step_at(thread, run_id, step_id).ok_or(ThreadRefusal::UnknownStep)?;
+    let Entry::KnownEntry(KnownEntry::Step(step)) = &thread.entries[at] else {
+        return Err(ThreadRefusal::UnknownStep);
+    };
+    let part = step
+        .parts
+        .iter()
+        .position(|part| matches!(part, StepPart::Call(call) if call.index == index))
+        .ok_or(ThreadRefusal::UnknownStep)?;
+    Ok((at, part))
+}
+
+fn call_mut(
+    thread: &mut Thread,
+    (at, part): (usize, usize),
+) -> Result<&mut StoredCall, ThreadRefusal> {
+    match &mut step_mut(thread, at)?.parts[part] {
+        StepPart::Call(call) => Ok(call),
+        _ => Err(ThreadRefusal::UnknownStep),
+    }
+}
+
+/// An absent value removes the name. A holder left with no name keeps no slots.
+fn slotted(slots: &mut Option<Slots>, name: &str, value: Option<Value>) {
+    match value {
+        Some(value) => slots.get_or_insert_default().insert(name, value),
+        None => {
+            if let Some(held) = slots.as_mut() {
+                let mut kept = Record::new();
+                for (key, each) in held.iter().filter(|(key, _)| *key != name) {
+                    kept.insert(key, each.clone());
+                }
+                *held = kept;
+            }
+        }
+    }
+    if slots.as_ref().is_some_and(Record::is_empty) {
+        *slots = None;
     }
 }
 
@@ -204,19 +260,8 @@ fn with_run(thread: &mut Thread, id: &str, update: impl Fn(&mut ThreadRun)) {
 
 /// Settles one call of a stored step, once; its run may have settled.
 fn tool_result(thread: &mut Thread, event: ThreadEventToolResult) -> Applied {
-    if run_of(thread, &event.run_id).is_none() {
-        return Err(ThreadRefusal::UnknownRun);
-    }
-    let at = step_at(thread, &event.run_id, &event.step_id).ok_or(ThreadRefusal::UnknownStep)?;
-    let step = step_mut(thread, at)?;
-    let call = step
-        .parts
-        .iter_mut()
-        .find_map(|part| match part {
-            StepPart::Call(call) if call.index == event.index => Some(call),
-            _ => None,
-        })
-        .ok_or(ThreadRefusal::UnknownStep)?;
+    let held = call_at(thread, &event.run_id, &event.step_id, event.index)?;
+    let call = call_mut(thread, held)?;
     if call.status.is_some() {
         return Err(ThreadRefusal::SettledCall);
     }
@@ -588,28 +633,81 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
             thread.effort = event.effort;
             Ok(())
         }
-        ThreadEvent::Custom(event) => {
-            if let Some(run_id) = &event.run_id
-                && run_of(thread, run_id).is_none()
-            {
-                return Err(ThreadRefusal::UnknownRun);
-            }
-            if holds_id(thread, &event.id) {
-                return Err(ThreadRefusal::KnownId);
-            }
-            push(
-                thread,
-                KnownEntry::Custom(CustomEntry {
-                    id: event.id,
-                    at: event.at,
-                    run_id: event.run_id,
-                    owner: event.owner,
-                    payload: event.payload,
-                }),
-            );
+        ThreadEvent::Custom(event) => custom(thread, event),
+        ThreadEvent::Slots(event) => slots(thread, event),
+    }
+}
+
+/// A held id of the same owner and run replaces that entry's payload in place.
+fn custom(thread: &mut Thread, event: ThreadEventCustom) -> Applied {
+    if let Some(run_id) = &event.run_id
+        && run_of(thread, run_id).is_none()
+    {
+        return Err(ThreadRefusal::UnknownRun);
+    }
+    let Some(at) = thread
+        .entries
+        .iter()
+        .position(|entry| entry_id(entry) == Some(event.id.as_str()))
+    else {
+        push(
+            thread,
+            KnownEntry::Custom(CustomEntry {
+                id: event.id,
+                at: event.at,
+                run_id: event.run_id,
+                owner: event.owner,
+                payload: event.payload,
+            }),
+        );
+        return Ok(());
+    };
+    match &mut thread.entries[at] {
+        Entry::KnownEntry(KnownEntry::Custom(stored))
+            if stored.owner == event.owner && stored.run_id == event.run_id =>
+        {
+            stored.payload = event.payload;
             Ok(())
         }
+        _ => Err(ThreadRefusal::KnownId),
     }
+}
+
+/// Sets one name on the thread, a run, a message or rewind, or a call.
+fn slots(thread: &mut Thread, event: ThreadEventSlots) -> Applied {
+    let ThreadEventSlots { on, name, value } = event;
+    match on {
+        SlotHolder::Thread(_) => slotted(&mut thread.slots, &name, value),
+        SlotHolder::Run(run) => {
+            if run_of(thread, &run.id).is_none() {
+                return Err(ThreadRefusal::UnknownRun);
+            }
+            with_run(thread, &run.id, |held| {
+                slotted(&mut held.slots, &name, value.clone());
+            });
+        }
+        SlotHolder::Entry(entry) => {
+            let at = thread
+                .entries
+                .iter()
+                .position(|held| entry_id(held) == Some(entry.id.as_str()))
+                .ok_or(ThreadRefusal::UnknownEntry)?;
+            match &mut thread.entries[at] {
+                Entry::KnownEntry(KnownEntry::Message(message)) => {
+                    slotted(&mut message.slots, &name, value);
+                }
+                Entry::KnownEntry(KnownEntry::Rewind(rewind)) => {
+                    slotted(&mut rewind.slots, &name, value);
+                }
+                _ => return Err(ThreadRefusal::UnknownEntry),
+            }
+        }
+        SlotHolder::Call(call) => {
+            let held = call_at(thread, &call.run_id, &call.step_id, call.index)?;
+            slotted(&mut call_mut(thread, held)?.slots, &name, value);
+        }
+    }
+    Ok(())
 }
 
 /// Every event or none, stopping at the first refusal.
@@ -620,4 +718,45 @@ pub fn apply_events(thread: &mut Thread, events: impl IntoIterator<Item = Thread
     }
     *thread = held;
     Ok(())
+}
+
+/// A failure at `kind` of an object whose `kind` is text.
+fn unknown_kind(raw: &Value, path: &[PathPart]) -> bool {
+    matches!(path, [PathPart::Key(key)] if key == "kind")
+        && raw
+            .as_object()
+            .and_then(|object| object.get("kind"))
+            .is_some_and(|kind| kind.as_str().is_some())
+}
+
+/// Loads a log: each stored event in turn. One this build cannot read or apply is skipped and listed.
+pub fn replay(mut thread: Thread, events: &[Value]) -> Replayed {
+    let mut skipped = Vec::new();
+    for (at, raw) in events.iter().enumerate() {
+        let at = at as u64;
+        let event = match ThreadEvent::decode(raw) {
+            Ok(event) => event,
+            Err(refused) => {
+                let why = if unknown_kind(raw, &refused.path) {
+                    ReplaySkipWhy::UnknownKind
+                } else {
+                    ReplaySkipWhy::Malformed
+                };
+                skipped.push(ReplaySkip {
+                    at,
+                    why,
+                    refusal: None,
+                });
+                continue;
+            }
+        };
+        if let Err(refusal) = apply_event(&mut thread, event) {
+            skipped.push(ReplaySkip {
+                at,
+                why: ReplaySkipWhy::Refused,
+                refusal: Some(refusal),
+            });
+        }
+    }
+    Replayed { thread, skipped }
 }

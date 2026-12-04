@@ -1,0 +1,36 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "threadEvent-SlotHolder",
+	"input": {
+		"set": "threadEvent",
+		"shape": "SlotHolder",
+		"texts": [
+			"{\"kind\":\"thread\"}",
+			"{\"kind\":\"run\",\"id\":\"r1\"}",
+			"{\"kind\":\"entry\",\"id\":\"m1\"}",
+			"{\"kind\":\"call\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"thread\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"run\",\"id\":\"r1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"entry\",\"id\":\"m1\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"call\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0}"
+			}
+		]
+	}
+}

@@ -1,0 +1,294 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-slot-is-set-replaced-and-removed-on-what-holds-it",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 4,
+				"entry": "m1",
+				"runs": [
+					"r1"
+				]
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "thread"
+				},
+				"name": "host",
+				"value": {
+					"tab": 1
+				}
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "thread"
+				},
+				"name": "notes",
+				"value": null
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "thread"
+				},
+				"name": "host",
+				"value": {
+					"tab": 2
+				}
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "run",
+					"id": "r1"
+				},
+				"name": "host",
+				"value": "kept"
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "entry",
+					"id": "m1"
+				},
+				"name": "host",
+				"value": [
+					1
+				]
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "entry",
+					"id": "w1"
+				},
+				"name": "host",
+				"value": {
+					"receipt": "a"
+				}
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "call",
+					"runId": "r1",
+					"stepId": "s1",
+					"index": 0
+				},
+				"name": "host",
+				"value": true
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "run",
+					"id": "r1"
+				},
+				"name": "host"
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "run",
+					"id": "r1"
+				},
+				"name": "never"
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "run",
+					"id": "r9"
+				},
+				"name": "host",
+				"value": 1
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "entry",
+					"id": "s1"
+				},
+				"name": "host",
+				"value": 1
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "entry",
+					"id": "nobody"
+				},
+				"name": "host",
+				"value": 1
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "call",
+					"runId": "r1",
+					"stepId": "s1",
+					"index": 4
+				},
+				"name": "host",
+				"value": 1
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "call",
+					"runId": "r1",
+					"stepId": "s9",
+					"index": 0
+				},
+				"name": "host",
+				"value": 1
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true,
+					"slots": {
+						"host": [
+							1
+						]
+					}
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{}",
+							"slots": {
+								"host": true
+							}
+						}
+					]
+				},
+				{
+					"kind": "rewind",
+					"id": "w1",
+					"at": 4,
+					"entry": "m1",
+					"runs": [
+						"r1"
+					],
+					"slots": {
+						"host": {
+							"receipt": "a"
+						}
+					}
+				}
+			],
+			"slots": {
+				"host": {
+					"tab": 2
+				},
+				"notes": null
+			}
+		},
+		"refused": [
+			{
+				"at": 15,
+				"refusal": "unknownRun"
+			},
+			{
+				"at": 16,
+				"refusal": "unknownEntry"
+			},
+			{
+				"at": 17,
+				"refusal": "unknownEntry"
+			},
+			{
+				"at": 18,
+				"refusal": "unknownStep"
+			},
+			{
+				"at": 19,
+				"refusal": "unknownStep"
+			}
+		]
+	}
+}

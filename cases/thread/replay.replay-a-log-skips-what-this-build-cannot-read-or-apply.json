@@ -1,0 +1,101 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.replay",
+	"name": "replay-a-log-skips-what-this-build-cannot-read-or-apply",
+	"input": {
+		"events": [
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "pinned",
+				"id": "p1",
+				"at": 2
+			},
+			{
+				"kind": "redo",
+				"id": 1
+			},
+			{
+				"kind": 5
+			},
+			{
+				"id": "x"
+			},
+			"text",
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 3
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 3
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				}
+			]
+		},
+		"skipped": [
+			{
+				"at": 1,
+				"why": "unknownKind"
+			},
+			{
+				"at": 2,
+				"why": "malformed"
+			},
+			{
+				"at": 3,
+				"why": "malformed"
+			},
+			{
+				"at": 4,
+				"why": "malformed"
+			},
+			{
+				"at": 5,
+				"why": "malformed"
+			},
+			{
+				"at": 6,
+				"why": "refused",
+				"refusal": "unknownRun"
+			}
+		]
+	}
+}

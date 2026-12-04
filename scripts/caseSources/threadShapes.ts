@@ -388,6 +388,12 @@ export const threadShapeCases: CaseSource[] = [
 		{ first: "m1" },
 		{ first: "m1", moves: -1 },
 	]),
+	threadEvent("SlotHolder", [
+		{ kind: "thread" },
+		{ kind: "run", id: "r1" },
+		{ kind: "entry", id: "m1" },
+		{ kind: "call", runId: "r1", stepId: "s1", index: 0 },
+	]),
 	threadEvent("ThreadEvent", [
 		eventMessage,
 		{ kind: "messagePrepared", message: "m1" },
@@ -432,9 +438,28 @@ export const threadShapeCases: CaseSource[] = [
 		{ kind: "titled", title: "T", by: "model", fence: { first: "m1", moves: 0 } },
 		{ kind: "configured", model: "m", effort: "high" },
 		{ kind: "custom", id: "c1", runId: "r1", at: 1, owner: "o", payload: null },
+		{ kind: "slots", on: { kind: "thread" }, name: "note", value: { a: 1 } },
+		{ kind: "slots", on: { kind: "run", id: "r1" }, name: "note" },
+		{ kind: "slots", on: { kind: "entry", id: "m1" }, name: "note", value: null },
+		{ kind: "slots", on: { kind: "call", runId: "r1", stepId: "s1", index: 0 }, name: "note", value: 2 },
 		unknown,
 	]),
-	threadEvent("ThreadRefusal", ["unknownRun", "damaged", "staleTitle", "unknown_run", "other"]),
+	threadEvent("ThreadRefusal", ["unknownRun", "damaged", "stale", "unknown_run", "other"]),
+	threadEvent("ReplaySkip", [
+		{ at: 0, why: "refused", refusal: "unknownRun" },
+		{ at: 1, why: "unknownKind" },
+		{ at: 2, why: "malformed" },
+	]),
+	threadEvent("Replayed", [
+		{ thread: emptyThread, skipped: [] },
+		{
+			thread: filledThread,
+			skipped: [
+				{ at: 0, why: "unknownKind" },
+				{ at: 1, why: "refused", refusal: "stale" },
+			],
+		},
+	]),
 	history("HistoryCall", [historyCall, { ...historyCall, wireId: "w", effect: read }]),
 	history("HistoryPart", [
 		{ ...text, phase: "final" },

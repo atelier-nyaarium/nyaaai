@@ -56,6 +56,85 @@
 			],
 			"additionalProperties": false
 		},
+		"SlotHolder": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "thread"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "run"
+						},
+						"id": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "entry"
+						},
+						"id": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "call"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"stepId": {
+							"type": "string"
+						},
+						"index": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"stepId",
+						"index"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
 		"ThreadEvent": {
 			"oneOf": [
 				{
@@ -868,6 +947,28 @@
 						"payload"
 					],
 					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "slots"
+						},
+						"on": {
+							"$ref": "#/$defs/SlotHolder"
+						},
+						"name": {
+							"type": "string"
+						},
+						"value": {}
+					},
+					"required": [
+						"kind",
+						"on",
+						"name"
+					],
+					"additionalProperties": false
 				}
 			],
 			"x-tag": "kind"
@@ -891,6 +992,51 @@
 				"stale",
 				"damaged"
 			]
+		},
+		"ReplaySkip": {
+			"type": "object",
+			"properties": {
+				"at": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"why": {
+					"type": "string",
+					"enum": [
+						"refused",
+						"unknownKind",
+						"malformed"
+					]
+				},
+				"refusal": {
+					"$ref": "#/$defs/ThreadRefusal"
+				}
+			},
+			"required": [
+				"at",
+				"why"
+			],
+			"additionalProperties": false
+		},
+		"Replayed": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"skipped": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ReplaySkip"
+					}
+				}
+			},
+			"required": [
+				"thread",
+				"skipped"
+			],
+			"additionalProperties": false
 		}
 	}
 }

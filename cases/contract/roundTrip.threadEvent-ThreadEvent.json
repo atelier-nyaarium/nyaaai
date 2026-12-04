@@ -32,6 +32,10 @@
 			"{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\",\"moves\":0}}",
 			"{\"kind\":\"configured\",\"model\":\"m\",\"effort\":\"high\"}",
 			"{\"kind\":\"custom\",\"id\":\"c1\",\"runId\":\"r1\",\"at\":1,\"owner\":\"o\",\"payload\":null}",
+			"{\"kind\":\"slots\",\"on\":{\"kind\":\"thread\"},\"name\":\"note\",\"value\":{\"a\":1}}",
+			"{\"kind\":\"slots\",\"on\":{\"kind\":\"run\",\"id\":\"r1\"},\"name\":\"note\"}",
+			"{\"kind\":\"slots\",\"on\":{\"kind\":\"entry\",\"id\":\"m1\"},\"name\":\"note\",\"value\":null}",
+			"{\"kind\":\"slots\",\"on\":{\"kind\":\"call\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0},\"name\":\"note\",\"value\":2}",
 			"{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}"
 		]
 	},
@@ -136,6 +140,22 @@
 			{
 				"ok": true,
 				"text": "{\"kind\":\"custom\",\"id\":\"c1\",\"runId\":\"r1\",\"at\":1,\"owner\":\"o\",\"payload\":null}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"slots\",\"on\":{\"kind\":\"thread\"},\"name\":\"note\",\"value\":{\"a\":1}}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"slots\",\"on\":{\"kind\":\"run\",\"id\":\"r1\"},\"name\":\"note\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"slots\",\"on\":{\"kind\":\"entry\",\"id\":\"m1\"},\"name\":\"note\",\"value\":null}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"slots\",\"on\":{\"kind\":\"call\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0},\"name\":\"note\",\"value\":2}"
 			},
 			{
 				"ok": false,
