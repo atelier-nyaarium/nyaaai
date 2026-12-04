@@ -2716,6 +2716,55 @@
 			],
 			"additionalProperties": false
 		},
+		"ThreadFileInput": {
+			"type": "object",
+			"properties": {
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+					}
+				},
+				"torn": {
+					"type": "string"
+				},
+				"after": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events",
+				"torn",
+				"after"
+			],
+			"additionalProperties": false
+		},
+		"ThreadFileResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"read": {
+					"anyOf": [
+						{
+							"$ref": "threadEvent.output.json#/$defs/Replayed"
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": [
+				"text",
+				"read"
+			],
+			"additionalProperties": false
+		},
 		"ThreadPlanCutInput": {
 			"type": "object",
 			"properties": {

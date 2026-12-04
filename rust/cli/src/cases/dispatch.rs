@@ -231,6 +231,11 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::thread::replay,
         ),
+        "thread.file" => run_with::<shapes::ThreadFileInput, shapes::ThreadFileResult>(
+            input,
+            root,
+            super::thread::file,
+        ),
         "thread.planCut" => run::<shapes::ThreadPlanCutInput, shapes::ThreadPlanCutResult>(
             input,
             super::thread::plan_cut,

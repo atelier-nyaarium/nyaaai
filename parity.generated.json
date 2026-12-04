@@ -6222,6 +6222,7 @@
 		"cases/thread/effects.effects-held-tags-merge-and-outlast-a-read-and-a-write.json",
 		"cases/thread/effects.effects-one-path-in-two-scopes-is-two-files.json",
 		"cases/thread/effects.effects-the-newest-step-of-the-working-run-is-not-stale.json",
+		"cases/thread/file.file-a-write-cut-short-is-skipped-and-the-next-event-stands.json",
 		"cases/thread/fold.fold-a-call-carries-its-result-or-says-none-is-known.json",
 		"cases/thread/fold.fold-a-clear-cut-hides-what-is-above-and-starts-over.json",
 		"cases/thread/fold.fold-a-compact-cut-leaves-its-summary.json",

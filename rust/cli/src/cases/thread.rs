@@ -1,17 +1,20 @@
 //! Conversation record cases.
 
 use std::collections::HashSet;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 
 use nyaaai_agentic::thread::apply::{apply_event, apply_events, replay as replay_events};
 use nyaaai_agentic::thread::branch::{BranchInit, branch_of};
 use nyaaai_agentic::thread::effects::{resource_key, stale_reads, visible_files_of};
 use nyaaai_agentic::thread::entries::{plan_cut as plan_cut_at, working_run};
+use nyaaai_agentic::thread::file::{append_thread_file, read_thread_file, write_thread_file};
 use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
 use nyaaai_agentic::thread::handoff::{HandoffOptions, handoff_of};
 use nyaaai_contract::shapes::history::HistoryPart;
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::{ThreadEvent, ThreadRefusal};
-use nyaaai_testkit::cases::Outcome;
+use nyaaai_testkit::cases::{CaseContext, Outcome, failed};
 
 use super::shapes::*;
 
@@ -71,6 +74,27 @@ pub fn replay(input: ThreadReplayInput) -> Outcome<ThreadReplayResult> {
     Ok(ThreadReplayResult {
         thread: replayed.thread,
         skipped: replayed.skipped,
+    })
+}
+
+/// A file's text and what it reads back as. `torn` is a write cut short after `events`.
+pub fn file(input: ThreadFileInput, context: &CaseContext) -> Outcome<ThreadFileResult> {
+    let path = context.tmp()?.join("thread.jsonl");
+    write_thread_file(&path, &empty()).map_err(failed)?;
+    for event in &input.events {
+        append_thread_file(&path, event).map_err(failed)?;
+    }
+    OpenOptions::new()
+        .append(true)
+        .open(&path)
+        .and_then(|mut file| file.write_all(input.torn.as_bytes()))
+        .map_err(failed)?;
+    for event in &input.after {
+        append_thread_file(&path, event).map_err(failed)?;
+    }
+    Ok(ThreadFileResult {
+        text: fs::read_to_string(&path).map_err(failed)?,
+        read: read_thread_file(&path).map_err(failed)?,
     })
 }
 

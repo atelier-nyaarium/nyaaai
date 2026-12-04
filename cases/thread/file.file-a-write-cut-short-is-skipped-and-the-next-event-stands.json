@@ -1,0 +1,58 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.file",
+	"name": "file-a-write-cut-short-is-skipped-and-the-next-event-stands",
+	"input": {
+		"events": [
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			}
+		],
+		"torn": "\n{\"kind\":\"messageBo",
+		"after": [
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 2,
+				"text": "m2"
+			}
+		]
+	},
+	"expected": {
+		"text": "{\"version\":1,\"id\":\"t1\",\"title\":\"\",\"createdAt\":0,\"lastActivity\":0,\"runs\":[],\"entries\":[]}\n{\"kind\":\"message\",\"id\":\"m1\",\"at\":1,\"text\":\"m1\"}\n{\"kind\":\"messageBo\n{\"kind\":\"message\",\"id\":\"m2\",\"at\":2,\"text\":\"m2\"}",
+		"read": {
+			"thread": {
+				"version": 1,
+				"id": "t1",
+				"title": "",
+				"createdAt": 0,
+				"lastActivity": 2,
+				"runs": [],
+				"entries": [
+					{
+						"kind": "message",
+						"id": "m1",
+						"at": 1,
+						"text": "m1"
+					},
+					{
+						"kind": "message",
+						"id": "m2",
+						"at": 2,
+						"text": "m2"
+					}
+				]
+			},
+			"skipped": [
+				{
+					"at": 1,
+					"why": "malformed"
+				}
+			]
+		}
+	}
+}

@@ -87,6 +87,7 @@
 		"./thread/branch": "./src/thread/branch.ts",
 		"./thread/effects": "./src/thread/effects.ts",
 		"./thread/entries": "./src/thread/entries.ts",
+		"./thread/file": "./src/thread/file.ts",
 		"./thread/fold": "./src/thread/fold.ts",
 		"./thread/handoff": "./src/thread/handoff.ts",
 		"./transport": "./src/transport.ts",

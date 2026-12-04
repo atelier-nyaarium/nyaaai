@@ -2577,6 +2577,53 @@
 				"skipped"
 			]
 		},
+		"ThreadFileInput": {
+			"type": "object",
+			"properties": {
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				},
+				"torn": {
+					"type": "string"
+				},
+				"after": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events",
+				"torn",
+				"after"
+			]
+		},
+		"ThreadFileResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"read": {
+					"anyOf": [
+						{
+							"$ref": "threadEvent.input.json#/$defs/Replayed"
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": [
+				"text",
+				"read"
+			]
+		},
 		"ThreadPlanCutInput": {
 			"type": "object",
 			"properties": {

@@ -4878,6 +4878,84 @@ impl Shape for ThreadReplayResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadFileInput {
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+    pub torn: String,
+    pub after: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+}
+
+impl Shape for ThreadFileInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        let torn = shape::required(object, "torn", at, shape::text)?;
+        let after = shape::required(object, "after", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        Ok(Self {
+            events,
+            torn,
+            after,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("torn", Value::from(self.torn.as_str()));
+        object.insert(
+            "after",
+            Value::Array(self.after.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadFileResult {
+    pub text: String,
+    pub read: Option<nyaaai_contract::shapes::thread_event::Replayed>,
+}
+
+impl Shape for ThreadFileResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let read = shape::required(object, "read", at, |value, at| {
+            shape::nullable(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::Replayed::decode_at,
+            )
+        })?;
+        Ok(Self { text, read })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert(
+            "read",
+            self.read.as_ref().map_or(Value::Null, |held| held.encode()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThreadPlanCutInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,

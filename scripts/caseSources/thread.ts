@@ -428,6 +428,11 @@ export const threadCases: CaseSource[] = [
 			],
 		},
 	},
+	{
+		kind: "thread.file",
+		name: "file-a-write-cut-short-is-skipped-and-the-next-event-stands",
+		input: { events: [said("m1", 1)], torn: '\n{"kind":"messageBo', after: [said("m2", 2)] },
+	},
 	apply(
 		"a-damaged-step-refuses-a-new-run-and-keeps-every-entry",
 		[started("r2", 5), said("m2", 5), said("s1", 6), said("u1", 6), said("v1", 6)],

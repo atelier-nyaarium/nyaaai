@@ -1,7 +1,9 @@
+import { appendFileSync, readFileSync } from "node:fs";
 import { applyEvent, applyEvents, replay } from "@nyaaai/agentic/thread/apply";
 import { branchOf } from "@nyaaai/agentic/thread/branch";
 import { resourceKey, staleReads, visibleFilesOf } from "@nyaaai/agentic/thread/effects";
 import { planCut, workingRun } from "@nyaaai/agentic/thread/entries";
+import { appendThreadFile, readThreadFile, writeThreadFile } from "@nyaaai/agentic/thread/file";
 import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
 import { handoffOf } from "@nyaaai/agentic/thread/handoff";
 import { z } from "@nyaaai/contract/shape";
@@ -63,6 +65,20 @@ export const thread = caseGroup("thread", {
 			z.object({ thread: Thread.exactOptional(), events: z.array(z.unknown()) }),
 			z.object({ ...Replayed.shape }),
 			(input) => replay(input.thread ?? EMPTY, input.events),
+		),
+		/** A file's text and what it reads back as. `torn` is a write cut short after `events`. */
+		file: kind(
+			z.object({ events: z.array(ThreadEvent), torn: z.string(), after: z.array(ThreadEvent) }),
+			z.object({ text: z.string(), read: Replayed.nullable() }),
+			async ({ events, torn, after }, context) => {
+				const path = `${context.tmp()}/thread.jsonl`;
+				await writeThreadFile(path, EMPTY);
+				for (const event of events) await appendThreadFile(path, event);
+				appendFileSync(path, torn);
+				for (const event of after) await appendThreadFile(path, event);
+				return { text: readFileSync(path, "utf8"), read: await readThreadFile(path) };
+			},
+			{ context: true },
 		),
 		/** Where a cut at each row would reach. No `through` refuses it. */
 		planCut: kind(
