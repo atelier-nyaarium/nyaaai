@@ -60,6 +60,14 @@ pub fn skip_reason_of(failure: &Failure) -> SkipReason {
         FailureCategory::Network => SkipReason::Network,
         FailureCategory::OutOfCredit => SkipReason::Credit,
         FailureCategory::NotFound => SkipReason::Model,
-        _ => SkipReason::Unavailable,
+        FailureCategory::Refused
+        | FailureCategory::BadRequest
+        | FailureCategory::ReplayRejected
+        | FailureCategory::RateLimited
+        | FailureCategory::Unavailable
+        | FailureCategory::Stream
+        | FailureCategory::Empty
+        | FailureCategory::Truncated
+        | FailureCategory::Idle => SkipReason::Unavailable,
     }
 }

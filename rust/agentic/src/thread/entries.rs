@@ -380,12 +380,15 @@ pub fn placed_entries(thread: &Thread) -> Vec<&Entry> {
     placed
 }
 
-/// Display order: as sent, and each summary below the last run it covers whole. One a rewind voids is left out.
+/// Display order: as sent, and each summary below the last run it covers whole. Rewound runs and the summaries they void are left out.
 pub fn shown_entries(thread: &Thread) -> Vec<&Entry> {
     let rewound = rewound_runs(thread);
     let mut below: HashMap<&str, Vec<&Entry>> = HashMap::new();
     let mut rest = placed_entries(thread);
     rest.retain(|entry| {
+        if entry_run(entry).is_some_and(|run| rewound.contains(run)) {
+            return false;
+        }
         let Some(KnownEntry::Summary(held)) = is_known(entry) else {
             return true;
         };

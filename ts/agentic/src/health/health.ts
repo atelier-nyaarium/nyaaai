@@ -356,8 +356,17 @@ export class ProviderHealth implements Gate {
 				case "badRequest":
 				case "replayRejected":
 					return;
-				default:
+				case "notFound":
+				case "rateLimited":
+				case "unavailable":
+				case "stream":
+				case "empty":
+				case "truncated":
+				case "idle":
 					if (onward) this.gate.cool(era.gates, keyOf(route), failure.retryAfterMs);
+					return;
+				default:
+					failure.category satisfies never;
 			}
 		});
 		return false;

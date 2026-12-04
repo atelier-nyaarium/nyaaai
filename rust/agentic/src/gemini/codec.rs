@@ -3,9 +3,9 @@
 use nyaaai_contract::json::{Object, Record, Value, number_to_string, stringify_json};
 use nyaaai_contract::shapes::step::{
     CanonicalRequest, CodecFacts, Effort, Encoded, Failure, FailureCategory, FinishReason,
-    HeaderList, NormalizedUsage, Serving, SseItem, StepEvent, StepEventCall, StepEventFinish,
-    StepEventText, StepEventThought, StepEventUsage, StepResult, ThoughtPart,
-    ThoughtPartSegmentsItem, ThoughtPartSegmentsItemKind, ToolSpec, Turn, TurnPart, TurnStep,
+    HeaderList, NormalizedUsage, Serving, StepEvent, StepEventCall, StepEventFinish, StepEventText,
+    StepEventThought, StepEventUsage, StepResult, ThoughtPart, ThoughtPartSegmentsItem,
+    ThoughtPartSegmentsItemKind, ToolSpec, Turn, TurnPart, TurnStep,
 };
 use nyaaai_contract::text::encode_path_segment;
 
@@ -15,8 +15,8 @@ use crate::loose::{
     amount_at, error_body, errored, items_at, number_at, object_at, object_of, text_at, text_or,
 };
 use crate::native::{
-    Host, HostStatus, arguments_of, assembled, current_turn_from, parsed_chunk, schema_prompt,
-    serving_events, stream_failure, system_texts, wire_error,
+    ChunkReader, Host, HostStatus, Json, ReplyStream, arguments_of, assembled, current_turn_from,
+    schema_prompt, serving_events, stream_failure, system_texts, wire_error,
 };
 use crate::schema_projection::strict_schema;
 
@@ -550,55 +550,18 @@ impl<'a> Decoder<'a> {
     }
 }
 
-struct GeminiStream<'a> {
-    decoder: Decoder<'a>,
-    over: bool,
-    failed: Option<ProviderError>,
-}
-
-impl StreamDecoder for GeminiStream<'_> {
-    fn over(&self) -> bool {
-        self.over
+impl ChunkReader for Decoder<'_> {
+    fn chunk(
+        &mut self,
+        chunk: &Json,
+        _event: Option<&str>,
+        events: &mut Vec<StepEvent>,
+    ) -> Result<(), ProviderError> {
+        Decoder::chunk(self, chunk, events)
     }
 
-    fn push(&mut self, item: &SseItem, events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
-        if let Some(error) = &self.failed {
-            return Err(error.clone());
-        }
-        if self.over {
-            return Ok(());
-        }
-        let result = match item {
-            SseItem::Comment(_) => Ok(()),
-            SseItem::Done(_) => {
-                self.over = true;
-                Ok(())
-            }
-            SseItem::Data(data) => {
-                parsed_chunk(&data.data).and_then(|chunk| self.decoder.chunk(&chunk, events))
-            }
-        };
-        if let Err(error) = &result {
-            self.failed = Some(error.clone());
-            self.over = true;
-        }
-        result
-    }
-
-    fn end(&mut self, _events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
-        if let Some(error) = &self.failed {
-            return Err(error.clone());
-        }
-        if self.decoder.finished {
-            return Ok(());
-        }
-        let error = failed(
-            FailureCategory::Truncated,
-            "The stream ended before a finish reason.",
-            FailureExtra::default(),
-        );
-        self.failed = Some(error.clone());
-        Err(error)
+    fn early(&self) -> Option<&'static str> {
+        (!self.finished).then_some("The stream ended before a finish reason.")
     }
 }
 
@@ -635,11 +598,7 @@ impl<H: Host> Codec for GeminiCodec<H> {
     }
 
     fn stream(&self) -> Box<dyn StreamDecoder + '_> {
-        Box::new(GeminiStream {
-            decoder: Decoder::new(&self.host),
-            over: false,
-            failed: None,
-        })
+        Box::new(ReplyStream::new(Decoder::new(&self.host)))
     }
 
     fn complete(&self, body: &Value) -> Result<StepResult, ProviderError> {

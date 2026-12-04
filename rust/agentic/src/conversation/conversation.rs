@@ -265,6 +265,23 @@ struct Compaction {
     begun: AtomicBool,
 }
 
+/// What holds the conversation, one at a time.
+#[derive(Clone)]
+enum Activity {
+    Run(Arc<Working>),
+    Compaction(Arc<Compaction>),
+}
+
+impl Activity {
+    fn is(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Run(run), Self::Run(held)) => Arc::ptr_eq(run, held),
+            (Self::Compaction(made), Self::Compaction(held)) => Arc::ptr_eq(made, held),
+            _ => false,
+        }
+    }
+}
+
 /// An item's events, made at its turn.
 type Plan = Box<dyn FnOnce(&Inner) -> Result<Vec<ThreadEvent>, ConversationError> + Send>;
 
@@ -276,18 +293,11 @@ enum Item {
     Tell(LiveFrame),
 }
 
-/// What an item does to the hold on the conversation.
-#[derive(Clone, Copy, PartialEq)]
-enum Hold {
-    Stays,
-    /// As the item begins.
-    Ends,
-}
-
 struct Queued {
     ticket: u64,
     item: Item,
-    hold: Hold,
+    /// What lets go as the item begins.
+    ends: Option<Activity>,
 }
 
 /// The one queue of events and frames, worked one at a time.
@@ -377,9 +387,8 @@ struct Inner {
     thread: Mutex<Arc<Thread>>,
     /// Characters per token, from the steps so far.
     estimator: Mutex<TokenEstimator>,
-    /// Let go as the item that ends it begins, as `compacting` is: a host that sees the end can act on it.
-    working: Mutex<Option<Arc<Working>>>,
-    compacting: Mutex<Option<Arc<Compaction>>>,
+    /// Let go as the item that ends it begins: a host that sees the end can act on it.
+    activity: Mutex<Option<Activity>>,
     outbox: Mutex<Outbox>,
     waiters: Arc<Waiters>,
 }
@@ -438,7 +447,7 @@ fn run_end(outcome: TurnOutcome) -> RunEnd {
 }
 
 /// Decides the run's end and queues it as one item, at rest.
-fn closed(inner: &Arc<Inner>, run: &Working, outcome: TurnOutcome, held: Held) -> Waiter {
+fn closed(inner: &Arc<Inner>, run: &Arc<Working>, outcome: TurnOutcome, held: Held) -> Waiter {
     {
         let mut state = run.state();
         state.taking = false;
@@ -462,7 +471,7 @@ fn closed(inner: &Arc<Inner>, run: &Working, outcome: TurnOutcome, held: Held) -
             end: run_end(outcome),
         }),
     ];
-    inner.from_run(landing(events), Hold::Ends)
+    inner.from_run(landing(events), Some(Activity::Run(Arc::clone(run))))
 }
 
 /// Change nothing a working run sends.
@@ -491,8 +500,11 @@ impl Inner {
         locked(&self.thread)
     }
 
-    fn working(&self) -> MutexGuard<'_, Option<Arc<Working>>> {
-        locked(&self.working)
+    fn working(&self) -> Option<Arc<Working>> {
+        match &*locked(&self.activity) {
+            Some(Activity::Run(run)) => Some(Arc::clone(run)),
+            _ => None,
+        }
     }
 
     fn outbox(&self) -> MutexGuard<'_, Outbox> {
@@ -506,13 +518,29 @@ impl Inner {
     /// A command after a failed store gets its error.
     fn busy(&self) -> bool {
         self.broken().is_none()
-            && (self.working().is_some()
-                || self.compacting().is_some()
-                || working_run(&self.thread()).is_some())
+            && (locked(&self.activity).is_some() || working_run(&self.thread()).is_some())
     }
 
-    fn compacting(&self) -> MutexGuard<'_, Option<Arc<Compaction>>> {
-        locked(&self.compacting)
+    fn compacting(&self) -> Option<Arc<Compaction>> {
+        match &*locked(&self.activity) {
+            Some(Activity::Compaction(made)) => Some(Arc::clone(made)),
+            _ => None,
+        }
+    }
+
+    /// False while anything else holds the conversation.
+    fn claim(&self, activity: Activity) -> bool {
+        let mut held = locked(&self.activity);
+        let free = held.is_none();
+        if free {
+            *held = Some(activity);
+        }
+        free
+    }
+
+    /// Leaves another's hold.
+    fn let_go(&self, activity: &Activity) {
+        locked(&self.activity).take_if(|held| held.is(activity));
     }
 
     /// What a summary is asked with.
@@ -539,15 +567,8 @@ impl Inner {
     fn engaged(&self) -> bool {
         let summary = self
             .compacting()
-            .as_ref()
             .is_some_and(|held| held.begun.load(Ordering::Relaxed));
-        summary || self.working().as_ref().is_some_and(|run| run.state().begun)
-    }
-
-    /// Ends what holds the conversation; only inside an item.
-    fn let_go(&self) {
-        *self.working() = None;
-        *self.compacting() = None;
+        summary || self.working().is_some_and(|run| run.state().begun)
     }
 
     /// A failed store's error.
@@ -591,7 +612,7 @@ impl Inner {
             decided(inner, matches!(made, Ok(Some(_))));
             made.map(Option::unwrap_or_default)
         };
-        let worked = self.queue(Item::Plan(Box::new(planned)), Hold::Stays);
+        let worked = self.queue(Item::Plan(Box::new(planned)), None);
         Box::pin(async move {
             worked.await?;
             Ok(locked(&refused).take().map_or(Ok(()), Err))
@@ -618,18 +639,18 @@ impl Inner {
     }
 
     /// Queues behind everything queued before; the waiter ends once it was worked.
-    fn queue(self: &Arc<Self>, item: Item, hold: Hold) -> Waiter {
+    fn queue(self: &Arc<Self>, item: Item, ends: Option<Activity>) -> Waiter {
         let mut outbox = self.outbox();
         let ticket = outbox.ticket();
-        outbox.queue.push_back(Queued { ticket, item, hold });
+        outbox.queue.push_back(Queued { ticket, item, ends });
         self.waiter(ticket)
     }
 
     /// Queues what a run made once the queue is empty, after what the run made before it.
-    fn from_run(self: &Arc<Self>, item: Item, hold: Hold) -> Waiter {
+    fn from_run(self: &Arc<Self>, item: Item, ends: Option<Activity>) -> Waiter {
         let mut outbox = self.outbox();
         let ticket = outbox.ticket();
-        outbox.run_side.push_back(Queued { ticket, item, hold });
+        outbox.run_side.push_back(Queued { ticket, item, ends });
         self.waiter(ticket)
     }
 
@@ -647,9 +668,9 @@ impl Inner {
             .outbox()
             .queue
             .front_mut()
-            .is_some_and(|front| std::mem::replace(&mut front.hold, Hold::Stays) == Hold::Ends);
-        if ends {
-            self.let_go();
+            .and_then(|front| front.ends.take());
+        if let Some(activity) = ends {
+            self.let_go(&activity);
         }
         let mut held = self.outbox();
         let outbox = &mut *held;
@@ -692,12 +713,13 @@ impl Inner {
     fn break_off(&self, error: ConversationError) {
         let shared = SharedError::from(error);
         self.outbox().broken = Some(shared.clone());
-        let run = self.working().take();
-        if let Some(run) = run {
+        let held = locked(&self.activity).take_if(|held| match held {
+            Activity::Run(_) => true,
+            Activity::Compaction(made) => !made.begun.load(Ordering::Relaxed),
+        });
+        if let Some(Activity::Run(run)) = held {
             run.stop.cancel();
         }
-        self.compacting()
-            .take_if(|held| !held.begun.load(Ordering::Relaxed));
         self.end_front(Err(shared.into()));
     }
 
@@ -951,12 +973,12 @@ impl RunPort {
     /// Queued at rest, after what the run made before it; ends once the host stored the event.
     /// Dropped, it still lands.
     pub fn land(&self, event: ThreadEvent) -> Waiter {
-        self.inner.from_run(landing(vec![event]), Hold::Stays)
+        self.inner.from_run(landing(vec![event]), None)
     }
 
     /// As `land`, for a frame; ends once shown.
     pub fn tell(&self, frame: LiveFrame) -> Waiter {
-        self.inner.from_run(Item::Tell(frame), Hold::Stays)
+        self.inner.from_run(Item::Tell(frame), None)
     }
 
     /// Acts at a moment nothing waits to be stored or shown, in the same step as the check.
@@ -1018,7 +1040,7 @@ impl RunPort {
                 })
             })
             .collect();
-        self.inner.from_run(landing(events), Hold::Stays)
+        self.inner.from_run(landing(events), None)
     }
 
     /// What the final answer must hold.
@@ -1045,7 +1067,7 @@ impl RunPort {
                 after: Some(after.to_owned()),
             }),
         ];
-        self.inner.from_run(landing(events), Hold::Stays)
+        self.inner.from_run(landing(events), None)
     }
 
     /// The step cap ended the run.
@@ -1076,9 +1098,7 @@ impl Drop for Clearing {
         if let Some(limit) = &self.limit {
             limit.clear();
         }
-        self.inner
-            .working()
-            .take_if(|run| Arc::ptr_eq(run, &self.run));
+        self.inner.let_go(&Activity::Run(Arc::clone(&self.run)));
     }
 }
 
@@ -1090,9 +1110,8 @@ struct Compacting {
 
 impl Drop for Compacting {
     fn drop(&mut self) {
-        self.inner
-            .compacting()
-            .take_if(|held| Arc::ptr_eq(held, &self.compaction));
+        let made = Arc::clone(&self.compaction);
+        self.inner.let_go(&Activity::Compaction(made));
     }
 }
 
@@ -1113,8 +1132,7 @@ pub fn open(deps: ConversationDeps) -> Conversation {
             ready: deps.ready,
             thread: Mutex::new(Arc::new(deps.thread)),
             estimator: Mutex::default(),
-            working: Mutex::new(None),
-            compacting: Mutex::new(None),
+            activity: Mutex::new(None),
             outbox: Mutex::new(Outbox::default()),
             waiters: Arc::new(Waiters::default()),
         }),
@@ -1200,12 +1218,14 @@ impl Conversation {
                 closed: false,
             }),
         });
-        *inner.working() = Some(Arc::clone(&run));
         let clearing = Clearing {
             inner: Arc::clone(&inner),
             run: Arc::clone(&run),
             limit: limit.clone(),
         };
+        if !inner.claim(Activity::Run(Arc::clone(&run))) {
+            return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
+        }
         let (id, slots, starting) = (run.id.clone(), options.slots, Arc::clone(&run));
         // One item: a command made while it lands finds the run.
         let first = inner.command(
@@ -1231,7 +1251,7 @@ impl Conversation {
             move |inner, lands| {
                 starting.state().begun = lands;
                 if !lands {
-                    inner.let_go();
+                    inner.let_go(&Activity::Run(starting));
                 }
             },
         );
@@ -1296,7 +1316,7 @@ impl Conversation {
     /// Adds a message to the working run; the step after the current one sees it.
     pub fn steer(&self, input: MessageInput) -> BoxFuture<'static, Answered<String>> {
         let inner = &self.inner;
-        let run = inner.working().clone();
+        let run = inner.working();
         let Some(run) = run.filter(|run| run.state().taking && !run.signal.is_cancelled()) else {
             return Box::pin(async { Ok(Err(ConversationRefusal::NoRun)) });
         };
@@ -1323,7 +1343,7 @@ impl Conversation {
 
     /// Takes back a steered message no step has taken.
     pub fn withdraw(&self, message: &str) -> BoxFuture<'static, Answered<()>> {
-        let run = self.inner.working().clone();
+        let run = self.inner.working();
         let message = message.to_owned();
         self.inner.command(
             move |_| {
@@ -1341,11 +1361,11 @@ impl Conversation {
 
     /// Stops the working run, or a compaction between runs. The call in flight is dropped.
     pub fn interrupt(&self, reason: StopReason) {
-        let compacting = self.inner.compacting().clone();
+        let compacting = self.inner.compacting();
         if let Some(compaction) = compacting {
             compaction.stop.cancel();
         }
-        let Some(run) = self.inner.working().clone() else {
+        let Some(run) = self.inner.working() else {
             return;
         };
         if run.state().closed || run.signal.is_cancelled() {
@@ -1423,11 +1443,13 @@ impl Conversation {
             stop: CancelToken::new(),
             begun: AtomicBool::new(false),
         });
-        *inner.compacting() = Some(Arc::clone(&compaction));
         let held = Compacting {
             inner: Arc::clone(&inner),
             compaction: Arc::clone(&compaction),
         };
+        if !inner.claim(Activity::Compaction(Arc::clone(&compaction))) {
+            return Box::pin(async { Ok(Err(ConversationRefusal::Busy.into())) });
+        }
         let row = row.to_owned();
         Box::pin(async move {
             let _held = held;
@@ -1475,7 +1497,8 @@ impl Conversation {
                 ThroughEnd::Refused(refused) => Ok(Err(*refused)),
                 ThroughEnd::Threw(error) => Err(error),
             };
-            inner.queue(Item::Land(landed), Hold::Ends).await?;
+            let ends = Some(Activity::Compaction(compaction));
+            inner.queue(Item::Land(landed), ends).await?;
             answer
         })
     }

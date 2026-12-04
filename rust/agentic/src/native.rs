@@ -3,9 +3,10 @@
 use nyaaai_contract::json::{Object, Value, parse_json, stringify_json};
 use nyaaai_contract::shapes::step::{
     CanonicalRequest, Failure, FailureBilled, FailureCategory, FinishReason, HeaderList,
-    NormalizedUsage, Serving, StepEvent, StepEventServing, StepResult, Turn,
+    NormalizedUsage, Serving, SseItem, StepEvent, StepEventServing, StepResult, Turn,
 };
 
+use crate::codec::StreamDecoder;
 use crate::failure::{FailureExtra, NumberOrText, ProviderError, WireError, failed, message_of};
 use crate::step::StepAssembler;
 
@@ -36,6 +37,92 @@ pub trait Host: Send + Sync {
         error: &WireError,
         headers: Option<&HeaderList>,
     ) -> Failure;
+}
+
+/// What one API reads of its stream.
+pub trait ChunkReader: Send {
+    /// `event` is the SSE event's name.
+    fn chunk(
+        &mut self,
+        chunk: &Json,
+        event: Option<&str>,
+        events: &mut Vec<StepEvent>,
+    ) -> Result<(), ProviderError>;
+
+    /// `[DONE]` came.
+    fn done(&mut self) -> Result<(), ProviderError> {
+        Ok(())
+    }
+
+    /// Nothing later is read.
+    fn closed(&self) -> bool {
+        false
+    }
+
+    /// An early end's message; none once whole.
+    fn early(&self) -> Option<&'static str>;
+}
+
+/// A stream until its end marker or first failure.
+pub struct ReplyStream<R> {
+    reader: R,
+    over: bool,
+    failed: Option<ProviderError>,
+}
+
+impl<R> ReplyStream<R> {
+    pub fn new(reader: R) -> Self {
+        Self {
+            reader,
+            over: false,
+            failed: None,
+        }
+    }
+}
+
+impl<R: ChunkReader> StreamDecoder for ReplyStream<R> {
+    fn over(&self) -> bool {
+        self.over
+    }
+
+    fn push(&mut self, item: &SseItem, events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
+        if let Some(error) = &self.failed {
+            return Err(error.clone());
+        }
+        if self.over {
+            return Ok(());
+        }
+        let result = match item {
+            SseItem::Comment(_) => Ok(()),
+            SseItem::Done(_) => {
+                self.over = true;
+                self.reader.done()
+            }
+            SseItem::Data(data) => parsed_chunk(&data.data)
+                .and_then(|chunk| self.reader.chunk(&chunk, data.event.as_deref(), events)),
+        };
+        self.failed = result.clone().err();
+        self.over |= self.failed.is_some() || self.reader.closed();
+        result
+    }
+
+    fn end(&mut self, _events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
+        if self.failed.is_none() {
+            let early = self.reader.early();
+            self.failed = early.map(|message| {
+                failed(FailureCategory::Truncated, message, FailureExtra::default())
+            });
+        }
+        self.failed.clone().map_or(Ok(()), Err)
+    }
+}
+
+/// A chunk's `type`, else its event's name.
+pub fn chunk_type<'a>(chunk: &'a Json, event: Option<&'a str>) -> Option<&'a str> {
+    match chunk.get("type") {
+        None | Some(Value::Null) => event,
+        Some(type_) => type_.as_str(),
+    }
 }
 
 pub fn is_json(value: &Value) -> bool {

@@ -207,11 +207,13 @@ export function placedEntries(thread: Thread): Entry[] {
 	return placed;
 }
 
-/** Display order: as sent, and each summary below the last run it covers whole. One a rewind voids is left out. */
+/** Display order: as sent, and each summary below the last run it covers whole. Rewound runs and the summaries they void are left out. */
 export function shownEntries(thread: Thread): Entry[] {
 	const rewound = rewoundRuns(thread);
 	const below = new Map<string, Entry[]>();
 	const rest = placedEntries(thread).filter((entry) => {
+		const run = entryRun(entry);
+		if (run !== undefined && rewound.has(run)) return false;
 		if (!isKnown(entry) || entry.kind !== "summary") return true;
 		const { runs, affectedRuns } = entry.covers;
 		if (affectedRuns.some((run) => rewound.has(run))) return false;

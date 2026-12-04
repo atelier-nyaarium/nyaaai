@@ -62,7 +62,15 @@ export function skipReasonOf(failure: Failure): SkipReason {
 			return "credit";
 		case "notFound":
 			return "model";
-		default:
+		case "refused":
+		case "badRequest":
+		case "replayRejected":
+		case "rateLimited":
+		case "unavailable":
+		case "stream":
+		case "empty":
+		case "truncated":
+		case "idle":
 			return "unavailable";
 	}
 }

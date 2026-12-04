@@ -3,9 +3,9 @@
 use nyaaai_contract::json::{Object, Record, Value, stringify_json};
 use nyaaai_contract::shapes::step::{
     CanonicalRequest, CanonicalRequestCacheKind, Encoded, Failure, FailureBilled, FailureCategory,
-    FailureStatus, FinishReason, HeaderList, NormalizedUsage, Serving, SseItem, StepEvent,
-    StepEventCall, StepEventFinish, StepEventServing, StepEventText, StepEventThought,
-    StepEventUsage, StepResult, ThoughtDelta, ToolSpec, Turn, TurnPart, TurnStep,
+    FailureStatus, FinishReason, HeaderList, NormalizedUsage, Serving, StepEvent, StepEventCall,
+    StepEventFinish, StepEventServing, StepEventText, StepEventThought, StepEventUsage, StepResult,
+    ThoughtDelta, ToolSpec, Turn, TurnPart, TurnStep,
 };
 use nyaaai_contract::text::trim_text;
 
@@ -13,7 +13,7 @@ use super::text::{normalize_response_value, text_of};
 use super::wire::{Chunk, Completion, Delta, Usage, read_chunk, read_completion, read_error};
 use crate::codec::{Codec, Mode, StreamDecoder};
 use crate::failure::{FailureExtra, ProviderError, WireError, failed};
-use crate::native::{HostStatus, is_json, parsed_chunk, schema_prompt};
+use crate::native::{ChunkReader, HostStatus, Json, ReplyStream, is_json, schema_prompt};
 use crate::step::StepAssembler;
 
 /// What a dialect says about `tool_choice`.
@@ -474,81 +474,47 @@ fn reply_failure(
     })
 }
 
-struct ChatStream<'a> {
+struct ChatReader<'a> {
     dialect: &'a dyn ChatDialect,
     finished: bool,
-    over: bool,
-    failed: Option<ProviderError>,
+    done: bool,
 }
 
-impl StreamDecoder for ChatStream<'_> {
-    fn over(&self) -> bool {
-        self.over
-    }
-
-    fn push(&mut self, item: &SseItem, events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
-        if let Some(error) = &self.failed {
-            return Err(error.clone());
-        }
-        if self.over {
-            return Ok(());
-        }
-        let result = self.read(item, events);
-        if let Err(error) = &result {
-            self.over = true;
-            self.failed = Some(error.clone());
-        }
-        result
-    }
-
-    fn end(&mut self, _events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
-        if let Some(error) = &self.failed {
-            return Err(error.clone());
-        }
-        if self.over {
-            return Ok(());
-        }
-        self.over = true;
-        let error = failed(
-            FailureCategory::Truncated,
-            "The stream ended before [DONE].",
-            FailureExtra::default(),
-        );
-        self.failed = Some(error.clone());
-        Err(error)
-    }
-}
-
-impl ChatStream<'_> {
-    fn read(&mut self, item: &SseItem, events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
+impl ChunkReader for ChatReader<'_> {
+    fn chunk(
+        &mut self,
+        chunk: &Json,
+        _event: Option<&str>,
+        events: &mut Vec<StepEvent>,
+    ) -> Result<(), ProviderError> {
         let d = self.dialect;
-        match item {
-            SseItem::Comment(_) => Ok(()),
-            SseItem::Done(_) => {
-                self.over = true;
-                if self.finished {
-                    return Ok(());
-                }
-                Err(failed(
-                    FailureCategory::Stream,
-                    "The provider ended the step.",
-                    FailureExtra::default(),
-                ))
-            }
-            SseItem::Data(data) => {
-                let chunk = read_chunk(&parsed_chunk(&data.data)?);
-                if let Some(error) = &chunk.error {
-                    return Err(reply_failure(
-                        d,
-                        chunk.id.as_deref(),
-                        chunk.provider.as_deref(),
-                        chunk.usage.as_ref(),
-                        error,
-                    ));
-                }
-                chunk_events(d, &chunk, events, &mut self.finished)
-            }
+        let chunk = read_chunk(chunk);
+        if let Some(error) = &chunk.error {
+            return Err(reply_failure(
+                d,
+                chunk.id.as_deref(),
+                chunk.provider.as_deref(),
+                chunk.usage.as_ref(),
+                error,
+            ));
         }
+        chunk_events(d, &chunk, events, &mut self.finished)
+    }
+
+    fn done(&mut self) -> Result<(), ProviderError> {
+        self.done = true;
+        if self.finished {
+            return Ok(());
+        }
+        Err(failed(
+            FailureCategory::Stream,
+            "The provider ended the step.",
+            FailureExtra::default(),
+        ))
+    }
+
+    fn early(&self) -> Option<&'static str> {
+        (!self.done).then_some("The stream ended before [DONE].")
     }
 }
 
@@ -611,12 +577,11 @@ impl<D: ChatDialect> Codec for ChatCodec<D> {
     }
 
     fn stream(&self) -> Box<dyn StreamDecoder + '_> {
-        Box::new(ChatStream {
+        Box::new(ReplyStream::new(ChatReader {
             dialect: &self.dialect,
             finished: false,
-            over: false,
-            failed: None,
-        })
+            done: false,
+        }))
     }
 
     fn complete(&self, body: &Value) -> Result<StepResult, ProviderError> {

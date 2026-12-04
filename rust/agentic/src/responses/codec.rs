@@ -6,7 +6,7 @@ use nyaaai_contract::json::{Object, Record, Value};
 use nyaaai_contract::number::number_text;
 use nyaaai_contract::shapes::step::{
     CanonicalRequest, CodecFacts, Encoded, Failure, FailureCategory, FinishReason, HeaderList,
-    NormalizedUsage, Serving, SseItem, StepEvent, StepEventCall, StepEventFinish, StepEventText,
+    NormalizedUsage, Serving, StepEvent, StepEventCall, StepEventFinish, StepEventText,
     StepEventThought, StepEventUsage, StepResult, ThoughtPart, ThoughtPartSegmentsItem,
     ThoughtPartSegmentsItemKind, ToolSpec, Turn, TurnPart, TurnStep,
 };
@@ -18,8 +18,8 @@ use crate::loose::{
     type_of,
 };
 use crate::native::{
-    Host, HostStatus, assembled, parsed_chunk, schema_prompt, serving_events, stream_failure,
-    system_texts, wire_error,
+    ChunkReader, Host, HostStatus, Json, ReplyStream, assembled, chunk_type, schema_prompt,
+    serving_events, stream_failure, system_texts, wire_error,
 };
 use crate::schema_projection::strict_schema;
 
@@ -755,62 +755,22 @@ impl<'a> Decoder<'a> {
     }
 }
 
-struct ResponsesStream<'a> {
-    decoder: Decoder<'a>,
-    over: bool,
-    failed: Option<ProviderError>,
-}
-
-impl StreamDecoder for ResponsesStream<'_> {
-    fn over(&self) -> bool {
-        self.over
+impl ChunkReader for Decoder<'_> {
+    fn chunk(
+        &mut self,
+        chunk: &Json,
+        event: Option<&str>,
+        events: &mut Vec<StepEvent>,
+    ) -> Result<(), ProviderError> {
+        self.event(chunk_type(chunk, event), chunk, events)
     }
 
-    fn push(&mut self, item: &SseItem, events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
-        if let Some(error) = &self.failed {
-            return Err(error.clone());
-        }
-        if self.over {
-            return Ok(());
-        }
-        let result = match item {
-            SseItem::Comment(_) => Ok(()),
-            SseItem::Done(_) => {
-                self.over = true;
-                Ok(())
-            }
-            SseItem::Data(data) => parsed_chunk(&data.data).and_then(|chunk| {
-                let type_ = match chunk.get("type") {
-                    None | Some(Value::Null) => data.event.as_deref(),
-                    Some(Value::String(text)) => Some(text.as_str()),
-                    Some(_) => None,
-                };
-                self.decoder.event(type_, &chunk, events)
-            }),
-        };
-        if let Err(error) = &result {
-            self.failed = Some(error.clone());
-        }
-        if self.failed.is_some() || self.decoder.finished {
-            self.over = true;
-        }
-        result
+    fn closed(&self) -> bool {
+        self.finished
     }
 
-    fn end(&mut self, _events: &mut Vec<StepEvent>) -> Result<(), ProviderError> {
-        if let Some(error) = &self.failed {
-            return Err(error.clone());
-        }
-        if self.decoder.finished {
-            return Ok(());
-        }
-        let error = failed(
-            FailureCategory::Truncated,
-            "The stream ended before the response completed.",
-            FailureExtra::default(),
-        );
-        self.failed = Some(error.clone());
-        Err(error)
+    fn early(&self) -> Option<&'static str> {
+        (!self.finished).then_some("The stream ended before the response completed.")
     }
 }
 
@@ -841,11 +801,7 @@ impl<H: Host> Codec for ResponsesCodec<H> {
     }
 
     fn stream(&self) -> Box<dyn StreamDecoder + '_> {
-        Box::new(ResponsesStream {
-            decoder: Decoder::new(&self.host),
-            over: false,
-            failed: None,
-        })
+        Box::new(ReplyStream::new(Decoder::new(&self.host)))
     }
 
     fn complete(&self, body: &Value) -> Result<StepResult, ProviderError> {

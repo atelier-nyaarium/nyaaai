@@ -1190,7 +1190,13 @@ impl Gate for ProviderHealth {
             | FailureCategory::Refused
             | FailureCategory::BadRequest
             | FailureCategory::ReplayRejected => true,
-            _ => !onward || cool(&era),
+            FailureCategory::NotFound
+            | FailureCategory::RateLimited
+            | FailureCategory::Unavailable
+            | FailureCategory::Stream
+            | FailureCategory::Empty
+            | FailureCategory::Truncated
+            | FailureCategory::Idle => !onward || cool(&era),
         };
         !applied
     }
