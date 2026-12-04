@@ -26,6 +26,7 @@ import { systemScheduler } from "@nyaaai/contract/time";
 /** `engine` comes from `composeEngine`. */
 async function chat(engine: ConversationEngine, model: string, file: string) {
 	const saved = await readThreadFile(file);
+	if (saved?.skipped.some(({ why }) => why === "unknownKind")) throw new Error("A newer build wrote this conversation.");
 	const thread = saved?.thread ?? emptyThread({ id: randomIds.newId(), at: Date.now(), model });
 	await writeThreadFile(file, thread);
 	return open({

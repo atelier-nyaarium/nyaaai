@@ -47,7 +47,13 @@
 					"efforts": [],
 					"hosts": [
 						"a"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				}
 			]
 		]

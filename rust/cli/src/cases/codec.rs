@@ -3,7 +3,7 @@
 use nyaaai_agentic::codec::{Codec, Mode};
 use nyaaai_agentic::dialects::local::{LocalDialect, LocalReplay, local_chat};
 use nyaaai_agentic::dialects::opencode::opencode_chat;
-use nyaaai_agentic::dialects::openrouter::OPENROUTER_CHAT;
+use nyaaai_agentic::dialects::openrouter::open_router_chat;
 use nyaaai_agentic::gemini::codec::gemini_codec;
 use nyaaai_agentic::hosts::opencode::{OpenCodeHost, opencode_host};
 use nyaaai_agentic::messages::codec::messages_codec;
@@ -56,7 +56,12 @@ fn host_of(name: &CodecName) -> Outcome<OpenCodeHost<SteppedClock>> {
 pub(super) fn codec_of(name: &CodecName) -> Outcome<Built> {
     let key = format!("{}/{}", name.family.as_str(), name.dialect);
     match key.as_str() {
-        "chat-completions/openrouter" => Ok(Box::new(OPENROUTER_CHAT)),
+        "chat-completions/openrouter" => {
+            let facts = name.facts.as_ref();
+            Ok(Box::new(open_router_chat(
+                facts.is_none_or(|facts| facts.api.structured),
+            )))
+        }
         "chat-completions/opencode" => Ok(Box::new(opencode_chat(
             name.facts.as_ref(),
             SteppedClock::new(name.now_ms.unwrap_or(0), 0),

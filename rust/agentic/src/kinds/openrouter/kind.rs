@@ -16,7 +16,7 @@ use super::browser::{open_router_browser, open_router_tester};
 use super::catalog::{ModelCatalog, ModelCatalogDeps};
 use super::key::{KeyCheck, KeyFailure, check_key};
 use crate::codec::Codec;
-use crate::dialects::openrouter::OPENROUTER_CHAT;
+use crate::dialects::openrouter::{OPENROUTER_CHAT, open_router_chat};
 use crate::provider::disposition::disposition_of;
 use crate::provider::entry::KeyKind;
 use crate::provider::kind::{
@@ -195,11 +195,12 @@ impl ProviderKind for OpenRouterKind {
 
     fn codec(
         &self,
-        _view: Option<&ModelView>,
+        view: Option<&ModelView>,
         _entry: &EntryFields,
         _deps: &KindDeps,
     ) -> Box<dyn Codec> {
-        Box::new(OPENROUTER_CHAT)
+        let api = view.and_then(|view| view.api.as_ref());
+        Box::new(open_router_chat(api.is_none_or(|api| api.structured)))
     }
 
     fn failure(&self, failure: &Failure, view: Option<&ModelView>) -> Disposition {

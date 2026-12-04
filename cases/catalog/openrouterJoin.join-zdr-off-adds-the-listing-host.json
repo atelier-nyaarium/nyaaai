@@ -158,7 +158,13 @@
 						]
 					},
 					"hosts": [],
-					"dataKept": true
+					"dataKept": true,
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				}
 			]
 		]

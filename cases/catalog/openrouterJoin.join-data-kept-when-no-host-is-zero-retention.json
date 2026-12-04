@@ -59,14 +59,26 @@
 					"status": "ok",
 					"efforts": [],
 					"hosts": [],
-					"dataKept": true
+					"dataKept": true,
+					"api": {
+						"family": "chat-completions",
+						"structured": true,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "anthropic/claude-opus-5.5",
 					"status": "ok",
 					"efforts": [],
 					"hosts": [],
-					"dataKept": true
+					"dataKept": true,
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				}
 			]
 		]

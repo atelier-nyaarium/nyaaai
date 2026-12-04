@@ -360,6 +360,12 @@ function joinParsed(
 		return {
 			...base,
 			status: "ok",
+			api: {
+				family: "chat-completions",
+				structured: usableHosts(hosts, STRUCTURED_PARAMS).length > 0,
+				choice: [],
+				strict: false,
+			},
 			...(limits.length === 0 ? {} : { promptLimit: Math.min(...limits) }),
 			...(prompt === undefined || completion === undefined
 				? {}

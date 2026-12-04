@@ -209,7 +209,9 @@ fn normalized(usage: &Usage) -> NormalizedUsage {
     }
 }
 
-pub struct OpenRouterDialect;
+pub struct OpenRouterDialect {
+    structured: bool,
+}
 
 impl ChatDialect for OpenRouterDialect {
     fn fields(&self, request: &CanonicalRequest, _mode: Mode) -> Object {
@@ -299,7 +301,7 @@ impl ChatDialect for OpenRouterDialect {
     }
 
     fn schema(&self, json: &Object) -> Option<Object> {
-        strict_schema(json)
+        self.structured.then(|| strict_schema(json)).flatten()
     }
 
     fn usage(&self, usage: &Usage) -> NormalizedUsage {
@@ -323,4 +325,9 @@ impl ChatDialect for OpenRouterDialect {
     }
 }
 
-pub const OPENROUTER_CHAT: ChatCodec<OpenRouterDialect> = chat_codec(OpenRouterDialect);
+pub const OPENROUTER_CHAT: ChatCodec<OpenRouterDialect> = open_router_chat(true);
+
+/// Structured when a host enforces schemas.
+pub const fn open_router_chat(structured: bool) -> ChatCodec<OpenRouterDialect> {
+    chat_codec(OpenRouterDialect { structured })
+}

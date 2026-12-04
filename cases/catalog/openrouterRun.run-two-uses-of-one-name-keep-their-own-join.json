@@ -167,7 +167,13 @@
 								},
 								"hosts": [
 									"alpha"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "anthropic/claude-opus-5.5",
@@ -175,7 +181,13 @@
 								"efforts": [],
 								"hosts": [
 									"beta"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "mistralai/mistral-large-2512",
@@ -221,7 +233,13 @@
 								},
 								"hosts": [
 									"alpha"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "anthropic/claude-opus-5.5",
@@ -229,7 +247,13 @@
 								"efforts": [],
 								"hosts": [
 									"beta"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "mistralai/mistral-large-2512",
@@ -237,7 +261,13 @@
 								"efforts": [],
 								"hosts": [
 									"gamma"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": false,
+									"choice": [],
+									"strict": false
+								}
 							}
 						]
 					}
@@ -277,7 +307,13 @@
 								},
 								"hosts": [
 									"alpha"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "anthropic/claude-opus-5.5",
@@ -285,7 +321,13 @@
 								"efforts": [],
 								"hosts": [
 									"beta"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "mistralai/mistral-large-2512",
@@ -331,7 +373,13 @@
 								},
 								"hosts": [
 									"alpha"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "anthropic/claude-opus-5.5",
@@ -339,7 +387,13 @@
 								"efforts": [],
 								"hosts": [
 									"beta"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": true,
+									"choice": [],
+									"strict": false
+								}
 							},
 							{
 								"key": "mistralai/mistral-large-2512",
@@ -347,7 +401,13 @@
 								"efforts": [],
 								"hosts": [
 									"gamma"
-								]
+								],
+								"api": {
+									"family": "chat-completions",
+									"structured": false,
+									"choice": [],
+									"strict": false
+								}
 							}
 						]
 					}

@@ -3,7 +3,7 @@
 import type { Codec } from "@nyaaai/agentic/codec";
 import { localChat } from "@nyaaai/agentic/dialects/local";
 import { opencodeChat } from "@nyaaai/agentic/dialects/opencode";
-import { OPENROUTER_CHAT } from "@nyaaai/agentic/dialects/openrouter";
+import { openRouterChat } from "@nyaaai/agentic/dialects/openrouter";
 import { geminiCodec } from "@nyaaai/agentic/gemini/codec";
 import { opencodeHost } from "@nyaaai/agentic/hosts/opencode";
 import { messagesCodec } from "@nyaaai/agentic/messages/codec";
@@ -69,7 +69,7 @@ function localOf(name: CodecName): Codec {
 
 /** Each family has a row here and in `rust/cli/src/cases/codec.rs`. */
 const BUILDERS = new Map<string, Builder>([
-	["chat-completions/openrouter", () => OPENROUTER_CHAT],
+	["chat-completions/openrouter", (name) => openRouterChat(name.facts?.api.structured ?? true)],
 	["chat-completions/opencode", (name) => opencodeChat(name.facts, steppedClock(name.nowMs ?? 0))],
 	["chat-completions/local", localOf],
 	["responses/opencode", (name) => responsesCodec(hostOf(name), name.facts)],

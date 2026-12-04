@@ -12,6 +12,7 @@ use nyaaai_contract::number::{number_of_text, round_half_up};
 use nyaaai_contract::shapes::model::{
     Ability, ModelRow, ModelStatus, ModelUse, ModelView, ModelViewPrice, Price, PriceTier,
 };
+use nyaaai_contract::shapes::step::{ApiFacts, ApiFamily};
 use nyaaai_contract::text::text_length;
 use nyaaai_contract::time::parse_iso_time;
 
@@ -392,13 +393,14 @@ pub fn parse_endpoints(raw: &Value) -> Option<Ordered<Vec<Endpoint>>> {
     Some(endpoints)
 }
 
+fn listed(endpoint: &Endpoint, name: &str) -> bool {
+    endpoint
+        .supported_parameters
+        .as_ref()
+        .is_some_and(|held| held.iter().any(|each| each == name))
+}
+
 fn usable_at(endpoints: &[Endpoint], params: &[ParamNeed]) -> Vec<usize> {
-    let listed = |endpoint: &Endpoint, name: &str| {
-        endpoint
-            .supported_parameters
-            .as_ref()
-            .is_some_and(|held| held.iter().any(|each| each == name))
-    };
     endpoints
         .iter()
         .enumerate()
@@ -577,6 +579,16 @@ fn join_row(
             .collect::<Vec<_>>(),
     );
     view.status = ModelStatus::Ok;
+    view.api = Some(ApiFacts {
+        family: ApiFamily::ChatCompletions,
+        structured: held
+            .iter()
+            .any(|host| STRUCTURED_PARAMS.iter().all(|name| listed(host, name))),
+        choice: Vec::new(),
+        strict: false,
+        reasoning: None,
+        toggle: None,
+    });
     view.prompt_limit = limits.iter().copied().reduce(f64::min);
     if let (Some(prompt), Some(completion)) = (prompt, completion) {
         view.price = Some(ModelViewPrice::Price(Price {

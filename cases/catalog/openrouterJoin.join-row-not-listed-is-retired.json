@@ -212,7 +212,13 @@
 					"hosts": [
 						"alpha",
 						"alpha/eu"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": true,
+						"choice": [],
+						"strict": false
+					}
 				}
 			]
 		]

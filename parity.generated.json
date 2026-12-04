@@ -1465,6 +1465,7 @@
 		"cases/codec/encode.openrouter-result-of-unknown-call-is-dropped.json",
 		"cases/codec/encode.openrouter-results-pair-by-index.json",
 		"cases/codec/encode.openrouter-schema-beyond-strict-in-prompt.json",
+		"cases/codec/encode.openrouter-schema-in-prompt.json",
 		"cases/codec/encode.openrouter-schema-only.json",
 		"cases/codec/encode.openrouter-state-last-explicit.json",
 		"cases/codec/encode.openrouter-state-last-implicit.json",

@@ -9,7 +9,6 @@ use nyaaai_contract::shapes::thread::{
 use super::entries::{entry_id, entry_run, placed_entries, rewound_runs, working_run};
 use super::prune::{end_undo, without_runs};
 
-/// The new thread's id and clock.
 #[derive(Debug, Clone, Copy)]
 pub struct BranchInit<'a> {
     pub id: &'a str,

@@ -86,7 +86,6 @@ function stepAt(thread: Thread, runId: string, id: string): { at: number; step: 
 	return step !== undefined && isKnown(step) && step.kind === "step" ? { at, step } : undefined;
 }
 
-/** One call of a stored step. */
 function callAt(
 	thread: Thread,
 	at: { runId: string; stepId: string; index: number },

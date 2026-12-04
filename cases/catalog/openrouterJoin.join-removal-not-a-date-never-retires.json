@@ -75,7 +75,13 @@
 					"efforts": [],
 					"hosts": [
 						"h"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "anthropic/claude-opus-5.5",
@@ -84,7 +90,13 @@
 					"efforts": [],
 					"hosts": [
 						"h"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "openai/gpt-6.1-sol",
@@ -93,7 +105,13 @@
 					"efforts": [],
 					"hosts": [
 						"h"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				}
 			]
 		]

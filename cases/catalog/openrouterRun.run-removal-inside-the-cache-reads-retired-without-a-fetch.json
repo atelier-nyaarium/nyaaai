@@ -124,7 +124,13 @@
 							},
 							"hosts": [
 								"alpha"
-							]
+							],
+							"api": {
+								"family": "chat-completions",
+								"structured": true,
+								"choice": [],
+								"strict": false
+							}
 						}
 					}
 				],
@@ -158,7 +164,13 @@
 							},
 							"hosts": [
 								"alpha"
-							]
+							],
+							"api": {
+								"family": "chat-completions",
+								"structured": true,
+								"choice": [],
+								"strict": false
+							}
 						}
 					}
 				],

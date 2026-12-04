@@ -185,3 +185,10 @@ const DIALECT: ChatDialect = {
 };
 
 export const OPENROUTER_CHAT: Codec = chatCodec(DIALECT);
+
+const PROMPT_SCHEMA: Codec = chatCodec({ ...DIALECT, schema: () => undefined });
+
+/** Structured when a host enforces schemas. */
+export function openRouterChat(structured: boolean): Codec {
+	return structured ? OPENROUTER_CHAT : PROMPT_SCHEMA;
+}

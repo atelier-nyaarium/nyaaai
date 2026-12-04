@@ -2,7 +2,7 @@
 
 import { fixedText } from "@nyaaai/contract/number";
 import type { EntryFields, KeyState } from "@nyaaai/contract/shapes/provider";
-import { OPENROUTER_CHAT } from "../../dialects/openrouter";
+import { OPENROUTER_CHAT, openRouterChat } from "../../dialects/openrouter";
 import { dispositionOf } from "../../provider/disposition";
 import { formField } from "../../provider/entryRules";
 import type { ProviderKind, Route } from "../../provider/kind";
@@ -80,7 +80,7 @@ export const OPENROUTER: ProviderKind<"openrouter"> = (() => {
 			openRouterBrowser(catalogOf(route), route.transport, deps.scheduler, deps.budgets),
 		tester: (_entry, route, deps) =>
 			openRouterTester(catalogOf(route), route.transport, deps.scheduler, deps.budgets),
-		codec: () => OPENROUTER_CHAT,
+		codec: (view) => openRouterChat(view?.api?.structured ?? true),
 		failure: dispositionOf,
 		limits: async (transport, span) => {
 			const key = await checkKey(transport, "stored", span).catch(() => undefined);

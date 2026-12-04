@@ -2,6 +2,7 @@
 
 import type { CaseSource } from "../caseAdapter";
 import {
+	CHAT_API,
 	call,
 	comment,
 	DEEPSEEK,
@@ -302,6 +303,11 @@ const forcedAndSchemas: CaseSource[] = [
 	encodes("openrouter-forced-tool-only", OPENROUTER, { tools: [FINISH_TOOL], toolChoice: { name: "finish" } }),
 	encodes("openrouter-forced-name-without-the-tool", OPENROUTER, { toolChoice: { name: "finish" } }),
 	encodes("openrouter-schema-only", OPENROUTER, { schema: TITLE_SCHEMA }),
+	encodes(
+		"openrouter-schema-in-prompt",
+		{ ...OPENROUTER, facts: { api: CHAT_API, efforts: [] } },
+		{ schema: TITLE_SCHEMA },
+	),
 	encodes("openrouter-schema-beyond-strict-in-prompt", OPENROUTER, {
 		schema: { name: "pick", json: { type: "object", properties: { a: { type: "string" } } } },
 	}),

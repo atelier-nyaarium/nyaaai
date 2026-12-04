@@ -76,7 +76,6 @@ fn message_mut(thread: &mut Thread, at: usize) -> Result<&mut MessageEntry, Thre
     }
 }
 
-/// A stored message, as its place and entry.
 fn held_message<'a>(
     thread: &'a Thread,
     id: &str,
@@ -101,7 +100,6 @@ fn step_mut(thread: &mut Thread, at: usize) -> Result<&mut StepEntry, ThreadRefu
     }
 }
 
-/// One call of a stored step, as its entry and part.
 fn call_at(
     thread: &Thread,
     run_id: &str,

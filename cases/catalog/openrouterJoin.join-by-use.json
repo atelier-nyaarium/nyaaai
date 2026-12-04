@@ -199,7 +199,13 @@
 					"hosts": [
 						"tools",
 						"agentic"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": true,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "mistralai/mistral-large-2512",
@@ -224,7 +230,13 @@
 					},
 					"hosts": [
 						"tools"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				}
 			],
 			[
@@ -266,7 +278,13 @@
 					},
 					"hosts": [
 						"agentic"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": true,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "mistralai/mistral-large-2512",
@@ -314,7 +332,13 @@
 					},
 					"hosts": [
 						"agentic"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": true,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "mistralai/mistral-large-2512",

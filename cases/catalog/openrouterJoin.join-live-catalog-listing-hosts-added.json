@@ -210,7 +210,13 @@
 					"hosts": [
 						"alpha",
 						"alpha/eu"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": true,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "anthropic/claude-opus-5.5",
@@ -237,7 +243,13 @@
 					},
 					"hosts": [
 						"beta"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": true,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "openai/gpt-6.1-sol",
@@ -270,7 +282,13 @@
 					},
 					"hosts": [
 						"gamma"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				},
 				{
 					"key": "google/gemini-3.8-flash",

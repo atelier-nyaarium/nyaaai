@@ -70,7 +70,13 @@
 						"a",
 						"b",
 						"c"
-					]
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
 				}
 			]
 		]
