@@ -2531,6 +2531,73 @@
 				"refused"
 			]
 		},
+		"ThreadFoldInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				},
+				"thoughts": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"events",
+				"thoughts"
+			]
+		},
+		"ThreadFoldResult": {
+			"type": "object",
+			"properties": {
+				"history": {
+					"$ref": "history.input.json#/$defs/History"
+				},
+				"reads": {
+					"type": "array",
+					"items": {
+						"$ref": "step.input.json#/$defs/Turn"
+					}
+				},
+				"turns": {
+					"type": "array",
+					"items": {
+						"$ref": "step.input.json#/$defs/Turn"
+					}
+				},
+				"refused": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"at": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"refusal": {
+								"$ref": "threadEvent.input.json#/$defs/ThreadRefusal"
+							}
+						},
+						"required": [
+							"at",
+							"refusal"
+						]
+					}
+				}
+			},
+			"required": [
+				"history",
+				"reads",
+				"turns",
+				"refused"
+			]
+		},
 		"SessionsListInput": {
 			"type": "object",
 			"properties": {

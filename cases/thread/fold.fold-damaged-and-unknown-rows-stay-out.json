@@ -1,0 +1,95 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.fold",
+	"name": "fold-damaged-and-unknown-rows-stay-out",
+	"input": {
+		"events": [],
+		"thoughts": true,
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "step",
+						"id": "s1",
+						"at": 2,
+						"runId": "r1",
+						"parts": "oops"
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "usage",
+						"id": "u1",
+						"at": 2,
+						"tokens": 3
+					}
+				},
+				{
+					"kind": "voiceNote",
+					"id": "v1",
+					"clip": "a.ogg"
+				}
+			]
+		}
+	},
+	"expected": {
+		"history": {
+			"runs": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1"
+								}
+							]
+						}
+					],
+					"steps": []
+				}
+			],
+			"covers": {
+				"runs": [],
+				"steps": [],
+				"messages": [],
+				"affectedRuns": [],
+				"elided": []
+			},
+			"restored": []
+		},
+		"reads": [],
+		"turns": [
+			{
+				"role": "user",
+				"text": "m1"
+			}
+		],
+		"refused": []
+	}
+}

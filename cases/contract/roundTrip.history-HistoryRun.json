@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-HistoryRun",
+	"input": {
+		"set": "history",
+		"shape": "HistoryRun",
+		"texts": [
+			"{\"runId\":\"r1\",\"messages\":[],\"steps\":[]}",
+			"{\"runId\":\"r1\",\"messages\":[{\"after\":\"s1\",\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]},{\"last\":true,\"messages\":[{\"id\":\"m2\",\"text\":\"bye\"}]}],\"steps\":[{\"id\":\"s1\",\"producer\":{\"model\":\"m\",\"host\":\"h\"},\"parts\":[{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}],\"thoughtsRetired\":true}]}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"runId\":\"r1\",\"messages\":[],\"steps\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"runId\":\"r1\",\"messages\":[{\"after\":\"s1\",\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]},{\"last\":true,\"messages\":[{\"id\":\"m2\",\"text\":\"bye\"}]}],\"steps\":[{\"id\":\"s1\",\"producer\":{\"model\":\"m\",\"host\":\"h\"},\"parts\":[{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}],\"thoughtsRetired\":true}]}"
+			}
+		]
+	}
+}

@@ -3,7 +3,22 @@
 import type { Thread } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { CaseSource } from "../caseAdapter";
-import { bound, call, joined, NO_COVER, opened, ran, result, said, settled, started, step } from "./threadKit";
+import {
+	bound,
+	call,
+	DAMAGED_STEP,
+	joined,
+	NO_COVER,
+	opened,
+	ran,
+	read,
+	result,
+	said,
+	settled,
+	started,
+	step,
+	summary,
+} from "./threadKit";
 
 ////////////////////////////////
 //  Helpers
@@ -13,35 +28,6 @@ const apply = (name: string, events: ThreadEvent[], thread?: Thread): CaseSource
 	name: `apply-${name}`,
 	input: { events, ...(thread === undefined ? {} : { thread }) },
 });
-
-const DAMAGED_STEP: Thread = {
-	version: 1,
-	id: "t1",
-	title: "",
-	createdAt: 0,
-	lastActivity: 0,
-	runs: [{ id: "r1", startedAt: 1, settledAt: 3, end: "done" }],
-	entries: [
-		{ kind: "message", id: "m1", at: 1, runId: "r1", text: "m1", startsRun: true },
-		{ kind: "damaged", value: { kind: "step", id: "s1", at: 2, runId: "r1", parts: "oops" } },
-		{ kind: "damaged", value: { kind: "usage", id: "u1", at: 2, tokens: 3 } },
-		{ kind: "voiceNote", id: "v1", clip: "a.ogg" },
-	],
-};
-
-const summary = (id: string, runId: string, at: number, rest: object = {}): ThreadEvent => ({
-	kind: "summary",
-	id,
-	runId,
-	at,
-	text: id,
-	covers: NO_COVER,
-	restored: [],
-	retired: [],
-	...rest,
-});
-
-const read = (id: string) => ({ id, callId: `c-${id}`, tool: "read", arguments: "{}", text: id, isError: false });
 
 ////////////////////////////////
 //  Cases

@@ -29,6 +29,7 @@
 		"./shapes/frames": "./src/shapes/frames.ts",
 		"./shapes/handoff": "./src/shapes/handoff.ts",
 		"./shapes/health": "./src/shapes/health.ts",
+		"./shapes/history": "./src/shapes/history.ts",
 		"./shapes/lifecycle": "./src/shapes/lifecycle.ts",
 		"./shapes/model": "./src/shapes/model.ts",
 		"./shapes/provider": "./src/shapes/provider.ts",

@@ -223,6 +223,9 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "thread.apply" => {
             run::<shapes::ThreadApplyInput, shapes::ThreadApplyResult>(input, super::thread::apply)
         }
+        "thread.fold" => {
+            run::<shapes::ThreadFoldInput, shapes::ThreadFoldResult>(input, super::thread::fold)
+        }
         "sessions.list" => run_with::<shapes::SessionsListInput, shapes::SessionsListResult>(
             input,
             root,

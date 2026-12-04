@@ -1,0 +1,242 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "history.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"HistoryCall": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "call"
+				},
+				"index": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"wireId": {
+					"type": "string"
+				},
+				"tool": {
+					"type": "string"
+				},
+				"arguments": {
+					"type": "string"
+				},
+				"result": {
+					"type": "string"
+				},
+				"isError": {
+					"type": "boolean"
+				},
+				"effect": {
+					"$ref": "thread.output.json#/$defs/CallEffect"
+				}
+			},
+			"required": [
+				"kind",
+				"index",
+				"tool",
+				"arguments",
+				"result",
+				"isError"
+			],
+			"additionalProperties": false
+		},
+		"HistoryPart": {
+			"oneOf": [
+				{
+					"$ref": "step.output.json#/$defs/TextPart"
+				},
+				{
+					"$ref": "step.output.json#/$defs/ThoughtPart"
+				},
+				{
+					"$ref": "#/$defs/HistoryCall"
+				}
+			],
+			"x-tag": "kind"
+		},
+		"HistoryStep": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"producer": {
+					"type": "object",
+					"properties": {
+						"model": {
+							"type": "string"
+						},
+						"host": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"model"
+					],
+					"additionalProperties": false
+				},
+				"parts": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/HistoryPart"
+					}
+				},
+				"thoughtsRetired": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"id",
+				"producer",
+				"parts"
+			],
+			"additionalProperties": false
+		},
+		"HistoryMessages": {
+			"type": "object",
+			"properties": {
+				"after": {
+					"type": "string"
+				},
+				"last": {
+					"type": "boolean",
+					"const": true
+				},
+				"messages": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"id",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"messages"
+			],
+			"additionalProperties": false
+		},
+		"HistoryRun": {
+			"type": "object",
+			"properties": {
+				"runId": {
+					"type": "string"
+				},
+				"messages": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/HistoryMessages"
+					}
+				},
+				"steps": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/HistoryStep"
+					}
+				}
+			},
+			"required": [
+				"runId",
+				"messages",
+				"steps"
+			],
+			"additionalProperties": false
+		},
+		"HistoryRead": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"callId": {
+					"type": "string"
+				},
+				"tool": {
+					"type": "string"
+				},
+				"arguments": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"isError": {
+					"type": "boolean"
+				},
+				"effect": {
+					"$ref": "thread.output.json#/$defs/CallEffect"
+				}
+			},
+			"required": [
+				"id",
+				"callId",
+				"tool",
+				"arguments",
+				"text",
+				"isError"
+			],
+			"additionalProperties": false
+		},
+		"History": {
+			"type": "object",
+			"properties": {
+				"runs": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/HistoryRun"
+					}
+				},
+				"summary": {
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"text": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"id",
+						"text"
+					],
+					"additionalProperties": false
+				},
+				"covers": {
+					"$ref": "thread.output.json#/$defs/Coverage"
+				},
+				"restored": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/HistoryRead"
+					}
+				},
+				"head": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"runs",
+				"covers",
+				"restored"
+			],
+			"additionalProperties": false
+		}
+	}
+}

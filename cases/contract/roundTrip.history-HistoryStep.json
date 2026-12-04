@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-HistoryStep",
+	"input": {
+		"set": "history",
+		"shape": "HistoryStep",
+		"texts": [
+			"{\"id\":\"s1\",\"producer\":{\"model\":\"m\"},\"parts\":[]}",
+			"{\"id\":\"s1\",\"producer\":{\"model\":\"m\",\"host\":\"h\"},\"parts\":[{\"kind\":\"text\",\"text\":\"hi\",\"phase\":\"final\"}],\"thoughtsRetired\":true}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"id\":\"s1\",\"producer\":{\"model\":\"m\"},\"parts\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"s1\",\"producer\":{\"model\":\"m\",\"host\":\"h\"},\"parts\":[{\"kind\":\"text\",\"text\":\"hi\",\"phase\":\"final\"}],\"thoughtsRetired\":true}"
+			}
+		]
+	}
+}

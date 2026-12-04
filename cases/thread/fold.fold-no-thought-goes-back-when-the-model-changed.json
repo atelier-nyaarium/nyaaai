@@ -1,0 +1,372 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.fold",
+	"name": "fold-no-thought-goes-back-when-the-model-changed",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one",
+					"host": "h1"
+				},
+				"parts": [
+					{
+						"kind": "thought",
+						"type": "reasoning",
+						"segments": [
+							{
+								"kind": "content",
+								"text": "hm"
+							}
+						]
+					},
+					{
+						"kind": "text",
+						"text": ""
+					},
+					{
+						"kind": "text",
+						"text": "hi"
+					},
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "call",
+						"index": 1,
+						"tool": "read",
+						"arguments": "{}",
+						"wireId": "w1"
+					},
+					{
+						"kind": "call",
+						"index": 2,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "s1",
+				"index": 1,
+				"status": "ok",
+				"result": {
+					"text": "s1/1",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "/work/a.ts",
+					"from": 1,
+					"to": 2
+				}
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "s1",
+				"index": 2,
+				"status": "failed",
+				"result": {
+					"text": "boom",
+					"isError": true
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r1",
+				"at": 3,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "thought",
+						"type": "reasoning",
+						"segments": [
+							{
+								"kind": "content",
+								"text": "hm"
+							}
+						]
+					},
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "s2",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "s2/0",
+					"isError": false
+				}
+			},
+			{
+				"kind": "thoughtsRetired",
+				"runId": "r1",
+				"steps": [
+					{
+						"runId": "r1",
+						"stepId": "s2"
+					}
+				]
+			},
+			{
+				"kind": "rotation",
+				"id": "o1",
+				"runId": "r1",
+				"at": 4,
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": [
+						"s2/0"
+					]
+				}
+			}
+		],
+		"thoughts": false
+	},
+	"expected": {
+		"history": {
+			"runs": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "s1",
+							"producer": {
+								"model": "m/one",
+								"host": "h1"
+							},
+							"parts": [
+								{
+									"kind": "thought",
+									"type": "reasoning",
+									"segments": [
+										{
+											"kind": "content",
+											"text": "hm"
+										}
+									]
+								},
+								{
+									"kind": "text",
+									"text": ""
+								},
+								{
+									"kind": "text",
+									"text": "hi"
+								},
+								{
+									"kind": "call",
+									"index": 0,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "Result unknown: the run stopped before this call finished.",
+									"isError": true
+								},
+								{
+									"kind": "call",
+									"index": 1,
+									"wireId": "w1",
+									"tool": "read",
+									"arguments": "{}",
+									"result": "s1/1",
+									"isError": false,
+									"effect": {
+										"kind": "read",
+										"file": "/work/a.ts",
+										"from": 1,
+										"to": 2
+									}
+								},
+								{
+									"kind": "call",
+									"index": 2,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "boom",
+									"isError": true
+								}
+							]
+						},
+						{
+							"id": "s2",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "thought",
+									"type": "reasoning",
+									"segments": [
+										{
+											"kind": "content",
+											"text": "hm"
+										}
+									]
+								},
+								{
+									"kind": "call",
+									"index": 0,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "s2/0",
+									"isError": false
+								}
+							],
+							"thoughtsRetired": true
+						}
+					]
+				}
+			],
+			"covers": {
+				"runs": [],
+				"steps": [],
+				"messages": [],
+				"affectedRuns": [],
+				"elided": [
+					"s2/0"
+				]
+			},
+			"restored": [],
+			"head": "o1"
+		},
+		"reads": [],
+		"turns": [
+			{
+				"role": "user",
+				"text": "m1"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one",
+					"host": "h1"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "hi"
+					},
+					{
+						"kind": "call",
+						"index": 0,
+						"wireId": "s1/0",
+						"name": "read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 0,
+						"output": "Result unknown: the run stopped before this call finished.",
+						"isError": true
+					},
+					{
+						"kind": "call",
+						"index": 1,
+						"wireId": "w1",
+						"name": "read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 1,
+						"output": "s1/1",
+						"isError": false
+					},
+					{
+						"kind": "call",
+						"index": 2,
+						"wireId": "s1/2",
+						"name": "read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 2,
+						"output": "boom",
+						"isError": true
+					}
+				]
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"wireId": "s2/0",
+						"name": "read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 0,
+						"output": "[Result elided to fit the context budget. Call the tool again if you need it.]",
+						"isError": false
+					}
+				]
+			}
+		],
+		"refused": []
+	}
+}

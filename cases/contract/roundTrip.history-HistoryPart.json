@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-HistoryPart",
+	"input": {
+		"set": "history",
+		"shape": "HistoryPart",
+		"texts": [
+			"{\"kind\":\"text\",\"text\":\"hi\",\"phase\":\"final\"}",
+			"{\"kind\":\"thought\",\"type\":\"summary\",\"segments\":[{\"kind\":\"content\",\"text\":\"c\"}],\"opaque\":\"o\",\"id\":\"i\",\"format\":\"f\",\"index\":0,\"anchor\":\"a\"}",
+			"{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"text\",\"text\":\"hi\",\"phase\":\"final\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"thought\",\"type\":\"summary\",\"segments\":[{\"kind\":\"content\",\"text\":\"c\"}],\"opaque\":\"o\",\"id\":\"i\",\"format\":\"f\",\"index\":0,\"anchor\":\"a\"}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+			}
+		]
+	}
+}

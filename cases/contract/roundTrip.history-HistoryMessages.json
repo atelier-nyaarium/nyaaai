@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-HistoryMessages",
+	"input": {
+		"set": "history",
+		"shape": "HistoryMessages",
+		"texts": [
+			"{\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]}",
+			"{\"after\":\"s1\",\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]}",
+			"{\"last\":true,\"messages\":[{\"id\":\"m2\",\"text\":\"bye\"}]}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"after\":\"s1\",\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"last\":true,\"messages\":[{\"id\":\"m2\",\"text\":\"bye\"}]}"
+			}
+		]
+	}
+}

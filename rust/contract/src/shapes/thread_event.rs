@@ -584,7 +584,7 @@ pub struct ThreadEventToolResult {
     pub effect: Option<crate::shapes::thread::CallEffect>,
     pub output: Option<Value>,
     pub error: Option<ThreadEventToolResultError>,
-    pub result: Option<ThreadEventToolResultResult>,
+    pub result: ThreadEventToolResultResult,
     pub slots: Option<crate::shapes::thread::Slots>,
 }
 
@@ -612,7 +612,7 @@ impl Shape for ThreadEventToolResult {
         )?;
         let output = shape::optional(object, "output", at, shape::any)?;
         let error = shape::optional(object, "error", at, ThreadEventToolResultError::decode_at)?;
-        let result = shape::optional(object, "result", at, ThreadEventToolResultResult::decode_at)?;
+        let result = shape::required(object, "result", at, ThreadEventToolResultResult::decode_at)?;
         let slots = shape::optional(object, "slots", at, crate::shapes::thread::decode_slots)?;
         Ok(Self {
             run_id,
@@ -647,9 +647,7 @@ impl Shape for ThreadEventToolResult {
         if let Some(held) = &self.error {
             object.insert("error", held.encode());
         }
-        if let Some(held) = &self.result {
-            object.insert("result", held.encode());
-        }
+        object.insert("result", self.result.encode());
         if let Some(held) = &self.slots {
             object.insert("slots", crate::shapes::thread::encode_slots(held));
         }

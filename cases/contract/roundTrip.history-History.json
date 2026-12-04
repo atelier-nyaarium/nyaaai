@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-History",
+	"input": {
+		"set": "history",
+		"shape": "History",
+		"texts": [
+			"{\"runs\":[],\"covers\":{\"runs\":[],\"steps\":[],\"messages\":[],\"affectedRuns\":[],\"elided\":[]},\"restored\":[]}",
+			"{\"runs\":[{\"runId\":\"r1\",\"messages\":[{\"after\":\"s1\",\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]},{\"last\":true,\"messages\":[{\"id\":\"m2\",\"text\":\"bye\"}]}],\"steps\":[{\"id\":\"s1\",\"producer\":{\"model\":\"m\",\"host\":\"h\"},\"parts\":[{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}],\"thoughtsRetired\":true}]}],\"summary\":{\"id\":\"s1\",\"text\":\"sum\"},\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"restored\":[{\"id\":\"r1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}],\"head\":\"e1\"}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"runs\":[],\"covers\":{\"runs\":[],\"steps\":[],\"messages\":[],\"affectedRuns\":[],\"elided\":[]},\"restored\":[]}"
+			},
+			{
+				"ok": true,
+				"text": "{\"runs\":[{\"runId\":\"r1\",\"messages\":[{\"after\":\"s1\",\"messages\":[{\"id\":\"m1\",\"text\":\"hi\"}]},{\"last\":true,\"messages\":[{\"id\":\"m2\",\"text\":\"bye\"}]}],\"steps\":[{\"id\":\"s1\",\"producer\":{\"model\":\"m\",\"host\":\"h\"},\"parts\":[{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}],\"thoughtsRetired\":true}]}],\"summary\":{\"id\":\"s1\",\"text\":\"sum\"},\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"restored\":[{\"id\":\"r1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}],\"head\":\"e1\"}"
+			}
+		]
+	}
+}

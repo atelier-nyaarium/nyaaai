@@ -25,6 +25,22 @@ export const PRODUCER = { entry: "main", label: "Main", kind: "openrouter", mode
 
 export const NO_COVER = { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] };
 
+/** A damaged step, a damaged usage row and a row of an unknown kind. */
+export const DAMAGED_STEP: Thread = {
+	version: 1,
+	id: "t1",
+	title: "",
+	createdAt: 0,
+	lastActivity: 0,
+	runs: [{ id: "r1", startedAt: 1, settledAt: 3, end: "done" }],
+	entries: [
+		{ kind: "message", id: "m1", at: 1, runId: "r1", text: "m1", startsRun: true },
+		{ kind: "damaged", value: { kind: "step", id: "s1", at: 2, runId: "r1", parts: "oops" } },
+		{ kind: "damaged", value: { kind: "usage", id: "u1", at: 2, tokens: 3 } },
+		{ kind: "voiceNote", id: "v1", clip: "a.ogg" },
+	],
+};
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -90,3 +106,24 @@ export const ran = (n: number, at: number): ThreadEvent[] => [
 	step(`r${n}`, `s${n}`, at + 1),
 	settled(`r${n}`, at + 2),
 ];
+
+export const summary = (id: string, runId: string, at: number, rest: object = {}): ThreadEvent => ({
+	kind: "summary",
+	id,
+	runId,
+	at,
+	text: id,
+	covers: NO_COVER,
+	restored: [],
+	retired: [],
+	...rest,
+});
+
+export const read = (id: string) => ({
+	id,
+	callId: `c-${id}`,
+	tool: "read",
+	arguments: "{}",
+	text: id,
+	isError: false,
+});

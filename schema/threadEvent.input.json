@@ -379,7 +379,8 @@
 						"runId",
 						"stepId",
 						"index",
-						"status"
+						"status",
+						"result"
 					]
 				},
 				{

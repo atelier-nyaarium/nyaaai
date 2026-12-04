@@ -1,7 +1,11 @@
 //! Conversation record cases.
 
+use std::collections::HashSet;
+
 use nyaaai_agentic::thread::apply::apply_event;
+use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
 use nyaaai_contract::shapes::thread::Thread;
+use nyaaai_contract::shapes::thread_event::{ThreadEvent, ThreadRefusal};
 use nyaaai_testkit::cases::Outcome;
 
 use super::shapes::*;
@@ -25,16 +29,44 @@ fn empty() -> Thread {
 }
 
 /// Each event in turn; a refused one is listed by its place.
-pub fn apply(input: ThreadApplyInput) -> Outcome<ThreadApplyResult> {
-    let mut thread = input.thread.unwrap_or_else(empty);
+fn applied(
+    thread: Option<Thread>,
+    events: Vec<ThreadEvent>,
+) -> (Thread, Vec<(u64, ThreadRefusal)>) {
+    let mut thread = thread.unwrap_or_else(empty);
     let mut refused = Vec::new();
-    for (at, event) in input.events.into_iter().enumerate() {
+    for (at, event) in events.into_iter().enumerate() {
         if let Err(refusal) = apply_event(&mut thread, event) {
-            refused.push(ThreadApplyResultRefusedItem {
-                at: at as u64,
-                refusal,
-            });
+            refused.push((at as u64, refusal));
         }
     }
+    (thread, refused)
+}
+
+pub fn apply(input: ThreadApplyInput) -> Outcome<ThreadApplyResult> {
+    let (thread, refused) = applied(input.thread, input.events);
+    let refused = refused
+        .into_iter()
+        .map(|(at, refusal)| ThreadApplyResultRefusedItem { at, refusal })
+        .collect();
     Ok(ThreadApplyResult { thread, refused })
+}
+
+/// The fold of the record the events leave, and the turns a request carries.
+pub fn fold(input: ThreadFoldInput) -> Outcome<ThreadFoldResult> {
+    let (thread, refused) = applied(input.thread, input.events);
+    let history = history_of(&thread);
+    let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
+    let reads = read_turns(&history.restored);
+    let turns = turns_of(&history.runs, &elided, input.thoughts);
+    let refused = refused
+        .into_iter()
+        .map(|(at, refusal)| ThreadFoldResultRefusedItem { at, refusal })
+        .collect();
+    Ok(ThreadFoldResult {
+        history,
+        reads,
+        turns,
+        refused,
+    })
 }

@@ -393,7 +393,8 @@
 						"runId",
 						"stepId",
 						"index",
-						"status"
+						"status",
+						"result"
 					],
 					"additionalProperties": false
 				},

@@ -16,6 +16,7 @@ pub mod messages;
 pub mod models;
 pub mod native;
 pub mod notice_text;
+pub mod prompts;
 pub mod provider;
 pub mod responses;
 pub mod schema_projection;

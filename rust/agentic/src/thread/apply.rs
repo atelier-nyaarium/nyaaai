@@ -237,12 +237,10 @@ fn tool_result(thread: &mut Thread, event: ThreadEventToolResult) -> Applied {
             fix: error.fix,
         });
     }
-    if let Some(result) = event.result {
-        call.result = Some(StoredCallResult {
-            text: result.text,
-            is_error: result.is_error,
-        });
-    }
+    call.result = Some(StoredCallResult {
+        text: event.result.text,
+        is_error: event.result.is_error,
+    });
     if let Some(slots) = event.slots {
         let merged = call.slots.get_or_insert_default();
         for (key, value) in slots.iter() {

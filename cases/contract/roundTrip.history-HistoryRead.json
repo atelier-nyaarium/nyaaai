@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-HistoryRead",
+	"input": {
+		"set": "history",
+		"shape": "HistoryRead",
+		"texts": [
+			"{\"id\":\"r1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false}",
+			"{\"id\":\"r1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"id\":\"r1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"id\":\"r1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+			}
+		]
+	}
+}

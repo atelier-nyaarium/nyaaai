@@ -1,0 +1,348 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.fold",
+	"name": "fold-a-join-sits-where-its-run-took-it",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "message",
+				"id": "j1",
+				"at": 3,
+				"text": "j1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j1",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j1",
+				"after": "s1"
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r1",
+				"at": 4,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "message",
+				"id": "j2",
+				"at": 5,
+				"text": "j2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j2",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "message",
+				"id": "j3",
+				"at": 5,
+				"text": "j3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j3",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "messageWithdrawn",
+				"message": "j3"
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 6,
+				"end": "done"
+			},
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 7,
+				"text": "q1"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 8
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 8,
+				"text": "m2"
+			},
+			{
+				"kind": "messagePrepared",
+				"message": "m2",
+				"files": "<files/>",
+				"note": "note"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "message",
+				"id": "j4",
+				"at": 9,
+				"text": "j4"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j4",
+				"runId": "r2",
+				"startsRun": false
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j4"
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r2",
+				"at": 10,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
+			},
+			{
+				"kind": "message",
+				"id": "j5",
+				"at": 11,
+				"text": "j5"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j5",
+				"runId": "r2",
+				"startsRun": false
+			}
+		],
+		"thoughts": true
+	},
+	"expected": {
+		"history": {
+			"runs": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1"
+								}
+							]
+						},
+						{
+							"after": "s1",
+							"messages": [
+								{
+									"id": "j1",
+									"text": "j1"
+								}
+							]
+						},
+						{
+							"last": true,
+							"messages": [
+								{
+									"id": "j2",
+									"text": "j2"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "s1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s1"
+								}
+							]
+						},
+						{
+							"id": "s2",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s2"
+								}
+							]
+						}
+					]
+				},
+				{
+					"runId": "r2",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m2",
+									"text": "<files/>\n\n<system-reminder>\nnote\n</system-reminder>\n\nm2"
+								},
+								{
+									"id": "j4",
+									"text": "j4"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "s3",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s3"
+								}
+							]
+						}
+					]
+				}
+			],
+			"covers": {
+				"runs": [],
+				"steps": [],
+				"messages": [],
+				"affectedRuns": [],
+				"elided": []
+			},
+			"restored": []
+		},
+		"reads": [],
+		"turns": [
+			{
+				"role": "user",
+				"text": "m1"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"role": "user",
+				"text": "j1"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"role": "user",
+				"text": "j2"
+			},
+			{
+				"role": "user",
+				"text": "<files/>\n\n<system-reminder>\nnote\n</system-reminder>\n\nm2\n\nj4"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
+			}
+		],
+		"refused": []
+	}
+}

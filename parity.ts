@@ -9,6 +9,7 @@ import * as strict from "@nyaaai/contract/strictSchema";
 import * as httpDates from "@nyaaai/contract/time";
 import "@nyaaai/contract/shapes/handoff";
 import "@nyaaai/contract/shapes/health";
+import "@nyaaai/contract/shapes/history";
 import "@nyaaai/contract/shapes/lifecycle";
 import "@nyaaai/contract/shapes/model";
 import "@nyaaai/contract/shapes/provider";
@@ -193,6 +194,7 @@ export default project({
 		},
 		handoff: { crate: "nyaaai_contract", module: "shapes::handoff", file: "rust/contract/src/shapes/handoff.rs" },
 		thread: { crate: "nyaaai_contract", module: "shapes::thread", file: "rust/contract/src/shapes/thread.rs" },
+		history: { crate: "nyaaai_contract", module: "shapes::history", file: "rust/contract/src/shapes/history.rs" },
 		threadEvent: {
 			crate: "nyaaai_contract",
 			module: "shapes::thread_event",

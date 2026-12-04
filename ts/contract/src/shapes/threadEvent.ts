@@ -96,7 +96,8 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		effect: CallEffect.exactOptional(),
 		output: z.unknown().exactOptional(),
 		error: z.object({ code: z.string(), message: z.string(), fix: z.string() }).exactOptional(),
-		result: z.object({ text: z.string(), isError: z.boolean() }).exactOptional(),
+		/** What the model is told. */
+		result: z.object({ text: z.string(), isError: z.boolean() }),
 		slots: Slots.exactOptional(),
 	}),
 	/** Lands whole: the summary, its restored reads, the kept steps whose thoughts retire. */

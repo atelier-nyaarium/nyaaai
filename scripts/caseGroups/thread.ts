@@ -1,40 +1,65 @@
 import { applyEvent } from "@nyaaai/agentic/thread/apply";
+import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
 import { z } from "@nyaaai/contract/shape";
+import { History } from "@nyaaai/contract/shapes/history";
+import { Turn } from "@nyaaai/contract/shapes/step";
 import { Thread } from "@nyaaai/contract/shapes/thread";
 import { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { threadCases } from "../caseSources/thread";
+import { foldCases } from "../caseSources/threadFold";
 import { EMPTY } from "../caseSources/threadKit";
 
 ////////////////////////////////
 //  Shapes
 
 /** Absent starts from an empty thread `t1`. */
-const Start = { thread: Thread.exactOptional() };
+const Start = { thread: Thread.exactOptional(), events: z.array(ThreadEvent) };
 
 export const ThreadRefused = z.object({ at: z.int().min(0), refusal: ThreadRefusal });
 export type ThreadRefused = z.infer<typeof ThreadRefused>;
+
+////////////////////////////////
+//  Functions & Helpers
+
+/** Each event in turn. A refused one changes nothing and is listed by its place. */
+function applied(input: { thread?: Thread; events: ThreadEvent[] }): { thread: Thread; refused: ThreadRefused[] } {
+	const refused: ThreadRefused[] = [];
+	let held = input.thread ?? EMPTY;
+	for (const [at, event] of input.events.entries()) {
+		const next = applyEvent(held, event);
+		if (typeof next === "string") refused.push({ at, refusal: next });
+		else held = next;
+	}
+	return { thread: held, refused };
+}
 
 ////////////////////////////////
 //  Group
 
 export const thread = caseGroup("thread", {
 	kinds: {
-		/** Each event in turn. A refused one changes nothing and is listed by its place. */
-		apply: kind(
-			z.object({ ...Start, events: z.array(ThreadEvent) }),
-			z.object({ thread: Thread, refused: z.array(ThreadRefused) }),
+		apply: kind(z.object(Start), z.object({ thread: Thread, refused: z.array(ThreadRefused) }), applied),
+		/** The fold of the record the events leave, and the turns a request carries. */
+		fold: kind(
+			z.object({ ...Start, thoughts: z.boolean() }),
+			z.object({
+				history: History,
+				reads: z.array(Turn),
+				turns: z.array(Turn),
+				refused: z.array(ThreadRefused),
+			}),
 			(input) => {
-				const refused: ThreadRefused[] = [];
-				let held = input.thread ?? EMPTY;
-				for (const [at, event] of input.events.entries()) {
-					const next = applyEvent(held, event);
-					if (typeof next === "string") refused.push({ at, refusal: next });
-					else held = next;
-				}
-				return { thread: held, refused };
+				const { thread: held, refused } = applied(input);
+				const history = historyOf(held);
+				return {
+					history,
+					reads: readTurns(history.restored),
+					turns: turnsOf(history.runs, new Set(history.covers.elided), input.thoughts),
+					refused,
+				};
 			},
 		),
 	},
-	sources: casesFor("thread", threadCases),
+	sources: casesFor("thread", [...threadCases, ...foldCases]),
 });

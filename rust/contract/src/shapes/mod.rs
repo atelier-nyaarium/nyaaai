@@ -3,6 +3,7 @@
 pub mod frames;
 pub mod handoff;
 pub mod health;
+pub mod history;
 pub mod lifecycle;
 pub mod model;
 pub mod model_hooks;

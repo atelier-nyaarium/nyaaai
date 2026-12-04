@@ -14,6 +14,12 @@ const threadEvent = (shape: string, values: unknown[]): CaseSource => ({
 	input: { set: "threadEvent", shape, texts: values.map((value) => JSON.stringify(value)) },
 });
 
+const history = (shape: string, values: unknown[]): CaseSource => ({
+	kind: "contract.roundTrip",
+	name: `history-${shape}`,
+	input: { set: "history", shape, texts: values.map((value) => JSON.stringify(value)) },
+});
+
 const slots = { note: { any: [1] } };
 const source = { cli: "Claude Code", path: "/sessions/old.jsonl" };
 const notice = { kind: "outputCut" };
@@ -84,6 +90,25 @@ const filledThread = {
 };
 
 const eventMessage = { kind: "message", id: "m1", at: 1, text: "hi" };
+
+const emptyCoverage = { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] };
+const historyCall = { kind: "call", index: 0, tool: "Bash", arguments: "{}", result: "", isError: false };
+const historyRead = { id: "r1", callId: "c1", tool: "Bash", arguments: "{}", text: "t", isError: false };
+const historyRun = {
+	runId: "r1",
+	messages: [
+		{ after: "s1", messages: [{ id: "m1", text: "hi" }] },
+		{ last: true, messages: [{ id: "m2", text: "bye" }] },
+	],
+	steps: [
+		{
+			id: "s1",
+			producer: { model: "m", host: "h" },
+			parts: [{ ...historyCall, effect: read }],
+			thoughtsRetired: true,
+		},
+	],
+};
 
 export const threadShapeCases: CaseSource[] = [
 	thread("Slots", [{}, slots, { "": null }, [], "x"]),
@@ -374,7 +399,16 @@ export const threadShapeCases: CaseSource[] = [
 		{ kind: "stopRequested", runId: "r1", at: 3 },
 		{ kind: "runSettled", runId: "r1", at: 4, end: "done" },
 		{ kind: "stepEnded", id: "s1", runId: "r1", at: 5, producer, parts: [] },
-		{ kind: "toolResult", runId: "r1", stepId: "s1", index: 0, input: { a: 1 }, status: "ok", effect: read },
+		{
+			kind: "toolResult",
+			runId: "r1",
+			stepId: "s1",
+			index: 0,
+			input: { a: 1 },
+			status: "ok",
+			effect: read,
+			result: { text: "", isError: false },
+		},
 		{
 			kind: "summary",
 			id: "s1",
@@ -401,4 +435,44 @@ export const threadShapeCases: CaseSource[] = [
 		unknown,
 	]),
 	threadEvent("ThreadRefusal", ["unknownRun", "damaged", "staleTitle", "unknown_run", "other"]),
+	history("HistoryCall", [historyCall, { ...historyCall, wireId: "w", effect: read }]),
+	history("HistoryPart", [
+		{ ...text, phase: "final" },
+		{
+			...thought,
+			segments: [{ kind: "content", text: "c" }],
+			opaque: "o",
+			id: "i",
+			format: "f",
+			index: 0,
+			anchor: "a",
+		},
+		{ ...historyCall, effect: read },
+	]),
+	history("HistoryStep", [
+		{ id: "s1", producer: { model: "m" }, parts: [] },
+		{
+			id: "s1",
+			producer: { model: "m", host: "h" },
+			parts: [{ ...text, phase: "final" }],
+			thoughtsRetired: true,
+		},
+	]),
+	history("HistoryMessages", [
+		{ messages: [{ id: "m1", text: "hi" }] },
+		{ after: "s1", messages: [{ id: "m1", text: "hi" }] },
+		{ last: true, messages: [{ id: "m2", text: "bye" }] },
+	]),
+	history("HistoryRun", [{ runId: "r1", messages: [], steps: [] }, historyRun]),
+	history("HistoryRead", [historyRead, { ...historyRead, effect: read }]),
+	history("History", [
+		{ runs: [], covers: emptyCoverage, restored: [] },
+		{
+			runs: [historyRun],
+			summary: { id: "s1", text: "sum" },
+			covers: coverage,
+			restored: [{ ...historyRead, effect: read }],
+			head: "e1",
+		},
+	]),
 ];

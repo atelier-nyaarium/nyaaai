@@ -17,7 +17,7 @@
 			"{\"kind\":\"stopRequested\",\"runId\":\"r1\",\"at\":3}",
 			"{\"kind\":\"runSettled\",\"runId\":\"r1\",\"at\":4,\"end\":\"done\"}",
 			"{\"kind\":\"stepEnded\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":5,\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[]}",
-			"{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}",
+			"{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4},\"result\":{\"text\":\"\",\"isError\":false}}",
 			"{\"kind\":\"summary\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"restored\":[],\"retired\":[]}",
 			"{\"kind\":\"rotation\",\"id\":\"r1\",\"runId\":\"r1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}",
 			"{\"kind\":\"thoughtsRetired\",\"runId\":\"r1\",\"steps\":[]}",
@@ -79,7 +79,7 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+				"text": "{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4},\"result\":{\"text\":\"\",\"isError\":false}}"
 			},
 			{
 				"ok": true,

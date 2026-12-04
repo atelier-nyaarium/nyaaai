@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "contract.roundTrip",
+	"name": "history-HistoryCall",
+	"input": {
+		"set": "history",
+		"shape": "HistoryCall",
+		"texts": [
+			"{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false}",
+			"{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"wireId\":\"w\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"ok": true,
+				"text": "{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false}"
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"call\",\"index\":0,\"wireId\":\"w\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"result\":\"\",\"isError\":false,\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4}}"
+			}
+		]
+	}
+}
