@@ -185,8 +185,7 @@
 				"kind": "redo",
 				"rewind": "w1"
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

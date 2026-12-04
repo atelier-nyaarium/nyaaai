@@ -503,10 +503,12 @@ impl Inner {
         self.scheduler.now_ms() as f64
     }
 
+    /// A command after a failed store gets its error.
     fn busy(&self) -> bool {
-        self.working().is_some()
-            || self.compacting().is_some()
-            || working_run(&self.thread()).is_some()
+        self.broken().is_none()
+            && (self.working().is_some()
+                || self.compacting().is_some()
+                || working_run(&self.thread()).is_some())
     }
 
     fn compacting(&self) -> MutexGuard<'_, Option<Arc<Compaction>>> {
@@ -761,8 +763,13 @@ impl Inner {
                 }
             }
         }
-        self.outbox().working = false;
-        if moved {
+        // An item queued meanwhile found the outbox worked.
+        let left = {
+            let mut outbox = self.outbox();
+            outbox.working = false;
+            outbox.flight.is_none() && !outbox.quiet()
+        };
+        if moved || left {
             self.waiters.wake_by_ref();
         }
     }
@@ -1147,7 +1154,7 @@ impl Conversation {
         })
     }
 
-    /// Starts a run on a new message and answers how it ended.
+    /// Starts a run on a new message and answers how it ended. Dropped, its run stays open.
     pub fn send(
         &self,
         input: MessageInput,

@@ -102,10 +102,11 @@ export function historyChars(turns: readonly Turn[]): number {
 
 /** What the estimator reads of a request. */
 export function promptChars(
-	request: Pick<CanonicalRequest, "system" | "summary" | "history" | "state" | "tools">,
+	request: Pick<CanonicalRequest, "system" | "summary" | "history" | "state" | "tools" | "schema">,
 ): number {
 	return (
 		stringifyJson(request.tools ?? []).length +
+		(request.schema === undefined ? 0 : stringifyJson(request.schema.json).length) +
 		request.system.reduce((sum, text) => sum + text.length, 0) +
 		(request.summary?.length ?? 0) +
 		(request.state?.length ?? 0) +

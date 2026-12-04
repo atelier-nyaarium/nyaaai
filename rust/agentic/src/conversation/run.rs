@@ -743,12 +743,14 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         history: &[],
         state: None,
         tools: Some(&tools),
+        schema: p.answer().map(|answer| &answer.schema),
     });
     let run = p.engine().begin();
     let mut steps = p.quiet(|| steps_of(&p.thread(), &run_id)).await?;
     let mut taken: u64 = 0;
     let mut corrections = 0;
-    let mut thoughts = true;
+    // Steps whose thoughts a host refused.
+    let mut bare: HashSet<String> = HashSet::new();
 
     let Some(model) = model else {
         return ended_as(p, notice(NoticeKind::NoModel, None, None)).await;
@@ -770,9 +772,15 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             Fitted::History(history) => *history,
             Fitted::Ended(ended) => return Ok(ended),
         };
+        let mut runs = history.runs.clone();
+        for step in runs.iter_mut().flat_map(|run| &mut run.steps) {
+            if bare.contains(&step.id) {
+                step.thoughts_retired = Some(());
+            }
+        }
         let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
         let mut turns = read_turns(&history.restored);
-        turns.extend(turns_of(&history.runs, &elided, thoughts));
+        turns.extend(turns_of(&runs, &elided));
         let files = visible_files_of(&history.runs, &elided, &history.restored);
         match asked(p, || p.host().seen(&run_id, &files)).await? {
             None => return Ok(STOPPED),
@@ -818,15 +826,15 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                 let rejected = failure
                     .as_ref()
                     .is_some_and(|held| held.category == FailureCategory::ReplayRejected);
-                if thoughts && rejected && carries_thoughts(&shared.history) {
-                    thoughts = false;
+                if rejected && carries_thoughts(&shared.history) {
+                    let steps = runs.iter().flat_map(|run| &run.steps);
+                    bare.extend(steps.map(|step| step.id.clone()));
                     taken -= 1;
                     continue;
                 }
                 return ended_as(p, outcome).await;
             }
         };
-        thoughts = true;
 
         if let Some(usage) = &result.usage {
             let chars = prompt_chars(PromptParts {
@@ -835,6 +843,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                 history: &shared.history,
                 state: shared.state.as_deref(),
                 tools: shared.tools.as_deref(),
+                schema: shared.schema.as_ref().map(|schema| &schema.json),
             });
             p.observe(chars as f64, usage.input);
         }

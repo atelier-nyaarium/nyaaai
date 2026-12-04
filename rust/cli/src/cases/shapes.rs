@@ -5446,7 +5446,6 @@ impl Shape for ThreadHandoffResult {
 pub struct ThreadFoldInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
-    pub thoughts: bool,
 }
 
 impl Shape for ThreadFoldInput {
@@ -5465,12 +5464,7 @@ impl Shape for ThreadFoldInput {
                 nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
             )
         })?;
-        let thoughts = shape::required(object, "thoughts", at, shape::flag)?;
-        Ok(Self {
-            thread,
-            events,
-            thoughts,
-        })
+        Ok(Self { thread, events })
     }
 
     fn encode(&self) -> Value {
@@ -5482,7 +5476,6 @@ impl Shape for ThreadFoldInput {
             "events",
             Value::Array(self.events.iter().map(|held| held.encode()).collect()),
         );
-        object.insert("thoughts", Value::Bool(self.thoughts));
         Value::Object(object)
     }
 }

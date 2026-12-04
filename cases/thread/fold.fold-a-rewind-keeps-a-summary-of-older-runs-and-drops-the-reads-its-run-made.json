@@ -125,8 +125,7 @@
 					"r2"
 				]
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

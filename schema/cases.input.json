@@ -2859,14 +2859,10 @@
 					"items": {
 						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
 					}
-				},
-				"thoughts": {
-					"type": "boolean"
 				}
 			},
 			"required": [
-				"events",
-				"thoughts"
+				"events"
 			]
 		},
 		"ThreadFoldResult": {

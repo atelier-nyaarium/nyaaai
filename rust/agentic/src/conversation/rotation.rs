@@ -62,11 +62,11 @@ pub const TRIMMED: &str = "[trimmed]";
 //  Functions & Helpers
 
 fn run_chars(run: &HistoryRun, elided: &HashSet<String>) -> i64 {
-    history_chars(&turns_of(slice::from_ref(run), elided, true)) as i64
+    history_chars(&turns_of(slice::from_ref(run), elided)) as i64
 }
 
 fn step_chars(step: &HistoryStep, elided: &HashSet<String>) -> i64 {
-    history_chars(&[step_turn(step, elided, true)]) as i64
+    history_chars(&[step_turn(step, elided)]) as i64
 }
 
 fn leads(part: &HistoryMessages) -> bool {

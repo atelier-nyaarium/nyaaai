@@ -184,8 +184,7 @@
 				"runId": "r2",
 				"startsRun": false
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

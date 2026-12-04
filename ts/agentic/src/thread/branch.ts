@@ -37,7 +37,7 @@ export function branchOf(source: Thread, through: string, init: { id: string; no
 		if (entry.kind === "rewind") return false;
 		if (entry.kind === "restoredRead") return summaries.has(entry.summary);
 		if (entry.kind === "summary" && entry.runId === undefined && entry.covers.runs.length > 0) {
-			if (entry.covers.affectedRuns.some((run) => runAt(run) >= reach)) return false;
+			if (entry.id !== through && entry.covers.affectedRuns.some((run) => runAt(run) >= reach)) return false;
 		} else if (!above.has(entry)) return false;
 		if (entry.kind === "usage") return entry.runId !== undefined && entry.purpose !== "title";
 		if (entry.kind === "message") return entry.runId !== undefined;

@@ -367,12 +367,14 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		const own = runOf(thread, runId);
 		return { model: own?.model, session: thread.branchedFrom?.root ?? thread.id, effort: effortOf(own) };
 	});
-	const fixedChars = promptChars({ system, history: [], tools });
+	const schema = p.answer === undefined ? {} : { schema: { name: p.answer.name, json: p.answer.schema } };
+	const fixedChars = promptChars({ system, history: [], tools, ...schema });
 	const run = p.engine.lifecycle.begin();
 	let steps = await p.quiet(() => stepsOf(p.thread(), runId));
 	let taken = 0;
 	let corrections = 0;
-	let thoughts = true;
+	/** Steps whose thoughts a host refused. */
+	const bare = new Set<string>();
 
 	if (model === undefined) return endedAs(p, notice("noModel"));
 	for (;;) {
@@ -385,7 +387,11 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		if ("ended" in fitted) return fitted.ended;
 		const { history } = fitted;
 		const elided = new Set(history.covers.elided);
-		const turns = [...readTurns(history.restored), ...turnsOf(history.runs, elided, thoughts)];
+		const runs = history.runs.map((each) => ({
+			...each,
+			steps: each.steps.map((step) => (bare.has(step.id) ? { ...step, thoughtsRetired: true as const } : step)),
+		}));
+		const turns = [...readTurns(history.restored), ...turnsOf(runs, elided)];
 		const seen = await asked(p, () => p.host.seen(runId, visibleFilesOf(history.runs, elided, history.restored)));
 		if (seen === undefined) return STOPPED;
 		const noted = await asked(p, () => p.host.state(runId));
@@ -400,7 +406,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 			history: turns,
 			...(state === null ? {} : { state: stateNote({ state }) }),
 			...(tools.length > 0 ? { tools } : {}),
-			...(p.answer === undefined ? {} : { schema: { name: p.answer.name, json: p.answer.schema } }),
+			...schema,
 		};
 		const requestOf = (route: Resolved): CanonicalRequest => {
 			const { view } = route;
@@ -427,13 +433,12 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 
 		const streamed = await streamStep(p, run, stepId, routes, requestOf);
 		// A host refused thought state another host made: once more without it.
-		if (!streamed.ok && thoughts && streamed.failure?.category === "replayRejected" && carriesThoughts(turns)) {
-			thoughts = false;
+		if (!streamed.ok && streamed.failure?.category === "replayRejected" && carriesThoughts(turns)) {
+			for (const each of runs) for (const step of each.steps) bare.add(step.id);
 			taken--;
 			continue;
 		}
 		if (!streamed.ok) return endedAs(p, streamed.outcome);
-		thoughts = true;
 
 		const { value: result, route } = streamed;
 		if (result.usage !== undefined) p.estimator.observe(promptChars(shared), result.usage.input);

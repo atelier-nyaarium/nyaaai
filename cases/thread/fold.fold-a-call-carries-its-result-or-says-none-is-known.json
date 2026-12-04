@@ -168,8 +168,7 @@
 					]
 				}
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

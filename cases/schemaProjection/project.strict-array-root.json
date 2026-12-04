@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "schemaProjection.project",
-	"name": "strict-array-root-is-not-cleaned",
+	"name": "strict-array-root",
 	"input": {
 		"projection": "strict",
 		"schema": {
@@ -24,21 +24,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": {
-			"type": "array",
-			"items": {
-				"type": "object",
-				"properties": {
-					"u": {
-						"type": "string",
-						"format": "uri"
-					}
-				},
-				"required": [
-					"u"
-				],
-				"additionalProperties": false
-			}
-		}
+		"output": null
 	}
 }

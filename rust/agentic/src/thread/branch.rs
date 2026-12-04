@@ -68,7 +68,8 @@ pub fn branch_of(source: &Thread, through: &str, init: BranchInit) -> Option<Thr
                     if summary.run_id.is_none() && !summary.covers.runs.is_empty() =>
                 {
                     let affected = &summary.covers.affected_runs;
-                    let kept = affected.iter().all(|run| run_at(run) < reach);
+                    let kept =
+                        summary.id == through || affected.iter().all(|run| run_at(run) < reach);
                     if kept {
                         summaries.insert(&summary.id);
                     }

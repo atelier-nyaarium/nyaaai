@@ -589,7 +589,7 @@ export async function summaryThrough(
 		const { runId: _runId, ...held } = row;
 		return [held];
 	});
-	if (made.end === "done" && made.text !== undefined && !d.signal.aborted)
+	if (made.end === "done" && made.text !== undefined)
 		return {
 			ok: true,
 			covers: above,

@@ -309,6 +309,20 @@ fn open_object(schema: &Schema) -> bool {
     object && !named && !shut
 }
 
+/// Hosts refuse them; the answer is checked against them.
+const BOUNDS: [&str; 10] = [
+    "minLength",
+    "maxLength",
+    "pattern",
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "multipleOf",
+    "minItems",
+    "maxItems",
+];
+
 /// Closes objects, uses `anyOf`; `None` for what strict mode cannot carry: a reference, a tuple, `allOf`, an open object, an optional field.
 fn closed(schema: &Schema) -> Option<Schema> {
     if ["$ref", "$defs", "prefixItems", "allOf"]
@@ -324,7 +338,9 @@ fn closed(schema: &Schema) -> Option<Schema> {
     if properties.is_some_and(|held| held.keys().any(|key| !required.contains(&key))) {
         return None;
     }
-    let mut out = schema.clone();
+    let mut out = BOUNDS
+        .iter()
+        .fold(schema.clone(), |held, key| without_key(&held, key));
     if let Some(items) = schema.get("items").and_then(Value::as_object) {
         out.insert("items", Value::Object(closed(items)?));
     }
@@ -354,5 +370,10 @@ fn closed(schema: &Schema) -> Option<Schema> {
 
 /// What a strict `json_schema` sends, or `None` when strict mode cannot carry it: the schema then goes in the prompt.
 pub fn strict_schema(schema: &Schema) -> Option<Schema> {
+    // Hosts take an object at the root.
+    let object = schema.get("type").and_then(Value::as_str) == Some("object");
+    if !object || !branches_of(schema).is_empty() {
+        return None;
+    }
     closed(schema).map(|held| clean_schema(&held))
 }

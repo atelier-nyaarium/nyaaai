@@ -308,8 +308,8 @@ export const stepCases: CaseSource[] = [
 	assembles(
 		"call-index-filled-with-generation",
 		serving({ generationId: "g" }),
-		call(9007199254740992, "", "r", "{}"),
-		call(1e21, "", "r", "{}"),
+		call(9007199254740991, "", "r", "{}"),
+		call(4, "", "r", "{}"),
 	),
 
 	// Order and flags.

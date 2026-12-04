@@ -935,7 +935,7 @@ async fn through_end(
         Row::Skipped(_) => None,
     }));
     let stopped = signal.is_cancelled();
-    if let (SummaryEnd::Done(made), false) = (&end, stopped) {
+    if let SummaryEnd::Done(made) = &end {
         return Ok(ThroughEnd::Done {
             covers,
             text: cap_summary_to_budget(&made.text, made.max_chars),

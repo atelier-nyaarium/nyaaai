@@ -138,8 +138,7 @@
 				"restored": [],
 				"retired": []
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

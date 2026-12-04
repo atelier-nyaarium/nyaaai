@@ -94,8 +94,7 @@
 					"isError": false
 				}
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

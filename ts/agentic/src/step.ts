@@ -201,7 +201,7 @@ export class StepAssembler {
 	}
 
 	private addCall(event: Extract<StepEvent, { kind: "call" }>): void {
-		if (!Number.isInteger(event.index) || event.index < 0)
+		if (!Number.isSafeInteger(event.index) || event.index < 0)
 			throw failed("stream", "A tool call had no valid index.");
 		this.seen = true;
 		const at = this.calls.get(event.index);

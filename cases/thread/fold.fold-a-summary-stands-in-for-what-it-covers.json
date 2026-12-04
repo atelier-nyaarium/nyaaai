@@ -140,8 +140,7 @@
 				"at": 14,
 				"end": "done"
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

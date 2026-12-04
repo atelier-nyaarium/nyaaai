@@ -13,9 +13,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": {
-			"type": "string",
-			"format": "uri"
-		}
+		"output": null
 	}
 }

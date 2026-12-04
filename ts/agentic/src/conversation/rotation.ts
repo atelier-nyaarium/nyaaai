@@ -34,10 +34,9 @@ const LINE_FEED = 0x0a;
 ////////////////////////////////
 //  Functions & Helpers
 
-const runChars = (run: HistoryRun, elided: ReadonlySet<string>): number => historyChars(turnsOf([run], elided, true));
+const runChars = (run: HistoryRun, elided: ReadonlySet<string>): number => historyChars(turnsOf([run], elided));
 
-const stepChars = (step: HistoryStep, elided: ReadonlySet<string>): number =>
-	historyChars([stepTurn(step, elided, true)]);
+const stepChars = (step: HistoryStep, elided: ReadonlySet<string>): number => historyChars([stepTurn(step, elided)]);
 
 const leads = (part: HistoryMessages): boolean => part.after === undefined && part.last !== true;
 

@@ -5,7 +5,6 @@
 	"name": "fold-damaged-and-unknown-rows-stay-out",
 	"input": {
 		"events": [],
-		"thoughts": true,
 		"thread": {
 			"version": 1,
 			"id": "t1",

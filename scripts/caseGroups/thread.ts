@@ -151,7 +151,7 @@ export const thread = caseGroup("thread", {
 			},
 		),
 		fold: kind(
-			z.object({ ...Start, thoughts: z.boolean() }),
+			z.object(Start),
 			z.object({
 				history: History,
 				reads: z.array(Turn),
@@ -164,7 +164,7 @@ export const thread = caseGroup("thread", {
 				return {
 					history,
 					reads: readTurns(history.restored),
-					turns: turnsOf(history.runs, new Set(history.covers.elided), input.thoughts),
+					turns: turnsOf(history.runs, new Set(history.covers.elided)),
 					refused,
 				};
 			},

@@ -395,7 +395,9 @@ export class Conversation {
 		return thread === null ? { ok: false, refusal: "nothing" } : { ok: true, thread };
 	}
 
+	/** A command after a failed store gets its error. */
 	private busy(): boolean {
+		if (this.broken !== undefined) return false;
 		return this.working !== undefined || this.compacting !== undefined || workingRun(this.thread) !== undefined;
 	}
 

@@ -280,31 +280,28 @@ pub fn run_order(run: &HistoryRun) -> Vec<RunItem<'_>> {
     order
 }
 
-fn run_turns(run: &HistoryRun, elided: &HashSet<String>, thoughts: bool) -> Vec<Turn> {
+fn run_turns(run: &HistoryRun, elided: &HashSet<String>) -> Vec<Turn> {
     run_order(run)
         .into_iter()
         .map(|item| match item {
-            RunItem::Step(step) => step_turn(step, elided, thoughts),
+            RunItem::Step(step) => step_turn(step, elided),
             RunItem::Messages(part) => user_turn(part),
         })
         .collect()
 }
 
 /// A run a reader took from a CLI session is sent like any other: its calls as calls.
-pub fn turns_of(runs: &[HistoryRun], elided: &HashSet<String>, thoughts: bool) -> Vec<Turn> {
-    runs.iter()
-        .flat_map(|run| run_turns(run, elided, thoughts))
-        .collect()
+pub fn turns_of(runs: &[HistoryRun], elided: &HashSet<String>) -> Vec<Turn> {
+    runs.iter().flat_map(|run| run_turns(run, elided)).collect()
 }
 
 /// Each call with its result. `elided` names calls by `call_key`.
-pub fn step_turn(step: &HistoryStep, elided: &HashSet<String>, thoughts: bool) -> Turn {
-    let sent = thoughts && step.thoughts_retired.is_none();
+pub fn step_turn(step: &HistoryStep, elided: &HashSet<String>) -> Turn {
     let mut parts = Vec::new();
     for part in &step.parts {
         match part {
             HistoryPart::Thought(thought) => {
-                if sent {
+                if step.thoughts_retired.is_none() {
                     parts.push(TurnPart::Thought(thought.clone()));
                 }
             }

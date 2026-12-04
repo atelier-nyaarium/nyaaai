@@ -379,13 +379,13 @@ export const schemaProjectionCases: CaseSource[] = [
 		required: ["a"],
 	}),
 	strict("root-without-properties", { type: "object" }),
-	strict("array-root-is-not-cleaned", {
+	strict("array-root", {
 		$schema: DRAFT,
 		type: "array",
 		items: { type: "object", properties: { u: { type: "string", format: "uri" } }, required: ["u"] },
 	}),
 	strict("string-root", { $schema: DRAFT, type: "string", format: "uri" }),
-	strict("pattern-and-bounds-kept", {
+	strict("pattern-and-bounds-dropped", {
 		type: "object",
 		properties: { a: { type: "string", pattern: "^x$", minLength: 1 }, b: { type: "integer", minimum: 0 } },
 		required: ["a", "b"],

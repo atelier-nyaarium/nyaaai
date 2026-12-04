@@ -3013,14 +3013,10 @@
 					"items": {
 						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
 					}
-				},
-				"thoughts": {
-					"type": "boolean"
 				}
 			},
 			"required": [
-				"events",
-				"thoughts"
+				"events"
 			],
 			"additionalProperties": false
 		},

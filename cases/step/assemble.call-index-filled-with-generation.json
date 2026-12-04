@@ -13,14 +13,14 @@
 			},
 			{
 				"kind": "call",
-				"index": 9007199254740992,
+				"index": 9007199254740991,
 				"wireId": "",
 				"name": "r",
 				"argumentsText": "{}"
 			},
 			{
 				"kind": "call",
-				"index": 1e+21,
+				"index": 4,
 				"wireId": "",
 				"name": "r",
 				"argumentsText": "{}"
@@ -42,14 +42,14 @@
 		"snapshot": [
 			{
 				"kind": "call",
-				"index": 9007199254740992,
+				"index": 9007199254740991,
 				"wireId": "",
 				"name": "r",
 				"argumentsText": "{}"
 			},
 			{
 				"kind": "call",
-				"index": 1e+21,
+				"index": 4,
 				"wireId": "",
 				"name": "r",
 				"argumentsText": "{}"
@@ -59,15 +59,15 @@
 			"parts": [
 				{
 					"kind": "call",
-					"index": 9007199254740992,
-					"wireId": "g_9007199254740992",
+					"index": 9007199254740991,
+					"wireId": "g_9007199254740991",
 					"name": "r",
 					"argumentsText": "{}"
 				},
 				{
 					"kind": "call",
-					"index": 1e+21,
-					"wireId": "g_1e+21",
+					"index": 4,
+					"wireId": "g_4",
 					"name": "r",
 					"argumentsText": "{}"
 				}

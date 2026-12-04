@@ -55,35 +55,13 @@
 				"wireId": "c",
 				"name": "n",
 				"argumentsText": "{}"
-			},
-			{
-				"kind": "serving",
-				"serving": {
-					"host": "Lab",
-					"generationId": "gen-1"
-				}
-			},
-			{
-				"kind": "finish",
-				"reason": "tool_calls"
 			}
 		],
-		"result": {
-			"parts": [
-				{
-					"kind": "call",
-					"index": 1e+21,
-					"wireId": "c",
-					"name": "n",
-					"argumentsText": "{}"
-				}
-			],
-			"finish": "tool_calls",
-			"serving": {
-				"host": "Lab",
-				"generationId": "gen-1"
-			}
-		},
-		"failure": null
+		"result": null,
+		"failure": {
+			"category": "stream",
+			"status": "stream",
+			"message": "A tool call had no valid index."
+		}
 	}
 }

@@ -148,20 +148,19 @@ export function runOrder(run: HistoryRun): (HistoryMessages | HistoryStep)[] {
 	return order;
 }
 
-function runTurns(run: HistoryRun, elided: ReadonlySet<string>, thoughts: boolean): Turn[] {
-	return runOrder(run).map((item) => ("parts" in item ? stepTurn(item, elided, thoughts) : userTurn(item)));
+function runTurns(run: HistoryRun, elided: ReadonlySet<string>): Turn[] {
+	return runOrder(run).map((item) => ("parts" in item ? stepTurn(item, elided) : userTurn(item)));
 }
 
 /** A run a reader took from a CLI session is sent like any other: its calls as calls. */
-export function turnsOf(runs: readonly HistoryRun[], elided: ReadonlySet<string>, thoughts: boolean): Turn[] {
-	return runs.flatMap((run) => runTurns(run, elided, thoughts));
+export function turnsOf(runs: readonly HistoryRun[], elided: ReadonlySet<string>): Turn[] {
+	return runs.flatMap((run) => runTurns(run, elided));
 }
 
 /** Each call with its result. `elided` names calls by `callKey`. */
-export function stepTurn(step: HistoryStep, elided: ReadonlySet<string>, thoughts: boolean): Turn {
-	const sent = thoughts && step.thoughtsRetired !== true;
+export function stepTurn(step: HistoryStep, elided: ReadonlySet<string>): Turn {
 	const parts = step.parts.flatMap((part): TurnPart[] => {
-		if (part.kind === "thought") return sent ? [part] : [];
+		if (part.kind === "thought") return step.thoughtsRetired === true ? [] : [part];
 		if (part.kind === "text") return part.text.length === 0 ? [] : [part];
 		const key = callKey(step.id, part.index);
 		return [

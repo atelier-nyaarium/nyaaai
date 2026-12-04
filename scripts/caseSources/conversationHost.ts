@@ -29,6 +29,12 @@ const apply = (...events: ThreadEvent[]): Json => ({ kind: "apply", events });
 
 const titled: ThreadEvent = { kind: "titled", title: "Files", by: "person" };
 
+const REJECTED: Json = {
+	status: 400,
+	headers: [["content-type", "application/json"]],
+	chunks: ['{"error":{"code":400,"message":"Reasoning must go to the provider that created it."}}'],
+};
+
 const readsOnce: Json = {
 	exchanges: [calls(["read", PATH_A]), says("One."), says("Two.")],
 	host: { answers: { read: [ok("one")] }, states: [] },
@@ -62,6 +68,25 @@ export const hostCases: CaseSource[] = [
 			hook(onTool("read"), apply(compacted("c1", START, "r1"))),
 			hook(onTool("read"), apply(titled, settled("x1", START))),
 		],
+	}),
+	run("run-thoughts-a-host-refused-stay-out-of-the-run", {
+		thread: {
+			id: "t1",
+			model: LUNA,
+			events: [
+				...opened(1, START - 1000),
+				{
+					...step("r1", "s1", START - 999, [
+						{ kind: "thought", type: "reasoning.text", segments: [{ kind: "content", text: "Hm." }] },
+						{ kind: "text", text: "One." },
+					]),
+					producer: { entry: "a", label: "A", kind: "openrouter", model: LUNA },
+				},
+				settled("r1", START - 998),
+			],
+		},
+		exchanges: [REJECTED, calls(["read", PATH_A]), says("Two.")],
+		host: { answers: { read: [ok("two")] }, states: [] },
 	}),
 	run("run-a-batch-with-a-refused-event-lands-nothing", { steps: [apply(titled, settled("r9", START))] }),
 	run("run-options-used-during-a-run-are-the-next-runs", {

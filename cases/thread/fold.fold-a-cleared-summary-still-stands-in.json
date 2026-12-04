@@ -182,8 +182,7 @@
 				"kind": "clear",
 				"summary": "x2"
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

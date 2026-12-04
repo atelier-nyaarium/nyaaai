@@ -185,7 +185,7 @@ pub fn fold(input: ThreadFoldInput) -> Outcome<ThreadFoldResult> {
     let history = history_of(&thread);
     let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
     let reads = read_turns(&history.restored);
-    let turns = turns_of(&history.runs, &elided, input.thoughts);
+    let turns = turns_of(&history.runs, &elided);
     let refused = refused
         .into_iter()
         .map(|(at, refusal)| ThreadFoldResultRefusedItem { at, refusal })

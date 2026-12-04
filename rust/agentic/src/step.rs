@@ -12,6 +12,9 @@ use nyaaai_contract::text::trim_text;
 
 use crate::failure::{FailureExtra, ProviderError, failed};
 
+/// The largest index a record holds.
+const MAX_INDEX: f64 = 9_007_199_254_740_991.0;
+
 pub fn reply_text(result: &StepResult) -> String {
     result
         .parts
@@ -305,7 +308,7 @@ impl StepAssembler {
     }
 
     fn add_call(&mut self, event: &StepEventCall) -> Result<(), ProviderError> {
-        if !event.index.is_finite() || event.index.fract() != 0.0 || event.index < 0.0 {
+        if event.index.fract() != 0.0 || !(0.0..=MAX_INDEX).contains(&event.index) {
             return Err(failed(
                 FailureCategory::Stream,
                 "A tool call had no valid index.",

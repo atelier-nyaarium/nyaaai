@@ -190,8 +190,7 @@
 					"r4"
 				]
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

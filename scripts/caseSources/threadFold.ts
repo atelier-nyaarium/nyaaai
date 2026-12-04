@@ -30,10 +30,10 @@ import {
 
 const SOURCE = { cli: "Other", sessionId: "abc", path: "/s/abc.jsonl" };
 
-const fold = (name: string, events: ThreadEvent[], rest: { thread?: Thread; thoughts?: boolean } = {}): CaseSource => ({
+const fold = (name: string, events: ThreadEvent[], rest: { thread?: Thread } = {}): CaseSource => ({
 	kind: "thread.fold",
 	name: `fold-${name}`,
-	input: { events, thoughts: rest.thoughts ?? true, ...(rest.thread === undefined ? {} : { thread: rest.thread }) },
+	input: { events, ...(rest.thread === undefined ? {} : { thread: rest.thread }) },
 });
 
 const taken = (message: string, after?: string): ThreadEvent => ({
@@ -127,7 +127,6 @@ export const foldCases: CaseSource[] = [
 		...joined("j5", "r2", 11),
 	]),
 	fold("a-call-carries-its-result-or-says-none-is-known", CALLS),
-	fold("no-thought-goes-back-when-the-model-changed", CALLS, { thoughts: false }),
 	fold("a-summary-stands-in-for-what-it-covers", SUMMED),
 	fold("a-rewind-voids-its-runs-and-a-summary-planned-on-them", [...SUMMED, rewind("w1", 20, "m2", "r2")]),
 	fold("a-redo-brings-them-back", [...SUMMED, rewind("w1", 20, "m2", "r2"), { kind: "redo", rewind: "w1" }]),

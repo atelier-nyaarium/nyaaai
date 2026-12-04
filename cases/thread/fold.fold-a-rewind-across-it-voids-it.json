@@ -188,8 +188,7 @@
 					"r3"
 				]
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {

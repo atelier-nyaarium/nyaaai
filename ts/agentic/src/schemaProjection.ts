@@ -160,6 +160,20 @@ export function withoutNulls(schema: Schema, value: unknown): unknown {
 	return strip(schema, value, 0, 0);
 }
 
+/** Hosts refuse them; the answer is checked against them. */
+const BOUNDS = [
+	"minLength",
+	"maxLength",
+	"pattern",
+	"minimum",
+	"maximum",
+	"exclusiveMinimum",
+	"exclusiveMaximum",
+	"multipleOf",
+	"minItems",
+	"maxItems",
+];
+
 /** Closes objects, uses `anyOf`; undefined for what strict mode cannot carry: a reference, a tuple, `allOf`, an open object, an optional field. */
 function closed(schema: Schema): Schema | undefined {
 	for (const key of ["$ref", "$defs", "prefixItems", "allOf"]) if (key in schema) return undefined;
@@ -170,6 +184,7 @@ function closed(schema: Schema): Schema | undefined {
 	const properties = isSchema(schema.properties) ? schema.properties : {};
 	if (Object.keys(properties).some((key) => !required.has(key))) return undefined;
 	const out: Schema = { ...schema };
+	for (const key of BOUNDS) delete out[key];
 	if (isSchema(schema.items)) {
 		const items = closed(schema.items);
 		if (items === undefined) return undefined;
@@ -197,6 +212,8 @@ function closed(schema: Schema): Schema | undefined {
 
 /** What a strict `json_schema` sends, or undefined when strict mode cannot carry it: the schema then goes in the prompt. */
 export function strictSchema(schema: Schema): Schema | undefined {
+	// Hosts take an object at the root.
+	if (schema.type !== "object" || branchesOf(schema).length > 0) return undefined;
 	const held = closed(schema);
 	return held === undefined ? undefined : cleanSchema(held);
 }

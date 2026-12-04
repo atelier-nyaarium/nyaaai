@@ -1,6 +1,6 @@
 //! How much of a model's window a conversation's history may fill, and its size in characters.
 
-use nyaaai_contract::json::stringify_json;
+use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::model::{ModelView, ModelViewPrice, PriceTier};
 use nyaaai_contract::shapes::step::{ToolSpec, Turn, TurnPart};
@@ -53,6 +53,7 @@ pub struct PromptParts<'a> {
     pub history: &'a [Turn],
     pub state: Option<&'a str>,
     pub tools: Option<&'a [ToolSpec]>,
+    pub schema: Option<&'a Object>,
 }
 
 ////////////////////////////////
@@ -162,7 +163,11 @@ pub fn history_chars(turns: &[Turn]) -> usize {
 pub fn prompt_chars(request: PromptParts<'_>) -> usize {
     let tools = request.tools.unwrap_or_default();
     let tools = nyaaai_contract::json::Value::Array(tools.iter().map(Shape::encode).collect());
+    let schema = request.schema.map_or(0, |held| {
+        text_length(&stringify_json(&Value::Object(held.clone())))
+    });
     text_length(&stringify_json(&tools))
+        + schema
         + request
             .system
             .iter()

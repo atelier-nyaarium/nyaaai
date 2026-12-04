@@ -15,34 +15,16 @@
 		]
 	},
 	"expected": {
-		"added": [
-			true
-		],
-		"failedAt": null,
-		"failure": null,
-		"outputSeen": true,
+		"added": [],
+		"failedAt": 0,
+		"failure": {
+			"category": "stream",
+			"status": "stream",
+			"message": "A tool call had no valid index."
+		},
+		"outputSeen": false,
 		"billed": {},
-		"snapshot": [
-			{
-				"kind": "call",
-				"index": 9007199254740992,
-				"wireId": "",
-				"name": "r",
-				"argumentsText": "{}"
-			}
-		],
-		"result": {
-			"parts": [
-				{
-					"kind": "call",
-					"index": 9007199254740992,
-					"wireId": "call_9007199254740992",
-					"name": "r",
-					"argumentsText": "{}"
-				}
-			],
-			"finish": "",
-			"serving": {}
-		}
+		"snapshot": [],
+		"result": null
 	}
 }

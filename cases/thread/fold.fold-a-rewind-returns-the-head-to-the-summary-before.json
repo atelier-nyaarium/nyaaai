@@ -257,8 +257,7 @@
 					}
 				]
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
 		"history": {
