@@ -136,6 +136,7 @@ pub struct HandoffEntryCall {
     pub name: String,
     pub input: String,
     pub result: Option<String>,
+    pub failed: Option<()>,
 }
 
 impl Shape for HandoffEntryCall {
@@ -147,10 +148,14 @@ impl Shape for HandoffEntryCall {
         let name = shape::required(object, "name", at, shape::text)?;
         let input = shape::required(object, "input", at, shape::text)?;
         let result = shape::optional(object, "result", at, shape::text)?;
+        let failed = shape::optional(object, "failed", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         Ok(Self {
             name,
             input,
             result,
+            failed,
         })
     }
 
@@ -161,6 +166,9 @@ impl Shape for HandoffEntryCall {
         object.insert("input", Value::from(self.input.as_str()));
         if let Some(held) = &self.result {
             object.insert("result", Value::from(held.as_str()));
+        }
+        if self.failed.is_some() {
+            object.insert("failed", Value::Bool(true));
         }
         Value::Object(object)
     }

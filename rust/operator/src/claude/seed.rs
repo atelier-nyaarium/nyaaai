@@ -1,6 +1,6 @@
 //! Claude Code session files from handoffs.
 
-use nyaaai_contract::handoff::{SeedKind, seed_messages, seed_title};
+use nyaaai_contract::handoff::{SeedKind, seed_title, seed_turns};
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::shapes::handoff::Handoff;
@@ -24,7 +24,7 @@ pub struct ClaudeSeed {
 }
 
 /// Versions the file is proven on.
-pub const CLAUDE_SEED_VERSIONS: &[&str] = &["2.1.335"];
+pub const CLAUDE_SEED_VERSIONS: &[&str] = &["2.1.335", "2.1.336"];
 
 /// A longer name ends in an unknown hash.
 const PROJECT_NAME_MAX: usize = 200;
@@ -52,48 +52,98 @@ pub fn claude_session_place(folder: &str, session_id: &str) -> Option<String> {
     Some(format!("{name}/{session_id}.jsonl"))
 }
 
-/// A user content value: text or one text part.
-fn content_value(text: &str, said: bool) -> Value {
-    if !said {
-        return Value::from(text);
-    }
-    let mut part = Object::new();
-    part.insert("type", Value::from("text"));
-    part.insert("text", Value::from(text));
-    Value::Array(vec![Value::Object(part)])
+/// Rows chained by parent, in order.
+struct Rows<'a> {
+    options: &'a ClaudeSeedOptions<'a>,
+    session_id: &'a str,
+    timestamp: Option<String>,
+    parent_uuid: Option<String>,
+    rows: Vec<Value>,
 }
 
-/// Ends on an answer.
-pub fn claude_seed(handoff: &Handoff, options: &ClaudeSeedOptions<'_>) -> ClaudeSeed {
-    let session_id = options.ids.new_id();
-    let timestamp = iso_time(options.clock.now_ms());
-    let mut parent_uuid: Option<String> = None;
-    let mut rows: Vec<Value> = Vec::new();
-    for message in seed_messages(handoff) {
-        let uuid = options.ids.new_id();
-        let said = message.kind == SeedKind::Answer;
+impl Rows<'_> {
+    fn push(&mut self, kind: &str, content: Value, summary: bool) {
+        let uuid = self.options.ids.new_id();
         let mut row = Object::new();
-        row.insert("type", Value::from(if said { "assistant" } else { "user" }));
+        row.insert("type", Value::from(kind));
         row.insert("uuid", Value::from(uuid.as_str()));
         row.insert(
             "parentUuid",
-            parent_uuid.clone().map_or(Value::Null, Value::from),
+            self.parent_uuid.take().map_or(Value::Null, Value::from),
         );
-        row.insert("sessionId", Value::from(session_id.as_str()));
-        row.insert_some("timestamp", timestamp.clone().map(Value::from));
-        row.insert("cwd", Value::from(options.folder));
-        match message.kind {
-            SeedKind::Opening => row.insert("isCompactSummary", Value::Bool(true)),
-            SeedKind::Calls => row.insert("isMeta", Value::Bool(true)),
-            SeedKind::Message | SeedKind::Answer => {}
+        row.insert("sessionId", Value::from(self.session_id));
+        row.insert_some("timestamp", self.timestamp.clone().map(Value::from));
+        row.insert("cwd", Value::from(self.options.folder));
+        if summary {
+            row.insert("isCompactSummary", Value::Bool(true));
         }
         let mut held = Object::new();
-        held.insert("role", Value::from(if said { "assistant" } else { "user" }));
-        held.insert("content", content_value(&message.text, said));
+        held.insert("role", Value::from(kind));
+        held.insert("content", content);
         row.insert("message", Value::Object(held));
-        rows.push(Value::Object(row));
-        parent_uuid = Some(uuid);
+        self.rows.push(Value::Object(row));
+        self.parent_uuid = Some(uuid);
     }
+}
+
+fn text_part(text: &str) -> Value {
+    let mut part = Object::new();
+    part.insert("type", Value::from("text"));
+    part.insert("text", Value::from(text));
+    Value::Object(part)
+}
+
+/// Past calls are `tool_use` parts, each answered in the next row. Ends on an answer.
+pub fn claude_seed(handoff: &Handoff, options: &ClaudeSeedOptions<'_>) -> ClaudeSeed {
+    let session_id = options.ids.new_id();
+    let mut rows = Rows {
+        options,
+        session_id: &session_id,
+        timestamp: iso_time(options.clock.now_ms()),
+        parent_uuid: None,
+        rows: Vec::new(),
+    };
+    for turn in seed_turns(handoff) {
+        if turn.kind != SeedKind::Answer {
+            let summary = turn.kind == SeedKind::Opening;
+            rows.push("user", Value::from(turn.text.as_str()), summary);
+            continue;
+        }
+        let ids: Vec<String> = turn.calls.iter().map(|_| options.ids.new_id()).collect();
+        let mut parts: Vec<Value> = Vec::new();
+        if !turn.text.is_empty() {
+            parts.push(text_part(&turn.text));
+        }
+        for (call, id) in turn.calls.iter().zip(&ids) {
+            let mut part = Object::new();
+            part.insert("type", Value::from("tool_use"));
+            part.insert("id", Value::from(id.as_str()));
+            part.insert("name", Value::from(call.name.as_str()));
+            part.insert("input", Value::Object(call.input.clone()));
+            parts.push(Value::Object(part));
+        }
+        rows.push("assistant", Value::Array(parts), false);
+        if turn.calls.is_empty() {
+            continue;
+        }
+        let results = turn
+            .calls
+            .iter()
+            .zip(&ids)
+            .map(|(call, id)| {
+                let mut part = Object::new();
+                part.insert("type", Value::from("tool_result"));
+                part.insert("tool_use_id", Value::from(id.as_str()));
+                part.insert("content", Value::from(call.result.as_str()));
+                if call.failed {
+                    part.insert("is_error", Value::Bool(true));
+                }
+                Value::Object(part)
+            })
+            .collect();
+        rows.push("user", Value::Array(results), false);
+    }
+    let mut rows = rows.rows;
     let mut title = Object::new();
     title.insert("type", Value::from("custom-title"));
     title.insert("customTitle", Value::from(seed_title(handoff)));

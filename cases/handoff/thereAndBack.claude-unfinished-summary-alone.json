@@ -28,7 +28,7 @@
 					"sessionId": "id-1",
 					"path": "/sessions/old.jsonl"
 				},
-				"summary": "The parser is done.\n\nThe unredacted original transcript: /sessions/old.jsonl",
+				"summary": "The parser is done.\n\nThe original transcript: /sessions/old.jsonl",
 				"entries": [],
 				"files": [],
 				"left": 0,

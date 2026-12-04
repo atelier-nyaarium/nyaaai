@@ -148,7 +148,6 @@ impl CliSessions for OpenCodeSessions {
             &text,
             &HandoffOptions {
                 path: &path,
-                secrets: &context.secrets,
                 max_bytes: None,
             },
         );

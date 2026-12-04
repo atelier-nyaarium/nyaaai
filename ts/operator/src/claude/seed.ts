@@ -1,6 +1,6 @@
 // Claude Code session files from handoffs.
 
-import { seedMessages, seedTitle } from "@nyaaai/contract/handoff";
+import { seedTitle, seedTurns } from "@nyaaai/contract/handoff";
 import type { Ids } from "@nyaaai/contract/id";
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { Handoff } from "@nyaaai/contract/shapes/handoff";
@@ -28,12 +28,10 @@ export interface ClaudeSeed {
 //  Constants
 
 /** Versions the file is proven on. */
-export const CLAUDE_SEED_VERSIONS: readonly string[] = ["2.1.335"];
+export const CLAUDE_SEED_VERSIONS: readonly string[] = ["2.1.335", "2.1.336"];
 
 /** A longer name ends in an unknown hash. */
 const PROJECT_NAME_MAX = 200;
-
-const ROW_KEYS = { opening: { isCompactSummary: true }, calls: { isMeta: true }, message: {}, answer: {} };
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -51,27 +49,47 @@ export function claudeSessionPlace(folder: string, sessionId: string): string | 
 	return `${name}/${sessionId}.jsonl`;
 }
 
-/** Ends on an answer. */
+/** Past calls are `tool_use` parts, each answered in the next row. Ends on an answer. */
 export function claudeSeed(handoff: Handoff, { ids, clock, folder }: ClaudeSeedOptions): ClaudeSeed {
 	const sessionId = ids.newId();
 	const timestamp = isoTime(clock.nowMs());
 	let parentUuid: string | null = null;
 	const rows: object[] = [];
-	for (const { kind, text } of seedMessages(handoff)) {
+	const row = (type: "user" | "assistant", content: unknown, keys: object = {}) => {
 		const uuid = ids.newId();
-		const said = kind === "answer";
 		rows.push({
-			type: said ? "assistant" : "user",
+			type,
 			uuid,
 			parentUuid,
 			sessionId,
 			timestamp,
 			cwd: folder,
-			...ROW_KEYS[kind],
-			message: said ? { role: "assistant", content: [{ type: "text", text }] } : { role: "user", content: text },
+			...keys,
+			message: { role: type, content },
 		});
 		parentUuid = uuid;
+	};
+	for (const turn of seedTurns(handoff)) {
+		if (turn.kind !== "answer") {
+			row("user", turn.text, turn.kind === "opening" ? { isCompactSummary: true } : {});
+			continue;
+		}
+		const calls = turn.calls.map((call) => ({ ...call, id: ids.newId() }));
+		row("assistant", [
+			...(turn.text === "" ? [] : [{ type: "text", text: turn.text }]),
+			...calls.map(({ id, name, input }) => ({ type: "tool_use", id, name, input })),
+		]);
+		if (calls.length === 0) continue;
+		row(
+			"user",
+			calls.map(({ id, result, failed }) => ({
+				type: "tool_result",
+				tool_use_id: id,
+				content: result,
+				...(failed ? { is_error: true } : {}),
+			})),
+		);
 	}
 	rows.push({ type: "custom-title", customTitle: seedTitle(handoff), sessionId });
-	return { sessionId, text: rows.map((row) => `${stringifyJson(row)}\n`).join("") };
+	return { sessionId, text: rows.map((held) => `${stringifyJson(held)}\n`).join("") };
 }

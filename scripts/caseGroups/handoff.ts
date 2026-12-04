@@ -19,7 +19,6 @@ import { BODIES, BodyOf } from "./sessionCut";
 
 export const HandoffOfClaudeInput = z.object({
 	lines: z.array(z.string()),
-	secrets: z.array(z.string()).exactOptional(),
 	/** Absent uses `sessionBody`. */
 	bodyOf: BodyOf.exactOptional(),
 	maxBytes: z.int().min(0).exactOptional(),
@@ -53,8 +52,18 @@ const copilotImport = (seed: string): string[] =>
 			const row = JSON.parse(line);
 			if (row.type === "session")
 				return { type: "session.start", data: { sessionId: row.externalId, copilotVersion: "1.0.117" } };
-			const data = { messageId: row.id, content: row.content[0].text };
-			return { type: `${row.role}.message`, data, id: row.id, timestamp: row.timestamp };
+			const { id, timestamp } = row;
+			if (row.type === "tool-call") {
+				const data = { toolCallId: id, toolName: row.name, arguments: row.arguments };
+				return { type: "tool.execution_start", data, id, timestamp };
+			}
+			if (row.type === "tool-result") {
+				const said = row.success ? { result: { content: row.content } } : { error: row.error };
+				const data = { toolCallId: row.toolCallId, success: row.success, ...said };
+				return { type: "tool.execution_complete", data, id, timestamp };
+			}
+			const data = { messageId: id, content: row.content[0].text };
+			return { type: `${row.role}.message`, data, id, timestamp };
 		})
 		.map((row) => JSON.stringify(row));
 
@@ -79,18 +88,12 @@ export const handoff = caseGroup("handoff", {
 				...(bodyOf === undefined ? {} : { bodyOf: BODIES[bodyOf] }),
 			}),
 		})),
-		ofOpenCode: kind(
-			z.object({ text: z.string(), secrets: z.array(z.string()).exactOptional() }),
-			readResult(),
-			({ text, ...options }) => ({ result: handoffOfOpenCode(text, { path: PATH, ...options }) }),
-		),
-		ofCopilot: kind(
-			z.object({ lines: z.array(z.string()), secrets: z.array(z.string()).exactOptional() }),
-			readResult(),
-			async ({ lines, ...options }) => ({
-				result: await handoffOfCopilot(each(lines), { path: PATH, ...options }),
-			}),
-		),
+		ofOpenCode: kind(z.object({ text: z.string() }), readResult(), ({ text }) => ({
+			result: handoffOfOpenCode(text, { path: PATH }),
+		})),
+		ofCopilot: kind(z.object({ lines: z.array(z.string()) }), readResult(), async ({ lines }) => ({
+			result: await handoffOfCopilot(each(lines), { path: PATH }),
+		})),
 		text: kind(z.object({ handoff: Handoff }), z.object({ text: z.string() }), (input) => ({
 			text: handoffText(input.handoff),
 		})),

@@ -1,6 +1,6 @@
 // GitHub Copilot CLI sessions as handoffs.
 
-import { callInput, callResult, cleanerOf, type TextEdit } from "@nyaaai/contract/handoff";
+import { wholeInput } from "@nyaaai/contract/handoff";
 import { parseJson } from "@nyaaai/contract/json";
 import type { HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { trimText } from "@nyaaai/contract/text";
@@ -45,8 +45,6 @@ class Standing {
 	private running = false;
 	private aborted = false;
 
-	constructor(private readonly clean: TextEdit) {}
-
 	read(row: Row): void {
 		const data = rowOf(row["data"]) ?? {};
 		switch (row["type"]) {
@@ -56,7 +54,7 @@ class Standing {
 			case "assistant.message": {
 				const text = textAt(data, "content") ?? "";
 				this.messages.push({
-					entries: trimText(text) === "" ? [] : [{ kind: "answer", text: this.clean(text) }],
+					entries: trimText(text) === "" ? [] : [{ kind: "answer", text }],
 					files: [],
 				});
 				for (const call of rowsOf(data["toolRequests"])) this.call(call, textAt(call, "name"));
@@ -108,9 +106,9 @@ class Standing {
 		return [
 			{
 				kind: "message",
-				text: this.clean(text),
+				text,
 				...(time === undefined ? {} : { time }),
-				...(source === undefined ? {} : { origin: this.clean(source) }),
+				...(source === undefined ? {} : { origin: source }),
 			},
 		];
 	}
@@ -119,8 +117,7 @@ class Standing {
 	private call(row: Row, name = ""): void {
 		const id = textAt(row, "toolCallId");
 		if (id === undefined || this.calls.has(id)) return;
-		const input = callInput(row["arguments"], this.clean);
-		const entry: HandoffCall = { kind: "call", name: this.clean(name), input };
+		const entry: HandoffCall = { kind: "call", name, input: wholeInput(row["arguments"]) };
 		this.calls.set(id, entry);
 		this.last().entries.push(entry);
 	}
@@ -128,13 +125,13 @@ class Standing {
 	private result(data: Row): void {
 		const call = this.calls.get(textAt(data, "toolCallId") ?? "");
 		if (call) {
-			const text = textAt(data["result"], "content") ?? textAt(data["error"], "message") ?? "";
-			call.result = callResult(text, this.clean);
+			call.result = textAt(data["result"], "content") ?? textAt(data["error"], "message") ?? "";
+			if (data["success"] === false) call.failed = true;
 			this.messages.push({ entries: [], files: [] });
 		}
 		for (const edit of rowsOf(data["fileEdits"])) {
 			const file = textAt(edit, "path");
-			if (file !== undefined) this.last().files.push(this.clean(file));
+			if (file !== undefined) this.last().files.push(file);
 		}
 	}
 
@@ -153,7 +150,7 @@ class Standing {
 			kept: 0,
 			damaged: this.damaged,
 		};
-		this.summary = this.clean(summary);
+		this.summary = summary;
 		this.messages = this.messages.slice(Math.max(0, messages - kept));
 		if (kept === 0) this.damaged -= damaged;
 		this.compactions.clear();
@@ -176,8 +173,7 @@ export async function handoffOfCopilot(
 	lines: AsyncIterable<string>,
 	options: HandoffOptions,
 ): Promise<HandoffMade | HandoffRefused> {
-	const clean = cleanerOf(options.secrets);
-	const standing = new Standing(clean);
+	const standing = new Standing();
 	let sessionId: string | undefined;
 	let version: string | undefined;
 
@@ -199,7 +195,7 @@ export async function handoffOfCopilot(
 		cli: "GitHub Copilot CLI",
 		...(sessionId === undefined ? {} : { sessionId }),
 		...(version === undefined ? {} : { version }),
-		path: clean(options.path),
+		path: options.path,
 	};
-	return madeHandoff({ from, ...standing.end() }, clean, options.maxBytes);
+	return madeHandoff({ from, ...standing.end() }, options.maxBytes);
 }

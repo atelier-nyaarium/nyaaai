@@ -39,6 +39,7 @@ function runEntries(run: HistoryRun, elided: ReadonlySet<string>): HandoffEntry[
 					name: part.tool,
 					input: part.arguments,
 					...(part.unsettled === true ? {} : { result }),
+					...(part.isError && part.unsettled !== true ? { failed: true as const } : {}),
 				},
 			];
 		});
@@ -74,6 +75,7 @@ export function handoffOf(thread: Thread, options: HandoffOptions = {}): Handoff
 		name: read.tool,
 		input: read.arguments,
 		result: read.text,
+		...(read.isError ? { failed: true as const } : {}),
 	}));
 	for (const run of history.runs) entries.push(...runEntries(run, elided));
 	const asked = knownEntries(thread).findLast((entry) => entry.kind === "turnEnd" && entry.runId === last);

@@ -136,7 +136,6 @@ impl CliSessions for CopilotSessions {
             lines,
             &HandoffOptions {
                 path: &file.to_string_lossy(),
-                secrets: &context.secrets,
                 max_bytes: None,
             },
         )?;

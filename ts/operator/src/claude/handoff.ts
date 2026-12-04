@@ -1,15 +1,6 @@
 // Claude Code sessions as handoffs.
 
-import {
-	callInput,
-	callResult,
-	cleanerOf,
-	isCallRecord,
-	paragraphs,
-	type TextEdit,
-	turnTexts,
-	wholeInput,
-} from "@nyaaai/contract/handoff";
+import { paragraphs, type TextEdit, turnTexts, wholeInput } from "@nyaaai/contract/handoff";
 import { handoffLeftOut } from "@nyaaai/contract/prompts";
 import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { trimText } from "@nyaaai/contract/text";
@@ -112,32 +103,32 @@ function messageOf(row: Row): string | undefined {
 	if (row["type"] !== "user") return absorbedText(row);
 	const text = besideResults(row, fileNote);
 	const own = row["isMeta"] === true && originOf(row) === undefined;
-	return own && !isCallRecord(text ?? "") ? undefined : text;
+	return own ? undefined : text;
 }
 
 /** A row's message, when a person sent it. */
 export function personText(row: Row): string | undefined {
 	const said = messageOf(row);
-	if (said === undefined || isCallRecord(said) || said.startsWith(LOCAL_COMMAND)) return undefined;
+	if (said === undefined || said.startsWith(LOCAL_COMMAND)) return undefined;
 	if (!PERSON_ORIGINS.includes(originOf(row) ?? "human")) return undefined;
 	const text = trimText(sessionBody(said));
 	return text === "" ? undefined : text;
 }
 
-function answersOf(row: Row, clean: TextEdit, inputOf: typeof callInput): HeldEntry[] {
+function answersOf(row: Row): HeldEntry[] {
 	const { opened } = callPartsOf(row);
 	return partsOf(row).flatMap((part): HeldEntry[] => {
 		const text = part["type"] === "text" ? (textAt(part, "text") ?? "") : "";
-		if (trimText(text) !== "") return [{ entry: { kind: "answer", text: clean(text) } }];
+		if (trimText(text) !== "") return [{ entry: { kind: "answer", text } }];
 		if (!opened.includes(part)) return [];
 		const name = textAt(part, "name") ?? "";
 		const key = EDIT_TOOLS.get(name);
 		const file = key === undefined ? undefined : textAt(part["input"], key);
 		return [
 			{
-				entry: { kind: "call", name: clean(name), input: inputOf(part["input"], clean) },
+				entry: { kind: "call", name, input: wholeInput(part["input"]) },
 				id: part["id"] as string,
-				...(file === undefined ? {} : { file: clean(file) }),
+				...(file === undefined ? {} : { file }),
 			},
 		];
 	});
@@ -154,12 +145,7 @@ class Standing {
 	/** Newest first; a compaction may keep one. */
 	private summaries: Array<{ uuid: string; text: string }> = [];
 
-	constructor(
-		private readonly clean: TextEdit,
-		private readonly bodyOf: TextEdit,
-		/** Cuts no input or result short. */
-		private readonly whole = false,
-	) {}
+	constructor(private readonly bodyOf: TextEdit) {}
 
 	read(row: Row): void {
 		const bounds = isBoundary(row);
@@ -199,22 +185,21 @@ class Standing {
 		if (row["isCompactSummary"] === true) {
 			const text = textOf(row);
 			if (text === undefined || this.summed) return false;
-			this.summaries.unshift({ uuid: uuid ?? "", text: this.clean(text) });
+			this.summaries.unshift({ uuid: uuid ?? "", text });
 			this.summed = true;
 			return false;
 		}
 		if (row["type"] === "assistant") {
 			const failed = row["isApiErrorMessage"] === true;
 			const written = !failed && textAt(row["message"], "model") !== "<synthetic>";
-			const entries = written ? answersOf(row, this.clean, this.whole ? wholeInput : callInput) : [];
+			const entries = written ? answersOf(row) : [];
 			if (failed || entries.length > 0) this.held.push({ uuid, entries });
 			return true;
 		}
 		const { answered } = callPartsOf(row);
 		for (const part of answered) {
-			const text = resultText(part, fileNote);
 			this.results.set(part["tool_use_id"] as string, {
-				text: this.whole ? this.clean(text) : callResult(text, this.clean),
+				text: resultText(part, fileNote),
 				failed: part["is_error"] === true,
 			});
 		}
@@ -222,7 +207,7 @@ class Standing {
 		const answers = answered.length > 0;
 		const said = messageOf(row);
 		if (said === undefined) return answers;
-		const text = this.clean(isCallRecord(said) ? said : this.bodyOf(said));
+		const text = this.bodyOf(said);
 		if (trimText(text) === "") return answers || this.dropsCommand(textAt(row, "parentUuid"));
 		const begins = row["type"] === "user" && !answers;
 		if (begins) this.begin(above);
@@ -232,7 +217,7 @@ class Standing {
 			kind: "message",
 			text,
 			...(time === undefined ? {} : { time }),
-			...(origin === undefined ? {} : { origin: this.clean(origin) }),
+			...(origin === undefined ? {} : { origin }),
 		};
 		this.held.push({ uuid, ...(begins ? { turn: this.turns } : {}), entries: [{ entry }] });
 		return true;
@@ -266,7 +251,7 @@ class Standing {
 				const result = id === undefined ? undefined : this.results.get(id);
 				if (entry.kind !== "call" || !result) return entry;
 				if (file !== undefined && !result.failed) files.add(file);
-				return { ...entry, result: result.text };
+				return { ...entry, result: result.text, ...(result.failed ? { failed: true as const } : {}) };
 			}),
 		);
 		const last = this.held.at(-1);
@@ -307,21 +292,20 @@ export async function handoffOfClaude(
 	lines: AsyncIterable<string>,
 	options: ClaudeHandoffOptions,
 ): Promise<HandoffMade | HandoffRefused> {
-	const clean = cleanerOf(options.secrets);
-	const held = await readSession(lines, new Standing(clean, options.bodyOf ?? sessionBody));
+	const held = await readSession(lines, new Standing(options.bodyOf ?? sessionBody));
 	if (!held) return unreadable();
 	const { sessionId, version, ended } = held;
 	const from = {
 		cli: "Claude Code",
 		...(sessionId === undefined ? {} : { sessionId }),
 		...(version === undefined ? {} : { version }),
-		path: clean(options.path),
+		path: options.path,
 	};
-	return madeHandoff({ from, ...ended }, clean, options.maxBytes);
+	return madeHandoff({ from, ...ended }, options.maxBytes);
 }
 
-/** The summary and the rows kept beside it, uncut; absent when one is damaged. */
+/** The summary and the rows kept beside it; absent when one is damaged. */
 export async function foldedClaude(lines: AsyncIterable<string>): Promise<string | undefined> {
-	const held = await readSession(lines, new Standing((text) => text, sessionBody, true));
+	const held = await readSession(lines, new Standing(sessionBody));
 	return held && paragraphs([held.ended.summary ?? "", ...turnTexts(held.ended.entries)]);
 }

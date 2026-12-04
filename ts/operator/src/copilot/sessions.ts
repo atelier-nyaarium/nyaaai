@@ -89,7 +89,7 @@ export const copilotSessions: CliSessions = {
 		const lines = seenLines(file, context, (row) => {
 			newest = textAt(rowOf(rowOf(rowOf(row)?.["data"])?.["context"]), "cwd") ?? newest;
 		});
-		const made = await handoffOfCopilot(lines, { path: file, secrets: context.secrets });
+		const made = await handoffOfCopilot(lines, { path: file });
 		return readAs(made, newest);
 	},
 	async write(handoff, { program, folder }, context) {

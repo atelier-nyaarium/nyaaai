@@ -61,6 +61,7 @@ fn run_entries(run: &HistoryRun, elided: &HashSet<String>) -> Vec<HandoffEntry> 
                         name: call.tool.clone(),
                         input: call.arguments.clone(),
                         result: call.unsettled.is_none().then_some(result),
+                        failed: (call.is_error && call.unsettled.is_none()).then_some(()),
                     }));
                 }
             }
@@ -110,6 +111,7 @@ pub fn handoff_of(thread: &Thread, options: HandoffOptions) -> Result<HandoffMad
                 name: read.tool.clone(),
                 input: read.arguments.clone(),
                 result: Some(read.text.clone()),
+                failed: read.is_error.then_some(()),
             })
         })
         .collect();

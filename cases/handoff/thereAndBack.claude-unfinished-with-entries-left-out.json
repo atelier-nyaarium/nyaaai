@@ -42,7 +42,7 @@
 					"sessionId": "id-1",
 					"path": "/sessions/old.jsonl"
 				},
-				"summary": "The parser is done.\n\nOldest entries left out for size: 12.\n\nThe unredacted original transcript: /sessions/old.jsonl",
+				"summary": "The parser is done.\n\nOldest entries left out for size: 12.\n\nThe original transcript: /sessions/old.jsonl",
 				"entries": [
 					{
 						"kind": "answer",
@@ -56,7 +56,9 @@
 					{
 						"kind": "call",
 						"name": "Bash",
-						"input": "{\"command\":\"test\"}"
+						"input": "{\"command\":\"test\"}",
+						"result": "It never finished.",
+						"failed": true
 					}
 				],
 				"files": [],

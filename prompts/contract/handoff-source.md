@@ -1,1 +1,1 @@
-The unredacted original transcript: {{path}}
+The original transcript: {{path}}

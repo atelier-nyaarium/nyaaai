@@ -1,6 +1,6 @@
 //! OpenCode sessions as handoffs.
 
-use nyaaai_contract::handoff::{Cleaner, Edit, call_input, call_result};
+use nyaaai_contract::handoff::whole_input;
 use nyaaai_contract::json::{Object, Value, parse_json};
 use nyaaai_contract::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryAnswer, HandoffEntryCall, HandoffEntryMessage, HandoffMade,
@@ -64,7 +64,7 @@ fn standing<'b>(info: &Object, listed: &[&'b Object]) -> (Option<String>, Vec<&'
 }
 
 /// A shell command the person ran is a message.
-fn message_of(message: &Object, clean: Edit<'_>) -> Vec<HandoffEntry> {
+fn message_of(message: &Object) -> Vec<HandoffEntry> {
     let kind = text_of_key(message, "type");
     let mut text = text_of_key(message, "text").unwrap_or("").to_owned();
     if kind == Some("shell") {
@@ -75,10 +75,7 @@ fn message_of(message: &Object, clean: Edit<'_>) -> Vec<HandoffEntry> {
         {
             return Vec::new();
         }
-        let output = call_result(
-            text_at(message.get("output"), "output").unwrap_or(""),
-            clean,
-        );
+        let output = text_at(message.get("output"), "output").unwrap_or("");
         let command = text_of_key(message, "command").unwrap_or("");
         text = trim_text(&format!("{command}\n{output}")).to_owned();
     }
@@ -94,7 +91,7 @@ fn message_of(message: &Object, clean: Edit<'_>) -> Vec<HandoffEntry> {
         _ => None,
     };
     vec![HandoffEntry::Message(HandoffEntryMessage {
-        text: clean(&text),
+        text,
         time,
         origin,
     })]
@@ -122,29 +119,25 @@ fn edited_files(name: &str, input: Option<&Value>) -> Vec<String> {
     files
 }
 
-fn call_of(part: &Object, clean: Edit<'_>) -> (HandoffEntry, Vec<String>) {
+fn call_of(part: &Object) -> (HandoffEntry, Vec<String>) {
     let name = text_of_key(part, "name").unwrap_or("");
     let state = row_of(part.get("state"));
     let input = state.and_then(|state| state.get("input"));
-    let entry = HandoffEntry::Call(HandoffEntryCall {
-        name: clean(name),
-        input: call_input(input, clean),
+    let mut call = HandoffEntryCall {
+        name: name.to_owned(),
+        input: whole_input(input),
         result: None,
-    });
+        failed: None,
+    };
     let status = state.and_then(|state| text_of_key(state, "status"));
     if status == Some("error") {
         let error = state.and_then(|state| text_at(state.get("error"), "message"));
-        return (
-            HandoffEntry::Call(HandoffEntryCall {
-                name: clean(name),
-                input: call_input(input, clean),
-                result: Some(call_result(error.unwrap_or(""), clean)),
-            }),
-            Vec::new(),
-        );
+        call.result = Some(error.unwrap_or("").to_owned());
+        call.failed = Some(());
+        return (HandoffEntry::Call(call), Vec::new());
     }
     if status != Some("completed") {
-        return (entry, Vec::new());
+        return (HandoffEntry::Call(call), Vec::new());
     }
     let said: Vec<&str> = state
         .map(|state| {
@@ -154,22 +147,11 @@ fn call_of(part: &Object, clean: Edit<'_>) -> (HandoffEntry, Vec<String>) {
                 .collect()
         })
         .unwrap_or_default();
-    let result = call_result(&said.join("\n"), clean);
-    let files = edited_files(name, input)
-        .into_iter()
-        .map(|file| clean(&file))
-        .collect();
-    (
-        HandoffEntry::Call(HandoffEntryCall {
-            name: clean(name),
-            input: call_input(input, clean),
-            result: Some(result),
-        }),
-        files,
-    )
+    call.result = Some(said.join("\n"));
+    (HandoffEntry::Call(call), edited_files(name, input))
 }
 
-fn answer_of(message: &Object, clean: Edit<'_>) -> HeldAnswer {
+fn answer_of(message: &Object) -> HeldAnswer {
     let error = row_of(message.get("error"));
     let parts = rows_of(message.get("content"));
     // Text after the last call is written again.
@@ -198,13 +180,13 @@ fn answer_of(message: &Object, clean: Edit<'_>) -> HeldAnswer {
         };
         if !trim_text(text).is_empty() {
             held.entries.push(HandoffEntry::Answer(HandoffEntryAnswer {
-                text: clean(text),
+                text: text.to_owned(),
             }));
         }
         if text_of_key(part, "type") != Some("tool") {
             continue;
         }
-        let (entry, files) = call_of(part, clean);
+        let (entry, files) = call_of(part);
         held.entries.push(entry);
         held.files.extend(files);
     }
@@ -232,8 +214,6 @@ pub fn handoff_of_open_code(
     text: &str,
     options: &HandoffOptions<'_>,
 ) -> Result<HandoffMade, HandoffRefused> {
-    let cleaner = Cleaner::new(options.secrets);
-    let clean = |text: &str| cleaner.edit(text);
     let parsed = parse_json(text);
     let Some(exported) = parsed.as_ref().and_then(Value::as_object) else {
         return Err(unreadable());
@@ -257,12 +237,12 @@ pub fn handoff_of_open_code(
     for message in live {
         let kind = text_of_key(message, "type");
         if matches!(kind, Some("user" | "synthetic" | "shell")) {
-            entries.extend(message_of(message, &clean));
+            entries.extend(message_of(message));
         }
         if kind != Some("assistant") {
             continue;
         }
-        let held = answer_of(message, &clean);
+        let held = answer_of(message);
         entries.extend(held.entries);
         for file in held.files {
             if !files.contains(&file) {
@@ -279,15 +259,15 @@ pub fn handoff_of_open_code(
         cli: "OpenCode".to_owned(),
         session_id: text_of_key(info, "id").map(str::to_owned),
         version: None,
-        path: Some(clean(options.path)),
+        path: Some(options.path.to_owned()),
     };
     let handoff = Handoff {
         from,
-        summary: summary.map(|held| clean(&held)),
+        summary,
         entries,
         files,
         left: 0,
         unfinished,
     };
-    made_handoff(handoff, &clean, options.max_bytes)
+    made_handoff(handoff, options.max_bytes)
 }

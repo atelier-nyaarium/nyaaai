@@ -1,6 +1,6 @@
 //! OpenCode session import files.
 
-use nyaaai_contract::handoff::{SeedKind, seed_messages, seed_title};
+use nyaaai_contract::handoff::{SeedCall, SeedKind, seed_title, seed_turns};
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::json::{Object, Value, stringify_json};
 use nyaaai_contract::shapes::handoff::Handoff;
@@ -54,48 +54,74 @@ fn user_message(id: &str, text: &str, now: i64) -> Value {
     Value::Object(object)
 }
 
+/// An import drops what is not completed.
+fn done_time(now: i64) -> Value {
+    let mut time = Object::new();
+    time.insert("created", Value::Number(now as f64));
+    time.insert("completed", Value::Number(now as f64));
+    Value::Object(time)
+}
+
+fn text_part(text: &str) -> Value {
+    let mut part = Object::new();
+    part.insert("type", Value::from("text"));
+    part.insert("text", Value::from(text));
+    Value::Object(part)
+}
+
+/// A failed one too; an error part is never sent.
+fn tool_part(id: &str, call: &SeedCall, now: i64) -> Value {
+    let mut state = Object::new();
+    state.insert("status", Value::from("completed"));
+    state.insert("input", Value::Object(call.input.clone()));
+    state.insert("content", Value::Array(vec![text_part(&call.result)]));
+    let mut part = Object::new();
+    part.insert("type", Value::from("tool"));
+    part.insert("id", Value::from(id));
+    part.insert("name", Value::from(call.name.as_str()));
+    part.insert("state", Value::Object(state));
+    part.insert("time", done_time(now));
+    Value::Object(part)
+}
+
 fn assistant_message(
     id: &str,
-    text: &str,
+    content: Vec<Value>,
     agent: &str,
     model: Option<&OpenCodeModel>,
     now: i64,
 ) -> Value {
-    let mut time = Object::new();
-    time.insert("created", Value::Number(now as f64));
-    time.insert("completed", Value::Number(now as f64));
-    let mut part = Object::new();
-    part.insert("type", Value::from("text"));
-    part.insert("text", Value::from(text));
     let mut object = Object::new();
     object.insert("id", Value::from(id));
     object.insert("type", Value::from("assistant"));
     object.insert("agent", Value::from(agent));
     object.insert("model", model.map_or_else(default_model, model_json));
-    object.insert("content", Value::Array(vec![Value::Object(part)]));
-    object.insert("time", Value::Object(time));
+    object.insert("content", Value::Array(content));
+    object.insert("time", done_time(now));
     Value::Object(object)
 }
 
-/// Text for `opencode session import`; ends on an answer.
+/// Text for `opencode session import`. Past calls are tool parts of their answer. Ends on an answer.
 pub fn open_code_seed(handoff: &Handoff, options: &OpenCodeSeedOptions<'_>) -> String {
     let now = options.clock.now_ms();
     let agent = options.agent.unwrap_or("build");
     let session_id = format!("ses_{}", options.ids.new_id());
     let mut messages: Vec<Value> = Vec::new();
-    for message in seed_messages(handoff) {
+    for turn in seed_turns(handoff) {
         let id = format!("msg_{}", options.ids.new_id());
-        if message.kind != SeedKind::Answer {
-            messages.push(user_message(&id, &message.text, now));
+        if turn.kind != SeedKind::Answer {
+            messages.push(user_message(&id, &turn.text, now));
             continue;
         }
-        messages.push(assistant_message(
-            &id,
-            &message.text,
-            agent,
-            options.model,
-            now,
-        ));
+        let mut content: Vec<Value> = Vec::new();
+        if !turn.text.is_empty() {
+            content.push(text_part(&turn.text));
+        }
+        for call in &turn.calls {
+            let call_id = format!("call_{}", options.ids.new_id());
+            content.push(tool_part(&call_id, call, now));
+        }
+        messages.push(assistant_message(&id, content, agent, options.model, now));
     }
 
     let mut cache = Object::new();

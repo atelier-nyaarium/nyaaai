@@ -1,21 +1,18 @@
 //! What every handoff reader shares.
 
 use nyaaai_contract::handoff::{
-    CALLS_END, CALLS_START, Edit, GAP, HANDOFF_MAX_BYTES, OPENING_END, OPENING_START, call_result,
-    capped_handoff, paragraphs, short_input,
+    GAP, HANDOFF_MAX_BYTES, OPENING_END, OPENING_START, capped_handoff, paragraphs,
 };
-use nyaaai_contract::json::{Object, Value, parse_json};
+use nyaaai_contract::json::{Object, Value};
 use nyaaai_contract::prompts;
 use nyaaai_contract::shapes::handoff::{
-    Handoff, HandoffEntry, HandoffEntryCall, HandoffMade, HandoffRefusal, HandoffRefused,
+    Handoff, HandoffEntry, HandoffMade, HandoffRefusal, HandoffRefused,
 };
 
 /// What a reader is given.
 pub struct HandoffOptions<'a> {
     /// Where the original can be read.
     pub path: &'a str,
-    /// Known secrets; scrubbed from every text.
-    pub secrets: &'a [String],
     /// `HANDOFF_MAX_BYTES` when absent.
     pub max_bytes: Option<usize>,
 }
@@ -37,40 +34,6 @@ pub fn text_at<'a>(row: Option<&'a Value>, key: &str) -> Option<&'a str> {
 
 pub fn text_of_key<'a>(row: &'a Object, key: &str) -> Option<&'a str> {
     row.get(key).and_then(Value::as_str)
-}
-
-/// A record of calls becomes the calls again.
-fn unrecorded(entry: HandoffEntry, clean: Edit<'_>) -> Vec<HandoffEntry> {
-    let text = match &entry {
-        HandoffEntry::Message(held) => &held.text,
-        _ => return vec![entry],
-    };
-    let Some(inner) = text
-        .strip_prefix(CALLS_START)
-        .and_then(|rest| rest.strip_suffix(CALLS_END))
-    else {
-        return vec![entry];
-    };
-    let lines: Vec<&str> = inner.split('\n').skip(1).collect();
-    let mut calls: Vec<HandoffEntry> = Vec::new();
-    for line in &lines {
-        let parsed = parse_json(line);
-        let row = parsed.as_ref();
-        let (Some(name), Some(input)) = (text_at(row, "name"), text_at(row, "input")) else {
-            continue;
-        };
-        let result = text_at(row, "result");
-        calls.push(HandoffEntry::Call(HandoffEntryCall {
-            name: clean(name),
-            input: short_input(&clean(input)),
-            result: result.map(|held| call_result(held, clean)),
-        }));
-    }
-    if !calls.is_empty() && calls.len() == lines.len() {
-        calls
-    } else {
-        vec![entry]
-    }
 }
 
 /// Absent when no opening starts the text.
@@ -181,19 +144,9 @@ pub fn no_conversation() -> HandoffRefused {
 
 pub fn made_handoff(
     held: Handoff,
-    clean: Edit<'_>,
     max_bytes: Option<usize>,
 ) -> Result<HandoffMade, HandoffRefused> {
-    let entries = held
-        .entries
-        .into_iter()
-        .flat_map(|entry| unrecorded(entry, clean))
-        .collect();
-    let handoff = unseeded(Handoff {
-        entries,
-        left: 0,
-        ..held
-    });
+    let handoff = unseeded(Handoff { left: 0, ..held });
     if handoff.summary.is_none() && handoff.entries.is_empty() {
         return Err(no_conversation());
     }

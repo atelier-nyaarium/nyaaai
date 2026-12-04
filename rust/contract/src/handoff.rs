@@ -1,13 +1,12 @@
 //! Conversation handoffs, from any backend.
 
-use crate::json::{Object, Value, stringify_json};
+use crate::json::{Object, Value, parse_json, stringify_json};
 use crate::number::number_text;
-use crate::secret::{Spelling, scrub_spellings, secret_spellings};
 pub use crate::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryCall, HandoffMade, HandoffRefusal, HandoffRefused,
     HandoffSource,
 };
-use crate::text::{cut_utf8, utf8_length};
+use crate::text::utf8_length;
 
 use crate::prompts;
 
@@ -17,70 +16,45 @@ struct HandoffTurn {
     replied: Vec<String>,
 }
 
-/// Who says a seeded message.
+/// Who says a seeded turn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SeedKind {
     Opening,
     Message,
     Answer,
-    Calls,
 }
 
-/// One message of a seeded session.
-pub struct SeedMessage {
+/// A past tool call, as a CLI's own session holds one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeedCall {
+    pub name: String,
+    pub input: Object,
+    /// `HANDOFF_OPEN_RESULT` when it never finished.
+    pub result: String,
+    /// Failed, or never finished.
+    pub failed: bool,
+    /// It never finished.
+    pub open: bool,
+}
+
+/// An answer is the assistant's, with its calls; the rest is the user's.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeedTurn {
     pub kind: SeedKind,
     pub text: String,
+    /// Empty unless an answer.
+    pub calls: Vec<SeedCall>,
 }
 
 /// Cleans one text.
 pub type Edit<'a> = &'a dyn Fn(&str) -> String;
 
-/// Scrubs the secret spellings it was made from.
-pub struct Cleaner {
-    spellings: Vec<Spelling>,
-}
-
-impl Cleaner {
-    pub fn new(secrets: &[String]) -> Self {
-        Self {
-            spellings: secrets
-                .iter()
-                .flat_map(|secret| secret_spellings(secret))
-                .collect(),
-        }
-    }
-
-    pub fn edit(&self, text: &str) -> String {
-        if self.spellings.is_empty() {
-            text.to_owned()
-        } else {
-            scrub_spellings(text, &self.spellings)
-        }
-    }
-}
-
 pub const HANDOFF_MAX_BYTES: usize = 400_000;
-const INPUT_BYTES: usize = 500;
-const RESULT_BYTES: usize = 2000;
 
 pub const GAP: &str = "\n\n";
 /// Tags no person types.
 pub const OPENING_START: &str = "<nyaaai-handoff>\n";
 pub const OPENING_END: &str = "\n</nyaaai-handoff>";
-pub const CALLS_START: &str = "<nyaaai-calls>\n";
-pub const CALLS_END: &str = "\n</nyaaai-calls>";
-
-fn short(text: &str, max_bytes: usize) -> String {
-    cut_utf8(text, max_bytes).to_owned()
-}
-
-pub fn short_input(text: &str) -> String {
-    short(text, INPUT_BYTES)
-}
-
-pub fn short_result(text: &str) -> String {
-    short(text, RESULT_BYTES)
-}
 
 fn text_bytes(entry: &HandoffEntry) -> usize {
     match entry {
@@ -94,7 +68,7 @@ fn text_bytes(entry: &HandoffEntry) -> usize {
     }
 }
 
-/// Shortens inputs and results; the last message stays.
+/// Empties oldest results, then inputs, then drops entries; the last message stays.
 pub fn capped_handoff(handoff: Handoff, max_bytes: usize) -> Handoff {
     let mut entries = handoff.entries.clone();
     let last = entries
@@ -272,91 +246,89 @@ fn opening_text(handoff: &Handoff) -> String {
     paragraphs(&parts)
 }
 
-/// No result can close the tag.
-fn call_line(call: &HandoffEntryCall) -> String {
-    let mut object = Object::new();
-    object.insert("name", Value::from(call.name.as_str()));
-    object.insert("input", Value::from(call.input.as_str()));
-    if let Some(result) = &call.result {
-        object.insert("result", Value::from(result.as_str()));
+/// An input that is no object is held under `input`.
+fn seed_input(input: &str) -> Object {
+    if input.is_empty() {
+        return Object::new();
     }
-    stringify_json(&Value::Object(object)).replace('<', "\\u003c")
+    if let Some(Value::Object(held)) = parse_json(input) {
+        return held;
+    }
+    let mut held = Object::new();
+    held.insert("input", Value::from(input));
+    held
 }
 
-/// Calls that already ran, as one marked message in the user's role.
-fn calls_record(calls: &[HandoffEntryCall]) -> String {
-    let mut lines = vec![prompts::HANDOFF_CALLS.to_owned()];
-    lines.extend(calls.iter().map(call_line));
-    format!("{CALLS_START}{}{CALLS_END}", lines.join("\n"))
-}
-
-/// Joins an answer onto the one above it.
-fn push_answer(messages: &mut Vec<SeedMessage>, text: String) {
-    if let Some(SeedMessage {
-        kind: SeedKind::Answer,
-        text: last,
-    }) = messages.last_mut()
-    {
-        *last = paragraphs(&[last.clone(), text]);
-        return;
-    }
-    messages.push(SeedMessage {
+fn answer_turn(text: String) -> SeedTurn {
+    SeedTurn {
         kind: SeedKind::Answer,
         text,
-    });
+        calls: Vec::new(),
+    }
 }
 
-/// Writes the calls held so far as one record.
-fn record_calls(messages: &mut Vec<SeedMessage>, calls: &mut Vec<HandoffEntryCall>) {
-    if calls.is_empty() {
+/// Joins an answer onto a callless answer above it.
+fn push_answer(turns: &mut Vec<SeedTurn>, text: String) {
+    if let Some(last) = turns.last_mut()
+        && last.kind == SeedKind::Answer
+        && last.calls.is_empty()
+    {
+        last.text = paragraphs(&[std::mem::take(&mut last.text), text]);
         return;
     }
-    messages.push(SeedMessage {
-        kind: SeedKind::Calls,
-        text: calls_record(calls),
-    });
-    calls.clear();
+    turns.push(answer_turn(text));
 }
 
-/// What a seeded session says, opening first; it ends on an answer.
-pub fn seed_messages(handoff: &Handoff) -> Vec<SeedMessage> {
-    let mut messages = vec![SeedMessage {
+/// Opening first, each call with its answer; it ends on an answer.
+pub fn seed_turns(handoff: &Handoff) -> Vec<SeedTurn> {
+    let mut turns = vec![SeedTurn {
         kind: SeedKind::Opening,
         text: opening_text(handoff),
+        calls: Vec::new(),
     }];
-    let mut calls: Vec<HandoffEntryCall> = Vec::new();
 
     if !matches!(handoff.entries.first(), Some(HandoffEntry::Answer(_))) {
-        push_answer(&mut messages, prompts::HANDOFF_READY.to_owned());
+        push_answer(&mut turns, prompts::HANDOFF_READY.to_owned());
     }
     for entry in &handoff.entries {
-        match entry {
-            HandoffEntry::Call(call) => calls.push(call.clone()),
+        let call = match entry {
             HandoffEntry::Answer(held) => {
-                record_calls(&mut messages, &mut calls);
-                push_answer(&mut messages, held.text.clone());
+                push_answer(&mut turns, held.text.clone());
+                continue;
             }
             HandoffEntry::Message(_) => {
-                record_calls(&mut messages, &mut calls);
-                messages.push(SeedMessage {
+                turns.push(SeedTurn {
                     kind: SeedKind::Message,
                     text: entry_text(entry),
+                    calls: Vec::new(),
                 });
+                continue;
             }
+            HandoffEntry::Call(call) => call,
+        };
+        if turns.last().map(|turn| turn.kind) != Some(SeedKind::Answer) {
+            turns.push(answer_turn(String::new()));
+        }
+        let open = call.result.is_none();
+        let made = SeedCall {
+            name: call.name.clone(),
+            input: seed_input(&call.input),
+            result: call
+                .result
+                .clone()
+                .unwrap_or_else(|| prompts::HANDOFF_OPEN_RESULT.to_owned()),
+            failed: open || call.failed.is_some(),
+            open,
+        };
+        if let Some(last) = turns.last_mut() {
+            last.calls.push(made);
         }
     }
-    record_calls(&mut messages, &mut calls);
-    let ends_on_answer = matches!(
-        messages.last(),
-        Some(SeedMessage {
-            kind: SeedKind::Answer,
-            ..
-        })
-    );
+    let ends_on_answer = turns.last().map(|turn| turn.kind) == Some(SeedKind::Answer);
     if handoff.unfinished || !ends_on_answer {
-        push_answer(&mut messages, prompts::HANDOFF_UNFINISHED.to_owned());
+        push_answer(&mut turns, prompts::HANDOFF_UNFINISHED.to_owned());
     }
-    messages
+    turns
 }
 
 /// Markdown for a CLI that takes no seed.
@@ -378,41 +350,11 @@ pub fn handoff_text(handoff: &Handoff) -> String {
     paragraphs(&parts)
 }
 
-/// Edits every text and key.
-fn edited(value: &Value, edit: Edit<'_>) -> Value {
-    match value {
-        Value::String(text) => Value::String(edit(text)),
-        Value::Array(items) => Value::Array(items.iter().map(|item| edited(item, edit)).collect()),
-        Value::Object(object) => {
-            let mut out = Object::new();
-            for (key, item) in object.iter() {
-                out.insert(edit(key), edited(item, edit));
-            }
-            Value::Object(out)
-        }
-        other => other.clone(),
+/// A call's input as JSON text.
+pub fn whole_input(input: Option<&Value>) -> String {
+    match input {
+        Some(Value::String(text)) => text.clone(),
+        None | Some(Value::Null) => stringify_json(&Value::Object(Object::new())),
+        Some(held) => stringify_json(held),
     }
-}
-
-pub fn whole_input(input: Option<&Value>, clean: Edit<'_>) -> String {
-    if let Some(Value::String(text)) = input {
-        return clean(text);
-    }
-    let value = match input {
-        None | Some(Value::Null) => Value::Object(Object::new()),
-        Some(held) => edited(held, clean),
-    };
-    stringify_json(&value)
-}
-
-pub fn call_input(input: Option<&Value>, clean: Edit<'_>) -> String {
-    short_input(&whole_input(input, clean))
-}
-
-pub fn call_result(text: &str, clean: Edit<'_>) -> String {
-    short_result(&clean(text))
-}
-
-pub fn is_call_record(text: &str) -> bool {
-    text.starts_with(CALLS_START) && text.ends_with(CALLS_END)
 }

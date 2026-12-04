@@ -2266,12 +2266,6 @@
 						"type": "string"
 					}
 				},
-				"secrets": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
-				},
 				"bodyOf": {
 					"$ref": "#/$defs/BodyOf"
 				},
@@ -2310,12 +2304,6 @@
 			"properties": {
 				"text": {
 					"type": "string"
-				},
-				"secrets": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
 				}
 			},
 			"required": [
@@ -2346,12 +2334,6 @@
 			"type": "object",
 			"properties": {
 				"lines": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
-				},
-				"secrets": {
 					"type": "array",
 					"items": {
 						"type": "string"

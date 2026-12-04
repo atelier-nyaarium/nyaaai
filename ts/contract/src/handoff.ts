@@ -1,20 +1,19 @@
 // Conversation handoffs, from any backend.
 
-import { stringifyJson } from "@nyaaai/contract/json";
+import { parseJson, stringifyJson } from "@nyaaai/contract/json";
 import { numberText } from "@nyaaai/contract/number";
-import { scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
 import type { Handoff, HandoffEntry } from "@nyaaai/contract/shapes/handoff";
-import { cutUtf8, utf8Length } from "@nyaaai/contract/text";
+import { utf8Length } from "@nyaaai/contract/text";
 import {
 	handoffAssistant,
 	handoffCall,
-	handoffCalls,
 	handoffEnd,
 	handoffFiles,
 	handoffFinished,
 	handoffFrame,
 	handoffLeft,
 	handoffOpenCall,
+	handoffOpenResult,
 	handoffOrigin,
 	handoffReady,
 	handoffSource,
@@ -42,11 +41,22 @@ interface HandoffTurn {
 	replied: string[];
 }
 
-/** An answer is the assistant's; the rest is the user's. */
-export interface SeedMessage {
-	kind: "opening" | "message" | "answer" | "calls";
-	text: string;
+/** A past tool call, as a CLI's own session holds one. */
+export interface SeedCall {
+	name: string;
+	input: Record<string, unknown>;
+	/** `handoffOpenResult` when it never finished. */
+	result: string;
+	/** Failed, or never finished. */
+	failed: boolean;
+	/** It never finished. */
+	open: boolean;
 }
+
+/** An answer is the assistant's, with the calls it made; the rest is the user's. */
+export type SeedTurn =
+	| { kind: "opening" | "message"; text: string }
+	| { kind: "answer"; text: string; calls: SeedCall[] };
 
 /** Cleans one text. */
 export type TextEdit = (text: string) => string;
@@ -55,35 +65,21 @@ export type TextEdit = (text: string) => string;
 //  Constants
 
 export const HANDOFF_MAX_BYTES = 400_000;
-const INPUT_BYTES = 500;
-const RESULT_BYTES = 2000;
 
 export const GAP = "\n\n";
 /** Tags no person types. */
 export const OPENING_START = "<nyaaai-handoff>\n";
 export const OPENING_END = "\n</nyaaai-handoff>";
-export const CALLS_START = "<nyaaai-calls>\n";
-export const CALLS_END = "\n</nyaaai-calls>";
 
 ////////////////////////////////
 //  Functions & Helpers
-
-/** Copied: a slice keeps its whole text alive. */
-const short = (text: string, maxBytes: number): string => {
-	const cut = cutUtf8(text, maxBytes);
-	return cut.length === text.length ? text : [...cut].join("");
-};
-
-export const shortInput = (text: string): string => short(text, INPUT_BYTES);
-
-export const shortResult = (text: string): string => short(text, RESULT_BYTES);
 
 const textBytes = (entry: HandoffEntry): number =>
 	entry.kind === "call"
 		? utf8Length(entry.name) + utf8Length(entry.input) + utf8Length(entry.result ?? "")
 		: utf8Length(entry.text);
 
-/** Takes short inputs and results; the last message and what follows it stay. */
+/** Empties the oldest results, then the oldest inputs, then leaves out the oldest entries. The last message and what follows it stay. */
 export function cappedHandoff(handoff: Handoff, maxBytes: number): Handoff {
 	const entries = handoff.entries.map((entry) => ({ ...entry }));
 	const last = entries.findLastIndex((entry) => entry.kind === "message");
@@ -178,45 +174,42 @@ const openingText = (handoff: Handoff): string =>
 		...sourceText(handoff),
 	]);
 
-type HandoffCall = Pick<Extract<HandoffEntry, { kind: "call" }>, "name" | "input" | "result">;
+/** An input that is no object is held under `input`. */
+function seedInput(input: string): Record<string, unknown> {
+	if (input === "") return {};
+	const held = parseJson(input);
+	const isObject = held !== null && typeof held === "object" && !Array.isArray(held);
+	return isObject ? (held as Record<string, unknown>) : { input };
+}
 
-/** No result can close the tag. */
-const callLine = ({ name, input, result }: HandoffCall): string =>
-	stringifyJson({ name, input, ...(result === undefined ? {} : { result }) }).replaceAll("<", "\\u003c");
-
-/** Calls that already ran, as one marked message in the user's role. */
-const callsRecord = (calls: readonly HandoffCall[]): string =>
-	`${CALLS_START}${[handoffCalls, ...calls.map(callLine)].join("\n")}${CALLS_END}`;
-
-/** What a seeded session says, opening first; it ends on an answer. */
-export function seedMessages(handoff: Handoff): SeedMessage[] {
-	const messages: SeedMessage[] = [{ kind: "opening", text: openingText(handoff) }];
+/** What a seeded session holds, opening first: each call with the answer that made it. It ends on an answer. */
+export function seedTurns(handoff: Handoff): SeedTurn[] {
+	const turns: SeedTurn[] = [{ kind: "opening", text: openingText(handoff) }];
 	const answer = (text: string) => {
-		const last = messages.at(-1);
+		const last = turns.at(-1);
 		// Some providers refuse two in a row.
-		if (last?.kind === "answer") last.text = paragraphs([last.text, text]);
-		else messages.push({ kind: "answer", text });
-	};
-	let calls: HandoffCall[] = [];
-	const record = () => {
-		if (calls.length === 0) return;
-		messages.push({ kind: "calls", text: callsRecord(calls) });
-		calls = [];
+		if (last?.kind === "answer" && last.calls.length === 0) last.text = paragraphs([last.text, text]);
+		else turns.push({ kind: "answer", text, calls: [] });
 	};
 
 	if (handoff.entries[0]?.kind !== "answer") answer(handoffReady);
 	for (const entry of handoff.entries) {
-		if (entry.kind === "call") {
-			calls.push(entry);
-			continue;
-		}
-		record();
 		if (entry.kind === "answer") answer(entry.text);
-		else messages.push({ kind: "message", text: entryText(entry) });
+		if (entry.kind === "message") turns.push({ kind: "message", text: entryText(entry) });
+		if (entry.kind !== "call") continue;
+		if (turns.at(-1)?.kind !== "answer") turns.push({ kind: "answer", text: "", calls: [] });
+		const made = turns.at(-1) as Extract<SeedTurn, { kind: "answer" }>;
+		const open = entry.result === undefined;
+		made.calls.push({
+			name: entry.name,
+			input: seedInput(entry.input),
+			result: entry.result ?? handoffOpenResult,
+			failed: open || entry.failed === true,
+			open,
+		});
 	}
-	record();
-	if (handoff.unfinished || messages.at(-1)?.kind !== "answer") answer(handoffUnfinished);
-	return messages;
+	if (handoff.unfinished || turns.at(-1)?.kind !== "answer") answer(handoffUnfinished);
+	return turns;
 }
 
 /** Markdown for a CLI that takes no seed. */
@@ -232,24 +225,5 @@ export function handoffText(handoff: Handoff): string {
 	]);
 }
 
-export function cleanerOf(secrets: readonly string[] = []): TextEdit {
-	const spellings = secrets.flatMap((secret) => secretSpellings(secret));
-	return (text) => (spellings.length === 0 ? text : scrubSpellings(text, spellings));
-}
-
-/** Edits every text and key. */
-function edited(value: unknown, edit: TextEdit): unknown {
-	if (typeof value === "string") return edit(value);
-	if (Array.isArray(value)) return value.map((item) => edited(item, edit));
-	if (value === null || typeof value !== "object") return value;
-	return Object.fromEntries(Object.entries(value).map(([key, item]) => [edit(key), edited(item, edit)]));
-}
-
-export const wholeInput = (input: unknown, clean: TextEdit): string =>
-	typeof input === "string" ? clean(input) : stringifyJson(edited(input ?? {}, clean));
-
-export const callInput = (input: unknown, clean: TextEdit): string => shortInput(wholeInput(input, clean));
-
-export const callResult = (text: string, clean: TextEdit): string => shortResult(clean(text));
-
-export const isCallRecord = (text: string): boolean => text.startsWith(CALLS_START) && text.endsWith(CALLS_END);
+/** A call's input as JSON text. */
+export const wholeInput = (input: unknown): string => (typeof input === "string" ? input : stringifyJson(input ?? {}));

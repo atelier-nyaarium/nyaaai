@@ -78,6 +78,10 @@
 						},
 						"result": {
 							"type": "string"
+						},
+						"failed": {
+							"type": "boolean",
+							"const": true
 						}
 					},
 					"required": [

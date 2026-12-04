@@ -1,20 +1,13 @@
 // What every handoff reader shares.
 
 import {
-	CALLS_END,
-	CALLS_START,
-	callInput,
-	callResult,
 	cappedHandoff,
 	GAP,
 	HANDOFF_MAX_BYTES,
-	isCallRecord,
 	OPENING_END,
 	OPENING_START,
 	paragraphs,
-	type TextEdit,
 } from "@nyaaai/contract/handoff";
-import { parseJson } from "@nyaaai/contract/json";
 import { handoffReady, handoffUnfinished } from "@nyaaai/contract/prompts";
 import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 
@@ -28,8 +21,6 @@ export type HandoffCall = Extract<HandoffEntry, { kind: "call" }>;
 export interface HandoffOptions {
 	/** Where the original can be read. */
 	path: string;
-	/** Known secrets; each becomes `[key]` in every text. */
-	secrets?: readonly string[];
 	/** `HANDOFF_MAX_BYTES` when absent. */
 	maxBytes?: number;
 }
@@ -46,28 +37,6 @@ export const rowsOf = (value: unknown): Row[] =>
 export function textAt(row: unknown, key: string): string | undefined {
 	const value = rowOf(row)?.[key];
 	return typeof value === "string" ? value : undefined;
-}
-
-/** A record of calls becomes the calls again. */
-function unrecorded(entry: HandoffEntry, clean: TextEdit): HandoffEntry[] {
-	if (entry.kind !== "message" || !isCallRecord(entry.text)) return [entry];
-	const [, ...lines] = entry.text.slice(CALLS_START.length, -CALLS_END.length).split("\n");
-	const calls = lines.flatMap((line): HandoffEntry[] => {
-		const row = parseJson(line);
-		const name = textAt(row, "name");
-		const input = textAt(row, "input");
-		const result = textAt(row, "result");
-		if (name === undefined || input === undefined) return [];
-		return [
-			{
-				kind: "call",
-				name: clean(name),
-				input: callInput(input, clean),
-				...(result === undefined ? {} : { result: callResult(result, clean) }),
-			},
-		];
-	});
-	return calls.length > 0 && calls.length === lines.length ? calls : [entry];
 }
 
 /** Absent when no opening starts the text. */
@@ -115,13 +84,8 @@ export const unreadable = (): HandoffRefused => ({
 	detail: "The session file has a damaged row.",
 });
 
-export function madeHandoff(
-	held: Omit<Handoff, "left">,
-	clean: TextEdit,
-	maxBytes = HANDOFF_MAX_BYTES,
-): HandoffMade | HandoffRefused {
-	const entries = held.entries.flatMap((entry) => unrecorded(entry, clean));
-	const handoff = unseeded({ ...held, entries, left: 0 });
+export function madeHandoff(held: Omit<Handoff, "left">, maxBytes = HANDOFF_MAX_BYTES): HandoffMade | HandoffRefused {
+	const handoff = unseeded({ ...held, left: 0 });
 	if (handoff.summary === undefined && handoff.entries.length === 0)
 		return { ok: false, reason: "no_conversation", detail: "The session file holds no conversation." };
 	return { ok: true, handoff: cappedHandoff(handoff, maxBytes) };

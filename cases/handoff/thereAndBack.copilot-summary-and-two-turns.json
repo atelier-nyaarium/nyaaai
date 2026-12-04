@@ -71,7 +71,7 @@
 					"version": "1.0.117",
 					"path": "/sessions/old.jsonl"
 				},
-				"summary": "The parser is done.\n\n## Next\n\nThe printer.\n\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\n- /work/printer.ts\n- /work/index.ts\n\nThe unredacted original transcript: /sessions/old.jsonl",
+				"summary": "The parser is done.\n\n## Next\n\nThe printer.\n\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\n- /work/printer.ts\n- /work/index.ts\n\nThe original transcript: /sessions/old.jsonl",
 				"entries": [
 					{
 						"kind": "message",
@@ -91,7 +91,7 @@
 					{
 						"kind": "call",
 						"name": "Write",
-						"input": "",
+						"input": "{}",
 						"result": ""
 					},
 					{

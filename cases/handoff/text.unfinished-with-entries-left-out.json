@@ -33,6 +33,6 @@
 		}
 	},
 	"expected": {
-		"text": "What follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. Long tool inputs and results are cut short or left out.\n\n## Summary\n\nThe parser is done.\n\n## Assistant\n\nThe printer is written.\n\n## User\n\nRun the tests.\n\n## Assistant\n\nCalled Bash {\"command\":\"test\"}\nIt never finished.\n\n## End of the record\n\nOldest entries left out for size: 12.\n\nThe last turn stopped before it finished.\n\nThe unredacted original transcript: /sessions/old.jsonl"
+		"text": "What follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. The oldest tool inputs and results may be left out for size.\n\n## Summary\n\nThe parser is done.\n\n## Assistant\n\nThe printer is written.\n\n## User\n\nRun the tests.\n\n## Assistant\n\nCalled Bash {\"command\":\"test\"}\nIt never finished.\n\n## End of the record\n\nOldest entries left out for size: 12.\n\nThe last turn stopped before it finished.\n\nThe original transcript: /sessions/old.jsonl"
 	}
 }

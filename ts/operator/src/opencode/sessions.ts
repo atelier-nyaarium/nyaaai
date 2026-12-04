@@ -96,7 +96,7 @@ export const openCodeSessions: CliSessions = {
 		const named = "file" in source;
 		const text = named ? await readFile(await namedFile(source.file), "utf8") : await exported(source.id, context);
 		const place = named ? source.file : `opencode session export ${source.id}`;
-		const made = handoffOfOpenCode(text, { path: place, secrets: context.secrets });
+		const made = handoffOfOpenCode(text, { path: place });
 		return readAs(made, folderOf(rowOf(parseJson(text))?.["info"]));
 	},
 	async write(handoff, { program, folder, model }, context) {

@@ -1,6 +1,6 @@
 // OpenCode session import files.
 
-import { seedMessages, seedTitle } from "@nyaaai/contract/handoff";
+import { seedTitle, seedTurns } from "@nyaaai/contract/handoff";
 import type { Ids } from "@nyaaai/contract/id";
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { Handoff } from "@nyaaai/contract/shapes/handoff";
@@ -37,22 +37,31 @@ const NO_MODEL: OpenCodeModel = { providerID: "handoff", id: "handoff" };
 ////////////////////////////////
 //  Functions & Helpers
 
-/** Text for `opencode session import`; ends on an answer. */
+/** Text for `opencode session import`. Past calls are tool parts of their answer. Ends on an answer. */
 export function openCodeSeed(handoff: Handoff, options: OpenCodeSeedOptions): string {
 	const { ids, folder, model, agent = "build" } = options;
 	const now = options.clock.nowMs();
 	const id = `ses_${ids.newId()}`;
-	const messages = seedMessages(handoff).map(({ kind, text }) => {
+	// An import drops what is not completed.
+	const time = { created: now, completed: now };
+	const messages = seedTurns(handoff).map((turn) => {
 		const id = `msg_${ids.newId()}`;
-		if (kind !== "answer") return { id, type: "user", text, time: { created: now } };
+		if (turn.kind !== "answer") return { id, type: "user", text: turn.text, time: { created: now } };
+		// A failed one too: a model is not sent an imported part in the error state.
+		const calls = turn.calls.map(({ name, input, result }) => ({
+			type: "tool",
+			id: `call_${ids.newId()}`,
+			name,
+			state: { status: "completed", input, content: [{ type: "text", text: result }] },
+			time,
+		}));
 		return {
 			id,
 			type: "assistant",
 			agent,
 			model: model ?? NO_MODEL,
-			content: [{ type: "text", text }],
-			// An import drops uncompleted answers.
-			time: { created: now, completed: now },
+			content: [...(turn.text === "" ? [] : [{ type: "text", text: turn.text }]), ...calls],
+			time,
 		};
 	});
 	return stringifyJson({

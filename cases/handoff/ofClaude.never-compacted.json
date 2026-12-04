@@ -51,7 +51,8 @@
 						"kind": "call",
 						"name": "Edit",
 						"input": "{\"file_path\":\"/work/b.ts\"}",
-						"result": "no such file"
+						"result": "no such file",
+						"failed": true
 					},
 					{
 						"kind": "call",

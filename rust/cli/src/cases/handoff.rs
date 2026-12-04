@@ -57,17 +57,40 @@ fn copilot_import(seed_text: &str) -> Vec<String> {
                 out.insert("data", Value::Object(data));
                 return Some(stringify_json(&Value::Object(out)));
             }
-            let role = row.get("role")?.as_str()?;
-            out.insert("type", Value::from(format!("{role}.message")));
             let mut data = Object::new();
-            data.insert("messageId", row.get("id")?.clone());
-            let content = row
-                .get("content")?
-                .as_array()?
-                .first()?
-                .get("text")?
-                .clone();
-            data.insert("content", content);
+            match row.get("type")?.as_str() {
+                Some("tool-call") => {
+                    out.insert("type", Value::from("tool.execution_start"));
+                    data.insert("toolCallId", row.get("id")?.clone());
+                    data.insert("toolName", row.get("name")?.clone());
+                    data.insert("arguments", row.get("arguments")?.clone());
+                }
+                Some("tool-result") => {
+                    out.insert("type", Value::from("tool.execution_complete"));
+                    let success = row.get("success")?.clone();
+                    data.insert("toolCallId", row.get("toolCallId")?.clone());
+                    data.insert("success", success.clone());
+                    if success.as_bool() == Some(true) {
+                        let mut result = Object::new();
+                        result.insert("content", row.get("content")?.clone());
+                        data.insert("result", Value::Object(result));
+                    } else {
+                        data.insert("error", row.get("error")?.clone());
+                    }
+                }
+                _ => {
+                    let role = row.get("role")?.as_str()?;
+                    out.insert("type", Value::from(format!("{role}.message")));
+                    data.insert("messageId", row.get("id")?.clone());
+                    let content = row
+                        .get("content")?
+                        .as_array()?
+                        .first()?
+                        .get("text")?
+                        .clone();
+                    data.insert("content", content);
+                }
+            }
             out.insert("data", Value::Object(data));
             out.insert("id", row.get("id")?.clone());
             out.insert("timestamp", row.get("timestamp")?.clone());
@@ -82,10 +105,8 @@ fn moved(
 ) -> io::Result<Result<HandoffMade, HandoffRefused>> {
     let ids = CountedIds::new("id-");
     let clock = SteppedClock::new(NOW_MS, 0);
-    let secrets: Vec<String> = Vec::new();
     let options = HandoffOptions {
         path: PATH,
-        secrets: &secrets,
         max_bytes: None,
     };
     match cli {
@@ -109,7 +130,6 @@ fn moved(
             let text = make_claude_seed(handoff, &seed_options).text;
             let claude_options = ClaudeHandoffOptions {
                 path: PATH,
-                secrets: &secrets,
                 body_of: None,
                 max_bytes: None,
             };
@@ -137,10 +157,8 @@ pub fn of_claude(input: HandoffOfClaudeInput) -> Outcome<HandoffOfClaudeResult> 
         Some(BodyOf::Whole) => Some(whole_body),
         Some(BodyOf::AfterFirstLine) => Some(after_body),
     };
-    let secrets = input.secrets.unwrap_or_default();
     let options = ClaudeHandoffOptions {
         path: PATH,
-        secrets: &secrets,
         body_of,
         max_bytes: input.max_bytes.map(|bytes| bytes as usize),
     };
@@ -153,10 +171,8 @@ pub fn of_claude(input: HandoffOfClaudeInput) -> Outcome<HandoffOfClaudeResult> 
 }
 
 pub fn of_open_code(input: HandoffOfOpenCodeInput) -> Outcome<HandoffOfOpenCodeResult> {
-    let secrets = input.secrets.unwrap_or_default();
     let options = HandoffOptions {
         path: PATH,
-        secrets: &secrets,
         max_bytes: None,
     };
     let result = match handoff_of_open_code(&input.text, &options) {
@@ -167,10 +183,8 @@ pub fn of_open_code(input: HandoffOfOpenCodeInput) -> Outcome<HandoffOfOpenCodeR
 }
 
 pub fn of_copilot(input: HandoffOfCopilotInput) -> Outcome<HandoffOfCopilotResult> {
-    let secrets = input.secrets.unwrap_or_default();
     let options = HandoffOptions {
         path: PATH,
-        secrets: &secrets,
         max_bytes: None,
     };
     let lines = input.lines.into_iter().map(Ok::<String, io::Error>);

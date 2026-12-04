@@ -25,6 +25,6 @@
 		}
 	},
 	"expected": {
-		"text": "What follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. Long tool inputs and results are cut short or left out.\n\n## User\n\nHello\n\n## Assistant\n\nHello.\n\n## End of the record\n\nThe last turn finished.\n\nThe unredacted original transcript: /sessions/old.jsonl"
+		"text": "What follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. The oldest tool inputs and results may be left out for size.\n\n## User\n\nHello\n\n## Assistant\n\nHello.\n\n## End of the record\n\nThe last turn finished.\n\nThe original transcript: /sessions/old.jsonl"
 	}
 }

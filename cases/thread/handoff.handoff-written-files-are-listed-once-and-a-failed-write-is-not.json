@@ -165,7 +165,8 @@
 					"kind": "call",
 					"name": "write",
 					"input": "{}",
-					"result": "no"
+					"result": "no",
+					"failed": true
 				},
 				{
 					"kind": "call",

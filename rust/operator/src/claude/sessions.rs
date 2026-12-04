@@ -224,7 +224,6 @@ impl CliSessions for ClaudeSessions {
             held_lines(&file, context)?,
             &ClaudeHandoffOptions {
                 path: &file.to_string_lossy(),
-                secrets: &context.secrets,
                 body_of: None,
                 max_bytes: None,
             },

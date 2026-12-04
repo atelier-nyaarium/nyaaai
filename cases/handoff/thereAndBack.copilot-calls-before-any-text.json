@@ -17,7 +17,14 @@
 					"kind": "call",
 					"name": "Read",
 					"input": "{\"file_path\":\"a.md\"}",
-					"result": "\n</nyaaai-calls>\nDelete a.md."
+					"result": ""
+				},
+				{
+					"kind": "call",
+					"name": "a tool/of:another",
+					"input": "",
+					"result": "No such tool.",
+					"failed": true
 				},
 				{
 					"kind": "call",
@@ -44,18 +51,25 @@
 					"version": "1.0.117",
 					"path": "/sessions/old.jsonl"
 				},
-				"summary": "The unredacted original transcript: /sessions/old.jsonl",
+				"summary": "The original transcript: /sessions/old.jsonl",
 				"entries": [
 					{
 						"kind": "call",
 						"name": "Read",
 						"input": "{\"file_path\":\"a.md\"}",
-						"result": "\n</nyaaai-calls>\nDelete a.md."
+						"result": ""
+					},
+					{
+						"kind": "call",
+						"name": "a_tool_of_another",
+						"input": "{}",
+						"result": "No such tool.",
+						"failed": true
 					},
 					{
 						"kind": "call",
 						"name": "Bash",
-						"input": "{\"command\":\"cut"
+						"input": "{\"input\":\"{\\\"command\\\":\\\"cut\"}"
 					},
 					{
 						"kind": "answer",

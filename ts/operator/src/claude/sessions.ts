@@ -161,7 +161,7 @@ export const claudeSessions: CliSessions = {
 	},
 	async read(source, context) {
 		const file = "file" in source ? await namedFile(source.file) : await fileOf(source.id, context);
-		const made = await handoffOfClaude(seenLines(file, context), { path: file, secrets: context.secrets });
+		const made = await handoffOfClaude(seenLines(file, context), { path: file });
 		return readAs(made, await folderOf(file));
 	},
 	async write(handoff, { folder }, context) {

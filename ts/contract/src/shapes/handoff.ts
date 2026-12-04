@@ -27,10 +27,11 @@ export const HandoffEntry = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("call"),
 		name: z.string(),
-		/** Short; empty when left out. */
+		/** JSON text; empty when left out for size. */
 		input: z.string(),
-		/** Short; empty when left out; absent when the call never finished. */
+		/** Empty when left out; absent when the call never finished. */
 		result: z.string().exactOptional(),
+		failed: z.literal(true).exactOptional(),
 	}),
 ]);
 export type HandoffEntry = z.infer<typeof HandoffEntry>;

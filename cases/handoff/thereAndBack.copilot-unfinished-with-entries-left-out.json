@@ -43,7 +43,7 @@
 					"version": "1.0.117",
 					"path": "/sessions/old.jsonl"
 				},
-				"summary": "The parser is done.\n\nOldest entries left out for size: 12.\n\nThe unredacted original transcript: /sessions/old.jsonl",
+				"summary": "The parser is done.\n\nOldest entries left out for size: 12.\n\nThe original transcript: /sessions/old.jsonl",
 				"entries": [
 					{
 						"kind": "answer",

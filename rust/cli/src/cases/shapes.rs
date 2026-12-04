@@ -3993,7 +3993,6 @@ impl Shape for SessionFileLinesOfResult {
 #[derive(Debug, Clone, PartialEq)]
 pub struct HandoffOfClaudeInput {
     pub lines: Vec<String>,
-    pub secrets: Option<Vec<String>>,
     pub body_of: Option<BodyOf>,
     pub max_bytes: Option<u64>,
 }
@@ -4004,14 +4003,10 @@ impl Shape for HandoffOfClaudeInput {
         let lines = shape::required(object, "lines", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
-        let secrets = shape::optional(object, "secrets", at, |value, at| {
-            shape::list(value, at, shape::text)
-        })?;
         let body_of = shape::optional(object, "bodyOf", at, BodyOf::decode_at)?;
         let max_bytes = shape::optional(object, "maxBytes", at, shape::natural)?;
         Ok(Self {
             lines,
-            secrets,
             body_of,
             max_bytes,
         })
@@ -4028,12 +4023,6 @@ impl Shape for HandoffOfClaudeInput {
                     .collect(),
             ),
         );
-        if let Some(held) = &self.secrets {
-            object.insert(
-                "secrets",
-                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
-            );
-        }
         if let Some(held) = &self.body_of {
             object.insert("bodyOf", held.encode());
         }
@@ -4091,28 +4080,18 @@ impl Shape for HandoffOfClaudeResultResult {
 #[derive(Debug, Clone, PartialEq)]
 pub struct HandoffOfOpenCodeInput {
     pub text: String,
-    pub secrets: Option<Vec<String>>,
 }
 
 impl Shape for HandoffOfOpenCodeInput {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let text = shape::required(object, "text", at, shape::text)?;
-        let secrets = shape::optional(object, "secrets", at, |value, at| {
-            shape::list(value, at, shape::text)
-        })?;
-        Ok(Self { text, secrets })
+        Ok(Self { text })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("text", Value::from(self.text.as_str()));
-        if let Some(held) = &self.secrets {
-            object.insert(
-                "secrets",
-                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
-            );
-        }
         Value::Object(object)
     }
 }
@@ -4169,7 +4148,6 @@ impl Shape for HandoffOfOpenCodeResultResult {
 #[derive(Debug, Clone, PartialEq)]
 pub struct HandoffOfCopilotInput {
     pub lines: Vec<String>,
-    pub secrets: Option<Vec<String>>,
 }
 
 impl Shape for HandoffOfCopilotInput {
@@ -4178,10 +4156,7 @@ impl Shape for HandoffOfCopilotInput {
         let lines = shape::required(object, "lines", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
-        let secrets = shape::optional(object, "secrets", at, |value, at| {
-            shape::list(value, at, shape::text)
-        })?;
-        Ok(Self { lines, secrets })
+        Ok(Self { lines })
     }
 
     fn encode(&self) -> Value {
@@ -4195,12 +4170,6 @@ impl Shape for HandoffOfCopilotInput {
                     .collect(),
             ),
         );
-        if let Some(held) = &self.secrets {
-            object.insert(
-                "secrets",
-                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
-            );
-        }
         Value::Object(object)
     }
 }

@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::io;
 
-use nyaaai_contract::handoff::{Cleaner, Edit, call_input, call_result};
+use nyaaai_contract::handoff::whole_input;
 use nyaaai_contract::json::{Object, Value, parse_json};
 use nyaaai_contract::shapes::handoff::{
     Handoff, HandoffEntry, HandoffEntryAnswer, HandoffEntryCall, HandoffEntryMessage, HandoffMade,
@@ -46,8 +46,7 @@ struct Ended {
 }
 
 /// What stands since the last compaction.
-struct Standing<'a> {
-    clean: Edit<'a>,
+struct Standing {
     damaged: usize,
     summary: Option<String>,
     messages: Vec<HeldMessage>,
@@ -57,10 +56,9 @@ struct Standing<'a> {
     aborted: bool,
 }
 
-impl<'a> Standing<'a> {
-    fn new(clean: Edit<'a>) -> Self {
+impl Standing {
+    fn new() -> Self {
         Self {
-            clean,
             damaged: 0,
             summary: None,
             messages: Vec::new(),
@@ -76,8 +74,7 @@ impl<'a> Standing<'a> {
         let data = row.get("data").and_then(Value::as_object).unwrap_or(&empty);
         match text_of_key(row, "type") {
             Some("user.message") => {
-                let entries = self
-                    .message_of(data, text_of_key(row, "timestamp"))
+                let entries = Self::message_of(data, text_of_key(row, "timestamp"))
                     .into_iter()
                     .map(|entry| HeldEntry {
                         entry,
@@ -96,7 +93,7 @@ impl<'a> Standing<'a> {
                 } else {
                     vec![HeldEntry {
                         entry: HandoffEntry::Answer(HandoffEntryAnswer {
-                            text: (self.clean)(text),
+                            text: text.to_owned(),
                         }),
                         call_id: None,
                     }]
@@ -150,7 +147,7 @@ impl<'a> Standing<'a> {
         }
     }
 
-    fn message_of(&self, data: &Object, time: Option<&str>) -> Vec<HandoffEntry> {
+    fn message_of(data: &Object, time: Option<&str>) -> Vec<HandoffEntry> {
         let text = text_of_key(data, "content").unwrap_or("");
         let source = text_of_key(data, "source");
         // A skill's text is hidden.
@@ -158,9 +155,9 @@ impl<'a> Standing<'a> {
             return Vec::new();
         }
         vec![HandoffEntry::Message(HandoffEntryMessage {
-            text: (self.clean)(text),
+            text: text.to_owned(),
             time: time.map(str::to_owned),
-            origin: source.map(|held| (self.clean)(held)),
+            origin: source.map(str::to_owned),
         })]
     }
 
@@ -173,9 +170,10 @@ impl<'a> Standing<'a> {
             return;
         }
         let entry = HandoffEntryCall {
-            name: (self.clean)(name.unwrap_or("")),
-            input: call_input(row.get("arguments"), self.clean),
+            name: name.unwrap_or("").to_owned(),
+            input: whole_input(row.get("arguments")),
             result: None,
+            failed: None,
         };
         self.calls.insert(id.to_owned(), entry.clone());
         self.push_entry(HeldEntry {
@@ -189,19 +187,16 @@ impl<'a> Standing<'a> {
         let text = text_at(data.get("result"), "content")
             .or_else(|| text_at(data.get("error"), "message"))
             .unwrap_or("");
-        let result = call_result(text, self.clean);
-        if let Some(id) = &id
-            && self.calls.contains_key(id)
-        {
-            if let Some(call) = self.calls.get_mut(id) {
-                call.result = Some(result);
+        if let Some(call) = id.as_ref().and_then(|id| self.calls.get_mut(id)) {
+            call.result = Some(text.to_owned());
+            if data.get("success").and_then(Value::as_bool) == Some(false) {
+                call.failed = Some(());
             }
             self.messages.push(HeldMessage::default());
         }
         for edit in rows_of(data.get("fileEdits")) {
             if let Some(file) = text_of_key(edit, "path") {
-                let cleaned = (self.clean)(file);
-                self.push_file(cleaned);
+                self.push_file(file.to_owned());
             }
         }
     }
@@ -244,10 +239,9 @@ impl<'a> Standing<'a> {
             kept: 0.0,
             damaged: self.damaged,
         });
-        let cleaned = (self.clean)(summary);
         let from = ((held.messages as f64) - held.kept).max(0.0) as usize;
         let from = from.min(self.messages.len());
-        self.summary = Some(cleaned);
+        self.summary = Some(summary.to_owned());
         self.messages = self.messages.split_off(from);
         if held.kept == 0.0 {
             self.damaged = self.damaged.saturating_sub(held.damaged);
@@ -299,9 +293,7 @@ pub fn handoff_of_copilot<I>(
 where
     I: IntoIterator<Item = io::Result<String>>,
 {
-    let cleaner = Cleaner::new(options.secrets);
-    let clean = |text: &str| cleaner.edit(text);
-    let mut standing = Standing::new(&clean);
+    let mut standing = Standing::new();
     let mut session_id: Option<String> = None;
     let mut version: Option<String> = None;
 
@@ -337,7 +329,7 @@ where
         cli: "GitHub Copilot CLI".to_owned(),
         session_id,
         version,
-        path: Some(clean(options.path)),
+        path: Some(options.path.to_owned()),
     };
     let handoff = Handoff {
         from,
@@ -347,5 +339,5 @@ where
         left: 0,
         unfinished: ended.unfinished,
     };
-    Ok(made_handoff(handoff, &clean, options.max_bytes))
+    Ok(made_handoff(handoff, options.max_bytes))
 }

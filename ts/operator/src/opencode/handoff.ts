@@ -1,6 +1,6 @@
 // OpenCode sessions as handoffs.
 
-import { callInput, callResult, cleanerOf, type TextEdit } from "@nyaaai/contract/handoff";
+import { wholeInput } from "@nyaaai/contract/handoff";
 import { parseJson } from "@nyaaai/contract/json";
 import type { HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai/contract/shapes/handoff";
 import { trimText } from "@nyaaai/contract/text";
@@ -47,12 +47,12 @@ function standing(info: Row, listed: Row[]): { summary?: string; live: Row[] } {
 }
 
 /** A shell command the person ran is a message. */
-function messageOf(message: Row, clean: TextEdit): HandoffEntry[] {
+function messageOf(message: Row): HandoffEntry[] {
 	const type = message["type"];
 	let text = textAt(message, "text") ?? "";
 	if (type === "shell") {
 		if (rowOf(message["metadata"])?.["background"] === true) return [];
-		const output = callResult(textAt(message["output"], "output") ?? "", clean);
+		const output = textAt(message["output"], "output") ?? "";
 		text = trimText(`${textAt(message, "command") ?? ""}\n${output}`);
 	}
 	if (trimText(text) === "") return [];
@@ -61,7 +61,7 @@ function messageOf(message: Row, clean: TextEdit): HandoffEntry[] {
 	return [
 		{
 			kind: "message",
-			text: clean(text),
+			text,
 			...(time === undefined ? {} : { time }),
 			...(type === "user" ? {} : { origin: type as string }),
 		},
@@ -78,22 +78,22 @@ function editedFiles(name: string, input: unknown): string[] {
 		);
 }
 
-function callOf(part: Row, clean: TextEdit): { entry: HandoffEntry; files: string[] } {
+function callOf(part: Row): { entry: HandoffEntry; files: string[] } {
 	const name = textAt(part, "name") ?? "";
 	const state = rowOf(part["state"]);
 	const input = state?.["input"];
-	const entry = { kind: "call" as const, name: clean(name), input: callInput(input, clean) };
+	const entry = { kind: "call" as const, name, input: wholeInput(input) };
 	if (state?.["status"] === "error")
-		return { entry: { ...entry, result: callResult(textAt(state["error"], "message") ?? "", clean) }, files: [] };
+		return { entry: { ...entry, result: textAt(state["error"], "message") ?? "", failed: true }, files: [] };
 	if (state?.["status"] !== "completed") return { entry, files: [] };
 	const said = rowsOf(state["content"]).flatMap((held) => textAt(held, "text") ?? []);
 	return {
-		entry: { ...entry, result: callResult(said.join("\n"), clean) },
-		files: editedFiles(name, input).map(clean),
+		entry: { ...entry, result: said.join("\n") },
+		files: editedFiles(name, input),
 	};
 }
 
-function answerOf(message: Row, clean: TextEdit): HeldAnswer {
+function answerOf(message: Row): HeldAnswer {
 	const error = rowOf(message["error"]);
 	const parts = rowsOf(message["content"]);
 	// Text after the last call is written again.
@@ -106,9 +106,9 @@ function answerOf(message: Row, clean: TextEdit): HeldAnswer {
 	};
 	for (const part of said) {
 		const text = part["type"] === "text" ? (textAt(part, "text") ?? "") : "";
-		if (trimText(text) !== "") held.entries.push({ kind: "answer", text: clean(text) });
+		if (trimText(text) !== "") held.entries.push({ kind: "answer", text });
 		if (part["type"] !== "tool") continue;
-		const { entry, files } = callOf(part, clean);
+		const { entry, files } = callOf(part);
 		held.entries.push(entry);
 		held.files.push(...files);
 	}
@@ -123,7 +123,6 @@ function isRunning(info: Row): boolean {
 
 /** What `opencode session export` printed, since the last compaction. */
 export function handoffOfOpenCode(text: string, options: HandoffOptions): HandoffMade | HandoffRefused {
-	const clean = cleanerOf(options.secrets);
 	const exported = rowOf(parseJson(text));
 	const info = rowOf(exported?.["info"]);
 	const listed = exported?.["messages"];
@@ -136,9 +135,9 @@ export function handoffOfOpenCode(text: string, options: HandoffOptions): Handof
 	let stopped = false;
 	for (const message of live) {
 		const type = message["type"];
-		if (type === "user" || type === "synthetic" || type === "shell") entries.push(...messageOf(message, clean));
+		if (type === "user" || type === "synthetic" || type === "shell") entries.push(...messageOf(message));
 		if (type !== "assistant") continue;
-		const held = answerOf(message, clean);
+		const held = answerOf(message);
 		entries.push(...held.entries);
 		for (const file of held.files) files.add(file);
 		stopped = held.stopped;
@@ -150,14 +149,13 @@ export function handoffOfOpenCode(text: string, options: HandoffOptions): Handof
 			from: {
 				cli: "OpenCode",
 				...(sessionId === undefined ? {} : { sessionId }),
-				path: clean(options.path),
+				path: options.path,
 			},
-			...(summary === undefined ? {} : { summary: clean(summary) }),
+			...(summary === undefined ? {} : { summary }),
 			entries,
 			files: [...files],
 			unfinished: isRunning(info) || stopped || (last !== undefined && last.kind !== "answer"),
 		},
-		clean,
 		options.maxBytes,
 	);
 }
