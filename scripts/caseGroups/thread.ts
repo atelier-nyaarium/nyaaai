@@ -1,4 +1,5 @@
 import { applyEvent, replay } from "@nyaaai/agentic/thread/apply";
+import { planCut } from "@nyaaai/agentic/thread/entries";
 import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
 import { z } from "@nyaaai/contract/shape";
 import { History } from "@nyaaai/contract/shapes/history";
@@ -45,6 +46,20 @@ export const thread = caseGroup("thread", {
 			z.object({ thread: Thread.exactOptional(), events: z.array(z.unknown()) }),
 			z.object({ ...Replayed.shape }),
 			(input) => replay(input.thread ?? EMPTY, input.events),
+		),
+		/** Where a cut at each row would reach. No `through` refuses it. */
+		planCut: kind(
+			z.object({ ...Start, rows: z.array(z.string()) }),
+			z.object({ plans: z.array(z.object({ row: z.string(), through: z.string().exactOptional() })) }),
+			(input) => {
+				const { thread: held } = applied(input);
+				return {
+					plans: input.rows.map((row) => {
+						const through = planCut(held, row);
+						return { row, ...(through === null ? {} : { through }) };
+					}),
+				};
+			},
 		),
 		/** The fold of the record the events leave, and the turns a request carries. */
 		fold: kind(

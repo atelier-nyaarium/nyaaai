@@ -381,10 +381,8 @@ pub struct StoredCall {
     pub wire_id: Option<String>,
     pub tool: String,
     pub arguments: String,
-    pub input: Option<Value>,
     pub status: Option<CallStatus>,
     pub effect: Option<CallEffect>,
-    pub output: Option<Value>,
     pub error: Option<StoredCallError>,
     pub result: Option<StoredCallResult>,
     pub slots: Option<Slots>,
@@ -400,10 +398,8 @@ impl Shape for StoredCall {
         let wire_id = shape::optional(object, "wireId", at, shape::text)?;
         let tool = shape::required(object, "tool", at, shape::text)?;
         let arguments = shape::required(object, "arguments", at, shape::text)?;
-        let input = shape::optional(object, "input", at, shape::any)?;
         let status = shape::optional(object, "status", at, CallStatus::decode_at)?;
         let effect = shape::optional(object, "effect", at, CallEffect::decode_at)?;
-        let output = shape::optional(object, "output", at, shape::any)?;
         let error = shape::optional(object, "error", at, StoredCallError::decode_at)?;
         let result = shape::optional(object, "result", at, StoredCallResult::decode_at)?;
         let slots = shape::optional(object, "slots", at, decode_slots)?;
@@ -412,10 +408,8 @@ impl Shape for StoredCall {
             wire_id,
             tool,
             arguments,
-            input,
             status,
             effect,
-            output,
             error,
             result,
             slots,
@@ -431,17 +425,11 @@ impl Shape for StoredCall {
         }
         object.insert("tool", Value::from(self.tool.as_str()));
         object.insert("arguments", Value::from(self.arguments.as_str()));
-        if let Some(held) = &self.input {
-            object.insert("input", held.clone());
-        }
         if let Some(held) = &self.status {
             object.insert("status", held.encode());
         }
         if let Some(held) = &self.effect {
             object.insert("effect", held.encode());
-        }
-        if let Some(held) = &self.output {
-            object.insert("output", held.clone());
         }
         if let Some(held) = &self.error {
             object.insert("error", held.encode());
@@ -651,6 +639,32 @@ impl Shape for Coverage {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spend {
+    pub tokens: Option<StepTokens>,
+    pub cost: Option<crate::shapes::usage::Cost>,
+}
+
+impl Shape for Spend {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tokens = shape::optional(object, "tokens", at, StepTokens::decode_at)?;
+        let cost = shape::optional(object, "cost", at, crate::shapes::usage::Cost::decode_at)?;
+        Ok(Self { tokens, cost })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.tokens {
+            object.insert("tokens", held.encode());
+        }
+        if let Some(held) = &self.cost {
+            object.insert("cost", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RunEnd {
     Done,
@@ -829,7 +843,6 @@ pub struct MessageEntry {
     pub note: Option<String>,
     pub starts_run: Option<bool>,
     pub taken: Option<MessageEntryTaken>,
-    pub withdrawn: Option<()>,
     pub slots: Option<Slots>,
 }
 
@@ -847,9 +860,6 @@ impl Shape for MessageEntry {
         let note = shape::optional(object, "note", at, shape::text)?;
         let starts_run = shape::optional(object, "startsRun", at, shape::flag)?;
         let taken = shape::optional(object, "taken", at, MessageEntryTaken::decode_at)?;
-        let withdrawn = shape::optional(object, "withdrawn", at, |value, at| {
-            shape::is_flag(value, at, true)
-        })?;
         let slots = shape::optional(object, "slots", at, decode_slots)?;
         Ok(Self {
             id,
@@ -860,7 +870,6 @@ impl Shape for MessageEntry {
             note,
             starts_run,
             taken,
-            withdrawn,
             slots,
         })
     }
@@ -885,9 +894,6 @@ impl Shape for MessageEntry {
         }
         if let Some(held) = &self.taken {
             object.insert("taken", held.encode());
-        }
-        if self.withdrawn.is_some() {
-            object.insert("withdrawn", Value::Bool(true));
         }
         if let Some(held) = &self.slots {
             object.insert("slots", encode_slots(held));
@@ -1337,7 +1343,7 @@ impl Shape for SummaryEntry {
 pub struct RotationEntry {
     pub id: String,
     pub at: f64,
-    pub run_id: String,
+    pub run_id: Option<String>,
     pub covers: Coverage,
     pub after: Option<String>,
 }
@@ -1350,7 +1356,7 @@ impl Shape for RotationEntry {
         })?;
         let id = shape::required(object, "id", at, shape::text)?;
         let at_field = shape::required(object, "at", at, shape::number)?;
-        let run_id = shape::required(object, "runId", at, shape::text)?;
+        let run_id = shape::optional(object, "runId", at, shape::text)?;
         let covers = shape::required(object, "covers", at, Coverage::decode_at)?;
         let after = shape::optional(object, "after", at, shape::text)?;
         Ok(Self {
@@ -1367,7 +1373,9 @@ impl Shape for RotationEntry {
         object.insert("kind", Value::from("rotation"));
         object.insert("id", Value::from(self.id.as_str()));
         object.insert("at", Value::Number(self.at));
-        object.insert("runId", Value::from(self.run_id.as_str()));
+        if let Some(held) = &self.run_id {
+            object.insert("runId", Value::from(held.as_str()));
+        }
         object.insert("covers", self.covers.encode());
         if let Some(held) = &self.after {
             object.insert("after", Value::from(held.as_str()));
@@ -1445,7 +1453,6 @@ impl Shape for RestoredReadEntry {
 pub struct RewindEntry {
     pub id: String,
     pub at: f64,
-    pub run_id: Option<String>,
     pub entry: String,
     pub runs: Vec<String>,
     pub slots: Option<Slots>,
@@ -1459,7 +1466,6 @@ impl Shape for RewindEntry {
         })?;
         let id = shape::required(object, "id", at, shape::text)?;
         let at_field = shape::required(object, "at", at, shape::number)?;
-        let run_id = shape::optional(object, "runId", at, shape::text)?;
         let entry = shape::required(object, "entry", at, shape::text)?;
         let runs = shape::required(object, "runs", at, |value, at| {
             shape::list(value, at, shape::text)
@@ -1468,7 +1474,6 @@ impl Shape for RewindEntry {
         Ok(Self {
             id,
             at: at_field,
-            run_id,
             entry,
             runs,
             slots,
@@ -1480,9 +1485,6 @@ impl Shape for RewindEntry {
         object.insert("kind", Value::from("rewind"));
         object.insert("id", Value::from(self.id.as_str()));
         object.insert("at", Value::Number(self.at));
-        if let Some(held) = &self.run_id {
-            object.insert("runId", Value::from(held.as_str()));
-        }
         object.insert("entry", Value::from(self.entry.as_str()));
         object.insert(
             "runs",
@@ -1496,45 +1498,6 @@ impl Shape for RewindEntry {
         if let Some(held) = &self.slots {
             object.insert("slots", encode_slots(held));
         }
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct RedoEntry {
-    pub id: String,
-    pub at: f64,
-    pub run_id: Option<String>,
-    pub rewind: String,
-}
-
-impl Shape for RedoEntry {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "kind", at, |value, at| {
-            shape::is_text(value, at, "redo")
-        })?;
-        let id = shape::required(object, "id", at, shape::text)?;
-        let at_field = shape::required(object, "at", at, shape::number)?;
-        let run_id = shape::optional(object, "runId", at, shape::text)?;
-        let rewind = shape::required(object, "rewind", at, shape::text)?;
-        Ok(Self {
-            id,
-            at: at_field,
-            run_id,
-            rewind,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("kind", Value::from("redo"));
-        object.insert("id", Value::from(self.id.as_str()));
-        object.insert("at", Value::Number(self.at));
-        if let Some(held) = &self.run_id {
-            object.insert("runId", Value::from(held.as_str()));
-        }
-        object.insert("rewind", Value::from(self.rewind.as_str()));
         Value::Object(object)
     }
 }
@@ -1572,7 +1535,6 @@ impl Shape for CutSummary {
 pub struct CutEntry {
     pub id: String,
     pub at: f64,
-    pub run_id: Option<String>,
     pub mode: CutEntryMode,
     pub through: String,
     pub summary: Option<CutSummary>,
@@ -1586,14 +1548,12 @@ impl Shape for CutEntry {
         })?;
         let id = shape::required(object, "id", at, shape::text)?;
         let at_field = shape::required(object, "at", at, shape::number)?;
-        let run_id = shape::optional(object, "runId", at, shape::text)?;
         let mode = shape::required(object, "mode", at, CutEntryMode::decode_at)?;
         let through = shape::required(object, "through", at, shape::text)?;
         let summary = shape::optional(object, "summary", at, CutSummary::decode_at)?;
         Ok(Self {
             id,
             at: at_field,
-            run_id,
             mode,
             through,
             summary,
@@ -1605,9 +1565,6 @@ impl Shape for CutEntry {
         object.insert("kind", Value::from("cut"));
         object.insert("id", Value::from(self.id.as_str()));
         object.insert("at", Value::Number(self.at));
-        if let Some(held) = &self.run_id {
-            object.insert("runId", Value::from(held.as_str()));
-        }
         object.insert("mode", self.mode.encode());
         object.insert("through", Value::from(self.through.as_str()));
         if let Some(held) = &self.summary {
@@ -1648,45 +1605,6 @@ impl Shape for CutEntryMode {
 
     fn encode(&self) -> Value {
         Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct UncutEntry {
-    pub id: String,
-    pub at: f64,
-    pub run_id: Option<String>,
-    pub cut: String,
-}
-
-impl Shape for UncutEntry {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "kind", at, |value, at| {
-            shape::is_text(value, at, "uncut")
-        })?;
-        let id = shape::required(object, "id", at, shape::text)?;
-        let at_field = shape::required(object, "at", at, shape::number)?;
-        let run_id = shape::optional(object, "runId", at, shape::text)?;
-        let cut = shape::required(object, "cut", at, shape::text)?;
-        Ok(Self {
-            id,
-            at: at_field,
-            run_id,
-            cut,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("kind", Value::from("uncut"));
-        object.insert("id", Value::from(self.id.as_str()));
-        object.insert("at", Value::Number(self.at));
-        if let Some(held) = &self.run_id {
-            object.insert("runId", Value::from(held.as_str()));
-        }
-        object.insert("cut", Value::from(self.cut.as_str()));
-        Value::Object(object)
     }
 }
 
@@ -1773,9 +1691,7 @@ pub enum KnownEntry {
     Rotation(RotationEntry),
     RestoredRead(RestoredReadEntry),
     Rewind(RewindEntry),
-    Redo(RedoEntry),
     Cut(CutEntry),
-    Uncut(UncutEntry),
     Custom(CustomEntry),
     Damaged(DamagedEntry),
 }
@@ -1794,9 +1710,7 @@ impl Shape for KnownEntry {
             "rotation" => RotationEntry::decode_at(value, at).map(Self::Rotation),
             "restoredRead" => RestoredReadEntry::decode_at(value, at).map(Self::RestoredRead),
             "rewind" => RewindEntry::decode_at(value, at).map(Self::Rewind),
-            "redo" => RedoEntry::decode_at(value, at).map(Self::Redo),
             "cut" => CutEntry::decode_at(value, at).map(Self::Cut),
-            "uncut" => UncutEntry::decode_at(value, at).map(Self::Uncut),
             "custom" => CustomEntry::decode_at(value, at).map(Self::Custom),
             "damaged" => DamagedEntry::decode_at(value, at).map(Self::Damaged),
             _ => Err(shape::no_branch(at, "kind")),
@@ -1815,9 +1729,7 @@ impl Shape for KnownEntry {
             Self::Rotation(held) => held.encode(),
             Self::RestoredRead(held) => held.encode(),
             Self::Rewind(held) => held.encode(),
-            Self::Redo(held) => held.encode(),
             Self::Cut(held) => held.encode(),
-            Self::Uncut(held) => held.encode(),
             Self::Custom(held) => held.encode(),
             Self::Damaged(held) => held.encode(),
         }
@@ -1881,6 +1793,7 @@ pub struct Thread {
     pub converted_from: Option<crate::shapes::handoff::HandoffSource>,
     pub runs: Vec<ThreadRun>,
     pub entries: Vec<Entry>,
+    pub pruned: Option<Spend>,
     pub slots: Option<Slots>,
 }
 
@@ -1911,6 +1824,7 @@ impl Shape for Thread {
         let entries = shape::required(object, "entries", at, |value, at| {
             shape::list(value, at, Entry::decode_at)
         })?;
+        let pruned = shape::optional(object, "pruned", at, Spend::decode_at)?;
         let slots = shape::optional(object, "slots", at, decode_slots)?;
         Ok(Self {
             id,
@@ -1924,6 +1838,7 @@ impl Shape for Thread {
             converted_from,
             runs,
             entries,
+            pruned,
             slots,
         })
     }
@@ -1958,6 +1873,9 @@ impl Shape for Thread {
             "entries",
             Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
         );
+        if let Some(held) = &self.pruned {
+            object.insert("pruned", held.encode());
+        }
         if let Some(held) = &self.slots {
             object.insert("slots", encode_slots(held));
         }
@@ -2042,6 +1960,7 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "CoveredStep" => CoveredStep::decode_at(value, at).map(|held| held.encode()),
         "CoveredMessage" => CoveredMessage::decode_at(value, at).map(|held| held.encode()),
         "Coverage" => Coverage::decode_at(value, at).map(|held| held.encode()),
+        "Spend" => Spend::decode_at(value, at).map(|held| held.encode()),
         "RunEnd" => RunEnd::decode_at(value, at).map(|held| held.encode()),
         "TurnOutcome" => TurnOutcome::decode_at(value, at).map(|held| held.encode()),
         "ThreadRun" => ThreadRun::decode_at(value, at).map(|held| held.encode()),
@@ -2055,10 +1974,8 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "RotationEntry" => RotationEntry::decode_at(value, at).map(|held| held.encode()),
         "RestoredReadEntry" => RestoredReadEntry::decode_at(value, at).map(|held| held.encode()),
         "RewindEntry" => RewindEntry::decode_at(value, at).map(|held| held.encode()),
-        "RedoEntry" => RedoEntry::decode_at(value, at).map(|held| held.encode()),
         "CutSummary" => CutSummary::decode_at(value, at).map(|held| held.encode()),
         "CutEntry" => CutEntry::decode_at(value, at).map(|held| held.encode()),
-        "UncutEntry" => UncutEntry::decode_at(value, at).map(|held| held.encode()),
         "CustomEntry" => CustomEntry::decode_at(value, at).map(|held| held.encode()),
         "DamagedEntry" => DamagedEntry::decode_at(value, at).map(|held| held.encode()),
         "KnownEntry" => KnownEntry::decode_at(value, at).map(|held| held.encode()),

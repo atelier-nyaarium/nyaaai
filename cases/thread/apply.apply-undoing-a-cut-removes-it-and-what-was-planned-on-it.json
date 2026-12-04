@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.apply",
-	"name": "apply-a-redo-takes-the-latest-rewind-until-a-message-follows",
+	"name": "apply-undoing-a-cut-removes-it-and-what-was-planned-on-it",
 	"input": {
 		"events": [
 			{
@@ -82,73 +82,98 @@
 				]
 			},
 			{
-				"kind": "runSettled",
+				"kind": "summary",
+				"id": "x1",
 				"runId": "r2",
 				"at": 7,
-				"end": "done"
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
 			},
 			{
-				"kind": "redo",
-				"id": "d0",
+				"kind": "cut",
+				"id": "c1",
+				"at": 8,
+				"mode": "compact",
+				"through": "r1",
+				"summary": {
+					"text": "above",
+					"tokens": {
+						"input": 3,
+						"output": 4
+					}
+				}
+			},
+			{
+				"kind": "summary",
+				"id": "x2",
+				"runId": "r2",
 				"at": 9,
-				"rewind": "w1"
+				"text": "x2",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d2",
+						"callId": "c-d2",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d2",
+						"isError": false
+					}
+				],
+				"retired": [],
+				"after": "c1"
 			},
 			{
-				"kind": "rewind",
-				"id": "w1",
+				"kind": "summary",
+				"id": "x3",
+				"runId": "r2",
 				"at": 10,
-				"entry": "m2",
-				"runs": [
-					"r2"
-				]
+				"text": "x3",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d3",
+						"callId": "c-d3",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d3",
+						"isError": false
+					}
+				],
+				"retired": [],
+				"after": "x1"
 			},
 			{
-				"kind": "rewind",
-				"id": "w2",
-				"at": 11,
-				"entry": "m1",
-				"runs": [
-					"r1"
-				]
-			},
-			{
-				"kind": "redo",
-				"id": "d1",
-				"at": 12,
-				"rewind": "w1"
-			},
-			{
-				"kind": "redo",
-				"id": "d1",
-				"at": 12,
-				"rewind": "w2"
-			},
-			{
-				"kind": "redo",
-				"id": "d2",
-				"at": 13,
-				"rewind": "w1"
-			},
-			{
-				"kind": "rewind",
-				"id": "w3",
-				"at": 14,
-				"entry": "m1",
-				"runs": [
-					"r1"
-				]
-			},
-			{
-				"kind": "message",
-				"id": "q1",
-				"at": 15,
-				"text": "q1"
-			},
-			{
-				"kind": "redo",
-				"id": "d3",
-				"at": 16,
-				"rewind": "w3"
+				"kind": "uncut",
+				"cut": "c1"
 			}
 		]
 	},
@@ -158,7 +183,7 @@
 			"id": "t1",
 			"title": "",
 			"createdAt": 0,
-			"lastActivity": 15,
+			"lastActivity": 5,
 			"runs": [
 				{
 					"id": "r1",
@@ -168,9 +193,7 @@
 				},
 				{
 					"id": "r2",
-					"startedAt": 5,
-					"settledAt": 7,
-					"end": "done"
+					"startedAt": 5
 				}
 			],
 			"entries": [
@@ -227,63 +250,62 @@
 					]
 				},
 				{
-					"kind": "rewind",
-					"id": "w1",
+					"kind": "summary",
+					"id": "x1",
+					"at": 7,
+					"runId": "r2",
+					"text": "x1",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					}
+				},
+				{
+					"kind": "summary",
+					"id": "x3",
 					"at": 10,
-					"entry": "m2",
-					"runs": [
-						"r2"
-					]
+					"runId": "r2",
+					"text": "x3",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					},
+					"after": "x1"
 				},
 				{
-					"kind": "rewind",
-					"id": "w2",
-					"at": 11,
-					"entry": "m1",
-					"runs": [
-						"r1"
-					]
-				},
-				{
-					"kind": "redo",
-					"id": "d1",
-					"at": 12,
-					"rewind": "w2"
-				},
-				{
-					"kind": "rewind",
-					"id": "w3",
-					"at": 14,
-					"entry": "m1",
-					"runs": [
-						"r1"
-					]
-				},
-				{
-					"kind": "message",
-					"id": "q1",
-					"at": 15,
-					"text": "q1"
+					"kind": "restoredRead",
+					"id": "d3",
+					"at": 10,
+					"runId": "r2",
+					"summary": "x3",
+					"callId": "c-d3",
+					"tool": "read",
+					"arguments": "{}",
+					"text": "d3",
+					"isError": false
 				}
-			]
-		},
-		"refused": [
-			{
-				"at": 10,
-				"refusal": "notRedoable"
-			},
-			{
-				"at": 13,
-				"refusal": "notRedoable"
-			},
-			{
-				"at": 15,
-				"refusal": "notRedoable"
-			},
-			{
-				"at": 18,
-				"refusal": "notRedoable"
+			],
+			"pruned": {
+				"tokens": {
+					"input": 3,
+					"output": 4
+				}
 			}
-		]
+		},
+		"refused": []
 	}
 }

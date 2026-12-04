@@ -10,63 +10,16 @@ use nyaaai_contract::shapes::step::{
     Turn, TurnPart, TurnPartCall, TurnPartResult, TurnStep, TurnStepProducer, TurnUser,
 };
 use nyaaai_contract::shapes::thread::{
-    Coverage, CoveredMessage, CoveredStep, KnownEntry, MessageEntry, StepEntry, StepPart, Thread,
+    CoveredMessage, CoveredStep, KnownEntry, MessageEntry, StepEntry, StepPart, Thread,
 };
 
-use super::entries::{call_key, known_entries, rewound_runs, working_run};
+use super::entries::{call_key, known_entries, rewound_runs, standing_of, working_run};
 use crate::prompts::{RESULT_ELIDED, RESULT_UNKNOWN, state_note};
-
-struct Standing<'a> {
-    head: Option<&'a str>,
-    summary: Option<HistorySummary>,
-    covers: Coverage,
-}
 
 /// Where messages sit in their run.
 struct Place {
     after: Option<String>,
     last: Option<()>,
-}
-
-/// The summary and coverage that hold, each planned on the one before it.
-fn standing_of<'a>(entries: &[&'a KnownEntry], rewound: &HashSet<&str>) -> Standing<'a> {
-    let mut standing = Standing {
-        head: None,
-        summary: None,
-        covers: Coverage {
-            runs: Vec::new(),
-            steps: Vec::new(),
-            messages: Vec::new(),
-            affected_runs: Vec::new(),
-            elided: Vec::new(),
-        },
-    };
-    for entry in entries {
-        let (id, after, covers) = match entry {
-            KnownEntry::Summary(summary) => (&summary.id, &summary.after, &summary.covers),
-            KnownEntry::Rotation(rotation) => (&rotation.id, &rotation.after, &rotation.covers),
-            _ => continue,
-        };
-        if after.as_deref() != standing.head {
-            continue;
-        }
-        if covers
-            .affected_runs
-            .iter()
-            .any(|run| rewound.contains(run.as_str()))
-        {
-            continue;
-        }
-        standing.head = Some(id);
-        standing.covers = covers.clone();
-        if let KnownEntry::Summary(summary) = entry {
-            standing.summary = Some(HistorySummary {
-                id: summary.id.clone(),
-                text: summary.text.clone(),
-            });
-        }
-    }
-    standing
 }
 
 /// Ids grouped by run.
@@ -181,11 +134,11 @@ impl Runs {
     }
 }
 
-/// Rewound runs and covered history stay out. A join the working run has not taken waits.
+/// Rewound runs, runs above a cut and covered history stay out. A join the working run has not taken waits.
 pub fn history_of(thread: &Thread) -> History {
     let rewound = rewound_runs(thread);
     let entries: Vec<&KnownEntry> = known_entries(thread).collect();
-    let standing = standing_of(&entries, &rewound);
+    let standing = standing_of(thread);
     let covers = &standing.covers;
     let covered_runs: HashSet<&str> = covers.runs.iter().map(String::as_str).collect();
     let covered_step = by_run(&covers.steps, |step: &CoveredStep| {
@@ -194,7 +147,9 @@ pub fn history_of(thread: &Thread) -> History {
     let covered_message = by_run(&covers.messages, |message: &CoveredMessage| {
         (message.run_id.as_str(), message.message_id.as_str())
     });
-    let hidden = |run_id: &str| rewound.contains(run_id) || covered_runs.contains(run_id);
+    let hidden = |run_id: &str| {
+        rewound.contains(run_id) || standing.cut.contains(run_id) || covered_runs.contains(run_id)
+    };
     let working = working_run(thread).map(|run| run.id.as_str());
     let summary_id = standing.summary.as_ref().map(|summary| summary.id.as_str());
     let mut runs = Runs::default();
@@ -205,9 +160,6 @@ pub fn history_of(thread: &Thread) -> History {
                 let Some(run_id) = message.run_id.as_deref() else {
                     continue;
                 };
-                if message.withdrawn.is_some() {
-                    continue;
-                }
                 let Some(place) = place_of(message, working) else {
                     continue;
                 };
@@ -262,10 +214,13 @@ pub fn history_of(thread: &Thread) -> History {
     }
     History {
         runs: runs.order,
-        summary: standing.summary.clone(),
+        summary: standing.summary.as_ref().map(|summary| HistorySummary {
+            id: summary.id.clone(),
+            text: summary.text.clone(),
+        }),
         covers: standing.covers.clone(),
         restored,
-        head: standing.head.map(str::to_owned),
+        head: standing.head.clone(),
     }
 }
 

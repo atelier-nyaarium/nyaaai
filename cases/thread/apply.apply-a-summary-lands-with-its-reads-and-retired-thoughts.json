@@ -53,6 +53,23 @@
 				},
 				"parts": [
 					{
+						"kind": "thought",
+						"type": "reasoning",
+						"opaque": "blob",
+						"id": "t1",
+						"segments": [
+							{
+								"kind": "summary",
+								"text": "seen"
+							}
+						]
+					},
+					{
+						"kind": "thought",
+						"type": "encrypted",
+						"opaque": "blob"
+					},
+					{
 						"kind": "text",
 						"text": "s2"
 					}
@@ -303,6 +320,16 @@
 						"model": "m/one"
 					},
 					"parts": [
+						{
+							"kind": "thought",
+							"type": "reasoning",
+							"segments": [
+								{
+									"kind": "summary",
+									"text": "seen"
+								}
+							]
+						},
 						{
 							"kind": "text",
 							"text": "s2"

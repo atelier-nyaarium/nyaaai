@@ -72,10 +72,8 @@ export const StoredCall = z.object({
 	wireId: z.string().exactOptional(),
 	tool: z.string(),
 	arguments: z.string(),
-	input: z.unknown().exactOptional(),
 	status: CallStatus.exactOptional(),
 	effect: CallEffect.exactOptional(),
-	output: z.unknown().exactOptional(),
 	error: z.object({ code: z.string(), message: z.string(), fix: z.string() }).exactOptional(),
 	/** What the model was told. */
 	result: z.object({ text: z.string(), isError: z.boolean() }).exactOptional(),
@@ -105,6 +103,10 @@ export const Coverage = z.object({
 });
 export type Coverage = z.infer<typeof Coverage>;
 
+/** Tokens and cost, summed. */
+export const Spend = z.object({ tokens: StepTokens.exactOptional(), cost: Cost.exactOptional() });
+export type Spend = z.infer<typeof Spend>;
+
 export const RunEnd = z.enum(["done", "stopped", "failed", "parked", "schemaFailed", "lost"]);
 export type RunEnd = z.infer<typeof RunEnd>;
 
@@ -126,7 +128,10 @@ export const ThreadRun = z.object({
 });
 export type ThreadRun = z.infer<typeof ThreadRun>;
 
-const head = { id: z.string(), at: z.number(), runId: z.string().exactOptional() };
+/** A row of no run. */
+const row = { id: z.string(), at: z.number() };
+
+const head = { ...row, runId: z.string().exactOptional() };
 
 const inRun = { ...head, runId: z.string() };
 
@@ -142,7 +147,6 @@ export const MessageEntry = z.object({
 	startsRun: z.boolean().exactOptional(),
 	/** A joined message the run took; `after` is the last step before it. */
 	taken: z.object({ after: z.string().exactOptional() }).exactOptional(),
-	withdrawn: z.literal(true).exactOptional(),
 	slots: Slots.exactOptional(),
 });
 export type MessageEntry = z.infer<typeof MessageEntry>;
@@ -220,7 +224,7 @@ export type SummaryEntry = z.infer<typeof SummaryEntry>;
 /** New coverage under the standing summary. */
 export const RotationEntry = z.object({
 	kind: z.literal("rotation"),
-	...inRun,
+	...head,
 	covers: Coverage,
 	after: z.string().exactOptional(),
 });
@@ -241,18 +245,16 @@ export const RestoredReadEntry = z.object({
 });
 export type RestoredReadEntry = z.infer<typeof RestoredReadEntry>;
 
+/** Stands until its redo removes it or the next message deletes its runs. */
 export const RewindEntry = z.object({
 	kind: z.literal("rewind"),
-	...head,
+	...row,
 	/** The message rewound to. */
 	entry: z.string(),
 	runs: z.array(z.string()),
 	slots: Slots.exactOptional(),
 });
 export type RewindEntry = z.infer<typeof RewindEntry>;
-
-export const RedoEntry = z.object({ kind: z.literal("redo"), ...head, rewind: z.string() });
-export type RedoEntry = z.infer<typeof RedoEntry>;
 
 export const CutSummary = z.object({
 	text: z.string(),
@@ -261,18 +263,15 @@ export const CutSummary = z.object({
 });
 export type CutSummary = z.infer<typeof CutSummary>;
 
-/** Hides every run through `through`. `compact` leaves its summary. */
+/** Hides every run through `through` until the next message deletes them. `compact` leaves its summary. */
 export const CutEntry = z.object({
 	kind: z.literal("cut"),
-	...head,
+	...row,
 	mode: z.enum(["clear", "compact"]),
 	through: z.string(),
 	summary: CutSummary.exactOptional(),
 });
 export type CutEntry = z.infer<typeof CutEntry>;
-
-export const UncutEntry = z.object({ kind: z.literal("uncut"), ...head, cut: z.string() });
-export type UncutEntry = z.infer<typeof UncutEntry>;
 
 /** A consumer's own entry. */
 export const CustomEntry = z.object({
@@ -301,9 +300,7 @@ export const KnownEntry = z.discriminatedUnion("kind", [
 	RotationEntry,
 	RestoredReadEntry,
 	RewindEntry,
-	RedoEntry,
 	CutEntry,
-	UncutEntry,
 	CustomEntry,
 	DamagedEntry,
 ]);
@@ -357,6 +354,8 @@ export const Thread = z.object({
 	convertedFrom: HandoffSource.exactOptional(),
 	runs: z.array(ThreadRun),
 	entries: z.array(Entry),
+	/** What deleted rows cost. */
+	pruned: Spend.exactOptional(),
 	slots: Slots.exactOptional(),
 });
 export type Thread = z.infer<typeof Thread>;
@@ -372,6 +371,7 @@ export const threadSet = shapeSet("thread", {
 	CoveredStep,
 	CoveredMessage,
 	Coverage,
+	Spend,
 	RunEnd,
 	TurnOutcome,
 	ThreadRun,
@@ -385,10 +385,8 @@ export const threadSet = shapeSet("thread", {
 	RotationEntry,
 	RestoredReadEntry,
 	RewindEntry,
-	RedoEntry,
 	CutSummary,
 	CutEntry,
-	UncutEntry,
 	CustomEntry,
 	DamagedEntry,
 	KnownEntry,

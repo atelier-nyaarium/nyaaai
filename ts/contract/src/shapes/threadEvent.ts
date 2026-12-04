@@ -34,8 +34,8 @@ export const RestoredRead = z.object({
 });
 export type RestoredRead = z.infer<typeof RestoredRead>;
 
-/** The first shown message and the count of rewinds and redos a title was made on. */
-export const TitleFence = z.object({ first: z.string(), moves: z.int().min(0) });
+/** The first shown message a title was made on. */
+export const TitleFence = z.object({ first: z.string() });
 export type TitleFence = z.infer<typeof TitleFence>;
 
 /** What holds a consumer's slots. */
@@ -50,7 +50,7 @@ export type SlotHolder = z.infer<typeof SlotHolder>;
 
 /** Each carries its own ids and times. */
 export const ThreadEvent = z.discriminatedUnion("kind", [
-	/** Accepted, bound to no run yet. */
+	/** Accepted, bound to no run yet. Ends undo: rewound runs go, each cut becomes permanent. */
 	z.object({
 		kind: z.literal("message"),
 		id: z.string(),
@@ -70,7 +70,7 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("messageBound"), message: z.string(), runId: z.string(), startsRun: z.boolean() }),
 	/** A joined message enters the run after step `after`. */
 	z.object({ kind: z.literal("messageTaken"), message: z.string(), after: z.string().exactOptional() }),
-	/** Before the run takes it. */
+	/** Before the run takes it. Removes the message. */
 	z.object({ kind: z.literal("messageWithdrawn"), message: z.string() }),
 	z.object({
 		kind: z.literal("runStarted"),
@@ -102,10 +102,8 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		runId: z.string(),
 		stepId: z.string(),
 		index: z.int().min(0),
-		input: z.unknown().exactOptional(),
 		status: CallStatus,
 		effect: CallEffect.exactOptional(),
-		output: z.unknown().exactOptional(),
 		error: z.object({ code: z.string(), message: z.string(), fix: z.string() }).exactOptional(),
 		/** What the model is told. */
 		result: z.object({ text: z.string(), isError: z.boolean() }),
@@ -178,7 +176,8 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		runs: z.array(z.string()),
 		slots: Slots.exactOptional(),
 	}),
-	z.object({ kind: z.literal("redo"), id: z.string(), at: z.number(), rewind: z.string() }),
+	/** Removes the latest rewind. */
+	z.object({ kind: z.literal("redo"), rewind: z.string() }),
 	z.object({
 		kind: z.literal("cut"),
 		id: z.string(),
@@ -187,7 +186,8 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		through: z.string(),
 		summary: CutSummary.exactOptional(),
 	}),
-	z.object({ kind: z.literal("uncut"), id: z.string(), at: z.number(), cut: z.string() }),
+	/** Removes the cut. */
+	z.object({ kind: z.literal("uncut"), cut: z.string() }),
 	/** A model's title needs its fence. */
 	z.object({
 		kind: z.literal("titled"),

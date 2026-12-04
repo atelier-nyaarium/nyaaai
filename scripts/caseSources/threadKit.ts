@@ -1,6 +1,6 @@
 // Builders for conversation record cases.
 
-import type { StepPart, StoredCall, Thread } from "@nyaaai/contract/shapes/thread";
+import type { Coverage, StepPart, StoredCall, Thread } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 
 ////////////////////////////////
@@ -126,4 +126,25 @@ export const read = (id: string) => ({
 	arguments: "{}",
 	text: id,
 	isError: false,
+});
+
+/** Whole runs, each voiding the coverage when rewound. */
+export const runs = (...ids: string[]): Coverage => ({ ...NO_COVER, runs: ids, affectedRuns: ids });
+
+export const rewind = (id: string, at: number, entry: string, ...ids: string[]): ThreadEvent => ({
+	kind: "rewind",
+	id,
+	at,
+	entry,
+	runs: ids,
+});
+
+/** A compact cut when it has a summary. */
+export const cut = (id: string, at: number, through: string, summary?: string): EventOf<"cut"> => ({
+	kind: "cut",
+	id,
+	at,
+	mode: summary === undefined ? "clear" : "compact",
+	through,
+	...(summary === undefined ? {} : { summary: { text: summary } }),
 });

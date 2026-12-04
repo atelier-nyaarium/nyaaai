@@ -4,23 +4,47 @@ use std::collections::{HashMap, HashSet};
 
 use nyaaai_contract::json::{Record, Value};
 use nyaaai_contract::shapes::thread::{
-    DamagedEntry, Entry, KnownEntry, MessageEntry, StepEntry, StepPart, StoredCall, Thread,
-    ThreadRun,
+    Coverage, DamagedEntry, Entry, KnownEntry, MessageEntry, StepEntry, StepPart, StoredCall,
+    Thread, ThreadRun,
 };
 use nyaaai_contract::shapes::thread_event::TitleFence;
 
+/// The summary that stands.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StandingSummary {
+    pub id: String,
+    pub text: String,
+}
+
+/// The compaction state that holds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Standing {
+    /// The entry that last set it.
+    pub head: Option<String>,
+    pub summary: Option<StandingSummary>,
+    pub covers: Coverage,
+    /// Runs a standing cut hides.
+    pub cut: HashSet<String>,
+}
+
 /// Kinds the fold reads; a damaged one makes it unsafe.
-const FOLD_KINDS: [&str; 9] = [
+const FOLD_KINDS: [&str; 7] = [
     "message",
     "step",
     "summary",
     "rotation",
     "restoredRead",
     "rewind",
-    "redo",
     "cut",
-    "uncut",
 ];
+
+pub const NO_COVER: Coverage = Coverage {
+    runs: Vec::new(),
+    steps: Vec::new(),
+    messages: Vec::new(),
+    affected_runs: Vec::new(),
+    elided: Vec::new(),
+};
 
 /// Holds for every entry of a decoded record.
 pub fn is_known(entry: &Entry) -> Option<&KnownEntry> {
@@ -51,12 +75,28 @@ pub fn known_id(entry: &KnownEntry) -> Option<&str> {
         KnownEntry::Rotation(held) => &held.id,
         KnownEntry::RestoredRead(held) => &held.id,
         KnownEntry::Rewind(held) => &held.id,
-        KnownEntry::Redo(held) => &held.id,
         KnownEntry::Cut(held) => &held.id,
-        KnownEntry::Uncut(held) => &held.id,
         KnownEntry::Custom(held) => &held.id,
         KnownEntry::Damaged(_) => return None,
     })
+}
+
+/// None for a damaged entry or one stored with no run.
+pub fn known_run(entry: &KnownEntry) -> Option<&str> {
+    match entry {
+        KnownEntry::Message(held) => held.run_id.as_deref(),
+        KnownEntry::Step(held) => Some(&held.run_id),
+        KnownEntry::Usage(held) => held.run_id.as_deref(),
+        KnownEntry::TurnEnd(held) => Some(&held.run_id),
+        KnownEntry::Notice(held) => Some(&held.run_id),
+        KnownEntry::Skipped(held) => Some(&held.run_id),
+        KnownEntry::Summary(held) => held.run_id.as_deref(),
+        KnownEntry::Rotation(held) => held.run_id.as_deref(),
+        KnownEntry::RestoredRead(held) => held.run_id.as_deref(),
+        KnownEntry::Rewind(_) | KnownEntry::Cut(_) => None,
+        KnownEntry::Custom(held) => held.run_id.as_deref(),
+        KnownEntry::Damaged(_) => None,
+    }
 }
 
 /// A damaged entry answers the id it was stored with.
@@ -65,6 +105,15 @@ pub fn entry_id(entry: &Entry) -> Option<&str> {
         Entry::RawEntry(raw) => text_at(raw, "id"),
         Entry::KnownEntry(KnownEntry::Damaged(damaged)) => text_at(&damaged.value, "id"),
         Entry::KnownEntry(known) => known_id(known),
+    }
+}
+
+/// A damaged or unknown entry answers the run it was stored with.
+pub fn entry_run(entry: &Entry) -> Option<&str> {
+    match entry {
+        Entry::RawEntry(raw) => text_at(raw, "runId"),
+        Entry::KnownEntry(KnownEntry::Damaged(damaged)) => text_at(&damaged.value, "runId"),
+        Entry::KnownEntry(known) => known_run(known),
     }
 }
 
@@ -86,19 +135,12 @@ pub fn step_calls(step: &StepEntry) -> Vec<&StoredCall> {
         .collect()
 }
 
-/// Rewinds and redos in list order.
+/// Runs of every rewind that stands.
 pub fn rewound_runs(thread: &Thread) -> HashSet<&str> {
     let mut rewound = HashSet::new();
-    let mut by_rewind: HashMap<&str, &[String]> = HashMap::new();
     for entry in known_entries(thread) {
         if let KnownEntry::Rewind(rewind) = entry {
-            by_rewind.insert(&rewind.id, &rewind.runs);
             rewound.extend(rewind.runs.iter().map(String::as_str));
-        }
-        if let KnownEntry::Redo(redo) = entry {
-            for run in by_rewind.get(redo.rewind.as_str()).copied().unwrap_or(&[]) {
-                rewound.remove(run.as_str());
-            }
         }
     }
     rewound
@@ -109,17 +151,75 @@ pub fn working_run(thread: &Thread) -> Option<&ThreadRun> {
     thread.runs.last().filter(|run| run.settled_at.is_none())
 }
 
-/// The message, when it starts a shown run.
+/// A standing cut hides every run through its boundary and starts the compaction state over.
+pub fn standing_of(thread: &Thread) -> Standing {
+    let rewound = rewound_runs(thread);
+    let mut head: Option<&str> = None;
+    let mut summary: Option<StandingSummary> = None;
+    let none = NO_COVER;
+    let mut covers = &none;
+    let mut cut: HashSet<String> = HashSet::new();
+    for entry in known_entries(thread) {
+        if let KnownEntry::Cut(held) = entry {
+            let Some(through) = thread.runs.iter().position(|run| run.id == held.through) else {
+                continue;
+            };
+            if rewound.contains(held.through.as_str()) {
+                continue;
+            }
+            head = Some(&held.id);
+            covers = &none;
+            cut = thread.runs[..=through]
+                .iter()
+                .map(|run| run.id.clone())
+                .collect();
+            summary = held.summary.as_ref().map(|own| StandingSummary {
+                id: held.id.clone(),
+                text: own.text.clone(),
+            });
+        }
+        let (id, after, held_covers) = match entry {
+            KnownEntry::Summary(held) => (&held.id, &held.after, &held.covers),
+            KnownEntry::Rotation(held) => (&held.id, &held.after, &held.covers),
+            _ => continue,
+        };
+        if after.as_deref() != head {
+            continue;
+        }
+        if held_covers
+            .affected_runs
+            .iter()
+            .any(|run| rewound.contains(run.as_str()))
+        {
+            continue;
+        }
+        head = Some(id);
+        covers = held_covers;
+        if let KnownEntry::Summary(held) = entry {
+            summary = Some(StandingSummary {
+                id: held.id.clone(),
+                text: held.text.clone(),
+            });
+        }
+    }
+    Standing {
+        head: head.map(str::to_owned),
+        summary,
+        covers: covers.clone(),
+        cut,
+    }
+}
+
+/// The message, when it starts a run not hidden.
 pub fn starts_shown_run<'a>(
     entry: &'a KnownEntry,
-    rewound: &HashSet<&str>,
+    hidden: &HashSet<&str>,
 ) -> Option<&'a MessageEntry> {
     let KnownEntry::Message(message) = entry else {
         return None;
     };
     let run = message.run_id.as_deref()?;
-    let shown =
-        message.starts_run == Some(true) && message.withdrawn.is_none() && !rewound.contains(run);
+    let shown = message.starts_run == Some(true) && !hidden.contains(run);
     shown.then_some(message)
 }
 
@@ -139,13 +239,35 @@ pub fn rewindable(thread: &Thread, message: &str) -> Option<Vec<String>> {
     )
 }
 
-/// The latest rewind, until a message or a redo follows it.
+/// The latest rewind.
 pub fn redoable(thread: &Thread) -> Option<&str> {
-    for entry in thread.entries.iter().rev().filter_map(is_known) {
-        match entry {
-            KnownEntry::Message(_) | KnownEntry::Redo(_) => return None,
-            KnownEntry::Rewind(rewind) => return Some(&rewind.id),
-            _ => {}
+    thread
+        .entries
+        .iter()
+        .rev()
+        .filter_map(is_known)
+        .find_map(|entry| match entry {
+            KnownEntry::Rewind(rewind) => Some(rewind.id.as_str()),
+            _ => None,
+        })
+}
+
+/// The run a cut at this row reaches through: the last shown, settled run at or above it.
+pub fn plan_cut(thread: &Thread, row: &str) -> Option<String> {
+    let rewound = rewound_runs(thread);
+    let Standing { cut, .. } = standing_of(thread);
+    let working = working_run(thread).map(|run| run.id.as_str());
+    let mut through: Option<&str> = None;
+    for entry in placed_entries(thread) {
+        if let Some(run) = entry_run(entry)
+            && Some(run) != working
+            && !rewound.contains(run)
+            && !cut.contains(run)
+        {
+            through = Some(run);
+        }
+        if entry_id(entry) == Some(row) {
+            return through.map(str::to_owned);
         }
     }
     None
@@ -155,12 +277,8 @@ pub fn redoable(thread: &Thread) -> Option<&str> {
 pub fn title_fence(thread: &Thread) -> Option<TitleFence> {
     let rewound = rewound_runs(thread);
     let first = known_entries(thread).find_map(|entry| starts_shown_run(entry, &rewound))?;
-    let moves = known_entries(thread)
-        .filter(|entry| matches!(entry, KnownEntry::Rewind(_) | KnownEntry::Redo(_)))
-        .count();
     Some(TitleFence {
         first: first.id.clone(),
-        moves: moves as u64,
     })
 }
 

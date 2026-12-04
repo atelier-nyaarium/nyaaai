@@ -21,7 +21,7 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"cut\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"mode\":\"clear\",\"through\":\"m1\",\"summary\":{\"text\":\"t\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false}}}"
+				"text": "{\"kind\":\"cut\",\"id\":\"e1\",\"at\":1,\"mode\":\"clear\",\"through\":\"m1\",\"summary\":{\"text\":\"t\",\"tokens\":{\"input\":3,\"output\":5},\"cost\":{\"usd\":0.01,\"estimated\":false}}}"
 			},
 			{
 				"ok": true,

@@ -1,0 +1,214 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.planCut",
+	"name": "planCut-a-cut-reaches-through-the-last-settled-shown-run-at-or-above-its-row",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r3",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m3",
+				"at": 10,
+				"text": "m3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m3",
+				"runId": "r3",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r3",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r3",
+				"at": 12,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r4",
+				"at": 15
+			},
+			{
+				"kind": "message",
+				"id": "m4",
+				"at": 15,
+				"text": "m4"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m4",
+				"runId": "r4",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s4",
+				"runId": "r4",
+				"at": 16,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s4"
+					}
+				]
+			},
+			{
+				"kind": "cut",
+				"id": "c1",
+				"at": 17,
+				"mode": "clear",
+				"through": "r1"
+			}
+		],
+		"rows": [
+			"m1",
+			"s2",
+			"m3",
+			"m4",
+			"s4",
+			"c1",
+			"nobody"
+		]
+	},
+	"expected": {
+		"plans": [
+			{
+				"row": "m1"
+			},
+			{
+				"row": "s2",
+				"through": "r2"
+			},
+			{
+				"row": "m3",
+				"through": "r3"
+			},
+			{
+				"row": "m4",
+				"through": "r3"
+			},
+			{
+				"row": "s4",
+				"through": "r3"
+			},
+			{
+				"row": "c1",
+				"through": "r3"
+			},
+			{
+				"row": "nobody"
+			}
+		]
+	}
+}

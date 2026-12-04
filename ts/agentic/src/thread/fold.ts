@@ -9,37 +9,17 @@ import type {
 	HistoryStep,
 } from "@nyaaai/contract/shapes/history";
 import type { Turn, TurnPart } from "@nyaaai/contract/shapes/step";
-import type { Coverage, KnownEntry, MessageEntry, StepEntry, Thread } from "@nyaaai/contract/shapes/thread";
+import type { MessageEntry, StepEntry, Thread } from "@nyaaai/contract/shapes/thread";
 import { resultElided, resultUnknown, stateNote } from "../prompts";
-import { callKey, knownEntries, rewoundRuns, workingRun } from "./entries";
+import { callKey, knownEntries, rewoundRuns, standingOf, workingRun } from "./entries";
 
 ////////////////////////////////
 //  Interfaces & Types
-
-interface Standing {
-	head?: string;
-	summary?: { id: string; text: string };
-	covers: Coverage;
-}
 
 type Place = Pick<HistoryMessages, "after" | "last">;
 
 ////////////////////////////////
 //  Functions & Helpers
-
-/** The summary and coverage that hold, each planned on the one before it. */
-function standingOf(entries: readonly KnownEntry[], rewound: ReadonlySet<string>): Standing {
-	const standing: Standing = { covers: { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] } };
-	for (const entry of entries) {
-		if (entry.kind !== "summary" && entry.kind !== "rotation") continue;
-		if (entry.after !== standing.head) continue;
-		if (entry.covers.affectedRuns.some((run) => rewound.has(run))) continue;
-		standing.head = entry.id;
-		standing.covers = entry.covers;
-		if (entry.kind === "summary") standing.summary = { id: entry.id, text: entry.text };
-	}
-	return standing;
-}
 
 function byRun<T extends { runId: string }>(pairs: readonly T[], id: (pair: T) => string) {
 	const held = new Map<string, Set<string>>();
@@ -88,16 +68,16 @@ function historyStep(entry: StepEntry): HistoryStep {
 	};
 }
 
-/** Rewound runs and covered history stay out. A join the working run has not taken waits. */
+/** Rewound runs, runs above a cut and covered history stay out. A join the working run has not taken waits. */
 export function historyOf(thread: Thread): History {
 	const rewound = rewoundRuns(thread);
 	const entries = knownEntries(thread);
-	const standing = standingOf(entries, rewound);
+	const standing = standingOf(thread);
 	const { covers } = standing;
 	const coveredRuns = new Set(covers.runs);
 	const coveredStep = byRun(covers.steps, (step) => step.stepId);
 	const coveredMessage = byRun(covers.messages, (message) => message.messageId);
-	const hidden = (runId: string) => rewound.has(runId) || coveredRuns.has(runId);
+	const hidden = (runId: string) => rewound.has(runId) || standing.cut.has(runId) || coveredRuns.has(runId);
 	const working = workingRun(thread)?.id;
 	const runs = new Map<string, HistoryRun>();
 	const runOf = (runId: string): HistoryRun => {
@@ -111,7 +91,7 @@ export function historyOf(thread: Thread): History {
 	for (const entry of entries) {
 		if (entry.kind === "message") {
 			const { runId } = entry;
-			if (runId === undefined || entry.withdrawn === true) continue;
+			if (runId === undefined) continue;
 			const place = placeOf(entry, working);
 			if (place === null || hidden(runId) || coveredMessage(runId, entry.id)) continue;
 			const { messages } = runOf(runId);

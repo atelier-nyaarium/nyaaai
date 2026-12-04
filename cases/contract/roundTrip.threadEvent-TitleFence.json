@@ -7,32 +7,25 @@
 		"set": "threadEvent",
 		"shape": "TitleFence",
 		"texts": [
-			"{\"first\":\"m1\",\"moves\":0}",
-			"{\"first\":\"m1\",\"moves\":2,\"extra\":1}",
 			"{\"first\":\"m1\"}",
-			"{\"first\":\"m1\",\"moves\":-1}"
+			"{\"first\":\"m1\",\"extra\":1}",
+			"{\"first\":5}"
 		]
 	},
 	"expected": {
 		"results": [
 			{
 				"ok": true,
-				"text": "{\"first\":\"m1\",\"moves\":0}"
+				"text": "{\"first\":\"m1\"}"
 			},
 			{
 				"ok": true,
-				"text": "{\"first\":\"m1\",\"moves\":2}"
+				"text": "{\"first\":\"m1\"}"
 			},
 			{
 				"ok": false,
 				"path": [
-					"moves"
-				]
-			},
-			{
-				"ok": false,
-				"path": [
-					"moves"
+					"first"
 				]
 			}
 		]

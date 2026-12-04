@@ -58,9 +58,6 @@
 					"text": "s1/0",
 					"isError": false
 				},
-				"input": {
-					"file": "a"
-				},
 				"effect": {
 					"kind": "read",
 					"file": "a",
@@ -193,9 +190,6 @@
 							"index": 0,
 							"tool": "read",
 							"arguments": "{}",
-							"input": {
-								"file": "a"
-							},
 							"status": "ok",
 							"effect": {
 								"kind": "read",

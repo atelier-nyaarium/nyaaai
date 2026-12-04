@@ -17,9 +17,7 @@
 			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}",
 			"{\"kind\":\"restoredRead\",\"id\":\"e1\",\"at\":1,\"summary\":\"s1\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arguments\":\"{}\",\"text\":\"t\",\"isError\":false}",
 			"{\"kind\":\"rewind\",\"id\":\"e1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"]}",
-			"{\"kind\":\"redo\",\"id\":\"e1\",\"at\":1,\"rewind\":\"w1\"}",
 			"{\"kind\":\"cut\",\"id\":\"e1\",\"at\":1,\"mode\":\"clear\",\"through\":\"m1\"}",
-			"{\"kind\":\"uncut\",\"id\":\"e1\",\"at\":1,\"cut\":\"c1\"}",
 			"{\"kind\":\"custom\",\"id\":\"e1\",\"at\":1,\"owner\":\"o\",\"payload\":{\"a\":1}}",
 			"{\"kind\":\"damaged\",\"value\":{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}}",
 			"{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}"
@@ -69,15 +67,7 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"redo\",\"id\":\"e1\",\"at\":1,\"rewind\":\"w1\"}"
-			},
-			{
-				"ok": true,
 				"text": "{\"kind\":\"cut\",\"id\":\"e1\",\"at\":1,\"mode\":\"clear\",\"through\":\"m1\"}"
-			},
-			{
-				"ok": true,
-				"text": "{\"kind\":\"uncut\",\"id\":\"e1\",\"at\":1,\"cut\":\"c1\"}"
 			},
 			{
 				"ok": true,

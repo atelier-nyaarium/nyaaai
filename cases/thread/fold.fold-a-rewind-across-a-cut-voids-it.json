@@ -1,0 +1,212 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.fold",
+	"name": "fold-a-rewind-across-a-cut-voids-it",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r3",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m3",
+				"at": 10,
+				"text": "m3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m3",
+				"runId": "r3",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r3",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r3",
+				"at": 12,
+				"end": "done"
+			},
+			{
+				"kind": "cut",
+				"id": "c1",
+				"at": 20,
+				"mode": "clear",
+				"through": "r2"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 21,
+				"entry": "m2",
+				"runs": [
+					"r2",
+					"r3"
+				]
+			}
+		],
+		"thoughts": true
+	},
+	"expected": {
+		"history": {
+			"runs": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "s1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s1"
+								}
+							]
+						}
+					]
+				}
+			],
+			"covers": {
+				"runs": [],
+				"steps": [],
+				"messages": [],
+				"affectedRuns": [],
+				"elided": []
+			},
+			"restored": []
+		},
+		"reads": [],
+		"turns": [
+			{
+				"role": "user",
+				"text": "m1"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			}
+		],
+		"refused": []
+	}
+}

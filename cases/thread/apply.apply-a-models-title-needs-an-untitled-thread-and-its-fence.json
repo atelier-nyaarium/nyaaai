@@ -10,8 +10,7 @@
 				"title": "Too early",
 				"by": "model",
 				"fence": {
-					"first": "m1",
-					"moves": 0
+					"first": "m1"
 				}
 			},
 			{
@@ -65,17 +64,7 @@
 				"title": "Other message",
 				"by": "model",
 				"fence": {
-					"first": "m2",
-					"moves": 0
-				}
-			},
-			{
-				"kind": "titled",
-				"title": "Other moves",
-				"by": "model",
-				"fence": {
-					"first": "m1",
-					"moves": 1
+					"first": "m2"
 				}
 			},
 			{
@@ -83,8 +72,7 @@
 				"title": "First",
 				"by": "model",
 				"fence": {
-					"first": "m1",
-					"moves": 0
+					"first": "m1"
 				}
 			},
 			{
@@ -92,8 +80,7 @@
 				"title": "Second",
 				"by": "model",
 				"fence": {
-					"first": "m1",
-					"moves": 0
+					"first": "m1"
 				}
 			},
 			{
@@ -106,8 +93,7 @@
 				"title": "Third",
 				"by": "model",
 				"fence": {
-					"first": "m1",
-					"moves": 0
+					"first": "m1"
 				}
 			}
 		]
@@ -171,15 +157,11 @@
 				"refusal": "stale"
 			},
 			{
-				"at": 8,
+				"at": 9,
 				"refusal": "stale"
 			},
 			{
-				"at": 10,
-				"refusal": "stale"
-			},
-			{
-				"at": 12,
+				"at": 11,
 				"refusal": "stale"
 			}
 		]

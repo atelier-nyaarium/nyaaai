@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use nyaaai_agentic::thread::apply::{apply_event, replay as replay_events};
+use nyaaai_agentic::thread::entries::plan_cut as plan_cut_at;
 use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::{ThreadEvent, ThreadRefusal};
@@ -24,6 +25,7 @@ fn empty() -> Thread {
         converted_from: None,
         runs: Vec::new(),
         entries: Vec::new(),
+        pruned: None,
         slots: None,
     }
 }
@@ -59,6 +61,20 @@ pub fn replay(input: ThreadReplayInput) -> Outcome<ThreadReplayResult> {
         thread: replayed.thread,
         skipped: replayed.skipped,
     })
+}
+
+/// Where a cut at each row would reach. No `through` refuses it.
+pub fn plan_cut(input: ThreadPlanCutInput) -> Outcome<ThreadPlanCutResult> {
+    let (thread, _) = applied(input.thread, input.events);
+    let plans = input
+        .rows
+        .into_iter()
+        .map(|row| ThreadPlanCutResultPlansItem {
+            through: plan_cut_at(&thread, &row),
+            row,
+        })
+        .collect();
+    Ok(ThreadPlanCutResult { plans })
 }
 
 /// The fold of the record the events leave, and the turns a request carries.

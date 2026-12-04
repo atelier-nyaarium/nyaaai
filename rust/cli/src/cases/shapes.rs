@@ -4837,6 +4837,109 @@ impl Shape for ThreadReplayResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadPlanCutInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+    pub rows: Vec<String>,
+}
+
+impl Shape for ThreadPlanCutInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            thread,
+            events,
+            rows,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "rows",
+            Value::Array(
+                self.rows
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadPlanCutResult {
+    pub plans: Vec<ThreadPlanCutResultPlansItem>,
+}
+
+impl Shape for ThreadPlanCutResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let plans = shape::required(object, "plans", at, |value, at| {
+            shape::list(value, at, ThreadPlanCutResultPlansItem::decode_at)
+        })?;
+        Ok(Self { plans })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "plans",
+            Value::Array(self.plans.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadPlanCutResultPlansItem {
+    pub row: String,
+    pub through: Option<String>,
+}
+
+impl Shape for ThreadPlanCutResultPlansItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let row = shape::required(object, "row", at, shape::text)?;
+        let through = shape::optional(object, "through", at, shape::text)?;
+        Ok(Self { row, through })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("row", Value::from(self.row.as_str()));
+        if let Some(held) = &self.through {
+            object.insert("through", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThreadFoldInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,

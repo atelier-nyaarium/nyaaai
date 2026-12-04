@@ -8,10 +8,9 @@
 		"shape": "MessageEntry",
 		"texts": [
 			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}",
-			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"runId\":\"r1\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"withdrawn\":true,\"slots\":{\"note\":{\"any\":[1]}}}",
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"runId\":\"r1\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"slots\":{\"note\":{\"any\":[1]}}}",
 			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"extra\":1}",
-			"{\"kind\":\"message\",\"id\":\"m1\",\"at\":1}",
-			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"withdrawn\":false}"
+			"{\"kind\":\"message\",\"id\":\"m1\",\"at\":1}"
 		]
 	},
 	"expected": {
@@ -22,7 +21,7 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"text\":\"hi\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"withdrawn\":true,\"slots\":{\"note\":{\"any\":[1]}}}"
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"text\":\"hi\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"slots\":{\"note\":{\"any\":[1]}}}"
 			},
 			{
 				"ok": true,
@@ -32,12 +31,6 @@
 				"ok": false,
 				"path": [
 					"text"
-				]
-			},
-			{
-				"ok": false,
-				"path": [
-					"withdrawn"
 				]
 			}
 		]

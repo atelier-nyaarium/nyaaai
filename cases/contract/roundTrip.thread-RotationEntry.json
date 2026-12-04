@@ -10,7 +10,7 @@
 			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}",
 			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"after\":\"e0\"}",
 			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"extra\":1}",
-			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
+			"{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"after\":\"e0\"}"
 		]
 	},
 	"expected": {
@@ -28,10 +28,8 @@
 				"text": "{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}"
 			},
 			{
-				"ok": false,
-				"path": [
-					"runId"
-				]
+				"ok": true,
+				"text": "{\"kind\":\"rotation\",\"id\":\"e1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"after\":\"e0\"}"
 			}
 		]
 	}

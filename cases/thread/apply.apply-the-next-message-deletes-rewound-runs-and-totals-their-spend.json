@@ -1,0 +1,335 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-the-next-message-deletes-rewound-runs-and-totals-their-spend",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				],
+				"tokens": {
+					"input": 1,
+					"output": 2
+				},
+				"cost": {
+					"usd": 0.5,
+					"estimated": false
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				],
+				"tokens": {
+					"input": 10,
+					"output": 20,
+					"cached": 5
+				},
+				"cost": {
+					"usd": 0.25,
+					"estimated": true
+				}
+			},
+			{
+				"kind": "usage",
+				"id": "u1",
+				"runId": "r2",
+				"at": 6,
+				"tokens": {
+					"input": 1,
+					"output": 1
+				},
+				"purpose": "failed"
+			},
+			{
+				"kind": "usage",
+				"id": "u2",
+				"runId": "r2",
+				"at": 6,
+				"cost": {
+					"usd": 9,
+					"estimated": false,
+					"unpriced": true
+				}
+			},
+			{
+				"kind": "custom",
+				"id": "c1",
+				"runId": "r2",
+				"at": 6,
+				"owner": "host",
+				"payload": 1
+			},
+			{
+				"kind": "notice",
+				"id": "n1",
+				"runId": "r2",
+				"at": 6,
+				"notice": {
+					"kind": "noModel"
+				}
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r2",
+				"at": 7,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": [],
+				"tokens": {
+					"input": 2,
+					"output": 2
+				}
+			},
+			{
+				"kind": "summary",
+				"id": "x2",
+				"runId": "r2",
+				"at": 8,
+				"text": "x2",
+				"covers": {
+					"runs": [],
+					"steps": [
+						{
+							"runId": "r2",
+							"stepId": "s2"
+						}
+					],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": [],
+				"after": "x1",
+				"cost": {
+					"usd": 0.5,
+					"estimated": false
+				}
+			},
+			{
+				"kind": "rotation",
+				"id": "o1",
+				"runId": "r2",
+				"at": 8,
+				"after": "x2",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 9,
+				"end": "done"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 10,
+				"entry": "m2",
+				"runs": [
+					"r2"
+				]
+			},
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 11,
+				"text": "q1"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 11,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					],
+					"tokens": {
+						"input": 1,
+						"output": 2
+					},
+					"cost": {
+						"usd": 0.5,
+						"estimated": false
+					}
+				},
+				{
+					"kind": "summary",
+					"id": "x1",
+					"at": 7,
+					"text": "x1",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					},
+					"tokens": {
+						"input": 2,
+						"output": 2
+					}
+				},
+				{
+					"kind": "message",
+					"id": "q1",
+					"at": 11,
+					"text": "q1"
+				}
+			],
+			"pruned": {
+				"tokens": {
+					"input": 11,
+					"output": 21,
+					"cached": 5
+				},
+				"cost": {
+					"usd": 0.75,
+					"estimated": true
+				}
+			}
+		},
+		"refused": []
+	}
+}

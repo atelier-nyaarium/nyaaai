@@ -8,10 +8,9 @@ use nyaaai_contract::json::{Record, Value};
 use nyaaai_contract::shape::{PathPart, Shape};
 use nyaaai_contract::shapes::thread::{
     CoveredStep, CustomEntry, CutEntry, CutEntryMode, Entry, KnownEntry, MessageEntry,
-    MessageEntryTaken, NoticeEntry, RedoEntry, RestoredReadEntry, RewindEntry, RotationEntry,
-    SkippedEntry, Slots, StepEntry, StepPart, StoredCall, StoredCallError, StoredCallResult,
-    SummaryEntry, Thread, ThreadRun, ThreadTitledBy, TurnEndEntry, UncutEntry, UsageEntry,
-    UsageEntryPurpose,
+    MessageEntryTaken, NoticeEntry, RestoredReadEntry, RewindEntry, RotationEntry, SkippedEntry,
+    Slots, StepEntry, StepPart, StoredCall, StoredCallError, StoredCallResult, SummaryEntry,
+    Thread, ThreadRun, ThreadTitledBy, TurnEndEntry, UsageEntry, UsageEntryPurpose,
 };
 use nyaaai_contract::shapes::thread_event::{
     ReplaySkip, ReplaySkipWhy, Replayed, SlotHolder, ThreadEvent, ThreadEventCustom,
@@ -23,8 +22,10 @@ use nyaaai_contract::shapes::thread_event::{
 };
 
 use super::entries::{
-    entry_id, fold_damaged, known_entries, redoable, rewindable, run_of, title_fence,
+    entry_id, fold_damaged, is_known, redoable, rewindable, rewound_runs, run_of, standing_of,
+    title_fence,
 };
+use super::prune::{end_undo, removed, removed_at, swept, visible_thoughts};
 
 type Applied = Result<(), ThreadRefusal>;
 
@@ -71,16 +72,14 @@ fn message_mut(thread: &mut Thread, at: usize) -> Result<&mut MessageEntry, Thre
     }
 }
 
-/// A message neither unknown nor withdrawn.
+/// A stored message, as its place and entry.
 fn held_message<'a>(
     thread: &'a Thread,
     id: &str,
 ) -> Result<(usize, &'a MessageEntry), ThreadRefusal> {
     let at = message_at(thread, id).ok_or(ThreadRefusal::UnknownMessage)?;
     match &thread.entries[at] {
-        Entry::KnownEntry(KnownEntry::Message(message)) if message.withdrawn.is_none() => {
-            Ok((at, message))
-        }
+        Entry::KnownEntry(KnownEntry::Message(message)) => Ok((at, message)),
         _ => Err(ThreadRefusal::UnknownMessage),
     }
 }
@@ -166,6 +165,7 @@ fn retired(thread: &mut Thread, steps: &[CoveredStep]) {
                 .iter()
                 .any(|held| held.run_id == step.run_id && held.step_id == step.id)
         {
+            step.parts = visible_thoughts(std::mem::take(&mut step.parts));
             step.thoughts_retired = Some(());
         }
     }
@@ -223,10 +223,11 @@ fn withdrawn(thread: &mut Thread, event: ThreadEventMessageWithdrawn) -> Applied
     if message.run_id.is_some() && message.starts_run != Some(false) {
         return Err(ThreadRefusal::BoundMessage);
     }
-    message_mut(thread, at)?.withdrawn = Some(());
+    removed_at(thread, at);
     Ok(())
 }
 
+/// Ends undo, as a message does.
 fn run_started(thread: &mut Thread, event: ThreadEventRunStarted) -> Applied {
     if run_of(thread, &event.id).is_some() {
         return Err(ThreadRefusal::KnownRun);
@@ -234,6 +235,7 @@ fn run_started(thread: &mut Thread, event: ThreadEventRunStarted) -> Applied {
     if fold_damaged(thread) {
         return Err(ThreadRefusal::Damaged);
     }
+    end_undo(thread);
     thread.runs.push(ThreadRun {
         id: event.id,
         model: event.model,
@@ -265,15 +267,9 @@ fn tool_result(thread: &mut Thread, event: ThreadEventToolResult) -> Applied {
     if call.status.is_some() {
         return Err(ThreadRefusal::SettledCall);
     }
-    if event.input.is_some() {
-        call.input = event.input;
-    }
     call.status = Some(event.status);
     if event.effect.is_some() {
         call.effect = event.effect;
-    }
-    if event.output.is_some() {
-        call.output = event.output;
     }
     if let Some(error) = event.error {
         call.error = Some(StoredCallError {
@@ -295,7 +291,7 @@ fn tool_result(thread: &mut Thread, event: ThreadEventToolResult) -> Applied {
     Ok(())
 }
 
-/// The summary, its restored reads and the retired thoughts land together.
+/// The summary, its restored reads and the retired thoughts land together. One that holds deletes the reads of the summary it replaces.
 fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
     if let Some(run_id) = &event.run_id {
         open_run(thread, run_id)?;
@@ -307,6 +303,7 @@ fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
     if unique.len() != ids.len() || ids.iter().any(|id| holds_id(thread, id)) {
         return Err(ThreadRefusal::KnownId);
     }
+    let before = standing_of(thread).summary.map(|held| held.id);
     push(
         thread,
         KnownEntry::Summary(SummaryEntry {
@@ -338,6 +335,16 @@ fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
         );
     }
     retired(thread, &event.retired);
+    let Some(before) = before else {
+        return Ok(());
+    };
+    if standing_of(thread).summary.map(|held| held.id) != Some(event.id) {
+        return Ok(());
+    }
+    removed(
+        thread,
+        |entry| matches!(is_known(entry), Some(KnownEntry::RestoredRead(read)) if read.summary == before),
+    );
     Ok(())
 }
 
@@ -419,7 +426,6 @@ fn rewind(thread: &mut Thread, event: ThreadEventRewind) -> Applied {
         KnownEntry::Rewind(RewindEntry {
             id: event.id,
             at: event.at,
-            run_id: None,
             entry: event.entry,
             runs,
             slots: event.slots,
@@ -435,7 +441,7 @@ fn titled(thread: &mut Thread, event: ThreadEventTitled) -> Applied {
         let (Some(fence), Some(now), None) = (&event.fence, now, thread.titled_by) else {
             return Err(ThreadRefusal::Stale);
         };
-        if now.first != fence.first || now.moves != fence.moves {
+        if now.first != fence.first {
             return Err(ThreadRefusal::Stale);
         }
     }
@@ -454,6 +460,7 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
             if holds_id(thread, &event.id) {
                 return Err(ThreadRefusal::KnownId);
             }
+            end_undo(thread);
             thread.last_activity = event.at;
             push(
                 thread,
@@ -466,7 +473,6 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
                     note: event.note,
                     starts_run: None,
                     taken: None,
-                    withdrawn: None,
                     slots: event.slots,
                 }),
             );
@@ -520,7 +526,7 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
             let rotation = RotationEntry {
                 id: event.id,
                 at: event.at,
-                run_id: event.run_id,
+                run_id: Some(event.run_id),
                 covers: event.covers,
                 after: event.after,
             };
@@ -564,17 +570,9 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
             if redoable(thread) != Some(event.rewind.as_str()) {
                 return Err(ThreadRefusal::NotRedoable);
             }
-            if holds_id(thread, &event.id) {
-                return Err(ThreadRefusal::KnownId);
-            }
-            push(
+            removed(
                 thread,
-                KnownEntry::Redo(RedoEntry {
-                    id: event.id,
-                    at: event.at,
-                    run_id: None,
-                    rewind: event.rewind,
-                }),
+                |entry| matches!(is_known(entry), Some(KnownEntry::Rewind(rewind)) if rewind.id == event.rewind),
             );
             Ok(())
         }
@@ -585,6 +583,11 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
             if !cuttable || compact != event.summary.is_some() {
                 return Err(ThreadRefusal::NotCuttable);
             }
+            if rewound_runs(thread).contains(event.through.as_str())
+                || standing_of(thread).cut.contains(&event.through)
+            {
+                return Err(ThreadRefusal::NotCuttable);
+            }
             if holds_id(thread, &event.id) {
                 return Err(ThreadRefusal::KnownId);
             }
@@ -593,7 +596,6 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
                 KnownEntry::Cut(CutEntry {
                     id: event.id,
                     at: event.at,
-                    run_id: None,
                     mode: if compact {
                         CutEntryMode::Compact
                     } else {
@@ -606,25 +608,14 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
             Ok(())
         }
         ThreadEvent::Uncut(event) => {
-            let cut = known_entries(thread)
-                .any(|entry| matches!(entry, KnownEntry::Cut(cut) if cut.id == event.cut));
-            let uncut = known_entries(thread)
-                .any(|entry| matches!(entry, KnownEntry::Uncut(uncut) if uncut.cut == event.cut));
-            if !cut || uncut {
+            let gone = removed(
+                thread,
+                |entry| matches!(is_known(entry), Some(KnownEntry::Cut(cut)) if cut.id == event.cut),
+            );
+            if !gone {
                 return Err(ThreadRefusal::UnknownEntry);
             }
-            if holds_id(thread, &event.id) {
-                return Err(ThreadRefusal::KnownId);
-            }
-            push(
-                thread,
-                KnownEntry::Uncut(UncutEntry {
-                    id: event.id,
-                    at: event.at,
-                    run_id: None,
-                    cut: event.cut,
-                }),
-            );
+            swept(thread);
             Ok(())
         }
         ThreadEvent::Titled(event) => titled(thread, event),

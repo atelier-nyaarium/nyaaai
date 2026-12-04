@@ -12,7 +12,18 @@ import type {
 	ThreadRun,
 } from "@nyaaai/contract/shapes/thread";
 import { type Replayed, type ReplaySkip, ThreadEvent, type ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
-import { entryId, foldDamaged, isKnown, redoable, rewindable, runOf, titleFence } from "./entries";
+import {
+	entryId,
+	foldDamaged,
+	isKnown,
+	redoable,
+	rewindable,
+	rewoundRuns,
+	runOf,
+	standingOf,
+	titleFence,
+} from "./entries";
+import { endUndo, removed, swept, visibleThoughts } from "./prune";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -101,14 +112,14 @@ function retired(thread: Thread, steps: readonly { runId: string; stepId: string
 		entries: thread.entries.map((entry): Entry => {
 			if (!isKnown(entry) || entry.kind !== "step" || entry.thoughtsRetired) return entry;
 			const wanted = steps.some((step) => step.runId === entry.runId && step.stepId === entry.id);
-			return wanted ? { ...entry, thoughtsRetired: true } : entry;
+			return wanted ? { ...entry, parts: visibleThoughts(entry.parts), thoughtsRetired: true } : entry;
 		}),
 	};
 }
 
 function prepared(thread: Thread, event: EventOf<"messagePrepared">): Applied {
 	const held = messageAt(thread, event.message);
-	if (held === undefined || held.message.withdrawn) return "unknownMessage";
+	if (held === undefined) return "unknownMessage";
 	if (held.message.runId !== undefined) return "boundMessage";
 	const { files: _files, note: _note, ...rest } = held.message;
 	return replaced(thread, held.at, {
@@ -120,7 +131,7 @@ function prepared(thread: Thread, event: EventOf<"messagePrepared">): Applied {
 
 function bound(thread: Thread, event: EventOf<"messageBound">): Applied {
 	const held = messageAt(thread, event.message);
-	if (held === undefined || held.message.withdrawn) return "unknownMessage";
+	if (held === undefined) return "unknownMessage";
 	if (held.message.runId !== undefined) return "boundMessage";
 	const run = openRun(thread, event.runId);
 	if (typeof run === "string") return run;
@@ -129,7 +140,7 @@ function bound(thread: Thread, event: EventOf<"messageBound">): Applied {
 
 function taken(thread: Thread, event: EventOf<"messageTaken">): Applied {
 	const held = messageAt(thread, event.message);
-	if (held === undefined || held.message.withdrawn) return "unknownMessage";
+	if (held === undefined) return "unknownMessage";
 	const { message } = held;
 	if (message.runId === undefined || message.startsRun !== false) return "unknownMessage";
 	if (message.taken !== undefined) return "takenMessage";
@@ -143,18 +154,20 @@ function taken(thread: Thread, event: EventOf<"messageTaken">): Applied {
 /** An unbound message, or a join its run has not taken. */
 function withdrawn(thread: Thread, event: EventOf<"messageWithdrawn">): Applied {
 	const held = messageAt(thread, event.message);
-	if (held === undefined || held.message.withdrawn) return "unknownMessage";
+	if (held === undefined) return "unknownMessage";
 	const { message } = held;
 	if (message.taken !== undefined) return "takenMessage";
 	if (message.runId !== undefined && message.startsRun !== false) return "boundMessage";
-	return replaced(thread, held.at, { ...message, withdrawn: true });
+	return removed(thread, (entry) => entry === message);
 }
 
+/** Ends undo, as a message does. */
 function runStarted(thread: Thread, event: EventOf<"runStarted">): Applied {
 	if (runOf(thread, event.id) !== undefined) return "knownRun";
 	if (foldDamaged(thread)) return "damaged";
 	const { kind: _kind, at, ...run } = event;
-	return { ...thread, runs: [...thread.runs, { ...run, startedAt: at }] };
+	const held = endUndo(thread);
+	return { ...held, runs: [...held.runs, { ...run, startedAt: at }] };
 }
 
 /** Settles one call of a stored step, once; its run may have settled. */
@@ -171,7 +184,7 @@ function toolResult(thread: Thread, event: EventOf<"toolResult">): Applied {
 	});
 }
 
-/** The summary, its restored reads and the retired thoughts land together. */
+/** The summary, its restored reads and the retired thoughts land together. One that holds deletes the reads of the summary it replaces. */
 function summary(thread: Thread, event: EventOf<"summary">): Applied {
 	const { kind, restored, retired: steps, ...rest } = event;
 	if (event.runId !== undefined) {
@@ -189,7 +202,10 @@ function summary(thread: Thread, event: EventOf<"summary">): Applied {
 			...read,
 		}),
 	);
-	return retired(pushed(thread, { kind, ...rest }, ...reads), steps);
+	const before = standingOf(thread).summary?.id;
+	const next = retired(pushed(thread, { kind, ...rest }, ...reads), steps);
+	if (before === undefined || standingOf(next).summary?.id !== event.id) return next;
+	return removed(next, (entry) => isKnown(entry) && entry.kind === "restoredRead" && entry.summary === before);
 }
 
 /** A title spend may follow its run's settling. */
@@ -224,14 +240,14 @@ function cut(thread: Thread, event: EventOf<"cut">): Applied {
 	const run = runOf(thread, event.through);
 	if (run === undefined || run.settledAt === undefined) return "notCuttable";
 	if ((event.mode === "compact") !== (event.summary !== undefined)) return "notCuttable";
+	if (rewoundRuns(thread).has(event.through) || standingOf(thread).cut.has(event.through)) return "notCuttable";
 	return holdsId(thread, event.id) ? "knownId" : pushed(thread, event);
 }
 
+/** Rows planned on the cut go with it. */
 function uncut(thread: Thread, event: EventOf<"uncut">): Applied {
-	const known = thread.entries.filter(isKnown);
-	if (!known.some((entry) => entry.kind === "cut" && entry.id === event.cut)) return "unknownEntry";
-	if (known.some((entry) => entry.kind === "uncut" && entry.cut === event.cut)) return "unknownEntry";
-	return holdsId(thread, event.id) ? "knownId" : pushed(thread, event);
+	const held = removed(thread, (entry) => isKnown(entry) && entry.kind === "cut" && entry.id === event.cut);
+	return held === thread ? "unknownEntry" : swept(held);
 }
 
 /** A person's title always lands; a model's needs an untitled thread and its fence. */
@@ -240,7 +256,7 @@ function titled(thread: Thread, event: EventOf<"titled">): Applied {
 		const now = titleFence(thread);
 		const { fence } = event;
 		if (thread.titledBy !== undefined || fence === undefined || now === null) return "stale";
-		if (now.first !== fence.first || now.moves !== fence.moves) return "stale";
+		if (now.first !== fence.first) return "stale";
 	}
 	return { ...thread, title: event.title, titledBy: event.by };
 }
@@ -295,7 +311,9 @@ function slots(thread: Thread, event: EventOf<"slots">): Applied {
 export function applyEvent(thread: Thread, event: ThreadEvent): Applied {
 	switch (event.kind) {
 		case "message":
-			return holdsId(thread, event.id) ? "knownId" : { ...pushed(thread, event), lastActivity: event.at };
+			return holdsId(thread, event.id)
+				? "knownId"
+				: { ...pushed(endUndo(thread), event), lastActivity: event.at };
 		case "messagePrepared":
 			return prepared(thread, event);
 		case "messageBound":
@@ -338,7 +356,7 @@ export function applyEvent(thread: Thread, event: ThreadEvent): Applied {
 			return rewind(thread, event);
 		case "redo":
 			if (redoable(thread) !== event.rewind) return "notRedoable";
-			return holdsId(thread, event.id) ? "knownId" : pushed(thread, event);
+			return removed(thread, (entry) => isKnown(entry) && entry.kind === "rewind" && entry.id === event.rewind);
 		case "cut":
 			return cut(thread, event);
 		case "uncut":

@@ -61,9 +61,7 @@ const restoredRead = {
 	isError: false,
 };
 const rewind = { kind: "rewind", ...head, entry: "m1", runs: ["r1"] };
-const redo = { kind: "redo", ...head, rewind: "w1" };
 const cut = { kind: "cut", ...head, mode: "clear", through: "m1" };
-const uncut = { kind: "uncut", ...head, cut: "c1" };
 const custom = { kind: "custom", ...head, owner: "o", payload: { a: 1 } };
 const damaged = { kind: "damaged", value: message };
 const unknown = { kind: "voiceNote", clip: "a.ogg" };
@@ -86,6 +84,7 @@ const filledThread = {
 		{ kind: "damaged", value: "not an object" },
 		{ kind: "step", id: "s2", at: 2, runId: "r1", producer, parts: [{ ...call, slots }] },
 	],
+	pruned: { tokens, cost },
 	slots,
 };
 
@@ -140,10 +139,8 @@ export const threadShapeCases: CaseSource[] = [
 		{
 			...call,
 			wireId: "w",
-			input: { a: 1 },
 			status: "ok",
 			effect: read,
-			output: "out",
 			error: { code: "E", message: "m", fix: "f" },
 			result: { text: "t", isError: false },
 			slots,
@@ -186,6 +183,7 @@ export const threadShapeCases: CaseSource[] = [
 		{ runs: [], steps: [], messages: [], affectedRuns: [] },
 		{ ...coverage, runs: "r1" },
 	]),
+	thread("Spend", [{}, { tokens }, { cost }, { tokens, cost }, { tokens, cost, extra: 1 }, { tokens: { input: 1 } }]),
 	thread("RunEnd", ["done", "lost", "stopped", "schemaFailed", "ended"]),
 	thread("TurnOutcome", ["done", "parked", "schemaFailed", "lost"]),
 	thread("ThreadRun", [
@@ -215,12 +213,10 @@ export const threadShapeCases: CaseSource[] = [
 			note: "n",
 			startsRun: true,
 			taken: { after: "s1" },
-			withdrawn: true,
 			slots,
 		},
 		{ ...message, extra: 1 },
 		{ kind: "message", id: "m1", at: 1 },
-		{ ...message, withdrawn: false },
 	]),
 	thread("StepEntry", [
 		step,
@@ -290,7 +286,7 @@ export const threadShapeCases: CaseSource[] = [
 		rotation,
 		{ ...rotation, after: "e0" },
 		{ ...rotation, extra: 1 },
-		{ kind: "rotation", ...head, covers: coverage },
+		{ kind: "rotation", ...head, covers: coverage, after: "e0" },
 	]),
 	thread("RestoredReadEntry", [
 		restoredRead,
@@ -305,7 +301,6 @@ export const threadShapeCases: CaseSource[] = [
 		{ ...rewind, extra: 1 },
 		{ kind: "rewind", ...head, entry: "m1" },
 	]),
-	thread("RedoEntry", [redo, { ...redo, extra: 1 }, { kind: "redo", ...head }, { ...redo, kind: "rewind" }]),
 	thread("CutSummary", [{ text: "t" }, { text: "t", tokens, cost }, { text: "t", extra: 1 }, { tokens }]),
 	thread("CutEntry", [
 		cut,
@@ -313,7 +308,6 @@ export const threadShapeCases: CaseSource[] = [
 		{ ...cut, extra: 1 },
 		{ ...cut, mode: "trim" },
 	]),
-	thread("UncutEntry", [uncut, { ...uncut, extra: 1 }, { kind: "uncut", ...head }]),
 	thread("CustomEntry", [
 		custom,
 		{ ...custom, extra: 1 },
@@ -338,9 +332,7 @@ export const threadShapeCases: CaseSource[] = [
 		rotation,
 		restoredRead,
 		rewind,
-		redo,
 		cut,
-		uncut,
 		custom,
 		damaged,
 		unknown,
@@ -382,12 +374,7 @@ export const threadShapeCases: CaseSource[] = [
 		{ id: "r1", callId: "c1", tool: "Bash", arguments: "{}", text: "t", isError: false, extra: 1 },
 		{ id: "r1", callId: "c1", arguments: "{}", text: "t", isError: false },
 	]),
-	threadEvent("TitleFence", [
-		{ first: "m1", moves: 0 },
-		{ first: "m1", moves: 2, extra: 1 },
-		{ first: "m1" },
-		{ first: "m1", moves: -1 },
-	]),
+	threadEvent("TitleFence", [{ first: "m1" }, { first: "m1", extra: 1 }, { first: 5 }]),
 	threadEvent("SlotHolder", [
 		{ kind: "thread" },
 		{ kind: "run", id: "r1" },
@@ -410,7 +397,6 @@ export const threadShapeCases: CaseSource[] = [
 			runId: "r1",
 			stepId: "s1",
 			index: 0,
-			input: { a: 1 },
 			status: "ok",
 			effect: read,
 			result: { text: "", isError: false },
@@ -432,10 +418,10 @@ export const threadShapeCases: CaseSource[] = [
 		{ kind: "skipped", id: "k1", runId: "r1", at: 1, entry: "e1", label: "Main", reason: "credit" },
 		{ kind: "turnEnd", id: "t1", runId: "r1", at: 1, outcome: "parked", question: "q" },
 		{ kind: "rewind", id: "w1", at: 1, entry: "m1", runs: ["r1"], slots },
-		{ kind: "redo", id: "d1", at: 1, rewind: "w1" },
+		{ kind: "redo", rewind: "w1" },
 		{ kind: "cut", id: "c1", at: 1, mode: "compact", through: "m1", summary: { text: "t" } },
-		{ kind: "uncut", id: "u1", at: 1, cut: "c1" },
-		{ kind: "titled", title: "T", by: "model", fence: { first: "m1", moves: 0 } },
+		{ kind: "uncut", cut: "c1" },
+		{ kind: "titled", title: "T", by: "model", fence: { first: "m1" } },
 		{ kind: "configured", model: "m", effort: "high" },
 		{ kind: "custom", id: "c1", runId: "r1", at: 1, owner: "o", payload: null },
 		{ kind: "slots", on: { kind: "thread" }, name: "note", value: { a: 1 } },

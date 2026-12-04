@@ -2564,6 +2564,55 @@
 				"skipped"
 			]
 		},
+		"ThreadPlanCutInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"events",
+				"rows"
+			]
+		},
+		"ThreadPlanCutResult": {
+			"type": "object",
+			"properties": {
+				"plans": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"row": {
+								"type": "string"
+							},
+							"through": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"row"
+						]
+					}
+				}
+			},
+			"required": [
+				"plans"
+			]
+		},
 		"ThreadFoldInput": {
 			"type": "object",
 			"properties": {

@@ -43,16 +43,10 @@
 			"properties": {
 				"first": {
 					"type": "string"
-				},
-				"moves": {
-					"type": "integer",
-					"minimum": 0,
-					"maximum": 9007199254740991
 				}
 			},
 			"required": [
-				"first",
-				"moves"
+				"first"
 			],
 			"additionalProperties": false
 		},
@@ -419,14 +413,12 @@
 							"minimum": 0,
 							"maximum": 9007199254740991
 						},
-						"input": {},
 						"status": {
 							"$ref": "thread.output.json#/$defs/CallStatus"
 						},
 						"effect": {
 							"$ref": "thread.output.json#/$defs/CallEffect"
 						},
-						"output": {},
 						"error": {
 							"type": "object",
 							"properties": {
@@ -791,20 +783,12 @@
 							"type": "string",
 							"const": "redo"
 						},
-						"id": {
-							"type": "string"
-						},
-						"at": {
-							"type": "number"
-						},
 						"rewind": {
 							"type": "string"
 						}
 					},
 					"required": [
 						"kind",
-						"id",
-						"at",
 						"rewind"
 					],
 					"additionalProperties": false
@@ -852,20 +836,12 @@
 							"type": "string",
 							"const": "uncut"
 						},
-						"id": {
-							"type": "string"
-						},
-						"at": {
-							"type": "number"
-						},
 						"cut": {
 							"type": "string"
 						}
 					},
 					"required": [
 						"kind",
-						"id",
-						"at",
 						"cut"
 					],
 					"additionalProperties": false

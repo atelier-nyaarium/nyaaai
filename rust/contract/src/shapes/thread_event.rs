@@ -64,21 +64,18 @@ impl Shape for RestoredRead {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TitleFence {
     pub first: String,
-    pub moves: u64,
 }
 
 impl Shape for TitleFence {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let first = shape::required(object, "first", at, shape::text)?;
-        let moves = shape::required(object, "moves", at, shape::natural)?;
-        Ok(Self { first, moves })
+        Ok(Self { first })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("first", Value::from(self.first.as_str()));
-        object.insert("moves", Value::Number(self.moves as f64));
         Value::Object(object)
     }
 }
@@ -710,10 +707,8 @@ pub struct ThreadEventToolResult {
     pub run_id: String,
     pub step_id: String,
     pub index: u64,
-    pub input: Option<Value>,
     pub status: crate::shapes::thread::CallStatus,
     pub effect: Option<crate::shapes::thread::CallEffect>,
-    pub output: Option<Value>,
     pub error: Option<ThreadEventToolResultError>,
     pub result: ThreadEventToolResultResult,
     pub slots: Option<crate::shapes::thread::Slots>,
@@ -728,7 +723,6 @@ impl Shape for ThreadEventToolResult {
         let run_id = shape::required(object, "runId", at, shape::text)?;
         let step_id = shape::required(object, "stepId", at, shape::text)?;
         let index = shape::required(object, "index", at, shape::natural)?;
-        let input = shape::optional(object, "input", at, shape::any)?;
         let status = shape::required(
             object,
             "status",
@@ -741,7 +735,6 @@ impl Shape for ThreadEventToolResult {
             at,
             crate::shapes::thread::CallEffect::decode_at,
         )?;
-        let output = shape::optional(object, "output", at, shape::any)?;
         let error = shape::optional(object, "error", at, ThreadEventToolResultError::decode_at)?;
         let result = shape::required(object, "result", at, ThreadEventToolResultResult::decode_at)?;
         let slots = shape::optional(object, "slots", at, crate::shapes::thread::decode_slots)?;
@@ -749,10 +742,8 @@ impl Shape for ThreadEventToolResult {
             run_id,
             step_id,
             index,
-            input,
             status,
             effect,
-            output,
             error,
             result,
             slots,
@@ -765,15 +756,9 @@ impl Shape for ThreadEventToolResult {
         object.insert("runId", Value::from(self.run_id.as_str()));
         object.insert("stepId", Value::from(self.step_id.as_str()));
         object.insert("index", Value::Number(self.index as f64));
-        if let Some(held) = &self.input {
-            object.insert("input", held.clone());
-        }
         object.insert("status", self.status.encode());
         if let Some(held) = &self.effect {
             object.insert("effect", held.encode());
-        }
-        if let Some(held) = &self.output {
-            object.insert("output", held.clone());
         }
         if let Some(held) = &self.error {
             object.insert("error", held.encode());
@@ -1260,8 +1245,6 @@ impl Shape for ThreadEventRewind {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ThreadEventRedo {
-    pub id: String,
-    pub at: f64,
     pub rewind: String,
 }
 
@@ -1271,21 +1254,13 @@ impl Shape for ThreadEventRedo {
         shape::required(object, "kind", at, |value, at| {
             shape::is_text(value, at, "redo")
         })?;
-        let id = shape::required(object, "id", at, shape::text)?;
-        let at_field = shape::required(object, "at", at, shape::number)?;
         let rewind = shape::required(object, "rewind", at, shape::text)?;
-        Ok(Self {
-            id,
-            at: at_field,
-            rewind,
-        })
+        Ok(Self { rewind })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("kind", Value::from("redo"));
-        object.insert("id", Value::from(self.id.as_str()));
-        object.insert("at", Value::Number(self.at));
         object.insert("rewind", Value::from(self.rewind.as_str()));
         Value::Object(object)
     }
@@ -1341,8 +1316,6 @@ impl Shape for ThreadEventCut {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ThreadEventUncut {
-    pub id: String,
-    pub at: f64,
     pub cut: String,
 }
 
@@ -1352,21 +1325,13 @@ impl Shape for ThreadEventUncut {
         shape::required(object, "kind", at, |value, at| {
             shape::is_text(value, at, "uncut")
         })?;
-        let id = shape::required(object, "id", at, shape::text)?;
-        let at_field = shape::required(object, "at", at, shape::number)?;
         let cut = shape::required(object, "cut", at, shape::text)?;
-        Ok(Self {
-            id,
-            at: at_field,
-            cut,
-        })
+        Ok(Self { cut })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("kind", Value::from("uncut"));
-        object.insert("id", Value::from(self.id.as_str()));
-        object.insert("at", Value::Number(self.at));
         object.insert("cut", Value::from(self.cut.as_str()));
         Value::Object(object)
     }

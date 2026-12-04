@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.apply",
-	"name": "apply-a-message-is-withdrawn-until-its-run-takes-it",
+	"name": "apply-a-withdrawn-message-is-removed-unless-its-run-took-it",
 	"input": {
 		"events": [
 			{
@@ -103,13 +103,6 @@
 			"entries": [
 				{
 					"kind": "message",
-					"id": "q1",
-					"at": 1,
-					"text": "q1",
-					"withdrawn": true
-				},
-				{
-					"kind": "message",
 					"id": "m1",
 					"at": 2,
 					"runId": "r1",
@@ -124,15 +117,6 @@
 					"text": "j1",
 					"startsRun": false,
 					"taken": {}
-				},
-				{
-					"kind": "message",
-					"id": "j2",
-					"at": 3,
-					"runId": "r1",
-					"text": "j2",
-					"startsRun": false,
-					"withdrawn": true
 				}
 			]
 		},

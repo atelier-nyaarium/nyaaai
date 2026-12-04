@@ -1,0 +1,259 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.fold",
+	"name": "fold-a-compaction-planned-before-a-cut-is-skipped-after-it",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r3",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m3",
+				"at": 10,
+				"text": "m3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m3",
+				"runId": "r3",
+				"startsRun": true
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r3",
+				"at": 11,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": []
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r3",
+				"at": 12,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
+			},
+			{
+				"kind": "cut",
+				"id": "c1",
+				"at": 13,
+				"mode": "clear",
+				"through": "r2"
+			},
+			{
+				"kind": "summary",
+				"id": "x2",
+				"runId": "r3",
+				"at": 14,
+				"text": "x2",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": [],
+				"after": "x1"
+			},
+			{
+				"kind": "summary",
+				"id": "x3",
+				"runId": "r3",
+				"at": 15,
+				"text": "x3",
+				"covers": {
+					"runs": [],
+					"steps": [
+						{
+							"runId": "r3",
+							"stepId": "s3"
+						}
+					],
+					"messages": [],
+					"affectedRuns": [
+						"r3"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": [],
+				"after": "c1"
+			}
+		],
+		"thoughts": true
+	},
+	"expected": {
+		"history": {
+			"runs": [
+				{
+					"runId": "r3",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m3",
+									"text": "m3"
+								}
+							]
+						}
+					],
+					"steps": []
+				}
+			],
+			"summary": {
+				"id": "x3",
+				"text": "x3"
+			},
+			"covers": {
+				"runs": [],
+				"steps": [
+					{
+						"runId": "r3",
+						"stepId": "s3"
+					}
+				],
+				"messages": [],
+				"affectedRuns": [
+					"r3"
+				],
+				"elided": []
+			},
+			"restored": [],
+			"head": "x3"
+		},
+		"reads": [],
+		"turns": [
+			{
+				"role": "user",
+				"text": "m3"
+			}
+		],
+		"refused": []
+	}
+}

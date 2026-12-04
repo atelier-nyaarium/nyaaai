@@ -6,6 +6,7 @@ import type { CaseSource } from "../caseAdapter";
 import {
 	bound,
 	call,
+	cut,
 	DAMAGED_STEP,
 	joined,
 	NO_COVER,
@@ -13,11 +14,14 @@ import {
 	ran,
 	read,
 	result,
+	rewind,
+	runs,
 	said,
 	settled,
 	started,
 	step,
 	summary,
+	text,
 } from "./threadKit";
 
 ////////////////////////////////
@@ -35,6 +39,24 @@ const slot = (on: SlotHolder, name: string, value?: unknown): ThreadEvent => ({
 	name,
 	...(value === undefined ? {} : { value }),
 });
+
+/** A summary of `r1`, made in the working run `r3`. */
+const CUT: ThreadEvent[] = [
+	...ran(1, 1),
+	...ran(2, 5),
+	...opened(3, 10),
+	step("r3", "s3", 11),
+	summary("x1", "r3", 12, { covers: runs("r1"), tokens: { input: 1, output: 1 }, restored: [read("d1")] }),
+];
+
+/** A summary planned on the cut `c1`, then the message that ends undo. */
+const AFTER_CUT: ThreadEvent[] = [
+	summary("x2", "r3", 14, {
+		after: "c1",
+		covers: { ...NO_COVER, steps: [{ runId: "r3", stepId: "s3" }], affectedRuns: ["r3"] },
+	}),
+	...joined("j1", "r3", 15),
+];
 
 ////////////////////////////////
 //  Cases
@@ -89,7 +111,7 @@ export const threadCases: CaseSource[] = [
 		{ kind: "messageTaken", message: "m1" },
 		{ kind: "messageTaken", message: "nobody" },
 	]),
-	apply("a-message-is-withdrawn-until-its-run-takes-it", [
+	apply("a-withdrawn-message-is-removed-unless-its-run-took-it", [
 		said("q1", 1),
 		{ kind: "messageWithdrawn", message: "q1" },
 		{ kind: "messageWithdrawn", message: "q1" },
@@ -114,7 +136,7 @@ export const threadCases: CaseSource[] = [
 	apply("a-call-settles-once-even-after-its-run", [
 		...opened(1, 1),
 		step("r1", "s1", 2, [call(0), call(2, "write")]),
-		result("r1", "s1", 0, { input: { file: "a" }, effect: { kind: "read", file: "a", from: 1, to: 9 } }),
+		result("r1", "s1", 0, { effect: { kind: "read", file: "a", from: 1, to: 9 } }),
 		result("r1", "s1", 0),
 		result("r1", "s1", 1),
 		result("r1", "s9", 0),
@@ -136,7 +158,17 @@ export const threadCases: CaseSource[] = [
 	apply("a-summary-lands-with-its-reads-and-retired-thoughts", [
 		...opened(1, 1),
 		step("r1", "s1", 2),
-		step("r1", "s2", 3),
+		step("r1", "s2", 3, [
+			{
+				kind: "thought",
+				type: "reasoning",
+				opaque: "blob",
+				id: "t1",
+				segments: [{ kind: "summary", text: "seen" }],
+			},
+			{ kind: "thought", type: "encrypted", opaque: "blob" },
+			text("s2"),
+		]),
 		summary("x1", "r1", 4, {
 			after: "x0",
 			tokens: { input: 1, output: 2 },
@@ -218,36 +250,89 @@ export const threadCases: CaseSource[] = [
 		{ kind: "rewind", id: "w3", at: 23, entry: "m1", runs: ["r2", "r1"] },
 		{ kind: "rewind", id: "w1", at: 24, entry: "m1", runs: ["r1"] },
 	]),
-	apply("a-redo-takes-the-latest-rewind-until-a-message-follows", [
+	apply("a-redo-removes-the-latest-rewind-until-a-message-ends-it", [
 		...ran(1, 1),
 		...ran(2, 5),
-		{ kind: "redo", id: "d0", at: 9, rewind: "w1" },
-		{ kind: "rewind", id: "w1", at: 10, entry: "m2", runs: ["r2"] },
-		{ kind: "rewind", id: "w2", at: 11, entry: "m1", runs: ["r1"] },
-		{ kind: "redo", id: "d1", at: 12, rewind: "w1" },
-		{ kind: "redo", id: "d1", at: 12, rewind: "w2" },
-		{ kind: "redo", id: "d2", at: 13, rewind: "w1" },
-		{ kind: "rewind", id: "w3", at: 14, entry: "m1", runs: ["r1"] },
+		{ kind: "redo", rewind: "w1" },
+		rewind("w1", 10, "m2", "r2"),
+		rewind("w2", 11, "m1", "r1"),
+		{ kind: "redo", rewind: "w1" },
+		{ kind: "redo", rewind: "w2" },
+		{ kind: "redo", rewind: "w1" },
+		rewind("w3", 14, "m1", "r1", "r2"),
 		said("q1", 15),
-		{ kind: "redo", id: "d3", at: 16, rewind: "w3" },
+		{ kind: "redo", rewind: "w3" },
+	]),
+	apply("the-next-message-deletes-rewound-runs-and-totals-their-spend", [
+		...opened(1, 1),
+		{ ...step("r1", "s1", 2), tokens: { input: 1, output: 2 }, cost: { usd: 0.5, estimated: false } },
+		settled("r1", 3),
+		...opened(2, 5),
+		{ ...step("r2", "s2", 6), tokens: { input: 10, output: 20, cached: 5 }, cost: { usd: 0.25, estimated: true } },
+		{ kind: "usage", id: "u1", runId: "r2", at: 6, tokens: { input: 1, output: 1 }, purpose: "failed" },
+		{ kind: "usage", id: "u2", runId: "r2", at: 6, cost: { usd: 9, estimated: false, unpriced: true } },
+		{ kind: "custom", id: "c1", runId: "r2", at: 6, owner: "host", payload: 1 },
+		{ kind: "notice", id: "n1", runId: "r2", at: 6, notice: { kind: "noModel" } },
+		summary("x1", "r2", 7, { covers: runs("r1"), tokens: { input: 2, output: 2 }, restored: [read("d1")] }),
+		summary("x2", "r2", 8, {
+			after: "x1",
+			covers: { ...NO_COVER, steps: [{ runId: "r2", stepId: "s2" }], affectedRuns: ["r1", "r2"] },
+			cost: { usd: 0.5, estimated: false },
+		}),
+		{ kind: "rotation", id: "o1", runId: "r2", at: 8, after: "x2", covers: runs("r1") },
+		settled("r2", 9),
+		rewind("w1", 10, "m2", "r2"),
+		said("q1", 11),
+	]),
+	apply("a-cut-needs-a-settled-shown-run-and-a-summary-exactly-when-compact", [
+		...ran(1, 1),
+		...opened(2, 5),
+		cut("c0", 6, "r9"),
+		cut("c0", 6, "r2"),
+		{ kind: "cut", id: "c0", at: 6, mode: "compact", through: "r1" },
+		{ kind: "cut", id: "c0", at: 6, mode: "clear", through: "r1", summary: { text: "no" } },
+		cut("c1", 7, "r1"),
+		cut("c2", 8, "r1"),
+		{ kind: "uncut", cut: "c9" },
+		{ kind: "uncut", cut: "c1" },
+		cut("m1", 9, "r1"),
+	]),
+	apply("undoing-a-cut-removes-it-and-what-was-planned-on-it", [
+		...ran(1, 1),
+		...opened(2, 5),
+		step("r2", "s2", 6),
+		summary("x1", "r2", 7, { covers: runs("r1") }),
+		{ ...cut("c1", 8, "r1", "above"), summary: { text: "above", tokens: { input: 3, output: 4 } } },
+		summary("x2", "r2", 9, { after: "c1", restored: [read("d2")] }),
+		summary("x3", "r2", 10, { after: "x1", covers: runs("r1"), restored: [read("d3")] }),
+		{ kind: "uncut", cut: "c1" },
+	]),
+	apply("the-next-message-turns-a-compact-cut-into-a-summary", [...CUT, cut("c1", 13, "r2", "above"), ...AFTER_CUT]),
+	apply("the-next-message-removes-a-clear-cut-and-what-is-above-it", [...CUT, cut("c1", 13, "r2"), ...AFTER_CUT]),
+	apply("a-cut-above-a-rewind-goes-with-the-rewound-runs", [
+		...ran(1, 1),
+		...ran(2, 5),
+		...ran(3, 10),
+		cut("c1", 20, "r2"),
+		rewind("w1", 21, "m2", "r2", "r3"),
+		said("q1", 22),
 	]),
 	apply("a-models-title-needs-an-untitled-thread-and-its-fence", [
-		{ kind: "titled", title: "Too early", by: "model", fence: { first: "m1", moves: 0 } },
+		{ kind: "titled", title: "Too early", by: "model", fence: { first: "m1" } },
 		...ran(1, 1),
 		{ kind: "titled", title: "No fence", by: "model" },
-		{ kind: "titled", title: "Other message", by: "model", fence: { first: "m2", moves: 0 } },
-		{ kind: "titled", title: "Other moves", by: "model", fence: { first: "m1", moves: 1 } },
-		{ kind: "titled", title: "First", by: "model", fence: { first: "m1", moves: 0 } },
-		{ kind: "titled", title: "Second", by: "model", fence: { first: "m1", moves: 0 } },
+		{ kind: "titled", title: "Other message", by: "model", fence: { first: "m2" } },
+		{ kind: "titled", title: "First", by: "model", fence: { first: "m1" } },
+		{ kind: "titled", title: "Second", by: "model", fence: { first: "m1" } },
 		{ kind: "titled", title: "Mine", by: "person" },
-		{ kind: "titled", title: "Third", by: "model", fence: { first: "m1", moves: 0 } },
+		{ kind: "titled", title: "Third", by: "model", fence: { first: "m1" } },
 	]),
 	apply("a-title-made-before-a-rewind-does-not-land-after-it", [
 		...ran(1, 1),
-		{ kind: "rewind", id: "w1", at: 5, entry: "m1", runs: ["r1"] },
+		rewind("w1", 5, "m1", "r1"),
 		...ran(2, 6),
-		{ kind: "titled", title: "Of the first", by: "model", fence: { first: "m1", moves: 0 } },
-		{ kind: "titled", title: "Of the second", by: "model", fence: { first: "m2", moves: 1 } },
+		{ kind: "titled", title: "Of the first", by: "model", fence: { first: "m1" } },
+		{ kind: "titled", title: "Of the second", by: "model", fence: { first: "m2" } },
 	]),
 	apply("the-next-runs-defaults-are-set-and-an-absent-effort-clears", [
 		{ kind: "configured", model: "m/one", effort: "high" },
@@ -283,6 +368,21 @@ export const threadCases: CaseSource[] = [
 		slot({ kind: "call", runId: "r1", stepId: "s1", index: 4 }, "host", 1),
 		slot({ kind: "call", runId: "r1", stepId: "s9", index: 0 }, "host", 1),
 	]),
+	{
+		kind: "thread.planCut",
+		name: "planCut-a-cut-reaches-through-the-last-settled-shown-run-at-or-above-its-row",
+		input: {
+			events: [
+				...ran(1, 1),
+				...ran(2, 5),
+				...ran(3, 10),
+				...opened(4, 15),
+				step("r4", "s4", 16),
+				cut("c1", 17, "r1"),
+			],
+			rows: ["m1", "s2", "m3", "m4", "s4", "c1", "nobody"],
+		},
+	},
 	{
 		kind: "thread.replay",
 		name: "replay-a-log-skips-what-this-build-cannot-read-or-apply",

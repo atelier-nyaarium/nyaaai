@@ -219,14 +219,12 @@
 				"arguments": {
 					"type": "string"
 				},
-				"input": {},
 				"status": {
 					"$ref": "#/$defs/CallStatus"
 				},
 				"effect": {
 					"$ref": "#/$defs/CallEffect"
 				},
-				"output": {},
 				"error": {
 					"type": "object",
 					"properties": {
@@ -364,6 +362,18 @@
 			],
 			"additionalProperties": false
 		},
+		"Spend": {
+			"type": "object",
+			"properties": {
+				"tokens": {
+					"$ref": "#/$defs/StepTokens"
+				},
+				"cost": {
+					"$ref": "usage.output.json#/$defs/Cost"
+				}
+			},
+			"additionalProperties": false
+		},
 		"RunEnd": {
 			"type": "string",
 			"enum": [
@@ -461,10 +471,6 @@
 						}
 					},
 					"additionalProperties": false
-				},
-				"withdrawn": {
-					"type": "boolean",
-					"const": true
 				},
 				"slots": {
 					"$ref": "#/$defs/Slots"
@@ -759,7 +765,6 @@
 				"kind",
 				"id",
 				"at",
-				"runId",
 				"covers"
 			],
 			"additionalProperties": false
@@ -828,9 +833,6 @@
 				"at": {
 					"type": "number"
 				},
-				"runId": {
-					"type": "string"
-				},
 				"entry": {
 					"type": "string"
 				},
@@ -850,34 +852,6 @@
 				"at",
 				"entry",
 				"runs"
-			],
-			"additionalProperties": false
-		},
-		"RedoEntry": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "redo"
-				},
-				"id": {
-					"type": "string"
-				},
-				"at": {
-					"type": "number"
-				},
-				"runId": {
-					"type": "string"
-				},
-				"rewind": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"id",
-				"at",
-				"rewind"
 			],
 			"additionalProperties": false
 		},
@@ -912,9 +886,6 @@
 				"at": {
 					"type": "number"
 				},
-				"runId": {
-					"type": "string"
-				},
 				"mode": {
 					"type": "string",
 					"enum": [
@@ -935,34 +906,6 @@
 				"at",
 				"mode",
 				"through"
-			],
-			"additionalProperties": false
-		},
-		"UncutEntry": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "uncut"
-				},
-				"id": {
-					"type": "string"
-				},
-				"at": {
-					"type": "number"
-				},
-				"runId": {
-					"type": "string"
-				},
-				"cut": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"id",
-				"at",
-				"cut"
 			],
 			"additionalProperties": false
 		},
@@ -1050,13 +993,7 @@
 					"$ref": "#/$defs/RewindEntry"
 				},
 				{
-					"$ref": "#/$defs/RedoEntry"
-				},
-				{
 					"$ref": "#/$defs/CutEntry"
-				},
-				{
-					"$ref": "#/$defs/UncutEntry"
 				},
 				{
 					"$ref": "#/$defs/CustomEntry"
@@ -1156,6 +1093,9 @@
 					"items": {
 						"$ref": "#/$defs/Entry"
 					}
+				},
+				"pruned": {
+					"$ref": "#/$defs/Spend"
 				},
 				"slots": {
 					"$ref": "#/$defs/Slots"

@@ -17,7 +17,7 @@
 			"{\"kind\":\"stopRequested\",\"runId\":\"r1\",\"at\":3}",
 			"{\"kind\":\"runSettled\",\"runId\":\"r1\",\"at\":4,\"end\":\"done\"}",
 			"{\"kind\":\"stepEnded\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":5,\"producer\":{\"entry\":\"e1\",\"label\":\"Main\",\"kind\":\"openrouter\",\"model\":\"m\"},\"parts\":[]}",
-			"{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4},\"result\":{\"text\":\"\",\"isError\":false}}",
+			"{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4},\"result\":{\"text\":\"\",\"isError\":false}}",
 			"{\"kind\":\"summary\",\"id\":\"s1\",\"runId\":\"r1\",\"at\":1,\"text\":\"sum\",\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]},\"restored\":[],\"retired\":[]}",
 			"{\"kind\":\"rotation\",\"id\":\"r1\",\"runId\":\"r1\",\"at\":1,\"covers\":{\"runs\":[\"r1\"],\"steps\":[{\"runId\":\"r1\",\"stepId\":\"s1\"}],\"messages\":[{\"runId\":\"r1\",\"messageId\":\"m1\"}],\"affectedRuns\":[],\"elided\":[]}}",
 			"{\"kind\":\"thoughtsRetired\",\"runId\":\"r1\",\"steps\":[]}",
@@ -26,10 +26,10 @@
 			"{\"kind\":\"skipped\",\"id\":\"k1\",\"runId\":\"r1\",\"at\":1,\"entry\":\"e1\",\"label\":\"Main\",\"reason\":\"credit\"}",
 			"{\"kind\":\"turnEnd\",\"id\":\"t1\",\"runId\":\"r1\",\"at\":1,\"outcome\":\"parked\",\"question\":\"q\"}",
 			"{\"kind\":\"rewind\",\"id\":\"w1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"],\"slots\":{\"note\":{\"any\":[1]}}}",
-			"{\"kind\":\"redo\",\"id\":\"d1\",\"at\":1,\"rewind\":\"w1\"}",
+			"{\"kind\":\"redo\",\"rewind\":\"w1\"}",
 			"{\"kind\":\"cut\",\"id\":\"c1\",\"at\":1,\"mode\":\"compact\",\"through\":\"m1\",\"summary\":{\"text\":\"t\"}}",
-			"{\"kind\":\"uncut\",\"id\":\"u1\",\"at\":1,\"cut\":\"c1\"}",
-			"{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\",\"moves\":0}}",
+			"{\"kind\":\"uncut\",\"cut\":\"c1\"}",
+			"{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\"}}",
 			"{\"kind\":\"configured\",\"model\":\"m\",\"effort\":\"high\"}",
 			"{\"kind\":\"custom\",\"id\":\"c1\",\"runId\":\"r1\",\"at\":1,\"owner\":\"o\",\"payload\":null}",
 			"{\"kind\":\"slots\",\"on\":{\"kind\":\"thread\"},\"name\":\"note\",\"value\":{\"a\":1}}",
@@ -83,7 +83,7 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"input\":{\"a\":1},\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4},\"result\":{\"text\":\"\",\"isError\":false}}"
+				"text": "{\"kind\":\"toolResult\",\"runId\":\"r1\",\"stepId\":\"s1\",\"index\":0,\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4},\"result\":{\"text\":\"\",\"isError\":false}}"
 			},
 			{
 				"ok": true,
@@ -119,7 +119,7 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"redo\",\"id\":\"d1\",\"at\":1,\"rewind\":\"w1\"}"
+				"text": "{\"kind\":\"redo\",\"rewind\":\"w1\"}"
 			},
 			{
 				"ok": true,
@@ -127,11 +127,11 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"uncut\",\"id\":\"u1\",\"at\":1,\"cut\":\"c1\"}"
+				"text": "{\"kind\":\"uncut\",\"cut\":\"c1\"}"
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\",\"moves\":0}}"
+				"text": "{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\"}}"
 			},
 			{
 				"ok": true,

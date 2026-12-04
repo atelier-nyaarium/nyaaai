@@ -1,0 +1,178 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-redo-removes-the-latest-rewind-until-a-message-ends-it",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "redo",
+				"rewind": "w1"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 10,
+				"entry": "m2",
+				"runs": [
+					"r2"
+				]
+			},
+			{
+				"kind": "rewind",
+				"id": "w2",
+				"at": 11,
+				"entry": "m1",
+				"runs": [
+					"r1"
+				]
+			},
+			{
+				"kind": "redo",
+				"rewind": "w1"
+			},
+			{
+				"kind": "redo",
+				"rewind": "w2"
+			},
+			{
+				"kind": "redo",
+				"rewind": "w1"
+			},
+			{
+				"kind": "rewind",
+				"id": "w3",
+				"at": 14,
+				"entry": "m1",
+				"runs": [
+					"r1",
+					"r2"
+				]
+			},
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 15,
+				"text": "q1"
+			},
+			{
+				"kind": "redo",
+				"rewind": "w3"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 15,
+			"runs": [],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "q1",
+					"at": 15,
+					"text": "q1"
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 10,
+				"refusal": "notRedoable"
+			},
+			{
+				"at": 13,
+				"refusal": "notRedoable"
+			},
+			{
+				"at": 18,
+				"refusal": "notRedoable"
+			}
+		]
+	}
+}

@@ -1,6 +1,7 @@
 // Reading a conversation record's entries.
 
 import {
+	type Coverage,
 	DAMAGED,
 	type DamagedEntry,
 	type Entry,
@@ -15,6 +16,19 @@ import {
 import type { TitleFence } from "@nyaaai/contract/shapes/threadEvent";
 
 ////////////////////////////////
+//  Interfaces & Types
+
+/** The compaction state that holds. */
+export interface Standing {
+	/** The entry that last set it. */
+	head?: string;
+	summary?: { id: string; text: string };
+	covers: Coverage;
+	/** Runs a standing cut hides. */
+	cut: ReadonlySet<string>;
+}
+
+////////////////////////////////
 //  Constants
 
 /** Kinds the fold reads; a damaged one makes it unsafe. */
@@ -25,10 +39,10 @@ const FOLD_KINDS: ReadonlySet<string> = new Set([
 	"rotation",
 	"restoredRead",
 	"rewind",
-	"redo",
 	"cut",
-	"uncut",
 ]);
+
+export const NO_COVER: Coverage = { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] };
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -52,6 +66,13 @@ export function entryId(entry: Entry): string | undefined {
 	return entry.kind === DAMAGED ? textAt(entry.value, "id") : entry.id;
 }
 
+/** A damaged or unknown entry answers the run it was stored with. */
+export function entryRun(entry: Entry): string | undefined {
+	if (!isKnown(entry)) return textAt(entry, "runId");
+	if (entry.kind === DAMAGED) return textAt(entry.value, "runId");
+	return "runId" in entry ? entry.runId : undefined;
+}
+
 export const runOf = (thread: Thread, id: string): ThreadRun | undefined => thread.runs.find((run) => run.id === id);
 
 export const callKey = (stepId: string, index: number): string => `${stepId}/${index}`;
@@ -59,17 +80,11 @@ export const callKey = (stepId: string, index: number): string => `${stepId}/${i
 export const stepCalls = (step: Pick<StepEntry, "parts">): StoredCall[] =>
 	step.parts.filter((part): part is StoredCall => part.kind === "call");
 
-/** Rewinds and redos in list order. */
+/** Runs of every rewind that stands. */
 export function rewoundRuns(thread: Thread): Set<string> {
 	const rewound = new Set<string>();
-	const byRewind = new Map<string, readonly string[]>();
-	for (const entry of knownEntries(thread)) {
-		if (entry.kind === "rewind") {
-			byRewind.set(entry.id, entry.runs);
-			for (const run of entry.runs) rewound.add(run);
-		}
-		if (entry.kind === "redo") for (const run of byRewind.get(entry.rewind) ?? []) rewound.delete(run);
-	}
+	for (const entry of knownEntries(thread))
+		if (entry.kind === "rewind") for (const run of entry.runs) rewound.add(run);
 	return rewound;
 }
 
@@ -79,12 +94,34 @@ export function workingRun(thread: Thread): ThreadRun | undefined {
 	return run !== undefined && run.settledAt === undefined ? run : undefined;
 }
 
-export const startsShownRun = (entry: KnownEntry, rewound: ReadonlySet<string>): entry is MessageEntry =>
-	entry.kind === "message" &&
-	entry.startsRun === true &&
-	entry.runId !== undefined &&
-	entry.withdrawn !== true &&
-	!rewound.has(entry.runId);
+/** A standing cut hides every run through its boundary and starts the compaction state over. */
+export function standingOf(thread: Thread): Standing {
+	const rewound = rewoundRuns(thread);
+	let head: string | undefined;
+	let summary: Standing["summary"];
+	let covers = NO_COVER;
+	let cut: ReadonlySet<string> = new Set();
+	for (const entry of knownEntries(thread)) {
+		if (entry.kind === "cut") {
+			const through = thread.runs.findIndex((run) => run.id === entry.through);
+			if (through < 0 || rewound.has(entry.through)) continue;
+			head = entry.id;
+			covers = NO_COVER;
+			cut = new Set(thread.runs.slice(0, through + 1).map((run) => run.id));
+			summary = entry.summary === undefined ? undefined : { id: entry.id, text: entry.summary.text };
+		}
+		if (entry.kind !== "summary" && entry.kind !== "rotation") continue;
+		if (entry.after !== head) continue;
+		if (entry.covers.affectedRuns.some((run) => rewound.has(run))) continue;
+		head = entry.id;
+		covers = entry.covers;
+		if (entry.kind === "summary") summary = { id: entry.id, text: entry.text };
+	}
+	return { ...(head === undefined ? {} : { head }), ...(summary === undefined ? {} : { summary }), covers, cut };
+}
+
+export const startsShownRun = (entry: KnownEntry, hidden: ReadonlySet<string>): entry is MessageEntry =>
+	entry.kind === "message" && entry.startsRun === true && entry.runId !== undefined && !hidden.has(entry.runId);
 
 /** Shown runs from this message on, or null when it starts none. */
 export function rewindable(thread: Thread, message: string): string[] | null {
@@ -99,13 +136,21 @@ export function rewindable(thread: Thread, message: string): string[] | null {
 		.filter((run) => !rewound.has(run));
 }
 
-/** The latest rewind, until a message or a redo follows it. */
+/** The latest rewind. */
 export function redoable(thread: Thread): string | null {
-	for (let at = thread.entries.length - 1; at >= 0; at--) {
-		const entry = thread.entries[at];
-		if (entry === undefined || !isKnown(entry)) continue;
-		if (entry.kind === "message" || entry.kind === "redo") return null;
-		if (entry.kind === "rewind") return entry.id;
+	return knownEntries(thread).findLast((entry) => entry.kind === "rewind")?.id ?? null;
+}
+
+/** The run a cut at this row reaches through: the last shown, settled run at or above it. */
+export function planCut(thread: Thread, row: string): string | null {
+	const rewound = rewoundRuns(thread);
+	const { cut } = standingOf(thread);
+	const working = workingRun(thread)?.id;
+	let through: string | null = null;
+	for (const entry of placedEntries(thread)) {
+		const run = entryRun(entry);
+		if (run !== undefined && run !== working && !rewound.has(run) && !cut.has(run)) through = run;
+		if (entryId(entry) === row) return through;
 	}
 	return null;
 }
@@ -113,11 +158,8 @@ export function redoable(thread: Thread): string | null {
 /** What a model's title must still find when it lands. */
 export function titleFence(thread: Thread): TitleFence | null {
 	const rewound = rewoundRuns(thread);
-	const entries = knownEntries(thread);
-	const first = entries.find((entry) => startsShownRun(entry, rewound));
-	if (first === undefined) return null;
-	const moves = entries.filter((entry) => entry.kind === "rewind" || entry.kind === "redo").length;
-	return { first: first.id, moves };
+	const first = knownEntries(thread).find((entry) => startsShownRun(entry, rewound));
+	return first === undefined ? null : { first: first.id };
 }
 
 export function damagedEntries(thread: Thread): DamagedEntry[] {

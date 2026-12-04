@@ -227,6 +227,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::thread::replay,
         ),
+        "thread.planCut" => run::<shapes::ThreadPlanCutInput, shapes::ThreadPlanCutResult>(
+            input,
+            super::thread::plan_cut,
+        ),
         "thread.fold" => {
             run::<shapes::ThreadFoldInput, shapes::ThreadFoldResult>(input, super::thread::fold)
         }

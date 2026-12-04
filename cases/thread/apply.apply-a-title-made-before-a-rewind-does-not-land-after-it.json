@@ -101,8 +101,7 @@
 				"title": "Of the first",
 				"by": "model",
 				"fence": {
-					"first": "m1",
-					"moves": 0
+					"first": "m1"
 				}
 			},
 			{
@@ -110,8 +109,7 @@
 				"title": "Of the second",
 				"by": "model",
 				"fence": {
-					"first": "m2",
-					"moves": 1
+					"first": "m2"
 				}
 			}
 		]
@@ -126,12 +124,6 @@
 			"lastActivity": 6,
 			"runs": [
 				{
-					"id": "r1",
-					"startedAt": 1,
-					"settledAt": 3,
-					"end": "done"
-				},
-				{
 					"id": "r2",
 					"startedAt": 6,
 					"settledAt": 8,
@@ -139,41 +131,6 @@
 				}
 			],
 			"entries": [
-				{
-					"kind": "message",
-					"id": "m1",
-					"at": 1,
-					"runId": "r1",
-					"text": "m1",
-					"startsRun": true
-				},
-				{
-					"kind": "step",
-					"id": "s1",
-					"at": 2,
-					"runId": "r1",
-					"producer": {
-						"entry": "main",
-						"label": "Main",
-						"kind": "openrouter",
-						"model": "m/one"
-					},
-					"parts": [
-						{
-							"kind": "text",
-							"text": "s1"
-						}
-					]
-				},
-				{
-					"kind": "rewind",
-					"id": "w1",
-					"at": 5,
-					"entry": "m1",
-					"runs": [
-						"r1"
-					]
-				},
 				{
 					"kind": "message",
 					"id": "m2",
