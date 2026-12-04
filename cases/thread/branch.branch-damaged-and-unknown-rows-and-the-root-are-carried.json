@@ -1,0 +1,178 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.branch",
+	"name": "branch-damaged-and-unknown-rows-and-the-root-are-carried",
+	"input": {
+		"events": [],
+		"rows": [
+			"v1",
+			"m1"
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done",
+					"from": "t0"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "step",
+						"id": "s1",
+						"at": 2,
+						"runId": "r1",
+						"parts": "oops"
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "usage",
+						"id": "u1",
+						"at": 2,
+						"tokens": 3
+					}
+				},
+				{
+					"kind": "voiceNote",
+					"id": "v1",
+					"clip": "a.ogg"
+				}
+			],
+			"branchedFrom": {
+				"thread": "t0",
+				"entry": "m0",
+				"root": "root"
+			},
+			"convertedFrom": {
+				"cli": "claude",
+				"path": "a.jsonl"
+			},
+			"pruned": {
+				"tokens": {
+					"input": 1,
+					"output": 2
+				},
+				"cost": {
+					"usd": 0.5,
+					"estimated": false
+				}
+			}
+		}
+	},
+	"expected": {
+		"branches": [
+			{
+				"row": "v1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "v1",
+						"root": "root"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 3,
+							"end": "done",
+							"from": "t0"
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "damaged",
+							"value": {
+								"kind": "step",
+								"id": "s1",
+								"at": 2,
+								"runId": "r1",
+								"parts": "oops"
+							}
+						},
+						{
+							"kind": "damaged",
+							"value": {
+								"kind": "usage",
+								"id": "u1",
+								"at": 2,
+								"tokens": 3
+							}
+						},
+						{
+							"kind": "voiceNote",
+							"id": "v1",
+							"clip": "a.ogg"
+						}
+					]
+				}
+			},
+			{
+				"row": "m1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "m1",
+						"root": "root"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 3,
+							"end": "done",
+							"from": "t0"
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						}
+					]
+				}
+			}
+		]
+	}
+}

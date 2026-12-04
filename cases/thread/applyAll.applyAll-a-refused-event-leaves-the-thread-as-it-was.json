@@ -1,0 +1,96 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.applyAll",
+	"name": "applyAll-a-refused-event-leaves-the-thread-as-it-was",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 5,
+				"entry": "m1",
+				"runs": [
+					"r1"
+				]
+			},
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 6,
+				"text": "q1"
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s9",
+				"runId": "r9",
+				"at": 7,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s9"
+					}
+				]
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [],
+			"entries": []
+		},
+		"refusal": "unknownRun"
+	}
+}

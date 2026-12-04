@@ -2531,6 +2531,37 @@
 				"refused"
 			]
 		},
+		"ThreadApplyAllInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events"
+			]
+		},
+		"ThreadApplyAllResult": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"refusal": {
+					"$ref": "threadEvent.input.json#/$defs/ThreadRefusal"
+				}
+			},
+			"required": [
+				"thread"
+			]
+		},
 		"ThreadReplayInput": {
 			"type": "object",
 			"properties": {
@@ -2611,6 +2642,55 @@
 			},
 			"required": [
 				"plans"
+			]
+		},
+		"ThreadBranchInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"events",
+				"rows"
+			]
+		},
+		"ThreadBranchResult": {
+			"type": "object",
+			"properties": {
+				"branches": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"row": {
+								"type": "string"
+							},
+							"thread": {
+								"$ref": "thread.input.json#/$defs/Thread"
+							}
+						},
+						"required": [
+							"row"
+						]
+					}
+				}
+			},
+			"required": [
+				"branches"
 			]
 		},
 		"ThreadFoldInput": {

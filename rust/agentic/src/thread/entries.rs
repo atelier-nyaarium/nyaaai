@@ -151,7 +151,7 @@ pub fn working_run(thread: &Thread) -> Option<&ThreadRun> {
     thread.runs.last().filter(|run| run.settled_at.is_none())
 }
 
-/// A standing cut hides every run through its boundary and starts the compaction state over.
+/// A standing cut hides every run through its boundary and starts the compaction state over. One a standing cut already hides yields to it.
 pub fn standing_of(thread: &Thread) -> Standing {
     let rewound = rewound_runs(thread);
     let mut head: Option<&str> = None;
@@ -164,7 +164,7 @@ pub fn standing_of(thread: &Thread) -> Standing {
             let Some(through) = thread.runs.iter().position(|run| run.id == held.through) else {
                 continue;
             };
-            if rewound.contains(held.through.as_str()) {
+            if rewound.contains(held.through.as_str()) || cut.contains(&held.through) {
                 continue;
             }
             head = Some(&held.id);

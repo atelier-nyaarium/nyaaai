@@ -341,6 +341,8 @@ export const threadShapeCases: CaseSource[] = [
 	thread("Entry", [
 		message,
 		unknown,
+		{ kind: "redo", id: "u1", at: 1, rewind: "w1" },
+		{ kind: "uncut", id: "u2", at: 1, cut: "c1" },
 		{ kind: "step", id: "s1", at: 1, runId: "r1", parts: "oops" },
 		damaged,
 		{ kind: "damaged", value: "not an object" },

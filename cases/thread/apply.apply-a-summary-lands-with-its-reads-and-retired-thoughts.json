@@ -77,6 +77,37 @@
 			},
 			{
 				"kind": "summary",
+				"id": "x0",
+				"runId": "r1",
+				"at": 4,
+				"text": "x0",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [],
+				"retired": [],
+				"after": "nobody"
+			},
+			{
+				"kind": "rotation",
+				"id": "o0",
+				"runId": "r1",
+				"at": 4,
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"after": "nobody"
+			},
+			{
+				"kind": "summary",
 				"id": "x1",
 				"runId": "r1",
 				"at": 4,
@@ -120,7 +151,6 @@
 						"stepId": "s1"
 					}
 				],
-				"after": "x0",
 				"tokens": {
 					"input": 1,
 					"output": 2
@@ -350,7 +380,6 @@
 						"affectedRuns": [],
 						"elided": []
 					},
-					"after": "x0",
 					"tokens": {
 						"input": 1,
 						"output": 2
@@ -401,12 +430,12 @@
 		},
 		"refused": [
 			{
-				"at": 6,
-				"refusal": "knownId"
+				"at": 5,
+				"refusal": "stale"
 			},
 			{
-				"at": 7,
-				"refusal": "knownId"
+				"at": 6,
+				"refusal": "stale"
 			},
 			{
 				"at": 8,
@@ -414,10 +443,18 @@
 			},
 			{
 				"at": 9,
+				"refusal": "knownId"
+			},
+			{
+				"at": 10,
+				"refusal": "knownId"
+			},
+			{
+				"at": 11,
 				"refusal": "unknownRun"
 			},
 			{
-				"at": 12,
+				"at": 14,
 				"refusal": "settledRun"
 			}
 		]

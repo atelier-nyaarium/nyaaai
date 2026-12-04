@@ -4770,6 +4770,78 @@ impl Shape for ThreadApplyResultRefusedItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadApplyAllInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+}
+
+impl Shape for ThreadApplyAllInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        Ok(Self { thread, events })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadApplyAllResult {
+    pub thread: nyaaai_contract::shapes::thread::Thread,
+    pub refusal: Option<nyaaai_contract::shapes::thread_event::ThreadRefusal>,
+}
+
+impl Shape for ThreadApplyAllResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::required(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let refusal = shape::optional(
+            object,
+            "refusal",
+            at,
+            nyaaai_contract::shapes::thread_event::ThreadRefusal::decode_at,
+        )?;
+        Ok(Self { thread, refusal })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("thread", self.thread.encode());
+        if let Some(held) = &self.refusal {
+            object.insert("refusal", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThreadReplayInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<Value>,
@@ -4934,6 +5006,114 @@ impl Shape for ThreadPlanCutResultPlansItem {
         object.insert("row", Value::from(self.row.as_str()));
         if let Some(held) = &self.through {
             object.insert("through", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadBranchInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+    pub rows: Vec<String>,
+}
+
+impl Shape for ThreadBranchInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            thread,
+            events,
+            rows,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "rows",
+            Value::Array(
+                self.rows
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadBranchResult {
+    pub branches: Vec<ThreadBranchResultBranchesItem>,
+}
+
+impl Shape for ThreadBranchResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let branches = shape::required(object, "branches", at, |value, at| {
+            shape::list(value, at, ThreadBranchResultBranchesItem::decode_at)
+        })?;
+        Ok(Self { branches })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "branches",
+            Value::Array(self.branches.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadBranchResultBranchesItem {
+    pub row: String,
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+}
+
+impl Shape for ThreadBranchResultBranchesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let row = shape::required(object, "row", at, shape::text)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        Ok(Self { row, thread })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("row", Value::from(self.row.as_str()));
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
         }
         Value::Object(object)
     }

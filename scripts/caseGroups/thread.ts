@@ -1,4 +1,5 @@
-import { applyEvent, replay } from "@nyaaai/agentic/thread/apply";
+import { applyEvent, applyEvents, replay } from "@nyaaai/agentic/thread/apply";
+import { branchOf } from "@nyaaai/agentic/thread/branch";
 import { planCut } from "@nyaaai/agentic/thread/entries";
 import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
 import { z } from "@nyaaai/contract/shape";
@@ -8,6 +9,7 @@ import { Thread } from "@nyaaai/contract/shapes/thread";
 import { Replayed, ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { threadCases } from "../caseSources/thread";
+import { branchCases } from "../caseSources/threadBranch";
 import { foldCases } from "../caseSources/threadFold";
 import { EMPTY } from "../caseSources/threadKit";
 
@@ -41,6 +43,16 @@ function applied(input: { thread?: Thread; events: ThreadEvent[] }): { thread: T
 export const thread = caseGroup("thread", {
 	kinds: {
 		apply: kind(z.object(Start), z.object({ thread: Thread, refused: z.array(ThreadRefused) }), applied),
+		/** Every event or none. */
+		applyAll: kind(
+			z.object(Start),
+			z.object({ thread: Thread, refusal: ThreadRefusal.exactOptional() }),
+			(input) => {
+				const start = input.thread ?? EMPTY;
+				const next = applyEvents(start, input.events);
+				return typeof next === "string" ? { thread: start, refusal: next } : { thread: next };
+			},
+		),
 		/** Stored events as a host reads them back. */
 		replay: kind(
 			z.object({ thread: Thread.exactOptional(), events: z.array(z.unknown()) }),
@@ -57,6 +69,20 @@ export const thread = caseGroup("thread", {
 					plans: input.rows.map((row) => {
 						const through = planCut(held, row);
 						return { row, ...(through === null ? {} : { through }) };
+					}),
+				};
+			},
+		),
+		/** A branch `b1` at time 99 through each row. No `thread` refuses it. */
+		branch: kind(
+			z.object({ ...Start, rows: z.array(z.string()) }),
+			z.object({ branches: z.array(z.object({ row: z.string(), thread: Thread.exactOptional() })) }),
+			(input) => {
+				const { thread: held } = applied(input);
+				return {
+					branches: input.rows.map((row) => {
+						const branch = branchOf(held, row, { id: "b1", now: 99 });
+						return { row, ...(branch === null ? {} : { thread: branch }) };
 					}),
 				};
 			},
@@ -82,5 +108,5 @@ export const thread = caseGroup("thread", {
 			},
 		),
 	},
-	sources: casesFor("thread", [...threadCases, ...foldCases]),
+	sources: casesFor("thread", [...threadCases, ...foldCases, ...branchCases]),
 });

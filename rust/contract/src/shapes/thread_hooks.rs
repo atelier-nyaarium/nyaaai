@@ -6,7 +6,7 @@ use crate::shape::Shape;
 
 pub const DAMAGED: &str = "damaged";
 
-pub const KNOWN_KINDS: [&str; 15] = [
+pub const KNOWN_KINDS: [&str; 13] = [
     "message",
     "step",
     "usage",
@@ -17,9 +17,7 @@ pub const KNOWN_KINDS: [&str; 15] = [
     "rotation",
     "restoredRead",
     "rewind",
-    "redo",
     "cut",
-    "uncut",
     "custom",
     DAMAGED,
 ];

@@ -49,8 +49,15 @@ const CUT: ThreadEvent[] = [
 	summary("x1", "r3", 12, { covers: runs("r1"), tokens: { input: 1, output: 1 }, restored: [read("d1")] }),
 ];
 
-/** A summary planned on the cut `c1`, then the message that ends undo. */
+/** A rotation planned before the cut `c1`, a summary planned on it, then the message that ends undo. */
 const AFTER_CUT: ThreadEvent[] = [
+	{
+		kind: "rotation",
+		id: "o1",
+		runId: "r3",
+		at: 14,
+		covers: { ...NO_COVER, elided: ["s3/0"], affectedRuns: ["r3"] },
+	},
 	summary("x2", "r3", 14, {
 		after: "c1",
 		covers: { ...NO_COVER, steps: [{ runId: "r3", stepId: "s3" }], affectedRuns: ["r3"] },
@@ -169,8 +176,9 @@ export const threadCases: CaseSource[] = [
 			{ kind: "thought", type: "encrypted", opaque: "blob" },
 			text("s2"),
 		]),
+		summary("x0", "r1", 4, { after: "nobody" }),
+		{ kind: "rotation", id: "o0", runId: "r1", at: 4, covers: NO_COVER, after: "nobody" },
 		summary("x1", "r1", 4, {
-			after: "x0",
 			tokens: { input: 1, output: 2 },
 			restored: [read("d1"), { ...read("d2"), effect: { kind: "resource", key: "symbol:a" } }],
 			retired: [
@@ -309,6 +317,16 @@ export const threadCases: CaseSource[] = [
 	]),
 	apply("the-next-message-turns-a-compact-cut-into-a-summary", [...CUT, cut("c1", 13, "r2", "above"), ...AFTER_CUT]),
 	apply("the-next-message-removes-a-clear-cut-and-what-is-above-it", [...CUT, cut("c1", 13, "r2"), ...AFTER_CUT]),
+	apply("a-cut-inside-a-wider-one-goes-with-it", [
+		...ran(1, 1),
+		...ran(2, 5),
+		...ran(3, 10),
+		cut("c1", 20, "r3", "wide"),
+		rewind("w1", 21, "m3", "r3"),
+		cut("c2", 22, "r2", "narrow"),
+		{ kind: "redo", rewind: "w1" },
+		said("q1", 23),
+	]),
 	apply("a-cut-above-a-rewind-goes-with-the-rewound-runs", [
 		...ran(1, 1),
 		...ran(2, 5),
@@ -382,6 +400,16 @@ export const threadCases: CaseSource[] = [
 			],
 			rows: ["m1", "s2", "m3", "m4", "s4", "c1", "nobody"],
 		},
+	},
+	{
+		kind: "thread.applyAll",
+		name: "applyAll-a-refused-event-leaves-the-thread-as-it-was",
+		input: { events: [...ran(1, 1), rewind("w1", 5, "m1", "r1"), said("q1", 6), step("r9", "s9", 7)] },
+	},
+	{
+		kind: "thread.applyAll",
+		name: "applyAll-every-event-lands",
+		input: { events: [...ran(1, 1), rewind("w1", 5, "m1", "r1"), said("q1", 6)] },
 	},
 	{
 		kind: "thread.replay",

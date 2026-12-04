@@ -94,7 +94,7 @@ export function workingRun(thread: Thread): ThreadRun | undefined {
 	return run !== undefined && run.settledAt === undefined ? run : undefined;
 }
 
-/** A standing cut hides every run through its boundary and starts the compaction state over. */
+/** A standing cut hides every run through its boundary and starts the compaction state over. One a standing cut already hides yields to it. */
 export function standingOf(thread: Thread): Standing {
 	const rewound = rewoundRuns(thread);
 	let head: string | undefined;
@@ -104,7 +104,7 @@ export function standingOf(thread: Thread): Standing {
 	for (const entry of knownEntries(thread)) {
 		if (entry.kind === "cut") {
 			const through = thread.runs.findIndex((run) => run.id === entry.through);
-			if (through < 0 || rewound.has(entry.through)) continue;
+			if (through < 0 || rewound.has(entry.through) || cut.has(entry.through)) continue;
 			head = entry.id;
 			covers = NO_COVER;
 			cut = new Set(thread.runs.slice(0, through + 1).map((run) => run.id));

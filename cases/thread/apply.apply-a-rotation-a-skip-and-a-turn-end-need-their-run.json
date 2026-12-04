@@ -125,22 +125,6 @@
 					"startsRun": true
 				},
 				{
-					"kind": "rotation",
-					"id": "o1",
-					"at": 2,
-					"runId": "r1",
-					"covers": {
-						"runs": [],
-						"steps": [],
-						"messages": [],
-						"affectedRuns": [],
-						"elided": [
-							"s1/0"
-						]
-					},
-					"after": "x1"
-				},
-				{
 					"kind": "skipped",
 					"id": "k1",
 					"at": 2,
@@ -161,6 +145,10 @@
 			]
 		},
 		"refused": [
+			{
+				"at": 3,
+				"refusal": "stale"
+			},
 			{
 				"at": 6,
 				"refusal": "knownId"

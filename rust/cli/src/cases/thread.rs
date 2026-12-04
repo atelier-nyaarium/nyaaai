@@ -2,7 +2,8 @@
 
 use std::collections::HashSet;
 
-use nyaaai_agentic::thread::apply::{apply_event, replay as replay_events};
+use nyaaai_agentic::thread::apply::{apply_event, apply_events, replay as replay_events};
+use nyaaai_agentic::thread::branch::{BranchInit, branch_of};
 use nyaaai_agentic::thread::entries::plan_cut as plan_cut_at;
 use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
 use nyaaai_contract::shapes::thread::Thread;
@@ -54,6 +55,13 @@ pub fn apply(input: ThreadApplyInput) -> Outcome<ThreadApplyResult> {
     Ok(ThreadApplyResult { thread, refused })
 }
 
+/// Every event or none.
+pub fn apply_all(input: ThreadApplyAllInput) -> Outcome<ThreadApplyAllResult> {
+    let mut thread = input.thread.unwrap_or_else(empty);
+    let refusal = apply_events(&mut thread, input.events).err();
+    Ok(ThreadApplyAllResult { thread, refusal })
+}
+
 /// Stored events as a host reads them back.
 pub fn replay(input: ThreadReplayInput) -> Outcome<ThreadReplayResult> {
     let replayed = replay_events(input.thread.unwrap_or_else(empty), &input.events);
@@ -75,6 +83,24 @@ pub fn plan_cut(input: ThreadPlanCutInput) -> Outcome<ThreadPlanCutResult> {
         })
         .collect();
     Ok(ThreadPlanCutResult { plans })
+}
+
+/// A branch `b1` at time 99 through each row. No `thread` refuses it.
+pub fn branch(input: ThreadBranchInput) -> Outcome<ThreadBranchResult> {
+    let (thread, _) = applied(input.thread, input.events);
+    let init = BranchInit {
+        id: "b1",
+        now: 99.0,
+    };
+    let branches = input
+        .rows
+        .into_iter()
+        .map(|row| ThreadBranchResultBranchesItem {
+            thread: branch_of(&thread, &row, init),
+            row,
+        })
+        .collect();
+    Ok(ThreadBranchResult { branches })
 }
 
 /// The fold of the record the events leave, and the turns a request carries.

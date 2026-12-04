@@ -163,6 +163,23 @@
 				"through": "r2"
 			},
 			{
+				"kind": "rotation",
+				"id": "o1",
+				"runId": "r3",
+				"at": 14,
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r3"
+					],
+					"elided": [
+						"s3/0"
+					]
+				}
+			},
+			{
 				"kind": "summary",
 				"id": "x2",
 				"runId": "r3",

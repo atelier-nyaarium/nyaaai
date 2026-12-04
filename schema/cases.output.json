@@ -2666,6 +2666,39 @@
 			],
 			"additionalProperties": false
 		},
+		"ThreadApplyAllInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events"
+			],
+			"additionalProperties": false
+		},
+		"ThreadApplyAllResult": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"refusal": {
+					"$ref": "threadEvent.output.json#/$defs/ThreadRefusal"
+				}
+			},
+			"required": [
+				"thread"
+			],
+			"additionalProperties": false
+		},
 		"ThreadReplayInput": {
 			"type": "object",
 			"properties": {
@@ -2750,6 +2783,58 @@
 			},
 			"required": [
 				"plans"
+			],
+			"additionalProperties": false
+		},
+		"ThreadBranchInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+					}
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"events",
+				"rows"
+			],
+			"additionalProperties": false
+		},
+		"ThreadBranchResult": {
+			"type": "object",
+			"properties": {
+				"branches": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"row": {
+								"type": "string"
+							},
+							"thread": {
+								"$ref": "thread.output.json#/$defs/Thread"
+							}
+						},
+						"required": [
+							"row"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"branches"
 			],
 			"additionalProperties": false
 		},

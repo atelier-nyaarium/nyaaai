@@ -1,0 +1,255 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.branch",
+	"name": "branch-rewound-runs-stay-behind",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r3",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m3",
+				"at": 10,
+				"text": "m3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m3",
+				"runId": "r3",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r3",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r3",
+				"at": 12,
+				"end": "done"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 20,
+				"entry": "m2",
+				"runs": [
+					"r2",
+					"r3"
+				]
+			}
+		],
+		"rows": [
+			"s1",
+			"s3"
+		]
+	},
+	"expected": {
+		"branches": [
+			{
+				"row": "s1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "s1",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 3,
+							"end": "done",
+							"from": "t1"
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "s1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s1"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"row": "s3",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "s3",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 3,
+							"end": "done",
+							"from": "t1"
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "s1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s1"
+								}
+							]
+						}
+					]
+				}
+			}
+		]
+	}
+}

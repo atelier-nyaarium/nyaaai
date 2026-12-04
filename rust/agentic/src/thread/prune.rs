@@ -155,7 +155,7 @@ pub fn swept(thread: &mut Thread) {
 }
 
 /// Runs and their rows. A summary or rotation made in one, covering only live runs, stays without its run.
-fn without_runs(thread: &mut Thread, dead: &HashSet<String>) {
+pub fn without_runs(thread: &mut Thread, dead: &HashSet<String>) {
     if dead.is_empty() {
         return;
     }
@@ -178,7 +178,8 @@ fn without_runs(thread: &mut Thread, dead: &HashSet<String>) {
     thread.runs.retain(|run| !dead.contains(&run.id));
 }
 
-/// The runs through the first cut are deleted. A compact cut becomes a summary under its id; a clear cut is removed.
+/// The runs through the first cut are deleted, with every summary, rotation and restored read before it
+/// and each later one planned on no head. A compact cut becomes a summary under its id; a clear cut is removed.
 fn permanent(thread: &mut Thread, at: usize) {
     let Some(KnownEntry::Cut(cut)) = thread.entries.get(at).and_then(is_known) else {
         return;
@@ -196,14 +197,11 @@ fn permanent(thread: &mut Thread, at: usize) {
         .map(|entry| entry_id(entry).map(str::to_owned))
         .collect();
     removed(thread, |entry| {
-        let earlier = before.contains(&entry_id(entry).map(str::to_owned));
-        earlier
-            && matches!(
-                is_known(entry),
-                Some(
-                    KnownEntry::Summary(_) | KnownEntry::Rotation(_) | KnownEntry::RestoredRead(_)
-                )
-            )
+        let earlier = || before.contains(&entry_id(entry).map(str::to_owned));
+        if let Some((after, _)) = compaction(entry) {
+            return after.is_none() || earlier();
+        }
+        matches!(is_known(entry), Some(KnownEntry::RestoredRead(_))) && earlier()
     });
     without_runs(thread, &dead);
     let entries = std::mem::take(&mut thread.entries);
@@ -241,19 +239,22 @@ pub fn end_undo(thread: &mut Thread) {
         .map(str::to_owned)
         .collect();
     without_runs(thread, &rewound);
-    let runs: HashSet<String> = thread.runs.iter().map(|run| run.id.clone()).collect();
-    removed(
-        thread,
-        |entry| matches!(is_known(entry), Some(KnownEntry::Cut(cut)) if !runs.contains(&cut.through)),
-    );
-    while let Some(at) = thread
-        .entries
-        .iter()
-        .position(|entry| matches!(is_known(entry), Some(KnownEntry::Cut(_))))
-    {
+    loop {
+        let runs: HashSet<String> = thread.runs.iter().map(|run| run.id.clone()).collect();
+        removed(
+            thread,
+            |entry| matches!(is_known(entry), Some(KnownEntry::Cut(cut)) if !runs.contains(&cut.through)),
+        );
+        let Some(at) = thread
+            .entries
+            .iter()
+            .position(|entry| matches!(is_known(entry), Some(KnownEntry::Cut(_))))
+        else {
+            swept(thread);
+            return;
+        };
         permanent(thread, at);
     }
-    swept(thread);
 }
 
 /// Thoughts that never go back keep only their visible text.

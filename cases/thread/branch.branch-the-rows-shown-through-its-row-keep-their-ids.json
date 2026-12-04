@@ -1,0 +1,876 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.branch",
+	"name": "branch-the-rows-shown-through-its-row-keep-their-ids",
+	"input": {
+		"events": [
+			{
+				"kind": "configured",
+				"model": "m/one",
+				"effort": "high"
+			},
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "thread"
+				},
+				"name": "host",
+				"value": {
+					"tab": 1
+				}
+			},
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1,
+				"slots": {
+					"host": "kept"
+				}
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "a1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "a1"
+					}
+				],
+				"tokens": {
+					"input": 1,
+					"output": 2
+				},
+				"cost": {
+					"usd": 0.5,
+					"estimated": false
+				}
+			},
+			{
+				"kind": "message",
+				"id": "j1",
+				"at": 3,
+				"text": "j1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "j1",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "stepEnded",
+				"id": "a2",
+				"runId": "r1",
+				"at": 4,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "a2"
+					}
+				]
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j1",
+				"after": "a1"
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 5,
+				"end": "done"
+			},
+			{
+				"kind": "titled",
+				"title": "Mine",
+				"by": "person"
+			},
+			{
+				"kind": "usage",
+				"id": "u1",
+				"runId": "r1",
+				"at": 6,
+				"purpose": "title",
+				"tokens": {
+					"input": 1,
+					"output": 2
+				},
+				"cost": {
+					"usd": 0.5,
+					"estimated": false
+				}
+			},
+			{
+				"kind": "usage",
+				"id": "u2",
+				"at": 6,
+				"tokens": {
+					"input": 1,
+					"output": 2
+				},
+				"cost": {
+					"usd": 0.5,
+					"estimated": false
+				}
+			},
+			{
+				"kind": "custom",
+				"id": "c1",
+				"at": 7,
+				"owner": "host",
+				"payload": {
+					"rules": "a"
+				}
+			},
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 8,
+				"text": "q1"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 9
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 9,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 10,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 11,
+				"end": "done"
+			}
+		],
+		"rows": [
+			"m1",
+			"a1",
+			"j1",
+			"a2",
+			"c1",
+			"q1",
+			"s2",
+			"nobody"
+		]
+	},
+	"expected": {
+		"branches": [
+			{
+				"row": "m1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "Mine",
+					"titledBy": "person",
+					"model": "m/one",
+					"effort": "high",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "m1",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 5,
+							"end": "done",
+							"from": "t1",
+							"slots": {
+								"host": "kept"
+							}
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						}
+					],
+					"slots": {
+						"host": {
+							"tab": 1
+						}
+					}
+				}
+			},
+			{
+				"row": "a1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "Mine",
+					"titledBy": "person",
+					"model": "m/one",
+					"effort": "high",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "a1",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 5,
+							"end": "done",
+							"from": "t1",
+							"slots": {
+								"host": "kept"
+							}
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "a1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a1"
+								}
+							],
+							"tokens": {
+								"input": 1,
+								"output": 2
+							},
+							"cost": {
+								"usd": 0.5,
+								"estimated": false
+							}
+						}
+					],
+					"slots": {
+						"host": {
+							"tab": 1
+						}
+					}
+				}
+			},
+			{
+				"row": "j1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "Mine",
+					"titledBy": "person",
+					"model": "m/one",
+					"effort": "high",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "j1",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 5,
+							"end": "done",
+							"from": "t1",
+							"slots": {
+								"host": "kept"
+							}
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "a1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a1"
+								}
+							],
+							"tokens": {
+								"input": 1,
+								"output": 2
+							},
+							"cost": {
+								"usd": 0.5,
+								"estimated": false
+							}
+						},
+						{
+							"kind": "message",
+							"id": "j1",
+							"at": 3,
+							"runId": "r1",
+							"text": "j1",
+							"startsRun": false,
+							"taken": {
+								"after": "a1"
+							}
+						}
+					],
+					"slots": {
+						"host": {
+							"tab": 1
+						}
+					}
+				}
+			},
+			{
+				"row": "a2",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "Mine",
+					"titledBy": "person",
+					"model": "m/one",
+					"effort": "high",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "a2",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 5,
+							"end": "done",
+							"from": "t1",
+							"slots": {
+								"host": "kept"
+							}
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "a1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a1"
+								}
+							],
+							"tokens": {
+								"input": 1,
+								"output": 2
+							},
+							"cost": {
+								"usd": 0.5,
+								"estimated": false
+							}
+						},
+						{
+							"kind": "message",
+							"id": "j1",
+							"at": 3,
+							"runId": "r1",
+							"text": "j1",
+							"startsRun": false,
+							"taken": {
+								"after": "a1"
+							}
+						},
+						{
+							"kind": "step",
+							"id": "a2",
+							"at": 4,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a2"
+								}
+							]
+						}
+					],
+					"slots": {
+						"host": {
+							"tab": 1
+						}
+					}
+				}
+			},
+			{
+				"row": "c1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "Mine",
+					"titledBy": "person",
+					"model": "m/one",
+					"effort": "high",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "c1",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 5,
+							"end": "done",
+							"from": "t1",
+							"slots": {
+								"host": "kept"
+							}
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "a1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a1"
+								}
+							],
+							"tokens": {
+								"input": 1,
+								"output": 2
+							},
+							"cost": {
+								"usd": 0.5,
+								"estimated": false
+							}
+						},
+						{
+							"kind": "message",
+							"id": "j1",
+							"at": 3,
+							"runId": "r1",
+							"text": "j1",
+							"startsRun": false,
+							"taken": {
+								"after": "a1"
+							}
+						},
+						{
+							"kind": "step",
+							"id": "a2",
+							"at": 4,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a2"
+								}
+							]
+						},
+						{
+							"kind": "custom",
+							"id": "c1",
+							"at": 7,
+							"owner": "host",
+							"payload": {
+								"rules": "a"
+							}
+						}
+					],
+					"slots": {
+						"host": {
+							"tab": 1
+						}
+					}
+				}
+			},
+			{
+				"row": "q1",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "Mine",
+					"titledBy": "person",
+					"model": "m/one",
+					"effort": "high",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "q1",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 5,
+							"end": "done",
+							"from": "t1",
+							"slots": {
+								"host": "kept"
+							}
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "a1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a1"
+								}
+							],
+							"tokens": {
+								"input": 1,
+								"output": 2
+							},
+							"cost": {
+								"usd": 0.5,
+								"estimated": false
+							}
+						},
+						{
+							"kind": "message",
+							"id": "j1",
+							"at": 3,
+							"runId": "r1",
+							"text": "j1",
+							"startsRun": false,
+							"taken": {
+								"after": "a1"
+							}
+						},
+						{
+							"kind": "step",
+							"id": "a2",
+							"at": 4,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a2"
+								}
+							]
+						},
+						{
+							"kind": "custom",
+							"id": "c1",
+							"at": 7,
+							"owner": "host",
+							"payload": {
+								"rules": "a"
+							}
+						}
+					],
+					"slots": {
+						"host": {
+							"tab": 1
+						}
+					}
+				}
+			},
+			{
+				"row": "s2",
+				"thread": {
+					"version": 1,
+					"id": "b1",
+					"title": "Mine",
+					"titledBy": "person",
+					"model": "m/one",
+					"effort": "high",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "s2",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 5,
+							"end": "done",
+							"from": "t1",
+							"slots": {
+								"host": "kept"
+							}
+						},
+						{
+							"id": "r2",
+							"startedAt": 9,
+							"settledAt": 11,
+							"end": "done",
+							"from": "t1"
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "a1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a1"
+								}
+							],
+							"tokens": {
+								"input": 1,
+								"output": 2
+							},
+							"cost": {
+								"usd": 0.5,
+								"estimated": false
+							}
+						},
+						{
+							"kind": "message",
+							"id": "j1",
+							"at": 3,
+							"runId": "r1",
+							"text": "j1",
+							"startsRun": false,
+							"taken": {
+								"after": "a1"
+							}
+						},
+						{
+							"kind": "step",
+							"id": "a2",
+							"at": 4,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "a2"
+								}
+							]
+						},
+						{
+							"kind": "custom",
+							"id": "c1",
+							"at": 7,
+							"owner": "host",
+							"payload": {
+								"rules": "a"
+							}
+						},
+						{
+							"kind": "message",
+							"id": "m2",
+							"at": 9,
+							"runId": "r2",
+							"text": "m2",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "s2",
+							"at": 10,
+							"runId": "r2",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s2"
+								}
+							]
+						}
+					],
+					"slots": {
+						"host": {
+							"tab": 1
+						}
+					}
+				}
+			},
+			{
+				"row": "nobody"
+			}
+		]
+	}
+}

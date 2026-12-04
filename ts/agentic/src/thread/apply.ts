@@ -61,6 +61,10 @@ function openRun(thread: Thread, id: string): ThreadRun | ThreadRefusal {
 	return run.settledAt === undefined ? run : "settledRun";
 }
 
+/** Planned on a head that is gone, so it would never hold. */
+const unplanned = (thread: Thread, after: string | undefined): boolean =>
+	after !== undefined && !holdsId(thread, after);
+
 /** A new entry of a run in flight. */
 function runEntry(thread: Thread, entry: KnownEntry & { id: string; runId: string }): Applied {
 	const run = openRun(thread, entry.runId);
@@ -187,6 +191,7 @@ function toolResult(thread: Thread, event: EventOf<"toolResult">): Applied {
 /** The summary, its restored reads and the retired thoughts land together. One that holds deletes the reads of the summary it replaces. */
 function summary(thread: Thread, event: EventOf<"summary">): Applied {
 	const { kind, restored, retired: steps, ...rest } = event;
+	if (unplanned(thread, event.after)) return "stale";
 	if (event.runId !== undefined) {
 		const run = openRun(thread, event.runId);
 		if (typeof run === "string") return run;
@@ -343,6 +348,7 @@ export function applyEvent(thread: Thread, event: ThreadEvent): Applied {
 		case "summary":
 			return summary(thread, event);
 		case "rotation":
+			return unplanned(thread, event.after) ? "stale" : runEntry(thread, event);
 		case "skipped":
 		case "turnEnd":
 			return runEntry(thread, event);

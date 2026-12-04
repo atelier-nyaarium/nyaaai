@@ -49,6 +49,11 @@ fn open_run<'a>(thread: &'a Thread, id: &str) -> Result<&'a ThreadRun, ThreadRef
     }
 }
 
+/// Planned on a head that is gone, so it would never hold.
+fn unplanned(thread: &Thread, after: Option<&str>) -> bool {
+    after.is_some_and(|after| !holds_id(thread, after))
+}
+
 /// A new entry of a run in flight.
 fn run_entry(thread: &mut Thread, run_id: &str, id: &str, entry: KnownEntry) -> Applied {
     open_run(thread, run_id)?;
@@ -293,6 +298,9 @@ fn tool_result(thread: &mut Thread, event: ThreadEventToolResult) -> Applied {
 
 /// The summary, its restored reads and the retired thoughts land together. One that holds deletes the reads of the summary it replaces.
 fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
+    if unplanned(thread, event.after.as_deref()) {
+        return Err(ThreadRefusal::Stale);
+    }
     if let Some(run_id) = &event.run_id {
         open_run(thread, run_id)?;
     }
@@ -522,6 +530,9 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
         ThreadEvent::ToolResult(event) => tool_result(thread, event),
         ThreadEvent::Summary(event) => summary(thread, event),
         ThreadEvent::Rotation(event) => {
+            if unplanned(thread, event.after.as_deref()) {
+                return Err(ThreadRefusal::Stale);
+            }
             let (run_id, id) = (event.run_id.clone(), event.id.clone());
             let rotation = RotationEntry {
                 id: event.id,
