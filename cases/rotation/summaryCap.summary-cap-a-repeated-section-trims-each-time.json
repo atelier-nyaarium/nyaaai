@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.summaryCap",
+	"name": "summary-cap-a-repeated-section-trims-each-time",
+	"input": {
+		"summary": "## Decisions\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n## Goal\nKeep it.\n## Decisions\nEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE\n",
+		"maxSize": 65
+	},
+	"expected": {
+		"capped": "## Decisions\n[trimmed]\n## Goal\nKeep it.\n## Decisions\nE\n[trimmed]\n",
+		"length": 65
+	}
+}

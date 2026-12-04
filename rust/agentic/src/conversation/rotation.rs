@@ -3,9 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::slice;
-use std::sync::LazyLock;
 
-use nyaaai_contract::pattern::Pattern;
 use nyaaai_contract::shapes::history::{HistoryMessages, HistoryPart, HistoryRun, HistoryStep};
 use nyaaai_contract::shapes::thread::{Coverage, CoveredMessage, CoveredStep};
 use nyaaai_contract::text::{
@@ -56,12 +54,9 @@ impl<'a> From<&'a Rotation> for PlanCover<'a> {
 ////////////////////////////////
 //  Constants
 
-static HEADING: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::compile("^## [^\\r\\n]*(?:\\r?\\n|$)", "m").expect("a fixed pattern")
-});
 /// Sections a cap trims, first to last.
 const CUT_ORDER: [&str; 3] = ["Files and artifacts", "Current state", "Decisions"];
-const TRIMMED: &str = "[trimmed]\n";
+pub const TRIMMED: &str = "[trimmed]";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -443,18 +438,41 @@ fn end_trimmed(text: &str) -> &str {
     text.trim_end_matches(is_space)
 }
 
-struct Section {
-    heading: String,
+struct Section<'a> {
+    heading: &'a str,
     body: String,
 }
 
-fn joined(preamble: &str, parts: &[Section]) -> String {
+fn joined(preamble: &str, parts: &[Section<'_>]) -> String {
     let mut text = preamble.to_owned();
     for part in parts {
-        text.push_str(&part.heading);
+        text.push_str(part.heading);
         text.push_str(&part.body);
     }
     text
+}
+
+/// What comes before the first section, and each section. No heading inside fenced code.
+fn sections_of(text: &str) -> (String, Vec<Section<'_>>) {
+    let mut preamble = String::new();
+    let mut parts: Vec<Section<'_>> = Vec::new();
+    let mut fenced = false;
+    for line in text.split_inclusive('\n') {
+        if line.starts_with("```") {
+            fenced = !fenced;
+        } else if !fenced && line.starts_with("## ") {
+            parts.push(Section {
+                heading: line,
+                body: String::new(),
+            });
+            continue;
+        }
+        parts
+            .last_mut()
+            .map_or(&mut preamble, |part| &mut part.body)
+            .push_str(line);
+    }
+    (preamble, parts)
 }
 
 /// Trims "Files and artifacts", "Current state", then "Decisions" to fit, then cuts the end.
@@ -462,52 +480,28 @@ pub fn cap_summary_to_budget(summary: &str, max_size: usize) -> String {
     if text_length(summary) <= max_size {
         return summary.to_owned();
     }
-    let headings = HEADING.find_all(summary);
-    let Some(first) = headings.first() else {
-        return head_of(summary, max_size).to_owned();
-    };
-    let preamble = slice_text(summary, 0, first.start);
-    let mut parts: Vec<Section> = headings
-        .iter()
-        .enumerate()
-        .map(|(index, heading)| Section {
-            heading: heading.text.clone(),
-            body: slice_text(
-                summary,
-                heading.end,
-                headings
-                    .get(index + 1)
-                    .map_or(usize::MAX, |next| next.start),
-            )
-            .to_owned(),
-        })
-        .collect();
-    let marker = text_length(TRIMMED);
+    let (preamble, mut parts) = sections_of(summary);
+    // The line feed after the marker counts.
+    let marker = text_length(TRIMMED) + 1;
     for title in CUT_ORDER {
         let wanted = format!("## {title}");
-        let Some(found) = parts
-            .iter()
-            .position(|part| trim_text(&part.heading) == wanted)
-        else {
-            continue;
-        };
-        let current = text_length(&joined(preamble, &parts));
-        if current <= max_size {
-            break;
+        for at in 0..parts.len() {
+            let body = text_length(&parts[at].body);
+            if trim_text(parts[at].heading) != wanted || body <= marker {
+                continue;
+            }
+            let current = text_length(&joined(&preamble, &parts));
+            if current <= max_size {
+                break;
+            }
+            // So does the one before it.
+            let keep = body.saturating_sub(current - max_size + marker + 1);
+            let kept = end_trimmed(head_of(&parts[at].body, keep));
+            let feed = if keep == 0 { "" } else { "\n" };
+            parts[at].body = format!("{kept}{feed}{TRIMMED}\n");
         }
-        let excess = current - max_size;
-        let part = &mut parts[found];
-        let body = text_length(&part.body);
-        if body <= marker {
-            continue;
-        }
-        // The line feed before the marker counts.
-        let keep = body.saturating_sub(excess + marker + 1);
-        let kept = end_trimmed(head_of(&part.body, keep));
-        let feed = if keep == 0 { "" } else { "\n" };
-        part.body = format!("{kept}{feed}{TRIMMED}");
     }
-    let capped = joined(preamble, &parts);
+    let capped = joined(&preamble, &parts);
     if text_length(&capped) <= max_size {
         capped
     } else {

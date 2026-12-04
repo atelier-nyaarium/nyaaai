@@ -105,13 +105,17 @@ pub fn window_of(view: Option<&SizedView>) -> Window {
     }
 }
 
-/// The pool leaves out the fixed blocks.
+/// What the pool leaves for rules and tools.
+pub fn fixed_tokens_of(view: Option<&SizedView>) -> f64 {
+    reserved(FIXED_TOKENS, window_tokens_of(view))
+}
+
 pub fn budget_of(view: Option<&SizedView>) -> Budget {
     let Window {
         prompt_tokens,
         output_tokens,
     } = window_of(view);
-    let pool_tokens = 0f64.max(prompt_tokens - reserved(FIXED_TOKENS, window_tokens_of(view)));
+    let pool_tokens = 0f64.max(prompt_tokens - fixed_tokens_of(view));
     Budget {
         pool_tokens,
         keep_tokens: (pool_tokens * KEEP_SHARE).floor(),

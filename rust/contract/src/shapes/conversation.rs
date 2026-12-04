@@ -16,6 +16,8 @@ pub struct ToolListing {
     pub input_schema: Record<Value>,
     pub concurrent: Option<()>,
     pub parks: Option<()>,
+    pub restores: Option<()>,
+    pub pinned: Option<()>,
 }
 
 impl Shape for ToolListing {
@@ -32,12 +34,20 @@ impl Shape for ToolListing {
         let parks = shape::optional(object, "parks", at, |value, at| {
             shape::is_flag(value, at, true)
         })?;
+        let restores = shape::optional(object, "restores", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let pinned = shape::optional(object, "pinned", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         Ok(Self {
             name,
             description,
             input_schema,
             concurrent,
             parks,
+            restores,
+            pinned,
         })
     }
 
@@ -54,6 +64,12 @@ impl Shape for ToolListing {
         }
         if self.parks.is_some() {
             object.insert("parks", Value::Bool(true));
+        }
+        if self.restores.is_some() {
+            object.insert("restores", Value::Bool(true));
+        }
+        if self.pinned.is_some() {
+            object.insert("pinned", Value::Bool(true));
         }
         Value::Object(object)
     }
@@ -89,6 +105,7 @@ pub struct ConversationOptions {
     pub rules: Vec<PromptSection>,
     pub tools: Vec<ToolListing>,
     pub step_cap: Option<u64>,
+    pub uncached: Option<()>,
 }
 
 impl Shape for ConversationOptions {
@@ -108,6 +125,9 @@ impl Shape for ConversationOptions {
         let step_cap = shape::optional(object, "stepCap", at, |value, at| {
             shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
         })?;
+        let uncached = shape::optional(object, "uncached", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         Ok(Self {
             use_,
             tag,
@@ -115,6 +135,7 @@ impl Shape for ConversationOptions {
             rules,
             tools,
             step_cap,
+            uncached,
         })
     }
 
@@ -138,6 +159,9 @@ impl Shape for ConversationOptions {
         );
         if let Some(held) = &self.step_cap {
             object.insert("stepCap", Value::Number(*held as f64));
+        }
+        if self.uncached.is_some() {
+            object.insert("uncached", Value::Bool(true));
         }
         Value::Object(object)
     }
@@ -217,6 +241,7 @@ pub struct ToolCall {
     pub index: u64,
     pub tool: String,
     pub input: Value,
+    pub restores: Option<()>,
 }
 
 impl Shape for ToolCall {
@@ -228,6 +253,9 @@ impl Shape for ToolCall {
         let index = shape::required(object, "index", at, shape::natural)?;
         let tool = shape::required(object, "tool", at, shape::text)?;
         let input = shape::required(object, "input", at, shape::any)?;
+        let restores = shape::optional(object, "restores", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         Ok(Self {
             id,
             run_id,
@@ -235,6 +263,7 @@ impl Shape for ToolCall {
             index,
             tool,
             input,
+            restores,
         })
     }
 
@@ -246,6 +275,9 @@ impl Shape for ToolCall {
         object.insert("index", Value::Number(self.index as f64));
         object.insert("tool", Value::from(self.tool.as_str()));
         object.insert("input", self.input.clone());
+        if self.restores.is_some() {
+            object.insert("restores", Value::Bool(true));
+        }
         Value::Object(object)
     }
 }
@@ -351,11 +383,36 @@ impl Shape for ToolAnswerResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct CompactionModel {
+    pub model: String,
+    pub effort: Option<crate::shapes::step::Effort>,
+}
+
+impl Shape for CompactionModel {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let model = shape::required(object, "model", at, shape::text)?;
+        let effort = shape::optional(object, "effort", at, crate::shapes::step::Effort::decode_at)?;
+        Ok(Self { model, effort })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("model", Value::from(self.model.as_str()));
+        if let Some(held) = &self.effort {
+            object.insert("effort", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum HostRequest {
     Event(HostRequestEvent),
     State(HostRequestState),
     Tool(HostRequestTool),
     Seen(HostRequestSeen),
+    Compactor(HostRequestCompactor),
 }
 
 impl Shape for HostRequest {
@@ -366,6 +423,7 @@ impl Shape for HostRequest {
             "state" => HostRequestState::decode_at(value, at).map(Self::State),
             "tool" => HostRequestTool::decode_at(value, at).map(Self::Tool),
             "seen" => HostRequestSeen::decode_at(value, at).map(Self::Seen),
+            "compactor" => HostRequestCompactor::decode_at(value, at).map(Self::Compactor),
             _ => Err(shape::no_branch(at, "kind")),
         }
     }
@@ -376,6 +434,7 @@ impl Shape for HostRequest {
             Self::State(held) => held.encode(),
             Self::Tool(held) => held.encode(),
             Self::Seen(held) => held.encode(),
+            Self::Compactor(held) => held.encode(),
         }
     }
 }
@@ -481,6 +540,25 @@ impl Shape for HostRequestSeen {
             "files",
             Value::Array(self.files.iter().map(|held| held.encode()).collect()),
         );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HostRequestCompactor {}
+
+impl Shape for HostRequestCompactor {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "compactor")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("compactor"));
         Value::Object(object)
     }
 }
@@ -881,10 +959,21 @@ pub enum ConversationRefusal {
     NoRun,
     Taken,
     Nothing,
+    NoModel,
+    Stopped,
+    Failed,
 }
 
 impl ConversationRefusal {
-    pub const ALL: [Self; 4] = [Self::Busy, Self::NoRun, Self::Taken, Self::Nothing];
+    pub const ALL: [Self; 7] = [
+        Self::Busy,
+        Self::NoRun,
+        Self::Taken,
+        Self::Nothing,
+        Self::NoModel,
+        Self::Stopped,
+        Self::Failed,
+    ];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -892,6 +981,9 @@ impl ConversationRefusal {
             Self::NoRun => "noRun",
             Self::Taken => "taken",
             Self::Nothing => "nothing",
+            Self::NoModel => "noModel",
+            Self::Stopped => "stopped",
+            Self::Failed => "failed",
         }
     }
 
@@ -926,6 +1018,7 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "MessageInput" => MessageInput::decode_at(value, at).map(|held| held.encode()),
         "ToolCall" => ToolCall::decode_at(value, at).map(|held| held.encode()),
         "ToolAnswer" => ToolAnswer::decode_at(value, at).map(|held| held.encode()),
+        "CompactionModel" => CompactionModel::decode_at(value, at).map(|held| held.encode()),
         "HostRequest" => HostRequest::decode_at(value, at).map(|held| held.encode()),
         "LiveFrame" => LiveFrame::decode_at(value, at).map(|held| held.encode()),
         "StopReason" => StopReason::decode_at(value, at).map(|held| held.encode()),

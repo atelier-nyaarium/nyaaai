@@ -1,0 +1,405 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "run-compact-above-then-uncut-brings-the-runs-back",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna",
+			"anthropic/claude-opus-5.5"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"{\\\"summary\\\":\\\"Read both.\\\"}\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": [
+				{
+					"kind": "runStarted",
+					"id": "r1",
+					"at": 1794052790100
+				},
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052790100,
+					"text": "m1"
+				},
+				{
+					"kind": "messageBound",
+					"message": "m1",
+					"runId": "r1",
+					"startsRun": true
+				},
+				{
+					"kind": "stepEnded",
+					"id": "s1",
+					"runId": "r1",
+					"at": 1794052790101,
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}"
+						}
+					]
+				},
+				{
+					"kind": "toolResult",
+					"runId": "r1",
+					"stepId": "s1",
+					"index": 0,
+					"status": "ok",
+					"result": {
+						"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+						"isError": false
+					}
+				},
+				{
+					"kind": "runSettled",
+					"runId": "r1",
+					"at": 1794052790102,
+					"end": "done"
+				},
+				{
+					"kind": "runStarted",
+					"id": "r2",
+					"at": 1794052790200
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 1794052790200,
+					"text": "m2"
+				},
+				{
+					"kind": "messageBound",
+					"message": "m2",
+					"runId": "r2",
+					"startsRun": true
+				},
+				{
+					"kind": "stepEnded",
+					"id": "s2",
+					"runId": "r2",
+					"at": 1794052790201,
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"b\"}"
+						}
+					]
+				},
+				{
+					"kind": "toolResult",
+					"runId": "r2",
+					"stepId": "s2",
+					"index": 0,
+					"status": "ok",
+					"result": {
+						"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+						"isError": false
+					}
+				},
+				{
+					"kind": "runSettled",
+					"runId": "r2",
+					"at": 1794052790202,
+					"end": "done"
+				}
+			]
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true,
+					"restores": true
+				},
+				{
+					"name": "notes",
+					"description": "Reads the notes.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {},
+						"additionalProperties": false
+					},
+					"pinned": true
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": [],
+			"compactor": {
+				"model": "anthropic/claude-opus-5.5"
+			}
+		},
+		"steps": [
+			{
+				"kind": "compactAbove",
+				"row": "s2"
+			},
+			{
+				"kind": "uncut"
+			}
+		],
+		"hooks": [],
+		"promptLimits": {
+			"openai/gpt-6-luna": 1000
+		}
+	},
+	"expected": {
+		"trace": [
+			{
+				"kind": "compactor"
+			},
+			{
+				"kind": "request",
+				"url": "https://openrouter.ai/api/v1/chat/completions",
+				"body": {
+					"model": "anthropic/claude-opus-5.5",
+					"messages": [
+						{
+							"role": "system",
+							"content": "# Summary\n\nYou keep the working memory of an agent. Its older turns are being removed from its context, and it continues from your summary alone. Anything you leave out is lost.\n\nYou get the current summary, if there is one, and the turns being removed. Answer with the complete updated summary.\n\nUse these sections in this order. Write \"None\" under an empty one.\n\n## Goal\nWhat the user wants overall, in their words where possible. Carry it forward unchanged unless the user changed it.\n\n## User instructions\nRules, preferences and choices the user stated about how to work. Quote them.\n\n## Procedures\nHow the work is done here: what the agent would otherwise have to find out again. The exact command that works. How a tool is driven, step by step. The order the person agreed to. What was tried and failed, and what to do instead.\nCopy every procedure in the current summary that still holds, word for word. Add one for each thing the next steps need that the agent learned in the removed turns. Remove one only when a later turn replaced it.\n\n## Decisions\nEach choice made and why. Include what was ruled out, so it is not tried again.\n\n## Files and artifacts\nEvery file read, created, edited or deleted, by exact path, with one line on what was done or learned. Also commands, branches, commits, URLs and IDs worth reusing.\n\n## Current state\nWhat is done and verified, and what is done but not yet verified. Say which.\n\n## Open problems\nUnresolved errors with the exact message, and questions waiting on the user.\n\n## Next steps\nWhat the agent was about to do, in order.\n\nRules:\n- Merge into the current summary. Keep every item that is still true. Update an item when the turns change it. Mark finished work done in a few words rather than deleting it.\n- Remove an item only when a later turn supersedes it, or when it is content the agent can get back by reading a file or running a command again. Then keep the path or command.\n- Copy exact strings exactly: paths, identifiers, commands, error messages, numbers, versions.\n- Write only what the turns show. Do not assume the outcome of anything not seen.\n- Terse bullets. No narrative, no turn-by-turn retelling.\n- Stay under 200 characters. If you must cut, shorten Files and artifacts first, then Current state, then Decisions. Never cut Goal, User instructions or Procedures."
+						},
+						{
+							"role": "user",
+							"content": "<current_summary>\nNone\n</current_summary>\n\n<removed_turns>\nUSER: m1\nTOOL CALL read: {\"path\":\"a\"}\nTOOL RESULT read: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nUSER: m2\nTOOL CALL read: {\"path\":\"b\"}\nTOOL RESULT read: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n</removed_turns>\n\n<restore_candidates>\nNone\n</restore_candidates>"
+						}
+					],
+					"stream": true,
+					"session_id": "x1",
+					"provider": {
+						"zdr": true,
+						"data_collection": "deny",
+						"require_parameters": true
+					},
+					"response_format": {
+						"type": "json_schema",
+						"json_schema": {
+							"name": "summary",
+							"strict": true,
+							"schema": {
+								"type": "object",
+								"properties": {
+									"summary": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"summary"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "cut",
+					"id": "x5",
+					"at": 1794052800000,
+					"mode": "compact",
+					"through": "r2",
+					"summary": {
+						"text": "Read both.",
+						"tokens": {
+							"input": 100,
+							"output": 10
+						},
+						"cost": {
+							"usd": 0.001,
+							"estimated": false
+						}
+					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "uncut",
+					"cut": "x5"
+				}
+			}
+		],
+		"results": [
+			{
+				"action": "compactAbove",
+				"id": "x5"
+			},
+			{
+				"action": "uncut"
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052790200,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1794052790100,
+					"settledAt": 1794052790102,
+					"end": "done"
+				},
+				{
+					"id": "r2",
+					"startedAt": 1794052790200,
+					"settledAt": 1794052790202,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052790100,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 1794052790101,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}",
+							"status": "ok",
+							"result": {
+								"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false
+							}
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 1794052790200,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 1794052790201,
+					"runId": "r2",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"b\"}",
+							"status": "ok",
+							"result": {
+								"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false
+							}
+						}
+					]
+				}
+			],
+			"pruned": {
+				"tokens": {
+					"input": 100,
+					"output": 10
+				},
+				"cost": {
+					"usd": 0.001,
+					"estimated": false
+				}
+			}
+		}
+	}
+}

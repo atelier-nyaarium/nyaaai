@@ -305,7 +305,7 @@ impl Drop for Holding {
     }
 }
 
-fn empty_notice(kind: NoticeKind) -> Notice {
+pub fn empty_notice(kind: NoticeKind) -> Notice {
     Notice {
         kind,
         status: None,

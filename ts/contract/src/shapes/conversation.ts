@@ -5,6 +5,7 @@ import { shapeSet } from "../shape";
 import { ErrorStatus, GateWaiting } from "./health";
 import { VisibleFile } from "./history";
 import { ModelUse } from "./model";
+import { Effort } from "./step";
 import { CallEffect, CallStatus, Slots, StepPart, StepProducer, TurnOutcome } from "./thread";
 import { ThreadEvent } from "./threadEvent";
 import { CallTag } from "./usage";
@@ -22,6 +23,10 @@ export const ToolListing = z.object({
 	concurrent: z.literal(true).exactOptional(),
 	/** A call ends the run to ask a person; the host is not asked to run it. */
 	parks: z.literal(true).exactOptional(),
+	/** A read the engine may run again after a compaction. */
+	restores: z.literal(true).exactOptional(),
+	/** A read the engine runs again after every compaction. */
+	pinned: z.literal(true).exactOptional(),
 });
 export type ToolListing = z.infer<typeof ToolListing>;
 
@@ -39,6 +44,8 @@ export const ConversationOptions = z.object({
 	tools: z.array(ToolListing),
 	/** Steps a run may take; none when absent. */
 	stepCap: z.int().min(1).exactOptional(),
+	/** Its requests write no prompt cache. */
+	uncached: z.literal(true).exactOptional(),
 });
 export type ConversationOptions = z.infer<typeof ConversationOptions>;
 
@@ -69,6 +76,8 @@ export const ToolCall = z.object({
 	tool: z.string(),
 	/** Checked against the listing's schema. */
 	input: z.unknown(),
+	/** A read run again after a compaction; no step asked for it. */
+	restores: z.literal(true).exactOptional(),
 });
 export type ToolCall = z.infer<typeof ToolCall>;
 
@@ -83,6 +92,10 @@ export const ToolAnswer = z.object({
 });
 export type ToolAnswer = z.infer<typeof ToolAnswer>;
 
+/** The model a compaction is made with. */
+export const CompactionModel = z.object({ model: z.string(), effort: Effort.exactOptional() });
+export type CompactionModel = z.infer<typeof CompactionModel>;
+
 /** What a conversation asks its host; each waits for the answer. */
 export const HostRequest = z.discriminatedUnion("kind", [
 	/** Answered once stored. */
@@ -93,6 +106,8 @@ export const HostRequest = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("tool"), call: ToolCall }),
 	/** The files the next request has in view. */
 	z.object({ kind: z.literal("seen"), runId: z.string(), files: z.array(VisibleFile) }),
+	/** Answers a `CompactionModel`, or null. */
+	z.object({ kind: z.literal("compactor") }),
 ]);
 export type HostRequest = z.infer<typeof HostRequest>;
 
@@ -156,6 +171,12 @@ export const ConversationRefusal = z.enum([
 	"taken",
 	/** The record holds nothing this applies to. */
 	"nothing",
+	/** No compaction model is set. */
+	"noModel",
+	/** A person stopped it. */
+	"stopped",
+	/** The summary could not be made. */
+	"failed",
 ]);
 export type ConversationRefusal = z.infer<typeof ConversationRefusal>;
 
@@ -167,6 +188,7 @@ export const conversationSet = shapeSet("conversation", {
 	MessageInput,
 	ToolCall,
 	ToolAnswer,
+	CompactionModel,
 	HostRequest,
 	LiveFrame,
 	StopReason,

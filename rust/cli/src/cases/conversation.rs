@@ -20,7 +20,9 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::id::{CountedIds, Ids};
 use nyaaai_contract::json::{Record, Value, parse_json};
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::conversation::{LiveFrame, StopReason, ToolAnswer, ToolCall};
+use nyaaai_contract::shapes::conversation::{
+    CompactionModel, LiveFrame, StopReason, ToolAnswer, ToolCall,
+};
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::provider::ProviderEntry;
 use nyaaai_contract::shapes::thread_event::ThreadEvent;
@@ -90,6 +92,8 @@ struct Harness {
     wheel: Arc<TimerWheel>,
     answers: Mutex<HashMap<String, VecDeque<ToolAnswer>>>,
     states: Mutex<VecDeque<Option<String>>>,
+    /// Absent: the host has no such method.
+    compactor: Option<Option<CompactionModel>>,
 }
 
 /// The host: every crossing traced, hooks started inside it.
@@ -146,18 +150,12 @@ fn kind_name(value: &Value) -> String {
 }
 
 /// The thing a crossing counts as, for hooks.
-fn thing_of(crossing: &ConversationCrossing) -> Option<String> {
+fn thing_of(crossing: &ConversationCrossing) -> String {
     match crossing {
-        ConversationCrossing::Store(held) => {
-            Some(format!("store {}", kind_name(&held.event.encode())))
-        }
-        ConversationCrossing::Tool(held) => Some(format!("tool {}", held.call.tool)),
-        ConversationCrossing::State(_) => Some("state".to_owned()),
-        ConversationCrossing::Seen(_) => Some("seen".to_owned()),
-        ConversationCrossing::Live(held) => {
-            Some(format!("live {}", kind_name(&held.frame.encode())))
-        }
-        ConversationCrossing::Request(_) => None,
+        ConversationCrossing::Store(held) => format!("store {}", kind_name(&held.event.encode())),
+        ConversationCrossing::Tool(held) => format!("tool {}", held.call.tool),
+        ConversationCrossing::Live(held) => format!("live {}", kind_name(&held.frame.encode())),
+        _ => kind_name(&crossing.encode()),
     }
 }
 
@@ -167,14 +165,17 @@ fn thing_when(when: &ConversationWhen) -> (String, u64) {
         ConversationWhen::Tool(held) => (format!("tool {}", held.tool), held.nth),
         ConversationWhen::State(held) => ("state".to_owned(), held.nth),
         ConversationWhen::Seen(held) => ("seen".to_owned(), held.nth),
+        ConversationWhen::Compactor(held) => ("compactor".to_owned(), held.nth),
         ConversationWhen::Live(held) => (format!("live {}", held.frame), held.nth),
+        ConversationWhen::Request(held) => ("request".to_owned(), held.nth),
     }
 }
 
-/// No fault at a frame, and no hung store.
+/// No fault at a frame or a request, and no hung store.
 fn refused_fault(fault: &ConversationFault) -> Option<String> {
     let at = match (&fault.when, fault.fault) {
         (ConversationWhen::Live(_), _) => "live",
+        (ConversationWhen::Request(_), _) => "request",
         (ConversationWhen::Store(_), ConversationFaultFault::Hang) => "store",
         _ => return None,
     };
@@ -219,6 +220,7 @@ fn action_of(action: &ConversationAction) -> ConversationAnswerAction {
         ConversationAction::Rewind(_) => ConversationAnswerAction::Rewind,
         ConversationAction::Redo(_) => ConversationAnswerAction::Redo,
         ConversationAction::ClearAbove(_) => ConversationAnswerAction::ClearAbove,
+        ConversationAction::CompactAbove(_) => ConversationAnswerAction::CompactAbove,
         ConversationAction::Uncut(_) => ConversationAnswerAction::Uncut,
         ConversationAction::Branch(_) => ConversationAnswerAction::Branch,
     }
@@ -232,6 +234,7 @@ fn answer(action: ConversationAnswerAction) -> ConversationAnswer {
         id: None,
         branch: None,
         refusal: None,
+        notice: None,
         now_ms: None,
         threw: None,
     }
@@ -354,6 +357,27 @@ impl Harness {
                     }
                 })
             }
+            ConversationAction::CompactAbove(held) => {
+                let harness = Arc::clone(self);
+                let out = talk.compact_above(&held.row);
+                Box::pin(async move {
+                    match out.await {
+                        Ok(Ok(cut)) => {
+                            *locked(&harness.cut) = Some(cut.clone());
+                            Ok(ConversationAnswer {
+                                id: Some(cut),
+                                ..answer(kind)
+                            })
+                        }
+                        Ok(Err(refused)) => Ok(ConversationAnswer {
+                            refusal: Some(refused.refusal),
+                            notice: refused.notice.map(|held| held.kind.as_str().to_owned()),
+                            ..answer(kind)
+                        }),
+                        Err(error) => Err(threw_of(&error)),
+                    }
+                })
+            }
             ConversationAction::Uncut(_) => {
                 let cut = locked(&self.cut).clone().unwrap_or_default();
                 settled(kind, talk.uncut(&cut), |(), done| done)
@@ -375,7 +399,6 @@ impl Harness {
     fn cross(self: &Arc<Self>, crossing: ConversationCrossing) -> Option<ConversationFaultFault> {
         let thing = thing_of(&crossing);
         locked(&self.trace).push(crossing);
-        let thing = thing?;
         let nth = {
             let mut counts = locked(&self.counts);
             let count = counts.entry(thing.clone()).or_insert(0);
@@ -480,6 +503,16 @@ impl ConversationHost for Host {
         answered(ConversationAnswerThrew::Seen, fault, || Ok(()))
     }
 
+    fn compactor(&self) -> BoxFuture<'static, Result<Option<CompactionModel>, ConversationError>> {
+        let Some(model) = self.0.compactor.clone() else {
+            return Box::pin(async { Ok(None) });
+        };
+        let fault = self.0.cross(ConversationCrossing::Compactor(
+            ConversationCrossingCompactor {},
+        ));
+        answered(ConversationAnswerThrew::Compactor, fault, || Ok(model))
+    }
+
     fn live(&self, frame: &LiveFrame) {
         self.0
             .cross(ConversationCrossing::Live(ConversationCrossingLive {
@@ -508,6 +541,7 @@ impl Scripted {
         entries: &[ProviderEntry],
         keys: &Record<K>,
         rows: &[String],
+        prompt_limits: Record<i64>,
         exchanges: &[ConversationReply],
         scheduler: &Arc<FakeScheduler>,
         sent: Sent,
@@ -523,7 +557,7 @@ impl Scripted {
         }
         let registry = Arc::new(ScriptedModelRegistry::empty());
         registry.set_rows(rows_of(rows)?);
-        let script = Script::new(&registry);
+        let script = Script::new(&registry, prompt_limits);
         let host = KindDeps {
             runtime: runtime(),
             fetch: Arc::new(Watched {
@@ -581,6 +615,7 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
         &input.entries,
         &input.keys,
         &input.rows,
+        input.prompt_limits.unwrap_or_default(),
         &input.exchanges,
         &scheduler,
         Box::new(move |_, body| locked(&told).push(body)),
@@ -602,6 +637,8 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
             answer: question.answer,
             deadline_ms: question.deadline_ms.map(|ms| ms as i64),
             signal: None,
+            ready: None,
+            live: None,
         },
     )
     .await
@@ -659,6 +696,7 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
                 .collect(),
         ),
         states: Mutex::new(input.host.states.iter().cloned().collect()),
+        compactor: input.host.compactor.clone(),
     });
 
     let told = Arc::clone(&harness);
@@ -666,10 +704,11 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         &input.entries,
         &input.keys,
         &input.rows,
+        input.prompt_limits.clone().unwrap_or_default(),
         &input.exchanges,
         &scheduler,
         Box::new(move |url, body| {
-            locked(&told.trace).push(ConversationCrossing::Request(ConversationCrossingRequest {
+            told.cross(ConversationCrossing::Request(ConversationCrossingRequest {
                 url: url.to_owned(),
                 body,
             }));
@@ -683,6 +722,7 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         ids: Arc::clone(&harness.ids) as Arc<dyn Ids + Send + Sync>,
         thread: start,
         options: input.options.clone(),
+        ready: None,
     });
     *locked(&harness.talk) = Some(talk.clone());
 

@@ -1,0 +1,222 @@
+// Conversation cases where history outgrows its window. Every value is made up.
+
+import type { StepPart } from "@nyaaai/contract/shapes/thread";
+import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
+import type { CaseSource } from "../caseAdapter";
+import type { Json } from "./codecFixtures";
+import { advance, hook, interrupt, OPTIONS, ok, onLive, onTool, READ, run, says, send, uncut } from "./conversation";
+import { LUNA, OPUS, START } from "./lifecycleKit";
+import { opened, result, runs, settled, step, summary } from "./threadKit";
+
+////////////////////////////////
+//  Interfaces & Types
+
+/** A past call: its tool, arguments, result, and what it touched. */
+type Past = readonly [tool: string, args: string, text: string, effect?: object];
+
+////////////////////////////////
+//  Constants
+
+/** History rotates past 2000 characters. What is kept, a summary and the restored reads get 200 each. */
+const SMALL = 1000;
+
+const THEN = START - 10_000;
+
+const BUSY = {
+	status: 429,
+	headers: [["content-type", "application/json"]],
+	chunks: ['{"error":{"code":429,"message":"The upstream is busy."}}'],
+};
+
+const NOTES = {
+	name: "notes",
+	description: "Reads the notes.",
+	inputSchema: { type: "object", properties: {}, additionalProperties: false },
+	pinned: true,
+};
+
+const RESTORES = { ...OPTIONS, tools: [{ ...READ, restores: true }, NOTES] };
+
+/** Two of them do not fit. */
+const LONG = "x".repeat(1100);
+
+const path = (file: string): string => JSON.stringify({ path: file });
+
+////////////////////////////////
+//  Functions & Helpers
+
+/** Run `r<n>`: message `m<n>`, then step `s<n>` with these calls. */
+function past(n: number, ...each: Past[]): ThreadEvent[] {
+	const at = THEN + n * 100;
+	const asked = each.map(([tool, args], index): StepPart => ({ kind: "call", index, tool, arguments: args }));
+	return [
+		...opened(n, at),
+		step(`r${n}`, `s${n}`, at + 1, asked),
+		...each.map(([, , text, effect], index) =>
+			result(`r${n}`, `s${n}`, index, {
+				result: { text, isError: false },
+				...(effect === undefined ? {} : { effect: effect as never }),
+			}),
+		),
+		settled(`r${n}`, at + 2),
+	];
+}
+
+/** Run `r<n>`, where summary `c1` landed before its step. */
+const summedIn = (n: number, held: object): ThreadEvent[] => [
+	...opened(n, THEN + n * 100),
+	summary("c1", `r${n}`, THEN + n * 100, held),
+	step(`r${n}`, `s${n}`, THEN + n * 100 + 1),
+	settled(`r${n}`, THEN + n * 100 + 2),
+];
+
+const record = (...events: ThreadEvent[][]): Json => ({ id: "t1", model: LUNA, events: events.flat() });
+
+/** Reads of `a` and `b`, too long together. */
+const TWO_LONG = record(past(1, ["read", path("a"), LONG]), past(2, ["read", path("b"), LONG]));
+
+const summed = (text: string, ...restore: number[]): Json => says(JSON.stringify({ summary: text, restore }));
+
+const host = (answers: Json = {}, over: Json = {}): Json => ({
+	answers,
+	states: [],
+	compactor: { model: OPUS },
+	...over,
+});
+
+const failed = (text: string): Json => ({ status: "failed", result: { text, isError: true } });
+
+const refuses: Json = {
+	status: 400,
+	headers: [["content-type", "application/json"]],
+	chunks: ['{"error":{"code":400,"message":"Bad request."}}'],
+};
+
+const onRequest = (nth = 1) => ({ kind: "request", nth });
+const onCompactor = { kind: "compactor", nth: 1 };
+const compactAbove = (row: string): Json => ({ kind: "compactAbove", row });
+
+const compacts = (name: string, held: Json): CaseSource =>
+	run(name, {
+		rows: [LUNA, OPUS],
+		promptLimits: { [LUNA]: SMALL },
+		thread: TWO_LONG,
+		options: RESTORES,
+		host: host(),
+		steps: [send("Go on.")],
+		...held,
+	});
+
+////////////////////////////////
+//  Cases
+
+export const compactionCases: CaseSource[] = [
+	compacts("run-a-stale-read-is-elided-without-a-summary", {
+		exchanges: [says("Done.")],
+		thread: record(
+			past(1, ["read", path("a"), LONG + LONG, { kind: "read", file: "a", from: 1, to: 9 }]),
+			past(2, ["write", path("a"), "ok", { kind: "written", files: ["a"] }]),
+		),
+	}),
+	compacts("run-a-compaction-restores-pinned-and-picked-reads", {
+		exchanges: [summed("## Goal\nShip it.", 2), says("Done.")],
+		thread: record(
+			past(1, ["notes", "{}", "Use tabs."], ["read", path("a"), LONG]),
+			past(2, ["read", path("b"), LONG]),
+			[
+				...opened(3, THEN + 300),
+				step("r3", "s3", THEN + 301, [
+					{ kind: "thought", type: "reasoning.text", segments: [{ kind: "content", text: "Hm." }] },
+					{ kind: "text", text: "Kept." },
+				]),
+				settled("r3", THEN + 302),
+			],
+		),
+		host: host({
+			notes: [ok("Use spaces.")],
+			read: [{ ...ok("two"), effect: { kind: "read", file: "b", from: 1, to: 1, whole: true } }],
+		}),
+	}),
+	compacts("run-turns-past-the-summarizers-window-go-in-pieces", {
+		promptLimits: { [LUNA]: SMALL, [OPUS]: SMALL },
+		exchanges: [says('{"summary":"First."}'), summed("First, then second."), says("Done.")],
+		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
+	}),
+	compacts("run-a-pick-over-the-budget-is-named-with-the-rest", {
+		exchanges: [summed("Short.", 1, 2), says("Done.")],
+		host: host({ read: [ok("z".repeat(300))] }),
+	}),
+	compacts("run-a-pick-that-fails-is-restored-as-its-error", {
+		exchanges: [summed("Short.", 1), says("Done.")],
+		host: host({ read: [failed("No such file.")] }),
+	}),
+	compacts("run-no-compaction-model-drops-history", {
+		exchanges: [says("Done.")],
+		host: host({}, { compactor: null }),
+	}),
+	compacts("run-a-summary-never-in-its-schema-stands-as-text", {
+		exchanges: [says("Plain."), says("Plain."), says("Plain."), says("Done.")],
+	}),
+	compacts("run-an-empty-summary-drops-history", { exchanges: [summed(" "), says("Done.")] }),
+	compacts("run-a-failed-summarizer-ends-the-run-and-drops-nothing", { exchanges: [says("Plain."), refuses] }),
+	compacts("run-a-stop-during-the-summarizers-request", {
+		exchanges: [summed("Short.")],
+		hooks: [hook(onRequest(), interrupt)],
+	}),
+	compacts("run-a-stop-as-a-held-summary-is-released-sends-nothing", {
+		exchanges: [BUSY, summed("Short."), says("Done.")],
+		hooks: [
+			...["One.", "Two.", "Three."].map((text) => hook(onLive("held"), { kind: "steer", message: { text } })),
+			hook(onLive("held"), advance(120_000)),
+			hook(onLive("released"), interrupt),
+		],
+	}),
+	compacts("run-a-stop-during-a-restored-read-lands-the-summary", {
+		exchanges: [summed("Short.", 1, 2)],
+		host: host({ read: [ok("one"), ok("two")] }),
+		hooks: [hook(onTool("read", 2), interrupt)],
+	}),
+	compacts("run-a-second-compaction-carries-the-first", {
+		exchanges: [summed("Both.", 1), says("Done.")],
+		thread: record(
+			past(1, ["read", path("a"), "one"]),
+			summedIn(2, {
+				text: "First.",
+				covers: runs("r1"),
+				restored: [
+					{ id: "c1/0", callId: "c1/0", tool: "read", arguments: path("a"), text: "one", isError: false },
+				],
+			}),
+			past(3, ["read", path("b"), LONG + LONG]),
+		),
+		host: host({ read: [ok("one again")] }),
+	}),
+
+	compacts("run-compact-above-then-a-send-carries-its-summary", {
+		exchanges: [says('{"summary":"Read a."}'), says("Done.")],
+		steps: [compactAbove("s1"), send("Go on.")],
+	}),
+	compacts("run-compact-above-then-uncut-brings-the-runs-back", {
+		exchanges: [says('{"summary":"Read both."}')],
+		steps: [compactAbove("s2"), uncut],
+	}),
+	compacts("run-compact-above-under-a-later-summary-covers-only-its-rows", {
+		exchanges: [says('{"summary":"Read a."}')],
+		thread: record(
+			past(1, ["read", path("a"), "one"]),
+			past(2, ["read", path("b"), "two"]),
+			summedIn(3, { text: "Read a and b.", covers: runs("r1", "r2") }),
+		),
+		steps: [compactAbove("s1")],
+	}),
+	compacts("run-compact-above-without-a-row-or-a-model", {
+		host: { answers: {}, states: [] },
+		steps: [compactAbove("s9"), compactAbove("s1")],
+	}),
+	compacts("run-compact-above-fails-with-its-notice", { exchanges: [refuses], steps: [compactAbove("s1")] }),
+	compacts("run-compact-above-is-busy-until-an-interrupt-stops-it", {
+		exchanges: [says('{"summary":"Read a."}')],
+		steps: [compactAbove("s1")],
+		hooks: [hook(onCompactor, send("Hello.")), hook(onRequest(), interrupt)],
+	}),
+];

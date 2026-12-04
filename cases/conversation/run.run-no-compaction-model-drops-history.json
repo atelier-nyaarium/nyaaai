@@ -1,0 +1,625 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "run-no-compaction-model-drops-history",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna",
+			"anthropic/claude-opus-5.5"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Done.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": [
+				{
+					"kind": "runStarted",
+					"id": "r1",
+					"at": 1794052790100
+				},
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052790100,
+					"text": "m1"
+				},
+				{
+					"kind": "messageBound",
+					"message": "m1",
+					"runId": "r1",
+					"startsRun": true
+				},
+				{
+					"kind": "stepEnded",
+					"id": "s1",
+					"runId": "r1",
+					"at": 1794052790101,
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}"
+						}
+					]
+				},
+				{
+					"kind": "toolResult",
+					"runId": "r1",
+					"stepId": "s1",
+					"index": 0,
+					"status": "ok",
+					"result": {
+						"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+						"isError": false
+					}
+				},
+				{
+					"kind": "runSettled",
+					"runId": "r1",
+					"at": 1794052790102,
+					"end": "done"
+				},
+				{
+					"kind": "runStarted",
+					"id": "r2",
+					"at": 1794052790200
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 1794052790200,
+					"text": "m2"
+				},
+				{
+					"kind": "messageBound",
+					"message": "m2",
+					"runId": "r2",
+					"startsRun": true
+				},
+				{
+					"kind": "stepEnded",
+					"id": "s2",
+					"runId": "r2",
+					"at": 1794052790201,
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"b\"}"
+						}
+					]
+				},
+				{
+					"kind": "toolResult",
+					"runId": "r2",
+					"stepId": "s2",
+					"index": 0,
+					"status": "ok",
+					"result": {
+						"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+						"isError": false
+					}
+				},
+				{
+					"kind": "runSettled",
+					"runId": "r2",
+					"at": 1794052790202,
+					"end": "done"
+				}
+			]
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true,
+					"restores": true
+				},
+				{
+					"name": "notes",
+					"description": "Reads the notes.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {},
+						"additionalProperties": false
+					},
+					"pinned": true
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": [],
+			"compactor": null
+		},
+		"steps": [
+			{
+				"kind": "send",
+				"message": {
+					"text": "Go on."
+				}
+			}
+		],
+		"hooks": [],
+		"promptLimits": {
+			"openai/gpt-6-luna": 1000
+		}
+	},
+	"expected": {
+		"trace": [
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"text": "Go on."
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runStarted",
+					"id": "x1",
+					"at": 1794052800000,
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "x2",
+					"runId": "x1",
+					"startsRun": true
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runLive",
+					"runId": "x1",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "compactor"
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "rotation",
+					"id": "x3",
+					"runId": "x1",
+					"at": 1794052800000,
+					"covers": {
+						"runs": [
+							"r1",
+							"r2"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1",
+							"r2",
+							"x1"
+						],
+						"elided": []
+					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "notice",
+					"id": "x4",
+					"runId": "x1",
+					"at": 1794052800000,
+					"notice": {
+						"kind": "historyDropped"
+					}
+				}
+			},
+			{
+				"kind": "seen",
+				"runId": "x1",
+				"files": []
+			},
+			{
+				"kind": "state",
+				"runId": "x1"
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepStarted",
+					"runId": "x1",
+					"stepId": "x1.1",
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "request",
+				"url": "https://openrouter.ai/api/v1/chat/completions",
+				"body": {
+					"model": "openai/gpt-6-luna",
+					"messages": [
+						{
+							"role": "system",
+							"content": "# Response Prose\n\n- Short replies. Lead with the answer or outcome.\n- Between tool calls, write no text.\n- Write text only to ask the owner something, or as the final reply.\n- No filler or closing offers.\n- Name files and symbols as the tools report them.\n- Regular quotes, never smart quotes."
+						},
+						{
+							"role": "system",
+							"content": "# Tool Use\n\n**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\n\n**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\n\n**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged."
+						},
+						{
+							"role": "user",
+							"content": "Go on."
+						}
+					],
+					"stream": true,
+					"session_id": "t1",
+					"provider": {
+						"zdr": true,
+						"data_collection": "deny",
+						"require_parameters": true
+					},
+					"tools": [
+						{
+							"type": "function",
+							"function": {
+								"name": "read",
+								"description": "Reads a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						{
+							"type": "function",
+							"function": {
+								"name": "notes",
+								"description": "Reads the notes.",
+								"parameters": {
+									"type": "object",
+									"properties": {},
+									"additionalProperties": false,
+									"required": []
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "x1",
+					"stepId": "x1.1",
+					"attempt": 1,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Done."
+						}
+					]
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "stepEnded",
+					"id": "x1.1",
+					"runId": "x1",
+					"at": 1794052800000,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Done."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "turnEnd",
+					"id": "x5",
+					"runId": "x1",
+					"at": 1794052800000,
+					"outcome": "done"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runSettled",
+					"runId": "x1",
+					"at": 1794052800000,
+					"end": "done"
+				}
+			}
+		],
+		"results": [
+			{
+				"action": "send",
+				"result": {
+					"runId": "x1",
+					"outcome": "done",
+					"finish": "stop"
+				}
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1794052790100,
+					"settledAt": 1794052790102,
+					"end": "done"
+				},
+				{
+					"id": "r2",
+					"startedAt": 1794052790200,
+					"settledAt": 1794052790202,
+					"end": "done"
+				},
+				{
+					"id": "x1",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052790100,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 1794052790101,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}",
+							"status": "ok",
+							"result": {
+								"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false
+							}
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 1794052790200,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 1794052790201,
+					"runId": "r2",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"b\"}",
+							"status": "ok",
+							"result": {
+								"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false
+							}
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"runId": "x1",
+					"text": "Go on.",
+					"startsRun": true
+				},
+				{
+					"kind": "rotation",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"covers": {
+						"runs": [
+							"r1",
+							"r2"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1",
+							"r2",
+							"x1"
+						],
+						"elided": []
+					}
+				},
+				{
+					"kind": "notice",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x1",
+					"notice": {
+						"kind": "historyDropped"
+					}
+				},
+				{
+					"kind": "step",
+					"id": "x1.1",
+					"at": 1794052800000,
+					"runId": "x1",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Done."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x5",
+					"at": 1794052800000,
+					"runId": "x1",
+					"outcome": "done"
+				}
+			]
+		}
+	}
+}

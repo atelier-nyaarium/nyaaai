@@ -30,7 +30,7 @@ pub fn resource_key(effect: Option<&CallEffect>) -> Option<String> {
     }
 }
 
-fn calls_of(step: &HistoryStep) -> impl DoubleEndedIterator<Item = &HistoryCall> {
+pub fn calls_of(step: &HistoryStep) -> impl DoubleEndedIterator<Item = &HistoryCall> {
     step.parts.iter().filter_map(|part| match part {
         HistoryPart::Call(call) => Some(call),
         _ => None,

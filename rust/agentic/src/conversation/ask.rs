@@ -1,15 +1,13 @@
 //! One question to a model, with no record kept and no tools.
 
-use std::future::{Future, poll_fn};
-use std::pin::pin;
 use std::sync::Arc;
 
-use nyaaai_contract::cancel::CancelToken;
+use nyaaai_contract::cancel::{CancelListener, CancelToken};
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::shapes::conversation::{
-    AnswerSpec, ConversationOptions, MessageInput, PromptSection, StopReason, ToolAnswer, ToolCall,
-    TurnResult,
+    AnswerSpec, ConversationOptions, LiveFrame, MessageInput, PromptSection, StopReason,
+    ToolAnswer, ToolCall, TurnResult,
 };
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
@@ -20,18 +18,23 @@ use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::time::Scheduler;
 
 use super::conversation::{
-    ConversationDeps, ConversationEngine, ConversationError, ConversationHost, SendOptions, open,
+    ConversationDeps, ConversationEngine, ConversationError, ConversationHost, Ready, SendOptions,
+    open,
 };
 use crate::thread::entries::empty_thread;
 
 ////////////////////////////////
 //  Interfaces & Types
 
+#[derive(Clone)]
 pub struct AskDeps {
     pub engine: Arc<dyn ConversationEngine>,
     pub scheduler: Arc<dyn Scheduler>,
     pub ids: Arc<dyn Ids + Send + Sync>,
 }
+
+/// Shown while a question works.
+pub type Live = Arc<dyn Fn(&LiveFrame) + Send + Sync>;
 
 pub struct Question {
     pub model: String,
@@ -44,6 +47,9 @@ pub struct Question {
     pub answer: Option<AnswerSpec>,
     pub deadline_ms: Option<i64>,
     pub signal: Option<CancelToken>,
+    /// Ready when the asker is at rest. Every request waits for it.
+    pub ready: Option<Ready>,
+    pub live: Option<Live>,
 }
 
 /// How a question ended.
@@ -55,7 +61,9 @@ pub struct Asked {
 }
 
 /// Stores nothing.
-struct NoHost;
+struct NoHost {
+    live: Option<Live>,
+}
 
 impl ConversationHost for NoHost {
     fn store(&self, _event: &ThreadEvent) -> BoxFuture<'static, Result<(), ConversationError>> {
@@ -84,32 +92,16 @@ impl ConversationHost for NoHost {
     ) -> BoxFuture<'static, Result<(), ConversationError>> {
         Box::pin(async { Ok(()) })
     }
+
+    fn live(&self, frame: &LiveFrame) {
+        if let Some(live) = &self.live {
+            live(frame);
+        }
+    }
 }
 
 ////////////////////////////////
 //  Functions & Helpers
-
-/// Ends with the work; `stop` runs once, at the cancel.
-async fn stopping<T>(
-    signal: Option<&CancelToken>,
-    stop: impl Fn(),
-    work: impl Future<Output = T>,
-) -> T {
-    let mut work = pin!(work);
-    let Some(signal) = signal else {
-        return work.await;
-    };
-    let mut cancelled = pin!(signal.cancelled());
-    let mut stopped = false;
-    poll_fn(|cx| {
-        if !stopped && cancelled.as_mut().poll(cx).is_ready() {
-            stopped = true;
-            stop();
-        }
-        work.as_mut().poll(cx)
-    })
-    .await
-}
 
 /// How it ended, and the record, which holds what every attempt cost.
 pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, ConversationError> {
@@ -121,7 +113,9 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
     );
     let talk = open(ConversationDeps {
         engine: deps.engine,
-        host: Arc::new(NoHost),
+        host: Arc::new(NoHost {
+            live: question.live,
+        }),
         scheduler: deps.scheduler,
         ids: deps.ids,
         thread,
@@ -132,8 +126,15 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
             rules: question.system,
             tools: Vec::new(),
             step_cap: None,
+            uncached: Some(()),
         },
+        ready: question.ready,
     });
+    let asked = talk.clone();
+    let stop: CancelListener = Arc::new(move || asked.interrupt(StopReason::Person));
+    if let Some(signal) = &question.signal {
+        signal.on_cancel(&stop);
+    }
     let sending = talk.send(
         MessageInput {
             text: question.text,
@@ -146,8 +147,10 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
             answer: question.answer,
         },
     );
-    let stop = || talk.interrupt(StopReason::Person);
-    match stopping(question.signal.as_ref(), stop, sending).await? {
+    if question.signal.is_some_and(|signal| signal.is_cancelled()) {
+        stop();
+    }
+    match sending.await? {
         Ok(result) => Ok(Asked {
             result,
             thread: talk.current(),

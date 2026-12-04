@@ -3,6 +3,7 @@
 import type { Ids } from "@nyaaai/contract/id";
 import type {
 	AnswerSpec,
+	CompactionModel,
 	ConversationOptions,
 	ConversationRefusal,
 	LiveFrame,
@@ -12,6 +13,7 @@ import type {
 	ToolCall,
 	TurnResult,
 } from "@nyaaai/contract/shapes/conversation";
+import type { Notice } from "@nyaaai/contract/shapes/health";
 import type { VisibleFile } from "@nyaaai/contract/shapes/history";
 import type { Thread, TurnOutcome } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
@@ -22,7 +24,10 @@ import { applyEvent } from "../thread/apply";
 import { branchOf } from "../thread/branch";
 import { knownEntries, planCut, redoable, rewindable, workingRun } from "../thread/entries";
 import { answerProblems } from "./answer";
-import { type RunEnded, type RunPort, workRun } from "./run";
+import { TokenEstimator } from "./budget";
+import { summaryThrough } from "./compaction";
+import type { RunEnded, RunPort } from "./port";
+import { workRun } from "./run";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -37,6 +42,8 @@ export interface ConversationHost {
 	call(call: ToolCall, signal: AbortSignal): Promise<ToolAnswer>;
 	/** The files the next request has in view. */
 	seen(runId: string, files: readonly VisibleFile[]): Promise<void>;
+	/** The compaction model set now, or null. Without it, history that does not fit is dropped. */
+	compactor?(): Promise<CompactionModel | null>;
 	/** Shown while a run works; never stored. */
 	live?(frame: LiveFrame): void;
 }
@@ -56,6 +63,8 @@ export interface ConversationDeps {
 	ids: Ids;
 	thread: Thread;
 	options: ConversationOptions;
+	/** Resolves when whoever asks this conversation is at rest. Its run waits for that too. */
+	ready?: () => Promise<void>;
 }
 
 export interface SendOptions {
@@ -65,7 +74,8 @@ export interface SendOptions {
 	answer?: AnswerSpec;
 }
 
-export type Refused = { ok: false; refusal: ConversationRefusal };
+/** `notice` says why one failed. */
+export type Refused = { ok: false; refusal: ConversationRefusal; notice?: Notice };
 
 export type Sent = { ok: true; result: TurnResult } | Refused;
 
@@ -90,7 +100,10 @@ interface Working {
 
 export class Conversation {
 	private thread: Thread;
+	private readonly estimator = new TokenEstimator();
 	private working: Working | undefined;
+	/** Stops the compaction made between runs. */
+	private compacting: AbortController | undefined;
 	/** What the host is sent with no answer owed, events and frames, one at a time in the order queued. */
 	private outbox: Promise<void> = Promise.resolve();
 	/** What a run makes, in the order made; each joins the outbox once it is empty. */
@@ -201,9 +214,10 @@ export class Conversation {
 		return { ok: true };
 	}
 
-	/** Stops the working run. The call in flight is dropped. */
+	/** Stops the working run, or a compaction between runs. The call in flight is dropped. */
 	interrupt(reason: "person" | "deadline" = "person"): void {
 		const run = this.working;
+		this.compacting?.abort();
 		if (run === undefined || run.closed || run.signal.aborted) return;
 		run.stopped = reason;
 		run.taking = false;
@@ -241,6 +255,41 @@ export class Conversation {
 		return { ok: true, cut };
 	}
 
+	/** As `clearAbove`, leaving a summary of it. The conversation is busy until then. */
+	async compactAbove(row: string): Promise<{ ok: true; cut: string } | Refused> {
+		if (this.busy()) return { ok: false, refusal: "busy" };
+		const { engine, host, ids, scheduler, options } = this.d;
+		const { estimator } = this;
+		const stop = new AbortController();
+		const { signal } = stop;
+		this.compacting = stop;
+		try {
+			const made = await this.atRest(() =>
+				summaryThrough(
+					{ engine, scheduler, ids, tag: options.tag, estimator, signal },
+					{
+						thread: this.thread,
+						row,
+						use: options.use,
+						compactor: async () => (await host.compactor?.()) ?? null,
+					},
+				),
+			);
+			for (const paid of made.rows) await this.land(paid);
+			if ("error" in made) throw made.error;
+			if (!made.ok) {
+				const { refusal, notice } = made;
+				return { ok: false, refusal, ...(notice === undefined ? {} : { notice }) };
+			}
+			const cut = ids.newId();
+			const { through, summary } = made;
+			await this.land({ kind: "cut", id: cut, at: scheduler.nowMs(), mode: "compact", through, summary });
+			return { ok: true, cut };
+		} finally {
+			this.compacting = undefined;
+		}
+	}
+
 	/** Undoes a cut the next message has not made permanent. */
 	async uncut(cut: string): Promise<{ ok: true } | Refused> {
 		if (this.busy()) return { ok: false, refusal: "busy" };
@@ -259,7 +308,7 @@ export class Conversation {
 	}
 
 	private busy(): boolean {
-		return this.working !== undefined || workingRun(this.thread) !== undefined;
+		return this.working !== undefined || this.compacting !== undefined || workingRun(this.thread) !== undefined;
 	}
 
 	private port(
@@ -274,7 +323,8 @@ export class Conversation {
 			host,
 			options,
 			ids,
-			nowMs: () => scheduler.nowMs(),
+			scheduler,
+			estimator: this.estimator,
 			runId: run.id,
 			signal,
 			ended: () => (run.stopped === "deadline" ? "deadline" : ended()),
@@ -364,6 +414,10 @@ export class Conversation {
 			const last = this.outbox;
 			await last;
 			if (side !== this.runSide || last !== this.outbox) continue;
+			if (this.d.ready !== undefined) {
+				await this.d.ready();
+				if (side !== this.runSide || last !== this.outbox) continue;
+			}
 			if (this.broken !== undefined) throw this.broken.error;
 			return await act();
 		}

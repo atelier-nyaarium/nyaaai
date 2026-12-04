@@ -10,7 +10,7 @@ use crate::prompts::ANSWER_NOT_JSON;
 use crate::schema_projection::without_nulls;
 
 /// The text inside one fenced block around the whole answer, or the text.
-fn unfenced(text: &str) -> &str {
+pub fn unfenced(text: &str) -> &str {
     let trimmed = trim_text(text);
     trimmed
         .strip_prefix("```")

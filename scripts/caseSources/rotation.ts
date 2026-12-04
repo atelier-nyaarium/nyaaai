@@ -109,6 +109,11 @@ const SECTIONS = [
 	"## Next steps\nFinish.\n",
 ].join("");
 
+const REPEATED = `## Decisions\n${"D".repeat(40)}\n## Goal\nKeep it.\n## Decisions\n${"E".repeat(40)}\n`;
+
+/** The fence belongs to "Procedures", never trimmed. */
+const FENCED = `## Procedures\n\`\`\`\n## Decisions\n${"P".repeat(40)}\n\`\`\`\n## Decisions\n${"D".repeat(40)}\n`;
+
 ////////////////////////////////
 //  Cases
 
@@ -236,6 +241,8 @@ export const rotationCases: CaseSource[] = [
 	cap("then-current-state-then-decisions", SECTIONS, SECTIONS.length - 80),
 	cap("past-the-three-sections-the-end-is-cut", SECTIONS, 100),
 	cap("no-heading-cuts-the-end", "y".repeat(50), 20),
+	cap("a-repeated-section-trims-each-time", REPEATED, REPEATED.length - 60),
+	cap("a-heading-in-fenced-code-opens-no-section", FENCED, FENCED.length - 10),
 
 	chunks("a-blank-line-past-half-is-the-boundary", "aaaa\nbb\n\ncccc\ndddd", 12),
 	chunks("a-line-break-when-no-blank-line-is-past-half", "aaaa\nbbbb", 8),

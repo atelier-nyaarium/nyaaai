@@ -61,10 +61,12 @@ export function windowOf(view: SizedView | undefined): Window {
 	return { promptTokens: Math.min(windowTokens - outputTokens, tier ?? Number.POSITIVE_INFINITY), outputTokens };
 }
 
-/** The pool leaves out the fixed blocks. */
+/** What the pool leaves for rules and tools. */
+export const fixedTokensOf = (view: SizedView | undefined): number => reserved(FIXED_TOKENS, windowTokensOf(view));
+
 export function budgetOf(view: SizedView | undefined): Budget {
 	const { promptTokens, outputTokens } = windowOf(view);
-	const poolTokens = Math.max(0, promptTokens - reserved(FIXED_TOKENS, windowTokensOf(view)));
+	const poolTokens = Math.max(0, promptTokens - fixedTokensOf(view));
 	return {
 		poolTokens,
 		keepTokens: Math.floor(poolTokens * KEEP_SHARE),

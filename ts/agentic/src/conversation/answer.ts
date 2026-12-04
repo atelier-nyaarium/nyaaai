@@ -18,7 +18,7 @@ export type CheckedAnswer = { ok: true; answer: unknown } | { ok: false; issues:
 //  Functions & Helpers
 
 /** The text inside one fenced block around the whole answer, or the text. */
-function unfenced(text: string): string {
+export function unfenced(text: string): string {
 	const trimmed = trimText(text);
 	const first = trimmed.indexOf("\n");
 	if (!trimmed.startsWith("```") || !trimmed.endsWith("```") || first < 0) return trimmed;

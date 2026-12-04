@@ -8,6 +8,7 @@ import { parseJson } from "@nyaaai/contract/json";
 import { z } from "@nyaaai/contract/shape";
 import {
 	AnswerSpec,
+	CompactionModel,
 	ConversationOptions,
 	ConversationRefusal,
 	LiveFrame,
@@ -34,6 +35,7 @@ import {
 	scriptedUsageSink,
 } from "@nyaaai/testkit/scriptedPorts";
 import { conversationCases } from "../caseSources/conversation";
+import { compactionCases } from "../caseSources/conversationCompaction";
 import { EMPTY } from "../caseSources/threadKit";
 import { rowFor, stubbedKinds } from "./engineKit";
 import { plantedAll, storedKey } from "./keyKit";
@@ -52,6 +54,8 @@ const SCRIPTED = {
 	keys: z.record(z.string(), storedKey()),
 	/** The registry's rows, by key. */
 	rows: z.array(z.string()),
+	/** Prompt tokens by row key. */
+	promptLimits: z.record(z.string(), z.int()).exactOptional(),
 	/** What the network answers, in order. */
 	exchanges: z.array(ConversationReply),
 };
@@ -63,7 +67,9 @@ const ConversationWhen = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("tool"), tool: z.string(), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("state"), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("seen"), nth: z.int().min(1) }),
+	z.object({ kind: z.literal("compactor"), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("live"), frame: z.string(), nth: z.int().min(1) }),
+	z.object({ kind: z.literal("request"), nth: z.int().min(1) }),
 ]);
 
 /** What the host does: a step from outside, awaited, or a hook's from inside a callback, never awaited there. */
@@ -82,6 +88,7 @@ const ConversationAction = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("rewind"), message: z.string() }),
 	z.object({ kind: z.literal("redo") }),
 	z.object({ kind: z.literal("clearAbove"), row: z.string() }),
+	z.object({ kind: z.literal("compactAbove"), row: z.string() }),
 	/** The last cut made. */
 	z.object({ kind: z.literal("uncut") }),
 	z.object({ kind: z.literal("branch"), through: z.string() }),
@@ -89,7 +96,7 @@ const ConversationAction = z.discriminatedUnion("kind", [
 
 const ConversationHook = z.object({ when: ConversationWhen, do: ConversationAction });
 
-/** The host's answer at a crossing: thrown at once, rejected, or never given. No fault at a frame or a hung store. */
+/** The host's answer at a crossing: thrown at once, rejected, or never given. No fault at a frame, a request or a hung store. */
 const ConversationFault = z.object({ when: ConversationWhen, fault: z.enum(["throw", "reject", "hang"]) });
 
 /** One thing that crossed the conversation's edge. */
@@ -98,6 +105,7 @@ const ConversationCrossing = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("state"), runId: z.string() }),
 	z.object({ kind: z.literal("tool"), call: ToolCall }),
 	z.object({ kind: z.literal("seen"), runId: z.string(), files: z.array(VisibleFile) }),
+	z.object({ kind: z.literal("compactor") }),
 	z.object({ kind: z.literal("live"), frame: LiveFrame }),
 	/** The JSON body sent. */
 	z.object({ kind: z.literal("request"), url: z.string(), body: z.unknown() }),
@@ -105,7 +113,7 @@ const ConversationCrossing = z.discriminatedUnion("kind", [
 type Crossing = z.infer<typeof ConversationCrossing>;
 
 /** Where a host fault was made. */
-const FaultAt = z.enum(["store", "tool", "state", "seen"]);
+const FaultAt = z.enum(["store", "tool", "state", "seen", "compactor"]);
 type FaultAt = z.infer<typeof FaultAt>;
 
 /** What a step or an action answered. */
@@ -119,6 +127,7 @@ const ConversationAnswer = z.object({
 		"rewind",
 		"redo",
 		"clearAbove",
+		"compactAbove",
 		"uncut",
 		"branch",
 	]),
@@ -129,6 +138,8 @@ const ConversationAnswer = z.object({
 	id: z.string().exactOptional(),
 	branch: Thread.exactOptional(),
 	refusal: ConversationRefusal.exactOptional(),
+	/** The refusal's notice, by kind. */
+	notice: z.string().exactOptional(),
 	/** The wheel after an advance. */
 	nowMs: z.int().exactOptional(),
 	/** The host fault it threw, or `other`. */
@@ -201,7 +212,12 @@ function scriptedEngine(
 		}),
 		zdrOnly: () => true,
 		ids: countedIds("gate-"),
-		kinds: stubbedKinds(registry.rows, () => ({ kind: "ok" })),
+		kinds: stubbedKinds(
+			registry.rows,
+			() => ({ kind: "ok" }),
+			undefined,
+			new Map(Object.entries(held.promptLimits ?? {})),
+		),
 	});
 	const close = () => {
 		engine.dispose();
@@ -217,20 +233,16 @@ function sentOf(sent: Sent): Answer {
 }
 
 /** The thing a crossing counts as, for hooks. */
-function thingOf(crossing: Crossing): string | undefined {
+function thingOf(crossing: Crossing): string {
 	switch (crossing.kind) {
 		case "store":
 			return `store ${crossing.event.kind}`;
 		case "tool":
 			return `tool ${crossing.call.tool}`;
-		case "state":
-			return "state";
-		case "seen":
-			return "seen";
 		case "live":
 			return `live ${crossing.frame.kind}`;
 		default:
-			return undefined;
+			return crossing.kind;
 	}
 }
 
@@ -240,12 +252,10 @@ function thingWhen(when: z.infer<typeof ConversationWhen>): string {
 			return `store ${when.event}`;
 		case "tool":
 			return `tool ${when.tool}`;
-		case "state":
-			return "state";
-		case "seen":
-			return "seen";
 		case "live":
 			return `live ${when.frame}`;
+		default:
+			return when.kind;
 	}
 }
 
@@ -281,6 +291,8 @@ export const conversation = caseGroup("conversation", {
 					answers: z.record(z.string(), z.array(ToolAnswer)),
 					/** In order; null after. */
 					states: z.array(z.string().nullable()),
+					/** Its answer each time. Absent: the host has no such method. */
+					compactor: CompactionModel.nullable().exactOptional(),
 				}),
 				steps: z.array(ConversationAction).min(1),
 				hooks: z.array(ConversationHook),
@@ -296,9 +308,9 @@ export const conversation = caseGroup("conversation", {
 				const wheel = new TimerWheel(input.startMs);
 				const scheduler = fakeScheduler(wheel);
 				const trace: Crossing[] = [];
-				const { engine, close } = scriptedEngine(input, scheduler, (url, body) =>
-					trace.push({ kind: "request", url, body }),
-				);
+				const { engine, close } = scriptedEngine(input, scheduler, (url, body) => {
+					cross({ kind: "request", url, body });
+				});
 
 				const counted = countedIds(input.idPrefix);
 				let minted = 0;
@@ -325,7 +337,7 @@ export const conversation = caseGroup("conversation", {
 
 				const faults = input.faults ?? [];
 				for (const { when, fault } of faults)
-					if (when.kind === "live" || (when.kind === "store" && fault === "hang"))
+					if (when.kind === "live" || when.kind === "request" || (when.kind === "store" && fault === "hang"))
 						throw new Error(`No ${fault} fault at ${when.kind}.`);
 
 				const results: Array<Answer | undefined> = [];
@@ -405,6 +417,20 @@ export const conversation = caseGroup("conversation", {
 										return { action: "clearAbove", id: out.cut };
 									});
 								break;
+							case "compactAbove":
+								made = talk()
+									.compactAbove(action.row)
+									.then((out) => {
+										if (!out.ok)
+											return {
+												action: "compactAbove",
+												refusal: out.refusal,
+												...(out.notice === undefined ? {} : { notice: out.notice.kind }),
+											};
+										cut = out.cut;
+										return { action: "compactAbove", id: out.cut };
+									});
+								break;
 							case "uncut":
 								made = talk()
 									.uncut(cut ?? "")
@@ -440,7 +466,6 @@ export const conversation = caseGroup("conversation", {
 				const cross = (crossing: Crossing) => {
 					trace.push(crossing);
 					const thing = thingOf(crossing);
-					if (thing === undefined) return undefined;
 					const nth = (counts.get(thing) ?? 0) + 1;
 					counts.set(thing, nth);
 					for (const hook of input.hooks)
@@ -450,6 +475,7 @@ export const conversation = caseGroup("conversation", {
 
 				const answers = new Map(Object.entries(input.host.answers).map(([name, each]) => [name, [...each]]));
 				const states = [...input.host.states];
+				const { compactor } = input.host;
 				held = open({
 					engine,
 					scheduler,
@@ -470,6 +496,12 @@ export const conversation = caseGroup("conversation", {
 							}),
 						seen: (runId, files) =>
 							answered("seen", cross({ kind: "seen", runId, files: [...files] }), async () => {}),
+						...(compactor === undefined
+							? {}
+							: {
+									compactor: () =>
+										answered("compactor", cross({ kind: "compactor" }), async () => compactor),
+								}),
 						live: (frame) => {
 							cross({ kind: "live", frame });
 						},
@@ -521,5 +553,5 @@ export const conversation = caseGroup("conversation", {
 			},
 		),
 	},
-	sources: casesFor("conversation", conversationCases),
+	sources: casesFor("conversation", conversationCases, compactionCases),
 });

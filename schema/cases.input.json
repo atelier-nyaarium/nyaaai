@@ -24655,6 +24655,24 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"const": "compactor"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"nth"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
 							"const": "live"
 						},
 						"frame": {
@@ -24669,6 +24687,24 @@
 					"required": [
 						"kind",
 						"frame",
+						"nth"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "request"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
 						"nth"
 					]
 				}
@@ -24801,6 +24837,22 @@
 						"kind": {
 							"type": "string",
 							"const": "clearAbove"
+						},
+						"row": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"row"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "compactAbove"
 						},
 						"row": {
 							"type": "string"
@@ -24955,6 +25007,18 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"const": "compactor"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
 							"const": "live"
 						},
 						"frame": {
@@ -25001,6 +25065,7 @@
 						"rewind",
 						"redo",
 						"clearAbove",
+						"compactAbove",
 						"uncut",
 						"branch"
 					]
@@ -25020,6 +25085,9 @@
 				"refusal": {
 					"$ref": "conversation.input.json#/$defs/ConversationRefusal"
 				},
+				"notice": {
+					"type": "string"
+				},
 				"nowMs": {
 					"type": "integer",
 					"minimum": -9007199254740991,
@@ -25032,6 +25100,7 @@
 						"tool",
 						"state",
 						"seen",
+						"compactor",
 						"other"
 					]
 				}
@@ -25126,6 +25195,17 @@
 						"type": "string"
 					}
 				},
+				"promptLimits": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
 				"exchanges": {
 					"type": "array",
 					"items": {
@@ -25185,6 +25265,16 @@
 									"null"
 								]
 							}
+						},
+						"compactor": {
+							"anyOf": [
+								{
+									"$ref": "conversation.input.json#/$defs/CompactionModel"
+								},
+								{
+									"type": "null"
+								}
+							]
 						}
 					},
 					"required": [
@@ -25335,6 +25425,17 @@
 					"type": "array",
 					"items": {
 						"type": "string"
+					}
+				},
+				"promptLimits": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
 					}
 				},
 				"exchanges": {

@@ -17,9 +17,11 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::conversation::{
-    AnswerSpec, ConversationOptions, ConversationRefusal, LiveFrame, MessageInput, StopReason,
-    ToolAnswer, ToolCall, TurnResult,
+    AnswerSpec, CompactionModel, ConversationOptions, ConversationRefusal, LiveFrame,
+    LiveFrameHeld, LiveFrameReleased, LiveFrameRetry, MessageInput, StopReason, ToolAnswer,
+    ToolCall, TurnResult,
 };
+use nyaaai_contract::shapes::health::Notice;
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
 use nyaaai_contract::shapes::thread::{KnownEntry, RunEnd, Thread, TurnOutcome};
@@ -32,7 +34,11 @@ use nyaaai_contract::shapes::thread_event::{
 use nyaaai_contract::time::{Deadline, Ended as LimitEnd, Scheduler, deadline};
 
 use super::answer::answer_problems;
-use super::run::{Held, work_run};
+use super::ask::AskDeps;
+use super::budget::TokenEstimator;
+use super::compaction::{SummaryDeps, Through, ThroughEnd, ThroughWork, summary_through};
+use super::port::Held;
+use super::run::work_run;
 use crate::engine::Engine;
 use crate::lifecycle::lifecycle::{CallEnd, RunRoute};
 use crate::provider::resolver::Planned;
@@ -47,7 +53,23 @@ use crate::thread::entries::{known_entries, plan_cut, redoable, rewindable, work
 pub type ConversationError = Box<dyn Error + Send + Sync>;
 
 /// A refusal, or what was done; an error is a host's or the record's.
-pub type Answered<T> = Result<Result<T, ConversationRefusal>, ConversationError>;
+pub type Answered<T, R = ConversationRefusal> = Result<Result<T, R>, ConversationError>;
+
+/// Why a compaction was refused. `notice` says why one failed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Refused {
+    pub refusal: ConversationRefusal,
+    pub notice: Option<Notice>,
+}
+
+impl From<ConversationRefusal> for Refused {
+    fn from(refusal: ConversationRefusal) -> Self {
+        Self {
+            refusal,
+            notice: None,
+        }
+    }
+}
 
 /// The failed store's own error, given to every waiter after it.
 #[derive(Debug, Clone)]
@@ -100,6 +122,11 @@ pub trait ConversationHost: Send + Sync {
         files: &[VisibleFile],
     ) -> BoxFuture<'static, Result<(), ConversationError>>;
 
+    /// The compaction model set now, or none. Without it, history that does not fit is dropped.
+    fn compactor(&self) -> BoxFuture<'static, Result<Option<CompactionModel>, ConversationError>> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Shown while a run works; never stored.
     fn live(&self, _frame: &LiveFrame) {}
 }
@@ -130,7 +157,12 @@ pub struct ConversationDeps {
     pub ids: Arc<dyn Ids + Send + Sync>,
     pub thread: Thread,
     pub options: ConversationOptions,
+    /// Ready when whoever asks this conversation is at rest. Its run waits for that too.
+    pub ready: Option<Ready>,
 }
+
+/// Polled in the same step as what it lets act.
+pub type Ready = Arc<dyn Fn(&mut Context<'_>) -> Poll<Result<(), ConversationError>> + Send + Sync>;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SendOptions {
@@ -255,8 +287,13 @@ struct Inner {
     scheduler: Arc<dyn Scheduler>,
     ids: Arc<dyn Ids + Send + Sync>,
     options: ConversationOptions,
+    ready: Option<Ready>,
     thread: Mutex<Thread>,
+    /// Characters per token, from the steps so far.
+    estimator: Mutex<TokenEstimator>,
     working: Mutex<Option<Arc<Working>>>,
+    /// Stops the compaction made between runs.
+    compacting: Mutex<Option<CancelToken>>,
     outbox: Mutex<Outbox>,
     waiters: Arc<Waiters>,
 }
@@ -297,6 +334,17 @@ fn bound(message: &str, run_id: &str, starts_run: bool) -> ThreadEvent {
         run_id: run_id.to_owned(),
         starts_run,
     })
+}
+
+/// A summarizer's frame as this run's own; none but its waits are shown.
+fn waiting_frame(frame: &LiveFrame, run_id: &str) -> Option<LiveFrame> {
+    let run_id = run_id.to_owned();
+    match frame.clone() {
+        LiveFrame::Held(held) => Some(LiveFrame::Held(LiveFrameHeld { run_id, ..held })),
+        LiveFrame::Released(_) => Some(LiveFrame::Released(LiveFrameReleased { run_id })),
+        LiveFrame::Retry(held) => Some(LiveFrame::Retry(LiveFrameRetry { run_id, ..held })),
+        _ => None,
+    }
 }
 
 fn run_end(outcome: TurnOutcome) -> RunEnd {
@@ -348,7 +396,29 @@ impl Inner {
     }
 
     fn busy(&self) -> bool {
-        self.working().is_some() || working_run(&self.thread()).is_some()
+        self.working().is_some()
+            || self.compacting().is_some()
+            || working_run(&self.thread()).is_some()
+    }
+
+    fn compacting(&self) -> MutexGuard<'_, Option<CancelToken>> {
+        locked(&self.compacting)
+    }
+
+    /// What a summary is asked with.
+    fn summary_deps(&self, signal: &CancelToken) -> SummaryDeps {
+        SummaryDeps {
+            ask: AskDeps {
+                engine: Arc::clone(&self.engine),
+                scheduler: Arc::clone(&self.scheduler),
+                ids: Arc::clone(&self.ids),
+            },
+            tag: self.options.tag.clone(),
+            estimator: *locked(&self.estimator),
+            signal: signal.clone(),
+            ready: None,
+            live: None,
+        }
     }
 
     /// Queues behind everything queued before; the waiter ends once it was worked.
@@ -511,6 +581,28 @@ impl Inner {
         })
     }
 
+    /// As `rest`, whoever asks this conversation included.
+    fn all_rest(&self, cx: &mut Context<'_>) -> Poll<Result<(), ConversationError>> {
+        loop {
+            match self.rest(cx) {
+                None => return Poll::Pending,
+                Some(Err(error)) => return Poll::Ready(Err(error)),
+                Some(Ok(())) => {}
+            }
+            let Some(ready) = &self.ready else {
+                return Poll::Ready(Ok(()));
+            };
+            match ready(cx) {
+                Poll::Ready(Ok(())) => {}
+                waiting => return waiting,
+            }
+            // The asker may have queued something here.
+            if self.outbox().quiet() {
+                return Poll::Ready(Ok(()));
+            }
+        }
+    }
+
     fn broken(&self) -> Option<SharedError> {
         self.outbox().broken.clone()
     }
@@ -553,10 +645,15 @@ impl Drop for Waiter {
         if self.settled {
             return;
         }
-        let mut outbox = self.inner.outbox();
-        if outbox.done.remove(&self.ticket).is_none() {
+        {
+            let mut outbox = self.inner.outbox();
+            if outbox.done.remove(&self.ticket).is_some() {
+                return;
+            }
             outbox.detached.insert(self.ticket);
         }
+        // Nothing awaits it; whoever waits works it.
+        self.inner.waiters.wake_by_ref();
     }
 }
 
@@ -616,6 +713,29 @@ impl RunPort {
             })
     }
 
+    pub fn estimator(&self) -> TokenEstimator {
+        *locked(&self.inner.estimator)
+    }
+
+    /// What a provider billed for a prompt this long.
+    pub fn observe(&self, chars: f64, prompt_tokens: f64) {
+        locked(&self.inner.estimator).observe(chars, prompt_tokens);
+    }
+
+    /// What a summary is asked with: each request waits for this conversation's rest.
+    pub fn summary_deps(&self) -> SummaryDeps {
+        let (resting, shown) = (Arc::clone(&self.inner), self.clone());
+        SummaryDeps {
+            ready: Some(Arc::new(move |cx| resting.all_rest(cx))),
+            live: Some(Arc::new(move |frame| {
+                if let Some(frame) = waiting_frame(frame, shown.run_id()) {
+                    drop(shown.tell(frame));
+                }
+            })),
+            ..self.inner.summary_deps(self.signal())
+        }
+    }
+
     /// The working copy; never held across an await.
     pub fn thread(&self) -> MutexGuard<'_, Thread> {
         self.inner.thread()
@@ -643,10 +763,10 @@ impl RunPort {
         act: impl FnOnce(&mut Context<'_>) -> T,
     ) -> Result<T, ConversationError> {
         let mut act = Some(act);
-        poll_fn(|cx| match self.inner.rest(cx) {
-            None => Poll::Pending,
-            Some(Err(error)) => Poll::Ready(Err(error)),
-            Some(Ok(())) => match act.take() {
+        poll_fn(|cx| match self.inner.all_rest(cx) {
+            Poll::Pending => Poll::Pending,
+            Poll::Ready(Err(error)) => Poll::Ready(Err(error)),
+            Poll::Ready(Ok(())) => match act.take() {
                 Some(act) => Poll::Ready(Ok(act(cx))),
                 None => Poll::Pending,
             },
@@ -751,6 +871,15 @@ impl Drop for Clearing {
     }
 }
 
+/// Ends a compaction's hold on the conversation, however it ends.
+struct Compacting(Arc<Inner>);
+
+impl Drop for Compacting {
+    fn drop(&mut self) {
+        *self.0.compacting() = None;
+    }
+}
+
 #[derive(Clone)]
 pub struct Conversation {
     inner: Arc<Inner>,
@@ -765,8 +894,11 @@ pub fn open(deps: ConversationDeps) -> Conversation {
             scheduler: deps.scheduler,
             ids: deps.ids,
             options: deps.options,
+            ready: deps.ready,
             thread: Mutex::new(deps.thread),
+            estimator: Mutex::default(),
             working: Mutex::new(None),
+            compacting: Mutex::new(None),
             outbox: Mutex::new(Outbox::default()),
             waiters: Arc::new(Waiters::default()),
         }),
@@ -947,8 +1079,12 @@ impl Conversation {
         })
     }
 
-    /// Stops the working run. The call in flight is dropped.
+    /// Stops the working run, or a compaction between runs. The call in flight is dropped.
     pub fn interrupt(&self, reason: StopReason) {
+        let compacting = self.inner.compacting().clone();
+        if let Some(stop) = compacting {
+            stop.cancel();
+        }
         let Some(run) = self.inner.working().clone() else {
             return;
         };
@@ -1031,6 +1167,48 @@ impl Conversation {
             summary: None,
         })]);
         Box::pin(async move {
+            landed.await?;
+            Ok(Ok(cut))
+        })
+    }
+
+    /// As `clear_above`, leaving a summary of it. The conversation is busy until then.
+    pub fn compact_above(&self, row: &str) -> BoxFuture<'static, Answered<String, Refused>> {
+        let inner = Arc::clone(&self.inner);
+        if inner.busy() {
+            return Box::pin(async { Ok(Err(ConversationRefusal::Busy.into())) });
+        }
+        let stop = CancelToken::new();
+        *inner.compacting() = Some(stop.clone());
+        let compacting = Compacting(Arc::clone(&inner));
+        let row = row.to_owned();
+        Box::pin(async move {
+            let _compacting = compacting;
+            poll_fn(|cx| inner.rest(cx).map_or(Poll::Pending, Poll::Ready)).await?;
+            let thread = inner.thread().clone();
+            let work = ThroughWork {
+                thread: &thread,
+                row: &row,
+                use_: &inner.options.use_,
+                host: &*inner.host,
+            };
+            let Through { rows, end } = summary_through(inner.summary_deps(&stop), work).await;
+            for paid in rows {
+                inner.land(vec![ThreadEvent::Usage(paid)]).await?;
+            }
+            let (through, summary) = match end {
+                ThroughEnd::Done { through, summary } => (through, summary),
+                ThroughEnd::Refused(refused) => return Ok(Err(*refused)),
+                ThroughEnd::Threw(error) => return Err(error),
+            };
+            let cut = inner.ids.new_id();
+            let landed = inner.land(vec![ThreadEvent::Cut(ThreadEventCut {
+                id: cut.clone(),
+                at: inner.now(),
+                mode: ThreadEventCutMode::Compact,
+                through,
+                summary: Some(summary),
+            })]);
             landed.await?;
             Ok(Ok(cut))
         })

@@ -15,11 +15,24 @@ export function rowFor(key: string): ModelRow {
 }
 
 /** Every bound row, served as it is; only servers named by URL are listed over the network. */
-const hostedCatalog = (name: ProviderKindName, rows: () => readonly ModelRow[]): EntryCatalog => ({
+const hostedCatalog = (
+	name: ProviderKindName,
+	rows: () => readonly ModelRow[],
+	promptLimits: ReadonlyMap<string, number>,
+): EntryCatalog => ({
 	views: async () =>
 		rows()
 			.filter((row) => row.bindings[name] !== undefined)
-			.map((row) => ({ row, status: "ok" as const, efforts: [], hosts: [] })),
+			.map((row) => {
+				const promptLimit = promptLimits.get(row.key);
+				return {
+					row,
+					status: "ok" as const,
+					efforts: [],
+					hosts: [],
+					...(promptLimit === undefined ? {} : { promptLimit }),
+				};
+			}),
 	idle: async () => {},
 });
 
@@ -28,6 +41,8 @@ export function stubbedKinds(
 	rows: () => readonly ModelRow[],
 	state: (kind: ProviderKindName) => KeyState,
 	made: (catalog: EntryCatalog) => void = () => {},
+	/** By row key. */
+	promptLimits: ReadonlyMap<string, number> = new Map(),
 ): typeof KINDS {
 	return Object.fromEntries(
 		Object.values(KINDS).map((real): [string, ProviderKind] => [
@@ -36,7 +51,8 @@ export function stubbedKinds(
 				...real,
 				check: async () => state(real.kind),
 				catalog: (...given) => {
-					const catalog = real.field === "url" ? real.catalog(...given) : hostedCatalog(real.kind, rows);
+					const catalog =
+						real.field === "url" ? real.catalog(...given) : hostedCatalog(real.kind, rows, promptLimits);
 					made(catalog);
 					return catalog;
 				},

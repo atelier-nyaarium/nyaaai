@@ -31,7 +31,8 @@ function spendOf(entry: Entry): Spend | undefined {
 	return entry.kind === "cut" ? entry.summary : undefined;
 }
 
-function added(total: Spend | undefined, spend: Spend | undefined): Spend | undefined {
+/** Both spends together. */
+export function added(total: Spend | undefined, spend: Spend | undefined): Spend | undefined {
 	const tokens = addTokens(total?.tokens, spend?.tokens);
 	const cost = addCost(total?.cost, spend?.cost);
 	if (tokens === undefined && cost === undefined) return undefined;

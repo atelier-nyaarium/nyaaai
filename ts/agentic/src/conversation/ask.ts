@@ -1,7 +1,7 @@
 // One question to a model, with no record kept and no tools.
 
 import type { Ids } from "@nyaaai/contract/id";
-import type { AnswerSpec, PromptSection, TurnResult } from "@nyaaai/contract/shapes/conversation";
+import type { AnswerSpec, LiveFrame, PromptSection, TurnResult } from "@nyaaai/contract/shapes/conversation";
 import type { ModelUse } from "@nyaaai/contract/shapes/model";
 import type { Effort } from "@nyaaai/contract/shapes/step";
 import type { Thread } from "@nyaaai/contract/shapes/thread";
@@ -30,6 +30,10 @@ export interface Question {
 	answer?: AnswerSpec;
 	deadlineMs?: number;
 	signal?: AbortSignal;
+	/** Resolves when the asker is at rest. Every request waits for it. */
+	ready?: () => Promise<void>;
+	/** Shown while it works. */
+	live?: (frame: LiveFrame) => void;
 }
 
 ////////////////////////////////
@@ -37,8 +41,8 @@ export interface Question {
 
 const NO_HOST: ConversationHost = {
 	store: async () => {},
-	state: async () => null,
 	seen: async () => {},
+	state: async () => null,
 	call: async () => {
 		throw new Error("A question has no tools.");
 	},
@@ -49,13 +53,14 @@ const NO_HOST: ConversationHost = {
 
 /** How it ended, and the record, which holds what every attempt cost. */
 export async function ask(deps: AskDeps, question: Question): Promise<{ result: TurnResult; thread: Thread }> {
-	const { model, effort, use, tag, system, text, answer, deadlineMs, signal } = question;
+	const { model, effort, use, tag, system, text, answer, deadlineMs, signal, ready, live } = question;
 	const thread = emptyThread({ id: deps.ids.newId(), at: deps.scheduler.nowMs(), model, ...(effort && { effort }) });
 	const talk = open({
 		...deps,
-		host: NO_HOST,
+		host: live === undefined ? NO_HOST : { ...NO_HOST, live },
 		thread,
-		options: { use, tag, sections: [], rules: system, tools: [] },
+		options: { use, tag, sections: [], rules: system, tools: [], uncached: true },
+		...(ready === undefined ? {} : { ready }),
 	});
 	const stop = () => talk.interrupt();
 	signal?.addEventListener("abort", stop, { once: true });

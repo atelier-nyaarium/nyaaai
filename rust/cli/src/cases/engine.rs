@@ -152,6 +152,7 @@ impl Fetch for Net {
 struct HostedCatalog {
     name: ProviderKindName,
     rows: Arc<ScriptedModelRegistry>,
+    prompt_limits: Record<i64>,
 }
 
 impl EntryCatalog for HostedCatalog {
@@ -168,6 +169,7 @@ impl EntryCatalog for HostedCatalog {
                 .filter(|row| row.bindings.get(self.name.as_str()).is_some())
                 .map(|row| ModelView {
                     status: ModelStatus::Ok,
+                    prompt_limit: self.prompt_limits.get(&row.key).map(|held| *held as f64),
                     ..unknown_view(row)
                 })
                 .collect())
@@ -188,15 +190,21 @@ pub(super) struct Script {
     states: Mutex<HashMap<&'static str, KeyState>>,
     catalogs: Mutex<Vec<Arc<dyn EntryCatalog>>>,
     registry: Arc<ScriptedModelRegistry>,
+    /// By row key.
+    prompt_limits: Record<i64>,
 }
 
 impl Script {
     /// Every check passes until told otherwise.
-    pub(super) fn new(registry: &Arc<ScriptedModelRegistry>) -> Arc<Self> {
+    pub(super) fn new(
+        registry: &Arc<ScriptedModelRegistry>,
+        prompt_limits: Record<i64>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             states: Mutex::default(),
             catalogs: Mutex::default(),
             registry: Arc::clone(registry),
+            prompt_limits,
         })
     }
 }
@@ -293,6 +301,7 @@ impl ProviderKind for Kind {
             KindField::Key => Arc::new(HostedCatalog {
                 name: self.real.kind(),
                 rows: Arc::clone(&self.script.registry),
+                prompt_limits: self.script.prompt_limits.clone(),
             }),
         };
         locked(&self.script.catalogs).push(Arc::clone(&made));
@@ -484,7 +493,7 @@ async fn play(input: EngineRunInput) -> Outcome<EngineRunResult> {
         seen: Mutex::default(),
         hold: Mutex::default(),
     });
-    let script = Script::new(&registry);
+    let script = Script::new(&registry, Record::default());
     let host = KindDeps {
         runtime: runtime(),
         fetch: net.clone(),

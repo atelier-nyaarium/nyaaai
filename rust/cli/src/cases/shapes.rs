@@ -47840,7 +47840,9 @@ pub enum ConversationWhen {
     Tool(ConversationWhenTool),
     State(ConversationWhenState),
     Seen(ConversationWhenSeen),
+    Compactor(ConversationWhenCompactor),
     Live(ConversationWhenLive),
+    Request(ConversationWhenRequest),
 }
 
 impl Shape for ConversationWhen {
@@ -47851,7 +47853,9 @@ impl Shape for ConversationWhen {
             "tool" => ConversationWhenTool::decode_at(value, at).map(Self::Tool),
             "state" => ConversationWhenState::decode_at(value, at).map(Self::State),
             "seen" => ConversationWhenSeen::decode_at(value, at).map(Self::Seen),
+            "compactor" => ConversationWhenCompactor::decode_at(value, at).map(Self::Compactor),
             "live" => ConversationWhenLive::decode_at(value, at).map(Self::Live),
+            "request" => ConversationWhenRequest::decode_at(value, at).map(Self::Request),
             _ => Err(shape::no_branch(at, "kind")),
         }
     }
@@ -47862,7 +47866,9 @@ impl Shape for ConversationWhen {
             Self::Tool(held) => held.encode(),
             Self::State(held) => held.encode(),
             Self::Seen(held) => held.encode(),
+            Self::Compactor(held) => held.encode(),
             Self::Live(held) => held.encode(),
+            Self::Request(held) => held.encode(),
         }
     }
 }
@@ -47974,6 +47980,31 @@ impl Shape for ConversationWhenSeen {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenCompactor {
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenCompactor {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "compactor")
+        })?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("compactor"));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ConversationWhenLive {
     pub frame: String,
     pub nth: u64,
@@ -48002,6 +48033,31 @@ impl Shape for ConversationWhenLive {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenRequest {
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenRequest {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "request")
+        })?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("request"));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum ConversationAction {
     Send(ConversationActionSend),
     Interrupt(ConversationActionInterrupt),
@@ -48011,6 +48067,7 @@ pub enum ConversationAction {
     Rewind(ConversationActionRewind),
     Redo(ConversationActionRedo),
     ClearAbove(ConversationActionClearAbove),
+    CompactAbove(ConversationActionCompactAbove),
     Uncut(ConversationActionUncut),
     Branch(ConversationActionBranch),
 }
@@ -48029,6 +48086,9 @@ impl Shape for ConversationAction {
             "clearAbove" => {
                 ConversationActionClearAbove::decode_at(value, at).map(Self::ClearAbove)
             }
+            "compactAbove" => {
+                ConversationActionCompactAbove::decode_at(value, at).map(Self::CompactAbove)
+            }
             "uncut" => ConversationActionUncut::decode_at(value, at).map(Self::Uncut),
             "branch" => ConversationActionBranch::decode_at(value, at).map(Self::Branch),
             _ => Err(shape::no_branch(at, "kind")),
@@ -48045,6 +48105,7 @@ impl Shape for ConversationAction {
             Self::Rewind(held) => held.encode(),
             Self::Redo(held) => held.encode(),
             Self::ClearAbove(held) => held.encode(),
+            Self::CompactAbove(held) => held.encode(),
             Self::Uncut(held) => held.encode(),
             Self::Branch(held) => held.encode(),
         }
@@ -48262,6 +48323,29 @@ impl Shape for ConversationActionClearAbove {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionCompactAbove {
+    pub row: String,
+}
+
+impl Shape for ConversationActionCompactAbove {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "compactAbove")
+        })?;
+        let row = shape::required(object, "row", at, shape::text)?;
+        Ok(Self { row })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("compactAbove"));
+        object.insert("row", Value::from(self.row.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ConversationActionUncut {}
 
 impl Shape for ConversationActionUncut {
@@ -48423,6 +48507,7 @@ pub enum ConversationCrossing {
     State(ConversationCrossingState),
     Tool(ConversationCrossingTool),
     Seen(ConversationCrossingSeen),
+    Compactor(ConversationCrossingCompactor),
     Live(ConversationCrossingLive),
     Request(ConversationCrossingRequest),
 }
@@ -48435,6 +48520,7 @@ impl Shape for ConversationCrossing {
             "state" => ConversationCrossingState::decode_at(value, at).map(Self::State),
             "tool" => ConversationCrossingTool::decode_at(value, at).map(Self::Tool),
             "seen" => ConversationCrossingSeen::decode_at(value, at).map(Self::Seen),
+            "compactor" => ConversationCrossingCompactor::decode_at(value, at).map(Self::Compactor),
             "live" => ConversationCrossingLive::decode_at(value, at).map(Self::Live),
             "request" => ConversationCrossingRequest::decode_at(value, at).map(Self::Request),
             _ => Err(shape::no_branch(at, "kind")),
@@ -48447,6 +48533,7 @@ impl Shape for ConversationCrossing {
             Self::State(held) => held.encode(),
             Self::Tool(held) => held.encode(),
             Self::Seen(held) => held.encode(),
+            Self::Compactor(held) => held.encode(),
             Self::Live(held) => held.encode(),
             Self::Request(held) => held.encode(),
         }
@@ -48568,6 +48655,25 @@ impl Shape for ConversationCrossingSeen {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ConversationCrossingCompactor {}
+
+impl Shape for ConversationCrossingCompactor {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "compactor")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("compactor"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ConversationCrossingLive {
     pub frame: nyaaai_contract::shapes::conversation::LiveFrame,
 }
@@ -48629,6 +48735,7 @@ pub struct ConversationAnswer {
     pub id: Option<String>,
     pub branch: Option<nyaaai_contract::shapes::thread::Thread>,
     pub refusal: Option<nyaaai_contract::shapes::conversation::ConversationRefusal>,
+    pub notice: Option<String>,
     pub now_ms: Option<i64>,
     pub threw: Option<ConversationAnswerThrew>,
 }
@@ -48657,6 +48764,7 @@ impl Shape for ConversationAnswer {
             at,
             nyaaai_contract::shapes::conversation::ConversationRefusal::decode_at,
         )?;
+        let notice = shape::optional(object, "notice", at, shape::text)?;
         let now_ms = shape::optional(object, "nowMs", at, shape::integer)?;
         let threw = shape::optional(object, "threw", at, ConversationAnswerThrew::decode_at)?;
         Ok(Self {
@@ -48666,6 +48774,7 @@ impl Shape for ConversationAnswer {
             id,
             branch,
             refusal,
+            notice,
             now_ms,
             threw,
         })
@@ -48689,6 +48798,9 @@ impl Shape for ConversationAnswer {
         if let Some(held) = &self.refusal {
             object.insert("refusal", held.encode());
         }
+        if let Some(held) = &self.notice {
+            object.insert("notice", Value::from(held.as_str()));
+        }
         if let Some(held) = &self.now_ms {
             object.insert("nowMs", Value::Number(*held as f64));
         }
@@ -48709,12 +48821,13 @@ pub enum ConversationAnswerAction {
     Rewind,
     Redo,
     ClearAbove,
+    CompactAbove,
     Uncut,
     Branch,
 }
 
 impl ConversationAnswerAction {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Send,
         Self::Interrupt,
         Self::Steer,
@@ -48723,6 +48836,7 @@ impl ConversationAnswerAction {
         Self::Rewind,
         Self::Redo,
         Self::ClearAbove,
+        Self::CompactAbove,
         Self::Uncut,
         Self::Branch,
     ];
@@ -48737,6 +48851,7 @@ impl ConversationAnswerAction {
             Self::Rewind => "rewind",
             Self::Redo => "redo",
             Self::ClearAbove => "clearAbove",
+            Self::CompactAbove => "compactAbove",
             Self::Uncut => "uncut",
             Self::Branch => "branch",
         }
@@ -48766,15 +48881,17 @@ pub enum ConversationAnswerThrew {
     Tool,
     State,
     Seen,
+    Compactor,
     Other,
 }
 
 impl ConversationAnswerThrew {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Store,
         Self::Tool,
         Self::State,
         Self::Seen,
+        Self::Compactor,
         Self::Other,
     ];
 
@@ -48784,6 +48901,7 @@ impl ConversationAnswerThrew {
             Self::Tool => "tool",
             Self::State => "state",
             Self::Seen => "seen",
+            Self::Compactor => "compactor",
             Self::Other => "other",
         }
     }
@@ -48812,6 +48930,7 @@ pub struct ConversationRunInput {
     pub entries: Vec<nyaaai_contract::shapes::provider::ProviderEntry>,
     pub keys: Record<ConversationRunInputKeysValue>,
     pub rows: Vec<String>,
+    pub prompt_limits: Option<Record<i64>>,
     pub exchanges: Vec<ConversationReply>,
     pub thread: ConversationRunInputThread,
     pub options: nyaaai_contract::shapes::conversation::ConversationOptions,
@@ -48839,6 +48958,9 @@ impl Shape for ConversationRunInput {
         let rows = shape::required(object, "rows", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
+        let prompt_limits = shape::optional(object, "promptLimits", at, |value, at| {
+            shape::record(value, at, shape::integer)
+        })?;
         let exchanges = shape::required(object, "exchanges", at, |value, at| {
             shape::list(value, at, ConversationReply::decode_at)
         })?;
@@ -48865,6 +48987,7 @@ impl Shape for ConversationRunInput {
             entries,
             keys,
             rows,
+            prompt_limits,
             exchanges,
             thread,
             options,
@@ -48896,6 +49019,12 @@ impl Shape for ConversationRunInput {
                     .collect(),
             ),
         );
+        if let Some(held) = &self.prompt_limits {
+            object.insert(
+                "promptLimits",
+                shape::record_value(held, |held| Value::Number(*held as f64)),
+            );
+        }
         object.insert(
             "exchanges",
             Value::Array(self.exchanges.iter().map(|held| held.encode()).collect()),
@@ -49006,6 +49135,7 @@ impl Shape for ConversationRunInputThread {
 pub struct ConversationRunInputHost {
     pub answers: Record<Vec<nyaaai_contract::shapes::conversation::ToolAnswer>>,
     pub states: Vec<Option<String>>,
+    pub compactor: Option<Option<nyaaai_contract::shapes::conversation::CompactionModel>>,
 }
 
 impl Shape for ConversationRunInputHost {
@@ -49025,7 +49155,18 @@ impl Shape for ConversationRunInputHost {
                 shape::nullable(value, at, shape::text)
             })
         })?;
-        Ok(Self { answers, states })
+        let compactor = shape::optional(object, "compactor", at, |value, at| {
+            shape::nullable(
+                value,
+                at,
+                nyaaai_contract::shapes::conversation::CompactionModel::decode_at,
+            )
+        })?;
+        Ok(Self {
+            answers,
+            states,
+            compactor,
+        })
     }
 
     fn encode(&self) -> Value {
@@ -49048,6 +49189,12 @@ impl Shape for ConversationRunInputHost {
                     .collect(),
             ),
         );
+        if let Some(held) = &self.compactor {
+            object.insert(
+                "compactor",
+                held.as_ref().map_or(Value::Null, |held| held.encode()),
+            );
+        }
         Value::Object(object)
     }
 }
@@ -49187,6 +49334,7 @@ pub struct ConversationAskInput {
     pub entries: Vec<nyaaai_contract::shapes::provider::ProviderEntry>,
     pub keys: Record<ConversationAskInputKeysValue>,
     pub rows: Vec<String>,
+    pub prompt_limits: Option<Record<i64>>,
     pub exchanges: Vec<ConversationReply>,
     pub id_prefix: String,
     pub question: ConversationAskInputQuestion,
@@ -49209,6 +49357,9 @@ impl Shape for ConversationAskInput {
         let rows = shape::required(object, "rows", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
+        let prompt_limits = shape::optional(object, "promptLimits", at, |value, at| {
+            shape::record(value, at, shape::integer)
+        })?;
         let exchanges = shape::required(object, "exchanges", at, |value, at| {
             shape::list(value, at, ConversationReply::decode_at)
         })?;
@@ -49224,6 +49375,7 @@ impl Shape for ConversationAskInput {
             entries,
             keys,
             rows,
+            prompt_limits,
             exchanges,
             id_prefix,
             question,
@@ -49250,6 +49402,12 @@ impl Shape for ConversationAskInput {
                     .collect(),
             ),
         );
+        if let Some(held) = &self.prompt_limits {
+            object.insert(
+                "promptLimits",
+                shape::record_value(held, |held| Value::Number(*held as f64)),
+            );
+        }
         object.insert(
             "exchanges",
             Value::Array(self.exchanges.iter().map(|held| held.encode()).collect()),

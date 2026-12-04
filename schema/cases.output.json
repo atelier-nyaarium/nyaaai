@@ -25808,6 +25808,25 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"const": "compactor"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"nth"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
 							"const": "live"
 						},
 						"frame": {
@@ -25822,6 +25841,25 @@
 					"required": [
 						"kind",
 						"frame",
+						"nth"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "request"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
 						"nth"
 					],
 					"additionalProperties": false
@@ -25962,6 +26000,23 @@
 						"kind": {
 							"type": "string",
 							"const": "clearAbove"
+						},
+						"row": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"row"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "compactAbove"
 						},
 						"row": {
 							"type": "string"
@@ -26125,6 +26180,19 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"const": "compactor"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
 							"const": "live"
 						},
 						"frame": {
@@ -26173,6 +26241,7 @@
 						"rewind",
 						"redo",
 						"clearAbove",
+						"compactAbove",
 						"uncut",
 						"branch"
 					]
@@ -26192,6 +26261,9 @@
 				"refusal": {
 					"$ref": "conversation.output.json#/$defs/ConversationRefusal"
 				},
+				"notice": {
+					"type": "string"
+				},
 				"nowMs": {
 					"type": "integer",
 					"minimum": -9007199254740991,
@@ -26204,6 +26276,7 @@
 						"tool",
 						"state",
 						"seen",
+						"compactor",
 						"other"
 					]
 				}
@@ -26303,6 +26376,17 @@
 						"type": "string"
 					}
 				},
+				"promptLimits": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
 				"exchanges": {
 					"type": "array",
 					"items": {
@@ -26363,6 +26447,16 @@
 									"null"
 								]
 							}
+						},
+						"compactor": {
+							"anyOf": [
+								{
+									"$ref": "conversation.output.json#/$defs/CompactionModel"
+								},
+								{
+									"type": "null"
+								}
+							]
 						}
 					},
 					"required": [
@@ -26520,6 +26614,17 @@
 					"type": "array",
 					"items": {
 						"type": "string"
+					}
+				},
+				"promptLimits": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
 					}
 				},
 				"exchanges": {

@@ -61,7 +61,8 @@ fn spend_of(entry: &Entry) -> Option<Spend> {
     })
 }
 
-fn added(total: Option<&Spend>, spend: Option<&Spend>) -> Option<Spend> {
+/// Both spends together.
+pub fn added(total: Option<&Spend>, spend: Option<&Spend>) -> Option<Spend> {
     let tokens = add_tokens(
         total.and_then(|held| held.tokens.as_ref()),
         spend.and_then(|held| held.tokens.as_ref()),

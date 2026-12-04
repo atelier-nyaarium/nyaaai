@@ -26,6 +26,14 @@
 				"parks": {
 					"type": "boolean",
 					"const": true
+				},
+				"restores": {
+					"type": "boolean",
+					"const": true
+				},
+				"pinned": {
+					"type": "boolean",
+					"const": true
 				}
 			},
 			"required": [
@@ -80,6 +88,10 @@
 					"type": "integer",
 					"minimum": 1,
 					"maximum": 9007199254740991
+				},
+				"uncached": {
+					"type": "boolean",
+					"const": true
 				}
 			},
 			"required": [
@@ -148,7 +160,11 @@
 				"tool": {
 					"type": "string"
 				},
-				"input": {}
+				"input": {},
+				"restores": {
+					"type": "boolean",
+					"const": true
+				}
 			},
 			"required": [
 				"id",
@@ -209,6 +225,20 @@
 			"required": [
 				"status",
 				"result"
+			]
+		},
+		"CompactionModel": {
+			"type": "object",
+			"properties": {
+				"model": {
+					"type": "string"
+				},
+				"effort": {
+					"$ref": "step.input.json#/$defs/Effort"
+				}
+			},
+			"required": [
+				"model"
 			]
 		},
 		"HostRequest": {
@@ -282,6 +312,18 @@
 						"kind",
 						"runId",
 						"files"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "compactor"
+						}
+					},
+					"required": [
+						"kind"
 					]
 				}
 			],
@@ -509,7 +551,10 @@
 				"busy",
 				"noRun",
 				"taken",
-				"nothing"
+				"nothing",
+				"noModel",
+				"stopped",
+				"failed"
 			]
 		}
 	}

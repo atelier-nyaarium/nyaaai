@@ -15,8 +15,7 @@ use nyaaai_contract::shapes::conversation::{
     LiveFrameRetry, LiveFrameStepSnapshot, LiveFrameStepStarted, LiveFrameToolCancelled,
     ToolAnswer, ToolAnswerResult, ToolCall,
 };
-use nyaaai_contract::shapes::health::{ErrorStatus, GateWaiting, Notice};
-use nyaaai_contract::shapes::model::Unresolved;
+use nyaaai_contract::shapes::health::{ErrorStatus, GateWaiting};
 use nyaaai_contract::shapes::provider::{NoticeKind, Skip};
 use nyaaai_contract::shapes::step::{
     CanonicalRequest, CanonicalRequestCache, CanonicalRequestCacheKind, CanonicalRequestSchema,
@@ -27,15 +26,18 @@ use nyaaai_contract::shapes::thread::{
     CallStatus, KnownEntry, StepPart, StepProducer, StepTokens, StoredCall, Thread, TurnOutcome,
 };
 use nyaaai_contract::shapes::thread_event::{
-    ThreadEvent, ThreadEventNotice, ThreadEventSkipped, ThreadEventStepEnded,
-    ThreadEventToolResult, ThreadEventToolResultError, ThreadEventToolResultResult,
-    ThreadEventUsage, ThreadEventUsagePurpose,
+    ThreadEvent, ThreadEventSkipped, ThreadEventStepEnded, ThreadEventToolResult,
+    ThreadEventToolResultError, ThreadEventToolResultResult, ThreadEventUsage,
+    ThreadEventUsagePurpose,
 };
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::text::trim_text;
 
 use super::answer::checked_answer;
+use super::budget::{PromptParts, prompt_chars};
+use super::compaction::{Fitted, fitted_history};
 use super::conversation::{ConversationError, RunPort, Waiter};
+use super::port::{Held, NOTHING, RunEnded, STOPPED, asked, ended_as, refused};
 use super::tools::{CheckedInput, Tool, checked_input, tool_specs, tools_of};
 use crate::failure::{FailureExtra, failed, failure_of};
 use crate::lifecycle::lifecycle::{
@@ -50,31 +52,12 @@ use crate::provider::resolver::{Planned, Resolved, Routes};
 use crate::step::{StepAssembler, final_text, reply_calls, reply_text};
 use crate::thread::effects::visible_files_of;
 use crate::thread::entries::{call_key, known_entries};
-use crate::thread::fold::{history_of, read_turns, turns_of};
+use crate::thread::fold::{read_turns, turns_of};
 use crate::transport::{EventStream, TransportError};
 use crate::usage::cost::{step_cost, wants_long_cache};
 
 ////////////////////////////////
 //  Interfaces & Types
-
-/// What a run's end leaves its host.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Held {
-    pub answer: Option<Value>,
-    pub question: Option<String>,
-    pub issues: Option<Vec<String>>,
-    /// The refused answer's text.
-    pub last: Option<String>,
-}
-
-/// How a run ended; the caller records it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct RunEnded {
-    pub outcome: TurnOutcome,
-    /// The last step's finish.
-    pub finish: Option<String>,
-    pub held: Held,
-}
 
 /// What every request of one step shares.
 struct Shared {
@@ -107,25 +90,6 @@ impl StepState {
 /// Corrections one run may ask for.
 const MAX_CORRECTIONS: u32 = 2;
 
-const NOTHING: Held = Held {
-    answer: None,
-    question: None,
-    issues: None,
-    last: None,
-};
-
-const STOPPED: RunEnded = RunEnded {
-    outcome: TurnOutcome::Stopped,
-    finish: None,
-    held: NOTHING,
-};
-
-const FAILED: RunEnded = RunEnded {
-    outcome: TurnOutcome::Failed,
-    finish: None,
-    held: NOTHING,
-};
-
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -140,21 +104,6 @@ pub fn steps_of(thread: &Thread, run_id: &str) -> usize {
     known_entries(thread)
         .filter(|entry| matches!(entry, KnownEntry::Step(step) if step.run_id == run_id))
         .count()
-}
-
-fn refused(routes: &Unresolved) -> Notice {
-    Notice {
-        kind: NoticeKind::parse(routes.refusal.as_str()).unwrap_or(NoticeKind::NoModel),
-        status: None,
-        message: None,
-        reasons: None,
-        limit: None,
-        reset: None,
-        resets_at: None,
-        next_try_at: None,
-        model: None,
-        entry: routes.entry.clone(),
-    }
 }
 
 fn producer_of(route: &Resolved, host: Option<&str>) -> StepProducer {
@@ -236,6 +185,7 @@ fn long_cache(tag: &CallTag, route: &Resolved) -> bool {
 fn request_of(p: &RunPort, shared: &Shared, route: &Resolved) -> CanonicalRequest {
     let view = &route.view;
     let effort = run_effort(Some(view), shared.effort);
+    let cached = p.options().uncached.is_none();
     let cache = view.cache.unwrap_or(view.row.cache);
     CanonicalRequest {
         model: route.binding.id.clone(),
@@ -249,8 +199,9 @@ fn request_of(p: &RunPort, shared: &Shared, route: &Resolved) -> CanonicalReques
         effort,
         cache: CanonicalRequestCache {
             kind: CanonicalRequestCacheKind::parse(cache.as_str())
+                .filter(|_| cached)
                 .unwrap_or(CanonicalRequestCacheKind::None),
-            ttl: long_cache(&p.options().tag, route).then_some(()),
+            ttl: (cached && long_cache(&p.options().tag, route)).then_some(()),
         },
         max_tokens: None,
         session: shared.session.clone(),
@@ -537,7 +488,7 @@ async fn stream_step<'r>(
         step_id: step_id.to_owned(),
         state,
     });
-    run.run(routes, &call, &watch).await
+    p.alongside(run.run(routes, &call, &watch)).await
 }
 
 fn tool_result(p: &RunPort, step_id: &str, index: u64, answer: ToolAnswer) -> ThreadEvent {
@@ -573,31 +524,6 @@ enum Next {
     Ended(RunEnded),
     /// The taken messages, or a correction, landing.
     Again(Waiter),
-}
-
-/// How a request ended: its answer, or `None` when the stop came first. Judges nothing.
-type Outcome<'a, T> = BoxFuture<'a, Option<T>>;
-
-/// Waits for the request, or the stop.
-fn ended<'a, T: Send + 'a>(signal: &CancelToken, answer: BoxFuture<'a, T>) -> Outcome<'a, T> {
-    let signal = signal.clone();
-    Box::pin(async move { signal.run_until(answer).await })
-}
-
-/// Asks at rest and takes the answer at rest. `None` once stopped: whatever came is dropped.
-async fn asked<'a, T: Send + 'a>(
-    p: &RunPort,
-    request: impl FnOnce() -> BoxFuture<'a, T>,
-) -> Result<Option<T>, ConversationError> {
-    let signal = p.signal().clone();
-    let waiting = p
-        .quiet(|| (!signal.is_cancelled()).then(|| ended(&signal, request())))
-        .await?;
-    let outcome = match waiting {
-        Some(waiting) => p.alongside(waiting).await,
-        None => None,
-    };
-    p.quiet(|| outcome.filter(|_| !signal.is_cancelled())).await
 }
 
 /// One call of a group: asked of the host, or answered by the engine.
@@ -661,6 +587,7 @@ fn ask(p: &RunPort, step_id: &str, call: &ReplyPartCall, tools: &HashMap<String,
                 index,
                 tool: call.name.clone(),
                 input,
+                restores: None,
             };
             Member {
                 index,
@@ -790,23 +717,6 @@ async fn run_calls(
     Ok(CallsEnded::Ran)
 }
 
-async fn ended_as(p: &RunPort, ended: Ended) -> Result<RunEnded, ConversationError> {
-    let Ended::Notice(notice) = ended else {
-        return Ok(STOPPED);
-    };
-    if p.quiet(|| p.signal().is_cancelled()).await? {
-        return Ok(STOPPED);
-    }
-    p.land(ThreadEvent::Notice(ThreadEventNotice {
-        id: p.new_id(),
-        run_id: p.run_id().to_owned(),
-        at: p.now(),
-        notice,
-    }))
-    .await?;
-    Ok(FAILED)
-}
-
 /// Works a started run to its end. The caller records how it ended.
 pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
     let options = p.options();
@@ -824,6 +734,13 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             (thread.model.clone(), session, effort_of(&thread))
         })
         .await?;
+    let fixed_chars = prompt_chars(PromptParts {
+        system: &system,
+        summary: None,
+        history: &[],
+        state: None,
+        tools: Some(&tools),
+    });
     let run = p.engine().begin();
     let mut steps = p.quiet(|| steps_of(&p.thread(), &run_id)).await?;
     let mut taken: u64 = 0;
@@ -845,7 +762,11 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             }
         };
 
-        let history = p.quiet(|| history_of(&p.thread())).await?;
+        let fitted = fitted_history(p, &run, &routes.candidates, &listed, fixed_chars).await?;
+        let history = match fitted {
+            Fitted::History(history) => *history,
+            Fitted::Ended(ended) => return Ok(ended),
+        };
         let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
         let mut turns = read_turns(&history.restored);
         turns.extend(turns_of(&history.runs, &elided, thoughts));
@@ -904,6 +825,16 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         };
         thoughts = true;
 
+        if let Some(usage) = &result.usage {
+            let chars = prompt_chars(PromptParts {
+                system: &shared.system,
+                summary: shared.summary.as_deref(),
+                history: &shared.history,
+                state: shared.state.as_deref(),
+                tools: shared.tools.as_deref(),
+            });
+            p.observe(chars as f64, usage.input);
+        }
         p.land(ThreadEvent::StepEnded(ThreadEventStepEnded {
             id: step_id.clone(),
             run_id: run_id.clone(),

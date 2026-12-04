@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.summaryCap",
+	"name": "summary-cap-a-heading-in-fenced-code-opens-no-section",
+	"input": {
+		"summary": "## Procedures\n```\n## Decisions\nPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP\n```\n## Decisions\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n",
+		"maxSize": 120
+	},
+	"expected": {
+		"capped": "## Procedures\n```\n## Decisions\nPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP\n```\n## Decisions\nDDDDDDDDDDDDDDDDDDDD\n[trimmed]\n",
+		"length": 120
+	}
+}

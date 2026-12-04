@@ -1,6 +1,5 @@
 // What a rotation covers when history outgrows its pool, and the summary's size cap.
 
-import { Pattern } from "@nyaaai/contract/pattern";
 import type { HistoryMessages, HistoryRun, HistoryStep } from "@nyaaai/contract/shapes/history";
 import type { Coverage, CoveredMessage, CoveredStep } from "@nyaaai/contract/shapes/thread";
 import { cutAfter, cutBefore, headOf, isSpace, trimText } from "@nyaaai/contract/text";
@@ -26,10 +25,10 @@ export interface Rotation {
 ////////////////////////////////
 //  Constants
 
-const HEADING = Pattern.compile("^## [^\\r\\n]*(?:\\r?\\n|$)", "m");
 /** Sections a cap trims, first to last. */
 const CUT_ORDER = ["Files and artifacts", "Current state", "Decisions"];
-const TRIMMED = "[trimmed]\n";
+export const TRIMMED = "[trimmed]";
+const TRIMMED_LINE = `${TRIMMED}\n`;
 const LINE_FEED = 0x0a;
 
 ////////////////////////////////
@@ -259,28 +258,41 @@ function endTrimmed(text: string): string {
 	return text.slice(0, end);
 }
 
+/** Lines that open a section. None inside fenced code. */
+function headingsOf(text: string): { start: number; end: number }[] {
+	const headings: { start: number; end: number }[] = [];
+	let fenced = false;
+	for (let start = 0; start < text.length; ) {
+		const feed = text.indexOf("\n", start);
+		const end = feed < 0 ? text.length : feed + 1;
+		if (text.startsWith("```", start)) fenced = !fenced;
+		else if (!fenced && text.startsWith("## ", start)) headings.push({ start, end });
+		start = end;
+	}
+	return headings;
+}
+
 /** Trims "Files and artifacts", "Current state", then "Decisions" to fit, then cuts the end. */
 export function capSummaryToBudget(summary: string, maxSize: number): string {
 	if (summary.length <= maxSize) return summary;
-	const headings = HEADING.findAll(summary);
+	const headings = headingsOf(summary);
 	const first = headings[0];
 	if (first === undefined) return headOf(summary, maxSize);
 	const preamble = summary.slice(0, first.start);
 	const parts = headings.map((heading, index) => ({
-		heading: heading.text,
+		heading: summary.slice(heading.start, heading.end),
 		body: summary.slice(heading.end, headings[index + 1]?.start ?? summary.length),
 	}));
 	const joined = () => preamble + parts.map((part) => part.heading + part.body).join("");
 	for (const title of CUT_ORDER) {
-		const part = parts.find((candidate) => trimText(candidate.heading) === `## ${title}`);
-		if (part === undefined) continue;
-		const current = joined();
-		if (current.length <= maxSize) break;
-		const excess = current.length - maxSize;
-		if (part.body.length <= TRIMMED.length) continue;
-		// The line feed before the marker counts.
-		const keep = Math.max(0, part.body.length - excess - TRIMMED.length - 1);
-		part.body = `${endTrimmed(headOf(part.body, keep))}${keep === 0 ? "" : "\n"}${TRIMMED}`;
+		for (const part of parts) {
+			const excess = joined().length - maxSize;
+			if (excess <= 0 || trimText(part.heading) !== `## ${title}` || part.body.length <= TRIMMED_LINE.length)
+				continue;
+			// The line feed before the marker counts.
+			const keep = Math.max(0, part.body.length - excess - TRIMMED_LINE.length - 1);
+			part.body = `${endTrimmed(headOf(part.body, keep))}${keep === 0 ? "" : "\n"}${TRIMMED_LINE}`;
+		}
 	}
 	const capped = joined();
 	return capped.length <= maxSize ? capped : headOf(capped, maxSize);

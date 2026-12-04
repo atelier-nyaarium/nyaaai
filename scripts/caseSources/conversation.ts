@@ -10,7 +10,7 @@ import { DONE_TEXT, frame } from "./transportKit";
 ////////////////////////////////
 //  Constants
 
-const READ = {
+export const READ = {
 	name: "read",
 	description: "Reads a file.",
 	inputSchema: {
@@ -33,7 +33,7 @@ const WRITE = {
 	},
 };
 
-const OPTIONS = {
+export const OPTIONS = {
 	use: { name: "chat", requires: [], hides: true },
 	tag: { feature: "chat" },
 	rules: [],
@@ -73,7 +73,7 @@ const BAD = '{"good":"yes"}';
 ////////////////////////////////
 //  Functions & Helpers
 
-const says = (content: string): Json => sse([frame(text(content)), frame(finish("stop", USAGE)), DONE_TEXT]);
+export const says = (content: string): Json => sse([frame(text(content)), frame(finish("stop", USAGE)), DONE_TEXT]);
 
 /** One step asking for these calls, by tool and arguments. */
 const calls = (...each: Array<[string, string]>): Json =>
@@ -85,9 +85,9 @@ const calls = (...each: Array<[string, string]>): Json =>
 
 const ends = (reason: string): Json => sse([frame(text("Part of")), frame(finish(reason, USAGE)), DONE_TEXT]);
 
-const ok = (result: string): Json => ({ status: "ok", result: { text: result, isError: false } });
+export const ok = (result: string): Json => ({ status: "ok", result: { text: result, isError: false } });
 
-const send = (message: string, deadlineMs?: number): Json => ({
+export const send = (message: string, deadlineMs?: number): Json => ({
 	kind: "send",
 	message: { text: message },
 	...(deadlineMs === undefined ? {} : { deadlineMs }),
@@ -96,28 +96,28 @@ const send = (message: string, deadlineMs?: number): Json => ({
 const judge: Json = { kind: "send", message: { text: "Judge it." }, answer: VERDICT };
 
 const onStore = (event: string, nth = 1) => ({ kind: "store", event, nth });
-const onTool = (tool: string, nth = 1) => ({ kind: "tool", tool, nth });
+export const onTool = (tool: string, nth = 1) => ({ kind: "tool", tool, nth });
 const onState = (nth = 1) => ({ kind: "state", nth });
 const onSeen = (nth = 1) => ({ kind: "seen", nth });
-const onLive = (frameKind: string, nth = 1) => ({ kind: "live", frame: frameKind, nth });
+export const onLive = (frameKind: string, nth = 1) => ({ kind: "live", frame: frameKind, nth });
 
-const hook = (when: Json, does: Json): Json => ({ when, do: does });
+export const hook = (when: Json, does: Json): Json => ({ when, do: does });
 const fault = (when: Json, does: "throw" | "reject" | "hang"): Json => ({ when, fault: does });
-const interrupt = { kind: "interrupt", reason: "person" };
+export const interrupt = { kind: "interrupt", reason: "person" };
 const steer = (message: string): Json => ({ kind: "steer", message: { text: message } });
 const withdraw = { kind: "withdraw" };
-const advance = (ms: number): Json => ({ kind: "advance", ms });
+export const advance = (ms: number): Json => ({ kind: "advance", ms });
 const sendFrom = (message: string): Json => ({ kind: "send", message: { text: message } });
 const rewind = (message: string): Json => ({ kind: "rewind", message });
 const redo = { kind: "redo" };
 const clearAbove = (row: string): Json => ({ kind: "clearAbove", row });
-const uncut = { kind: "uncut" };
+export const uncut = { kind: "uncut" };
 const branch = (through: string): Json => ({ kind: "branch", through });
 
 /** Two reads asked as one group. */
 const TWO_READS = calls(["read", PATH_A], ["read", '{"path":"b"}']);
 
-const run = (name: string, held: Json): CaseSource =>
+export const run = (name: string, held: Json): CaseSource =>
 	caseOf("conversation.run")(name, {
 		startMs: START,
 		entries: [A],
