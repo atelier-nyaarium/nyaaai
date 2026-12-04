@@ -1,1 +1,1 @@
-It never finished.
+The call did not complete.

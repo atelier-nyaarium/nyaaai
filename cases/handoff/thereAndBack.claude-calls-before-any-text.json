@@ -69,7 +69,7 @@
 						"kind": "call",
 						"name": "Bash",
 						"input": "{\"input\":\"{\\\"command\\\":\\\"cut\"}",
-						"result": "It never finished.",
+						"result": "The call did not complete.",
 						"failed": true
 					},
 					{

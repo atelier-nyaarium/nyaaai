@@ -38,11 +38,11 @@ pub fn handoff_left(left: &str) -> String {
 
 /// prompts/contract/handoff-open-call.md
 pub fn handoff_open_call(call: &str) -> String {
-    ["Called ", call, "\u{a}It never finished."].concat()
+    ["Called ", call, "\u{a}The call did not complete."].concat()
 }
 
 /// prompts/contract/handoff-open-result.md
-pub const HANDOFF_OPEN_RESULT: &str = "It never finished.";
+pub const HANDOFF_OPEN_RESULT: &str = "The call did not complete.";
 
 /// prompts/contract/handoff-origin.md
 pub fn handoff_origin(origin: &str, text: &str) -> String {

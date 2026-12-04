@@ -33,10 +33,10 @@ export const handoffLeft = (slots: { left: string }): string => `Oldest entries 
 /** prompts/contract/handoff-open-call.md */
 export const handoffOpenCall = (slots: { call: string }): string =>
 	`Called ${slots.call}
-It never finished.`;
+The call did not complete.`;
 
 /** prompts/contract/handoff-open-result.md */
-export const handoffOpenResult = "It never finished.";
+export const handoffOpenResult = "The call did not complete.";
 
 /** prompts/contract/handoff-origin.md */
 export const handoffOrigin = (slots: { origin: string; text: string }): string =>
