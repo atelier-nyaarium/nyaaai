@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.summaryCap",
+	"name": "summary-cap-then-current-state-then-decisions",
+	"input": {
+		"summary": "## Goal\nKeep the goal.\n## User instructions\nKeep the rule.\n## Decisions\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n## Files and artifacts\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\n## Current state\nCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\n## Procedures\nKeep the steps.\n## Next steps\nFinish.\n",
+		"maxSize": 207
+	},
+	"expected": {
+		"capped": "## Goal\nKeep the goal.\n## User instructions\nKeep the rule.\n## Decisions\nDDDDDDDDDDDD\n[trimmed]\n## Files and artifacts\n[trimmed]\n## Current state\n[trimmed]\n## Procedures\nKeep the steps.\n## Next steps\nFinish.\n",
+		"length": 207
+	}
+}

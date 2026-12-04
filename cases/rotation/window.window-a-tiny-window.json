@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-a-tiny-window",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 100
+			}
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 75,
+				"outputTokens": 25,
+				"budget": {
+					"poolTokens": 50,
+					"keepTokens": 5,
+					"summaryTokens": 5,
+					"restoreTokens": 5
+				}
+			}
+		],
+		"tightest": 0
+	}
+}

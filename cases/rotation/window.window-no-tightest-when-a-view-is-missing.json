@@ -1,0 +1,39 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-no-tightest-when-a-view-is-missing",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 32768
+			},
+			null
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 24576,
+				"outputTokens": 8192,
+				"budget": {
+					"poolTokens": 16384,
+					"keepTokens": 1638,
+					"summaryTokens": 1638,
+					"restoreTokens": 1638
+				}
+			},
+			{
+				"promptTokens": 96000,
+				"outputTokens": 32000,
+				"budget": {
+					"poolTokens": 64000,
+					"keepTokens": 6400,
+					"summaryTokens": 6400,
+					"restoreTokens": 6400
+				}
+			}
+		],
+		"tightest": null
+	}
+}

@@ -1,19 +1,10 @@
-import {
-	CHAT,
-	composeEngine,
-	KINDS,
-	meteredOf,
-	type ProviderKind,
-	parseRowKey,
-	replyText,
-} from "@nyaaai/agentic/engine";
+import { CHAT, composeEngine, meteredOf, replyText } from "@nyaaai/agentic/engine";
 import type { EntryCatalog } from "@nyaaai/agentic/provider/kind";
 import type { Fetch } from "@nyaaai/contract/fetch";
 import { headerOf } from "@nyaaai/contract/headers";
 import { countedIds } from "@nyaaai/contract/id";
 import { compareText } from "@nyaaai/contract/order";
 import { z } from "@nyaaai/contract/shape";
-import type { ModelRow } from "@nyaaai/contract/shapes/model";
 import { KeyState, ProviderEntry, ProviderKindName } from "@nyaaai/contract/shapes/provider";
 import type { CanonicalRequest } from "@nyaaai/contract/shapes/step";
 import { GenerationStats, UnfilledRecord } from "@nyaaai/contract/shapes/usage";
@@ -28,9 +19,8 @@ import {
 } from "@nyaaai/testkit/scriptedPorts";
 import { engineCases } from "../caseSources/engine";
 import { BudgetChanges, changesOf } from "./budgetKit";
-import { rowOfKey } from "./catalogKit";
+import { rowFor, stubbedKinds } from "./engineKit";
 import { planted, plantedAll, storedKey } from "./keyKit";
-import { localRowOf } from "./localKit";
 
 ////////////////////////////////
 //  Shapes
@@ -107,19 +97,6 @@ const UTF8 = new TextEncoder();
 
 ////////////////////////////////
 //  Functions & Helpers
-
-function rowFor(key: string): ModelRow {
-	return parseRowKey(key)?.kind === "local" ? localRowOf(key) : rowOfKey(key);
-}
-
-/** Every bound row, served as it is; only servers named by URL are listed over the network. */
-const hostedCatalog = (name: ProviderKindName, rows: () => readonly ModelRow[]): EntryCatalog => ({
-	views: async () =>
-		rows()
-			.filter((row) => row.bindings[name] !== undefined)
-			.map((row) => ({ row, status: "ok" as const, efforts: [], hosts: [] })),
-	idle: async () => {},
-});
 
 /** Merged reads may ask once or more. */
 function distinct(seen: ReadonlyArray<z.infer<typeof EngineRequest>>): Array<z.infer<typeof EngineRequest>> {
@@ -217,23 +194,11 @@ export const engine = caseGroup("engine", {
 
 				const states = new Map<ProviderKindName, KeyState>();
 				const catalogs: EntryCatalog[] = [];
-				const kinds = Object.fromEntries(
-					Object.values(KINDS).map((real): [string, ProviderKind] => [
-						real.kind,
-						{
-							...real,
-							check: async () => states.get(real.kind) ?? { kind: "ok" },
-							catalog: (...given) => {
-								const made =
-									real.field === "url"
-										? real.catalog(...given)
-										: hostedCatalog(real.kind, registry.rows);
-								catalogs.push(made);
-								return made;
-							},
-						},
-					]),
-				) as typeof KINDS;
+				const kinds = stubbedKinds(
+					registry.rows,
+					(name) => states.get(name) ?? { kind: "ok" },
+					(made) => catalogs.push(made),
+				);
 
 				const engine = composeEngine({
 					list,

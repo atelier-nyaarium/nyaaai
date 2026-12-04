@@ -1,0 +1,290 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.plan",
+	"name": "plan-carried-text-counts-toward-the-pool",
+	"input": {
+		"charsPerToken": 1,
+		"runs": [
+			{
+				"runId": "r0",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m0",
+								"text": "look"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r0.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "call",
+								"index": 0,
+								"tool": "read",
+								"arguments": "{}",
+								"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false,
+								"effect": {
+									"kind": "read",
+									"file": "g",
+									"from": 1,
+									"to": 5
+								}
+							}
+						]
+					}
+				]
+			},
+			{
+				"runId": "r1",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m1",
+								"text": "go"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r1.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "call",
+								"index": 0,
+								"tool": "read",
+								"arguments": "{}",
+								"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false,
+								"effect": {
+									"kind": "read",
+									"file": "f",
+									"from": 1,
+									"to": 10
+								}
+							}
+						]
+					},
+					{
+						"id": "r1.2",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "call",
+								"index": 0,
+								"tool": "read",
+								"arguments": "{}",
+								"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false,
+								"effect": {
+									"kind": "read",
+									"file": "f",
+									"from": 1,
+									"to": 20
+								}
+							},
+							{
+								"kind": "call",
+								"index": 1,
+								"tool": "read",
+								"arguments": "{}",
+								"result": "ok",
+								"isError": false,
+								"effect": {
+									"kind": "written",
+									"files": [
+										"g"
+									]
+								}
+							}
+						]
+					},
+					{
+						"id": "r1.3",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttt"
+							}
+						]
+					}
+				]
+			}
+		],
+		"budget": {
+			"poolTokens": 636,
+			"keepTokens": 636,
+			"summaryTokens": 0
+		},
+		"current": "r1",
+		"carried": 1
+	},
+	"expected": {
+		"rotation": {
+			"summarize": [],
+			"keep": [
+				{
+					"runId": "r0",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m0",
+									"text": "look"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r0.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "call",
+									"index": 0,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+									"isError": false,
+									"effect": {
+										"kind": "read",
+										"file": "g",
+										"from": 1,
+										"to": 5
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "go"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "call",
+									"index": 0,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+									"isError": false,
+									"effect": {
+										"kind": "read",
+										"file": "f",
+										"from": 1,
+										"to": 10
+									}
+								}
+							]
+						},
+						{
+							"id": "r1.2",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "call",
+									"index": 0,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+									"isError": false,
+									"effect": {
+										"kind": "read",
+										"file": "f",
+										"from": 1,
+										"to": 20
+									}
+								},
+								{
+									"kind": "call",
+									"index": 1,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "ok",
+									"isError": false,
+									"effect": {
+										"kind": "written",
+										"files": [
+											"g"
+										]
+									}
+								}
+							]
+						},
+						{
+							"id": "r1.3",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"elide": [
+				"r1.1/0",
+				"r0.1/0"
+			],
+			"runs": [],
+			"steps": [],
+			"messages": []
+		},
+		"coverage": {
+			"runs": [],
+			"steps": [],
+			"messages": [],
+			"affectedRuns": [
+				"r1",
+				"r0"
+			],
+			"elided": [
+				"r1.1/0",
+				"r0.1/0"
+			]
+		},
+		"same": false
+	}
+}

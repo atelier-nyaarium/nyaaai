@@ -1,0 +1,171 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.plan",
+	"name": "plan-a-last-group-is-not-leading-and-stays",
+	"input": {
+		"charsPerToken": 1,
+		"runs": [
+			{
+				"runId": "r1",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m1",
+								"text": "m1............................"
+							}
+						]
+					},
+					{
+						"last": true,
+						"messages": [
+							{
+								"id": "m2",
+								"text": "m2............................"
+							},
+							{
+								"id": "m3",
+								"text": "m3............................"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r1.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					},
+					{
+						"id": "r1.2",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					}
+				]
+			}
+		],
+		"budget": {
+			"poolTokens": 250,
+			"keepTokens": 200,
+			"summaryTokens": 0
+		},
+		"current": "r2"
+	},
+	"expected": {
+		"rotation": {
+			"summarize": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1............................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"keep": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"last": true,
+							"messages": [
+								{
+									"id": "m2",
+									"text": "m2............................"
+								},
+								{
+									"id": "m3",
+									"text": "m3............................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.2",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"elide": [],
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m1"
+				}
+			]
+		},
+		"coverage": {
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m1"
+				}
+			],
+			"affectedRuns": [
+				"r1",
+				"r2"
+			],
+			"elided": []
+		},
+		"same": false
+	}
+}

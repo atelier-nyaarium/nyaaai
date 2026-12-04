@@ -1,0 +1,16 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.chunks",
+	"name": "chunks-a-blank-line-past-half-is-the-boundary",
+	"input": {
+		"text": "aaaa\nbb\n\ncccc\ndddd",
+		"maxChars": 12
+	},
+	"expected": {
+		"chunks": [
+			"aaaa\nbb",
+			"cccc\ndddd"
+		]
+	}
+}

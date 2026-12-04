@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.summaryCap",
+	"name": "summary-cap-no-heading-cuts-the-end",
+	"input": {
+		"summary": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+		"maxSize": 20
+	},
+	"expected": {
+		"capped": "yyyyyyyyyyyyyyyyyyyy",
+		"length": 20
+	}
+}

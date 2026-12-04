@@ -1,0 +1,268 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.plan",
+	"name": "plan-the-merged-coverage-carries-the-earlier-coverage",
+	"input": {
+		"charsPerToken": 1,
+		"runs": [
+			{
+				"runId": "r1",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m1",
+								"text": "m1................................................"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r1.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "call",
+								"index": 0,
+								"tool": "read",
+								"arguments": "{}",
+								"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false,
+								"effect": {
+									"kind": "read",
+									"file": "f",
+									"from": 1,
+									"to": 10
+								}
+							}
+						]
+					}
+				]
+			},
+			{
+				"runId": "r2",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m2",
+								"text": "m2................................................"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r2.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					}
+				]
+			},
+			{
+				"runId": "r3",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m3",
+								"text": "m3........"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r3.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttt"
+							}
+						]
+					}
+				]
+			}
+		],
+		"budget": {
+			"poolTokens": 300,
+			"keepTokens": 200,
+			"summaryTokens": 0
+		},
+		"current": "r3",
+		"locked": [
+			"r1.1/0"
+		],
+		"covers": {
+			"runs": [
+				"r0"
+			],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.0"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m0"
+				}
+			],
+			"affectedRuns": [
+				"r0"
+			],
+			"elided": [
+				"r1.1/0"
+			]
+		}
+	},
+	"expected": {
+		"rotation": {
+			"summarize": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1................................................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "call",
+									"index": 0,
+									"tool": "read",
+									"arguments": "{}",
+									"result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+									"isError": false,
+									"effect": {
+										"kind": "read",
+										"file": "f",
+										"from": 1,
+										"to": 10
+									}
+								}
+							]
+						}
+					]
+				}
+			],
+			"keep": [
+				{
+					"runId": "r2",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m2",
+									"text": "m2................................................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r2.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				},
+				{
+					"runId": "r3",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m3",
+									"text": "m3........"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r3.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"elide": [
+				"r1.1/0"
+			],
+			"runs": [
+				"r1"
+			],
+			"steps": [],
+			"messages": []
+		},
+		"coverage": {
+			"runs": [
+				"r0",
+				"r1"
+			],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.0"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m0"
+				}
+			],
+			"affectedRuns": [
+				"r0",
+				"r1",
+				"r3"
+			],
+			"elided": [
+				"r1.1/0"
+			]
+		},
+		"same": false
+	}
+}

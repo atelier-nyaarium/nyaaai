@@ -47796,3 +47796,1922 @@ impl Shape for EngineRunResultBuilt {
         Value::Object(object)
     }
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationReply {
+    pub status: i64,
+    pub headers: nyaaai_contract::shapes::step::HeaderList,
+    pub chunks: Vec<String>,
+}
+
+impl Shape for ConversationReply {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let status = shape::required(object, "status", at, shape::integer)?;
+        let headers = shape::required(
+            object,
+            "headers",
+            at,
+            nyaaai_contract::shapes::step::decode_header_list,
+        )?;
+        let chunks = shape::required(object, "chunks", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            status,
+            headers,
+            chunks,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("status", Value::Number(self.status as f64));
+        object.insert(
+            "headers",
+            nyaaai_contract::shapes::step::encode_header_list(&self.headers),
+        );
+        object.insert(
+            "chunks",
+            Value::Array(
+                self.chunks
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConversationWhen {
+    Store(ConversationWhenStore),
+    Tool(ConversationWhenTool),
+    State(ConversationWhenState),
+    Seen(ConversationWhenSeen),
+    Live(ConversationWhenLive),
+}
+
+impl Shape for ConversationWhen {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "store" => ConversationWhenStore::decode_at(value, at).map(Self::Store),
+            "tool" => ConversationWhenTool::decode_at(value, at).map(Self::Tool),
+            "state" => ConversationWhenState::decode_at(value, at).map(Self::State),
+            "seen" => ConversationWhenSeen::decode_at(value, at).map(Self::Seen),
+            "live" => ConversationWhenLive::decode_at(value, at).map(Self::Live),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Store(held) => held.encode(),
+            Self::Tool(held) => held.encode(),
+            Self::State(held) => held.encode(),
+            Self::Seen(held) => held.encode(),
+            Self::Live(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenStore {
+    pub event: String,
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenStore {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "store")
+        })?;
+        let event = shape::required(object, "event", at, shape::text)?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { event, nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("store"));
+        object.insert("event", Value::from(self.event.as_str()));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenTool {
+    pub tool: String,
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenTool {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "tool")
+        })?;
+        let tool = shape::required(object, "tool", at, shape::text)?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { tool, nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("tool"));
+        object.insert("tool", Value::from(self.tool.as_str()));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenState {
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenState {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "state")
+        })?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("state"));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenSeen {
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenSeen {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "seen")
+        })?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("seen"));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenLive {
+    pub frame: String,
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenLive {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "live")
+        })?;
+        let frame = shape::required(object, "frame", at, shape::text)?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { frame, nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("live"));
+        object.insert("frame", Value::from(self.frame.as_str()));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConversationAction {
+    Send(ConversationActionSend),
+    Interrupt(ConversationActionInterrupt),
+    Steer(ConversationActionSteer),
+    Withdraw(ConversationActionWithdraw),
+    Advance(ConversationActionAdvance),
+    Rewind(ConversationActionRewind),
+    Redo(ConversationActionRedo),
+    ClearAbove(ConversationActionClearAbove),
+    Uncut(ConversationActionUncut),
+    Branch(ConversationActionBranch),
+}
+
+impl Shape for ConversationAction {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "send" => ConversationActionSend::decode_at(value, at).map(Self::Send),
+            "interrupt" => ConversationActionInterrupt::decode_at(value, at).map(Self::Interrupt),
+            "steer" => ConversationActionSteer::decode_at(value, at).map(Self::Steer),
+            "withdraw" => ConversationActionWithdraw::decode_at(value, at).map(Self::Withdraw),
+            "advance" => ConversationActionAdvance::decode_at(value, at).map(Self::Advance),
+            "rewind" => ConversationActionRewind::decode_at(value, at).map(Self::Rewind),
+            "redo" => ConversationActionRedo::decode_at(value, at).map(Self::Redo),
+            "clearAbove" => {
+                ConversationActionClearAbove::decode_at(value, at).map(Self::ClearAbove)
+            }
+            "uncut" => ConversationActionUncut::decode_at(value, at).map(Self::Uncut),
+            "branch" => ConversationActionBranch::decode_at(value, at).map(Self::Branch),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Send(held) => held.encode(),
+            Self::Interrupt(held) => held.encode(),
+            Self::Steer(held) => held.encode(),
+            Self::Withdraw(held) => held.encode(),
+            Self::Advance(held) => held.encode(),
+            Self::Rewind(held) => held.encode(),
+            Self::Redo(held) => held.encode(),
+            Self::ClearAbove(held) => held.encode(),
+            Self::Uncut(held) => held.encode(),
+            Self::Branch(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionSend {
+    pub message: nyaaai_contract::shapes::conversation::MessageInput,
+    pub deadline_ms: Option<u64>,
+}
+
+impl Shape for ConversationActionSend {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "send")
+        })?;
+        let message = shape::required(
+            object,
+            "message",
+            at,
+            nyaaai_contract::shapes::conversation::MessageInput::decode_at,
+        )?;
+        let deadline_ms = shape::optional(object, "deadlineMs", at, shape::natural)?;
+        Ok(Self {
+            message,
+            deadline_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("send"));
+        object.insert("message", self.message.encode());
+        if let Some(held) = &self.deadline_ms {
+            object.insert("deadlineMs", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionInterrupt {
+    pub reason: ConversationActionInterruptReason,
+}
+
+impl Shape for ConversationActionInterrupt {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "interrupt")
+        })?;
+        let reason = shape::required(
+            object,
+            "reason",
+            at,
+            ConversationActionInterruptReason::decode_at,
+        )?;
+        Ok(Self { reason })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("interrupt"));
+        object.insert("reason", self.reason.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionSteer {
+    pub message: nyaaai_contract::shapes::conversation::MessageInput,
+}
+
+impl Shape for ConversationActionSteer {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "steer")
+        })?;
+        let message = shape::required(
+            object,
+            "message",
+            at,
+            nyaaai_contract::shapes::conversation::MessageInput::decode_at,
+        )?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("steer"));
+        object.insert("message", self.message.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionWithdraw {}
+
+impl Shape for ConversationActionWithdraw {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "withdraw")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("withdraw"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionAdvance {
+    pub ms: u64,
+}
+
+impl Shape for ConversationActionAdvance {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "advance")
+        })?;
+        let ms = shape::required(object, "ms", at, shape::natural)?;
+        Ok(Self { ms })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("advance"));
+        object.insert("ms", Value::Number(self.ms as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionRewind {
+    pub message: String,
+}
+
+impl Shape for ConversationActionRewind {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "rewind")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("rewind"));
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionRedo {}
+
+impl Shape for ConversationActionRedo {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "redo")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("redo"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionClearAbove {
+    pub row: String,
+}
+
+impl Shape for ConversationActionClearAbove {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "clearAbove")
+        })?;
+        let row = shape::required(object, "row", at, shape::text)?;
+        Ok(Self { row })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("clearAbove"));
+        object.insert("row", Value::from(self.row.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionUncut {}
+
+impl Shape for ConversationActionUncut {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "uncut")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("uncut"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionBranch {
+    pub through: String,
+}
+
+impl Shape for ConversationActionBranch {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "branch")
+        })?;
+        let through = shape::required(object, "through", at, shape::text)?;
+        Ok(Self { through })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("branch"));
+        object.insert("through", Value::from(self.through.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ConversationActionInterruptReason {
+    Person,
+    Deadline,
+}
+
+impl ConversationActionInterruptReason {
+    pub const ALL: [Self; 2] = [Self::Person, Self::Deadline];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Person => "person",
+            Self::Deadline => "deadline",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ConversationActionInterruptReason {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationHook {
+    pub when: ConversationWhen,
+    pub do_: ConversationAction,
+}
+
+impl Shape for ConversationHook {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let when = shape::required(object, "when", at, ConversationWhen::decode_at)?;
+        let do_ = shape::required(object, "do", at, ConversationAction::decode_at)?;
+        Ok(Self { when, do_ })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("when", self.when.encode());
+        object.insert("do", self.do_.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationFault {
+    pub when: ConversationWhen,
+    pub fault: ConversationFaultFault,
+}
+
+impl Shape for ConversationFault {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let when = shape::required(object, "when", at, ConversationWhen::decode_at)?;
+        let fault = shape::required(object, "fault", at, ConversationFaultFault::decode_at)?;
+        Ok(Self { when, fault })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("when", self.when.encode());
+        object.insert("fault", self.fault.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ConversationFaultFault {
+    Throw,
+    Reject,
+    Hang,
+}
+
+impl ConversationFaultFault {
+    pub const ALL: [Self; 3] = [Self::Throw, Self::Reject, Self::Hang];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Throw => "throw",
+            Self::Reject => "reject",
+            Self::Hang => "hang",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ConversationFaultFault {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConversationCrossing {
+    Store(ConversationCrossingStore),
+    State(ConversationCrossingState),
+    Tool(ConversationCrossingTool),
+    Seen(ConversationCrossingSeen),
+    Live(ConversationCrossingLive),
+    Request(ConversationCrossingRequest),
+}
+
+impl Shape for ConversationCrossing {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "store" => ConversationCrossingStore::decode_at(value, at).map(Self::Store),
+            "state" => ConversationCrossingState::decode_at(value, at).map(Self::State),
+            "tool" => ConversationCrossingTool::decode_at(value, at).map(Self::Tool),
+            "seen" => ConversationCrossingSeen::decode_at(value, at).map(Self::Seen),
+            "live" => ConversationCrossingLive::decode_at(value, at).map(Self::Live),
+            "request" => ConversationCrossingRequest::decode_at(value, at).map(Self::Request),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Store(held) => held.encode(),
+            Self::State(held) => held.encode(),
+            Self::Tool(held) => held.encode(),
+            Self::Seen(held) => held.encode(),
+            Self::Live(held) => held.encode(),
+            Self::Request(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationCrossingStore {
+    pub event: nyaaai_contract::shapes::thread_event::ThreadEvent,
+}
+
+impl Shape for ConversationCrossingStore {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "store")
+        })?;
+        let event = shape::required(
+            object,
+            "event",
+            at,
+            nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+        )?;
+        Ok(Self { event })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("store"));
+        object.insert("event", self.event.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationCrossingState {
+    pub run_id: String,
+}
+
+impl Shape for ConversationCrossingState {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "state")
+        })?;
+        let run_id = shape::required(object, "runId", at, shape::text)?;
+        Ok(Self { run_id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("state"));
+        object.insert("runId", Value::from(self.run_id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationCrossingTool {
+    pub call: nyaaai_contract::shapes::conversation::ToolCall,
+}
+
+impl Shape for ConversationCrossingTool {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "tool")
+        })?;
+        let call = shape::required(
+            object,
+            "call",
+            at,
+            nyaaai_contract::shapes::conversation::ToolCall::decode_at,
+        )?;
+        Ok(Self { call })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("tool"));
+        object.insert("call", self.call.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationCrossingSeen {
+    pub run_id: String,
+    pub files: Vec<nyaaai_contract::shapes::history::VisibleFile>,
+}
+
+impl Shape for ConversationCrossingSeen {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "seen")
+        })?;
+        let run_id = shape::required(object, "runId", at, shape::text)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::history::VisibleFile::decode_at,
+            )
+        })?;
+        Ok(Self { run_id, files })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("seen"));
+        object.insert("runId", Value::from(self.run_id.as_str()));
+        object.insert(
+            "files",
+            Value::Array(self.files.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationCrossingLive {
+    pub frame: nyaaai_contract::shapes::conversation::LiveFrame,
+}
+
+impl Shape for ConversationCrossingLive {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "live")
+        })?;
+        let frame = shape::required(
+            object,
+            "frame",
+            at,
+            nyaaai_contract::shapes::conversation::LiveFrame::decode_at,
+        )?;
+        Ok(Self { frame })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("live"));
+        object.insert("frame", self.frame.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationCrossingRequest {
+    pub url: String,
+    pub body: Value,
+}
+
+impl Shape for ConversationCrossingRequest {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "request")
+        })?;
+        let url = shape::required(object, "url", at, shape::text)?;
+        let body = shape::required(object, "body", at, shape::any)?;
+        Ok(Self { url, body })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("request"));
+        object.insert("url", Value::from(self.url.as_str()));
+        object.insert("body", self.body.clone());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationAnswer {
+    pub action: ConversationAnswerAction,
+    pub result: Option<nyaaai_contract::shapes::conversation::TurnResult>,
+    pub message: Option<String>,
+    pub id: Option<String>,
+    pub branch: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub refusal: Option<nyaaai_contract::shapes::conversation::ConversationRefusal>,
+    pub now_ms: Option<i64>,
+    pub threw: Option<ConversationAnswerThrew>,
+}
+
+impl Shape for ConversationAnswer {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let action = shape::required(object, "action", at, ConversationAnswerAction::decode_at)?;
+        let result = shape::optional(
+            object,
+            "result",
+            at,
+            nyaaai_contract::shapes::conversation::TurnResult::decode_at,
+        )?;
+        let message = shape::optional(object, "message", at, shape::text)?;
+        let id = shape::optional(object, "id", at, shape::text)?;
+        let branch = shape::optional(
+            object,
+            "branch",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let refusal = shape::optional(
+            object,
+            "refusal",
+            at,
+            nyaaai_contract::shapes::conversation::ConversationRefusal::decode_at,
+        )?;
+        let now_ms = shape::optional(object, "nowMs", at, shape::integer)?;
+        let threw = shape::optional(object, "threw", at, ConversationAnswerThrew::decode_at)?;
+        Ok(Self {
+            action,
+            result,
+            message,
+            id,
+            branch,
+            refusal,
+            now_ms,
+            threw,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("action", self.action.encode());
+        if let Some(held) = &self.result {
+            object.insert("result", held.encode());
+        }
+        if let Some(held) = &self.message {
+            object.insert("message", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.id {
+            object.insert("id", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.branch {
+            object.insert("branch", held.encode());
+        }
+        if let Some(held) = &self.refusal {
+            object.insert("refusal", held.encode());
+        }
+        if let Some(held) = &self.now_ms {
+            object.insert("nowMs", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.threw {
+            object.insert("threw", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ConversationAnswerAction {
+    Send,
+    Interrupt,
+    Steer,
+    Withdraw,
+    Advance,
+    Rewind,
+    Redo,
+    ClearAbove,
+    Uncut,
+    Branch,
+}
+
+impl ConversationAnswerAction {
+    pub const ALL: [Self; 10] = [
+        Self::Send,
+        Self::Interrupt,
+        Self::Steer,
+        Self::Withdraw,
+        Self::Advance,
+        Self::Rewind,
+        Self::Redo,
+        Self::ClearAbove,
+        Self::Uncut,
+        Self::Branch,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Send => "send",
+            Self::Interrupt => "interrupt",
+            Self::Steer => "steer",
+            Self::Withdraw => "withdraw",
+            Self::Advance => "advance",
+            Self::Rewind => "rewind",
+            Self::Redo => "redo",
+            Self::ClearAbove => "clearAbove",
+            Self::Uncut => "uncut",
+            Self::Branch => "branch",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ConversationAnswerAction {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ConversationAnswerThrew {
+    Store,
+    Tool,
+    State,
+    Seen,
+    Other,
+}
+
+impl ConversationAnswerThrew {
+    pub const ALL: [Self; 5] = [
+        Self::Store,
+        Self::Tool,
+        Self::State,
+        Self::Seen,
+        Self::Other,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Store => "store",
+            Self::Tool => "tool",
+            Self::State => "state",
+            Self::Seen => "seen",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ConversationAnswerThrew {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInput {
+    pub start_ms: i64,
+    pub entries: Vec<nyaaai_contract::shapes::provider::ProviderEntry>,
+    pub keys: Record<ConversationRunInputKeysValue>,
+    pub rows: Vec<String>,
+    pub exchanges: Vec<ConversationReply>,
+    pub thread: ConversationRunInputThread,
+    pub options: nyaaai_contract::shapes::conversation::ConversationOptions,
+    pub id_prefix: String,
+    pub host: ConversationRunInputHost,
+    pub steps: Vec<ConversationAction>,
+    pub hooks: Vec<ConversationHook>,
+    pub faults: Option<Vec<ConversationFault>>,
+}
+
+impl Shape for ConversationRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let start_ms = shape::required(object, "startMs", at, shape::integer)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::provider::ProviderEntry::decode_at,
+            )
+        })?;
+        let keys = shape::required(object, "keys", at, |value, at| {
+            shape::record(value, at, ConversationRunInputKeysValue::decode_at)
+        })?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let exchanges = shape::required(object, "exchanges", at, |value, at| {
+            shape::list(value, at, ConversationReply::decode_at)
+        })?;
+        let thread = shape::required(object, "thread", at, ConversationRunInputThread::decode_at)?;
+        let options = shape::required(
+            object,
+            "options",
+            at,
+            nyaaai_contract::shapes::conversation::ConversationOptions::decode_at,
+        )?;
+        let id_prefix = shape::required(object, "idPrefix", at, shape::text)?;
+        let host = shape::required(object, "host", at, ConversationRunInputHost::decode_at)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list_within(value, at, Some(1), None, ConversationAction::decode_at)
+        })?;
+        let hooks_field = shape::required(object, "hooks", at, |value, at| {
+            shape::list(value, at, ConversationHook::decode_at)
+        })?;
+        let faults = shape::optional(object, "faults", at, |value, at| {
+            shape::list(value, at, ConversationFault::decode_at)
+        })?;
+        Ok(Self {
+            start_ms,
+            entries,
+            keys,
+            rows,
+            exchanges,
+            thread,
+            options,
+            id_prefix,
+            host,
+            steps,
+            hooks: hooks_field,
+            faults,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("startMs", Value::Number(self.start_ms as f64));
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "keys",
+            shape::record_value(&self.keys, |held| held.encode()),
+        );
+        object.insert(
+            "rows",
+            Value::Array(
+                self.rows
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "exchanges",
+            Value::Array(self.exchanges.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("thread", self.thread.encode());
+        object.insert("options", self.options.encode());
+        object.insert("idPrefix", Value::from(self.id_prefix.as_str()));
+        object.insert("host", self.host.encode());
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "hooks",
+            Value::Array(self.hooks.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.faults {
+            object.insert(
+                "faults",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConversationRunInputKeysValue {
+    Key(ConversationRunInputKeysValueKey),
+    None(ConversationRunInputKeysValueNone),
+    Refused(ConversationRunInputKeysValueRefused),
+    Unready(ConversationRunInputKeysValueUnready),
+}
+
+impl Shape for ConversationRunInputKeysValue {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "key" => ConversationRunInputKeysValueKey::decode_at(value, at).map(Self::Key),
+            "none" => ConversationRunInputKeysValueNone::decode_at(value, at).map(Self::None),
+            "refused" => {
+                ConversationRunInputKeysValueRefused::decode_at(value, at).map(Self::Refused)
+            }
+            "unready" => {
+                ConversationRunInputKeysValueUnready::decode_at(value, at).map(Self::Unready)
+            }
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Key(held) => held.encode(),
+            Self::None(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+            Self::Unready(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputThread {
+    pub id: String,
+    pub model: Option<String>,
+    pub effort: Option<String>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+}
+
+impl Shape for ConversationRunInputThread {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let model = shape::optional(object, "model", at, shape::text)?;
+        let effort = shape::optional(object, "effort", at, shape::text)?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        Ok(Self {
+            id,
+            model,
+            effort,
+            events,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        if let Some(held) = &self.model {
+            object.insert("model", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.effort {
+            object.insert("effort", Value::from(held.as_str()));
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputHost {
+    pub answers: Record<Vec<nyaaai_contract::shapes::conversation::ToolAnswer>>,
+    pub states: Vec<Option<String>>,
+}
+
+impl Shape for ConversationRunInputHost {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let answers = shape::required(object, "answers", at, |value, at| {
+            shape::record(value, at, |value, at| {
+                shape::list(
+                    value,
+                    at,
+                    nyaaai_contract::shapes::conversation::ToolAnswer::decode_at,
+                )
+            })
+        })?;
+        let states = shape::required(object, "states", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, shape::text)
+            })
+        })?;
+        Ok(Self { answers, states })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "answers",
+            shape::record_value(&self.answers, |held| {
+                Value::Array(held.iter().map(|held| held.encode()).collect())
+            }),
+        );
+        object.insert(
+            "states",
+            Value::Array(
+                self.states
+                    .iter()
+                    .map(|held| {
+                        held.as_ref()
+                            .map_or(Value::Null, |held| Value::from(held.as_str()))
+                    })
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputKeysValueKey {
+    pub key: String,
+    pub bound_to: Option<String>,
+}
+
+impl Shape for ConversationRunInputKeysValueKey {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "key")
+        })?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        let bound_to = shape::optional(object, "boundTo", at, shape::text)?;
+        Ok(Self { key, bound_to })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("key"));
+        object.insert("key", Value::from(self.key.as_str()));
+        if let Some(held) = &self.bound_to {
+            object.insert("boundTo", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputKeysValueNone {}
+
+impl Shape for ConversationRunInputKeysValueNone {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "none")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("none"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputKeysValueRefused {}
+
+impl Shape for ConversationRunInputKeysValueRefused {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refused")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refused"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputKeysValueUnready {}
+
+impl Shape for ConversationRunInputKeysValueUnready {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "unready")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("unready"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunResult {
+    pub trace: Vec<ConversationCrossing>,
+    pub results: Vec<ConversationAnswer>,
+    pub thread: nyaaai_contract::shapes::thread::Thread,
+}
+
+impl Shape for ConversationRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let trace = shape::required(object, "trace", at, |value, at| {
+            shape::list(value, at, ConversationCrossing::decode_at)
+        })?;
+        let results = shape::required(object, "results", at, |value, at| {
+            shape::list(value, at, ConversationAnswer::decode_at)
+        })?;
+        let thread = shape::required(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        Ok(Self {
+            trace,
+            results,
+            thread,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "trace",
+            Value::Array(self.trace.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "results",
+            Value::Array(self.results.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("thread", self.thread.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationWindowInput {
+    pub views: Vec<Option<RotationWindowInputViewsItem>>,
+}
+
+impl Shape for RotationWindowInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let views = shape::required(object, "views", at, |value, at| {
+            shape::list_within(value, at, Some(1), None, |value, at| {
+                shape::nullable(value, at, RotationWindowInputViewsItem::decode_at)
+            })
+        })?;
+        Ok(Self { views })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "views",
+            Value::Array(
+                self.views
+                    .iter()
+                    .map(|held| held.as_ref().map_or(Value::Null, |held| held.encode()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationWindowInputViewsItem {
+    pub prompt_limit: Option<f64>,
+    pub price: Option<RotationWindowInputViewsItemPrice>,
+}
+
+impl Shape for RotationWindowInputViewsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let prompt_limit = shape::optional(object, "promptLimit", at, shape::number)?;
+        let price = shape::optional(
+            object,
+            "price",
+            at,
+            RotationWindowInputViewsItemPrice::decode_at,
+        )?;
+        Ok(Self {
+            prompt_limit,
+            price,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.prompt_limit {
+            object.insert("promptLimit", Value::Number(*held));
+        }
+        if let Some(held) = &self.price {
+            object.insert("price", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RotationWindowInputViewsItemPrice {
+    Price(nyaaai_contract::shapes::model::Price),
+    Free,
+    Unknown,
+}
+
+impl Shape for RotationWindowInputViewsItemPrice {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::model::Price::decode_at(value, at) {
+            return Ok(Self::Price(held));
+        }
+        if shape::is_text(value, at, "free").is_ok() {
+            return Ok(Self::Free);
+        }
+        if shape::is_text(value, at, "unknown").is_ok() {
+            return Ok(Self::Unknown);
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Price(held) => held.encode(),
+            Self::Free => Value::from("free"),
+            Self::Unknown => Value::from("unknown"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationWindowResult {
+    pub windows: Vec<RotationWindowResultWindowsItem>,
+    pub tightest: Option<u64>,
+}
+
+impl Shape for RotationWindowResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let windows = shape::required(object, "windows", at, |value, at| {
+            shape::list(value, at, RotationWindowResultWindowsItem::decode_at)
+        })?;
+        let tightest = shape::required(object, "tightest", at, |value, at| {
+            shape::nullable(value, at, shape::natural)
+        })?;
+        Ok(Self { windows, tightest })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "windows",
+            Value::Array(self.windows.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "tightest",
+            self.tightest
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held as f64)),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationWindowResultWindowsItem {
+    pub prompt_tokens: f64,
+    pub output_tokens: f64,
+    pub budget: RotationWindowResultWindowsItemBudget,
+}
+
+impl Shape for RotationWindowResultWindowsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let prompt_tokens = shape::required(object, "promptTokens", at, shape::number)?;
+        let output_tokens = shape::required(object, "outputTokens", at, shape::number)?;
+        let budget = shape::required(
+            object,
+            "budget",
+            at,
+            RotationWindowResultWindowsItemBudget::decode_at,
+        )?;
+        Ok(Self {
+            prompt_tokens,
+            output_tokens,
+            budget,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("promptTokens", Value::Number(self.prompt_tokens));
+        object.insert("outputTokens", Value::Number(self.output_tokens));
+        object.insert("budget", self.budget.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationWindowResultWindowsItemBudget {
+    pub pool_tokens: f64,
+    pub keep_tokens: f64,
+    pub summary_tokens: f64,
+    pub restore_tokens: Option<f64>,
+}
+
+impl Shape for RotationWindowResultWindowsItemBudget {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let pool_tokens = shape::required(object, "poolTokens", at, shape::number)?;
+        let keep_tokens = shape::required(object, "keepTokens", at, shape::number)?;
+        let summary_tokens = shape::required(object, "summaryTokens", at, shape::number)?;
+        let restore_tokens = shape::optional(object, "restoreTokens", at, shape::number)?;
+        Ok(Self {
+            pool_tokens,
+            keep_tokens,
+            summary_tokens,
+            restore_tokens,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("poolTokens", Value::Number(self.pool_tokens));
+        object.insert("keepTokens", Value::Number(self.keep_tokens));
+        object.insert("summaryTokens", Value::Number(self.summary_tokens));
+        if let Some(held) = &self.restore_tokens {
+            object.insert("restoreTokens", Value::Number(*held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationPlanInput {
+    pub runs: Vec<nyaaai_contract::shapes::history::HistoryRun>,
+    pub budget: RotationPlanInputBudget,
+    pub chars_per_token: Option<f64>,
+    pub current: String,
+    pub locked: Option<Vec<String>>,
+    pub carried: Option<f64>,
+    pub covers: Option<nyaaai_contract::shapes::thread::Coverage>,
+}
+
+impl Shape for RotationPlanInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let runs = shape::required(object, "runs", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::history::HistoryRun::decode_at,
+            )
+        })?;
+        let budget = shape::required(object, "budget", at, RotationPlanInputBudget::decode_at)?;
+        let chars_per_token = shape::optional(object, "charsPerToken", at, shape::number)?;
+        let current = shape::required(object, "current", at, shape::text)?;
+        let locked = shape::optional(object, "locked", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let carried = shape::optional(object, "carried", at, shape::number)?;
+        let covers = shape::optional(
+            object,
+            "covers",
+            at,
+            nyaaai_contract::shapes::thread::Coverage::decode_at,
+        )?;
+        Ok(Self {
+            runs,
+            budget,
+            chars_per_token,
+            current,
+            locked,
+            carried,
+            covers,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "runs",
+            Value::Array(self.runs.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("budget", self.budget.encode());
+        if let Some(held) = &self.chars_per_token {
+            object.insert("charsPerToken", Value::Number(*held));
+        }
+        object.insert("current", Value::from(self.current.as_str()));
+        if let Some(held) = &self.locked {
+            object.insert(
+                "locked",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.carried {
+            object.insert("carried", Value::Number(*held));
+        }
+        if let Some(held) = &self.covers {
+            object.insert("covers", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationPlanInputBudget {
+    pub pool_tokens: f64,
+    pub keep_tokens: f64,
+    pub summary_tokens: f64,
+    pub restore_tokens: Option<f64>,
+}
+
+impl Shape for RotationPlanInputBudget {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let pool_tokens = shape::required(object, "poolTokens", at, shape::number)?;
+        let keep_tokens = shape::required(object, "keepTokens", at, shape::number)?;
+        let summary_tokens = shape::required(object, "summaryTokens", at, shape::number)?;
+        let restore_tokens = shape::optional(object, "restoreTokens", at, shape::number)?;
+        Ok(Self {
+            pool_tokens,
+            keep_tokens,
+            summary_tokens,
+            restore_tokens,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("poolTokens", Value::Number(self.pool_tokens));
+        object.insert("keepTokens", Value::Number(self.keep_tokens));
+        object.insert("summaryTokens", Value::Number(self.summary_tokens));
+        if let Some(held) = &self.restore_tokens {
+            object.insert("restoreTokens", Value::Number(*held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationPlanResult {
+    pub rotation: RotationPlanResultRotation,
+    pub coverage: nyaaai_contract::shapes::thread::Coverage,
+    pub same: bool,
+}
+
+impl Shape for RotationPlanResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rotation = shape::required(
+            object,
+            "rotation",
+            at,
+            RotationPlanResultRotation::decode_at,
+        )?;
+        let coverage = shape::required(
+            object,
+            "coverage",
+            at,
+            nyaaai_contract::shapes::thread::Coverage::decode_at,
+        )?;
+        let same = shape::required(object, "same", at, shape::flag)?;
+        Ok(Self {
+            rotation,
+            coverage,
+            same,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("rotation", self.rotation.encode());
+        object.insert("coverage", self.coverage.encode());
+        object.insert("same", Value::Bool(self.same));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationPlanResultRotation {
+    pub summarize: Vec<nyaaai_contract::shapes::history::HistoryRun>,
+    pub keep: Vec<nyaaai_contract::shapes::history::HistoryRun>,
+    pub elide: Vec<String>,
+    pub runs: Vec<String>,
+    pub steps: Vec<nyaaai_contract::shapes::thread::CoveredStep>,
+    pub messages: Vec<nyaaai_contract::shapes::thread::CoveredMessage>,
+}
+
+impl Shape for RotationPlanResultRotation {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let summarize = shape::required(object, "summarize", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::history::HistoryRun::decode_at,
+            )
+        })?;
+        let keep = shape::required(object, "keep", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::history::HistoryRun::decode_at,
+            )
+        })?;
+        let elide = shape::required(object, "elide", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let runs = shape::required(object, "runs", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread::CoveredStep::decode_at,
+            )
+        })?;
+        let messages = shape::required(object, "messages", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread::CoveredMessage::decode_at,
+            )
+        })?;
+        Ok(Self {
+            summarize,
+            keep,
+            elide,
+            runs,
+            steps,
+            messages,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "summarize",
+            Value::Array(self.summarize.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "keep",
+            Value::Array(self.keep.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "elide",
+            Value::Array(
+                self.elide
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "runs",
+            Value::Array(
+                self.runs
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "messages",
+            Value::Array(self.messages.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationSummaryCapInput {
+    pub summary: String,
+    pub max_size: u64,
+}
+
+impl Shape for RotationSummaryCapInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let summary = shape::required(object, "summary", at, shape::text)?;
+        let max_size = shape::required(object, "maxSize", at, shape::natural)?;
+        Ok(Self { summary, max_size })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("summary", Value::from(self.summary.as_str()));
+        object.insert("maxSize", Value::Number(self.max_size as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationSummaryCapResult {
+    pub capped: String,
+    pub length: u64,
+}
+
+impl Shape for RotationSummaryCapResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let capped = shape::required(object, "capped", at, shape::text)?;
+        let length = shape::required(object, "length", at, shape::natural)?;
+        Ok(Self { capped, length })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("capped", Value::from(self.capped.as_str()));
+        object.insert("length", Value::Number(self.length as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationChunksInput {
+    pub text: String,
+    pub max_chars: f64,
+}
+
+impl Shape for RotationChunksInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let max_chars = shape::required(object, "maxChars", at, shape::number)?;
+        Ok(Self { text, max_chars })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("maxChars", Value::Number(self.max_chars));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationChunksResult {
+    pub chunks: Vec<String>,
+}
+
+impl Shape for RotationChunksResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let chunks = shape::required(object, "chunks", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { chunks })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "chunks",
+            Value::Array(
+                self.chunks
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}

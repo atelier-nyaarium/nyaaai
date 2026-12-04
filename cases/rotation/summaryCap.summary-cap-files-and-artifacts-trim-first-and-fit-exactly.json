@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.summaryCap",
+	"name": "summary-cap-files-and-artifacts-trim-first-and-fit-exactly",
+	"input": {
+		"summary": "## Goal\nKeep the goal.\n## User instructions\nKeep the rule.\n## Decisions\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n## Files and artifacts\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\n## Current state\nCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\n## Procedures\nKeep the steps.\n## Next steps\nFinish.\n",
+		"maxSize": 277
+	},
+	"expected": {
+		"capped": "## Goal\nKeep the goal.\n## User instructions\nKeep the rule.\n## Decisions\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n## Files and artifacts\nFFFFFFFFFFFFFFFFFFFF\n[trimmed]\n## Current state\nCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\n## Procedures\nKeep the steps.\n## Next steps\nFinish.\n",
+		"length": 277
+	}
+}

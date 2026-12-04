@@ -16,7 +16,7 @@ export function resourceKey(effect: CallEffect | undefined): string | undefined 
 	return effect?.kind === "resource" ? effect.key : undefined;
 }
 
-const callsOf = (step: HistoryRun["steps"][number]): HistoryCall[] =>
+export const callsOf = (step: HistoryRun["steps"][number]): HistoryCall[] =>
 	step.parts.filter((part): part is HistoryCall => part.kind === "call");
 
 /**

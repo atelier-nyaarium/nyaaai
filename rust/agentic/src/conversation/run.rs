@@ -1,0 +1,874 @@
+//! One run of a conversation: request, step, calls, until an answer with nothing left to do.
+
+use std::collections::{HashMap, HashSet};
+use std::future::poll_fn;
+use std::pin::pin;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::task::{Context, Poll};
+
+use nyaaai_contract::cancel::CancelToken;
+use nyaaai_contract::future::BoxFuture;
+use nyaaai_contract::shapes::conversation::{
+    ConversationOptions, LiveFrame, LiveFrameAttemptReset, LiveFrameHeld, LiveFrameReleased,
+    LiveFrameRetry, LiveFrameStepSnapshot, LiveFrameStepStarted, LiveFrameToolCancelled,
+    ToolAnswer, ToolCall,
+};
+use nyaaai_contract::shapes::health::{ErrorStatus, GateWaiting, Notice};
+use nyaaai_contract::shapes::model::Unresolved;
+use nyaaai_contract::shapes::provider::{NoticeKind, Skip};
+use nyaaai_contract::shapes::step::{
+    CanonicalRequest, CanonicalRequestCache, CanonicalRequestCacheKind, Effort, FailureBilled,
+    FailureCategory, FinishReason, NormalizedUsage, ReplyPart, ReplyPartCall, StepResult, ToolSpec,
+    Turn, TurnPart,
+};
+use nyaaai_contract::shapes::thread::{
+    KnownEntry, StepPart, StepProducer, StepTokens, StoredCall, Thread, TurnOutcome,
+};
+use nyaaai_contract::shapes::thread_event::{
+    ThreadEvent, ThreadEventNotice, ThreadEventSkipped, ThreadEventStepEnded,
+    ThreadEventToolResult, ThreadEventToolResultError, ThreadEventToolResultResult,
+    ThreadEventUsage, ThreadEventUsagePurpose,
+};
+use nyaaai_contract::shapes::usage::CallTag;
+use nyaaai_contract::text::trim_text;
+
+use super::conversation::{ConversationError, RunPort, Waiter};
+use super::tools::{CheckedInput, Tool, checked_input, tool_specs, tools_of};
+use crate::failure::{FailureExtra, failed, failure_of};
+use crate::lifecycle::lifecycle::{
+    Attempt, Call, CallEnd, Ended, Metered, Observer, RunRoute, SendError, metered_of, notice,
+};
+use crate::models::view::run_effort;
+use crate::prompts::{SYSTEM_PROSE, SYSTEM_TOOLS, history_summary, prompt_section, state_note};
+use crate::provider::resolver::{Planned, Resolved, Routes};
+use crate::step::{StepAssembler, reply_calls, reply_text};
+use crate::thread::effects::visible_files_of;
+use crate::thread::entries::{call_key, known_entries};
+use crate::thread::fold::{history_of, read_turns, turns_of};
+use crate::transport::{EventStream, TransportError};
+use crate::usage::cost::{step_cost, wants_long_cache};
+
+////////////////////////////////
+//  Interfaces & Types
+
+/// How a run ended; the caller records it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RunEnded {
+    /// Done, stopped or failed.
+    pub outcome: TurnOutcome,
+    /// The last step's finish.
+    pub finish: Option<String>,
+}
+
+/// What every request of one step shares.
+struct Shared {
+    system: Vec<String>,
+    summary: Option<String>,
+    history: Vec<Turn>,
+    state: Option<String>,
+    tools: Option<Vec<ToolSpec>>,
+    session: String,
+    /// Read once, at the run's start.
+    effort: Option<Effort>,
+}
+
+/// One step's attempts: the assembler of the latest, and its number.
+struct StepState {
+    assembler: Mutex<StepAssembler>,
+    attempt: AtomicU64,
+}
+
+impl StepState {
+    fn assembler(&self) -> MutexGuard<'_, StepAssembler> {
+        assembler_of(&self.assembler)
+    }
+}
+
+////////////////////////////////
+//  Constants
+
+const STOPPED: RunEnded = RunEnded {
+    outcome: TurnOutcome::Stopped,
+    finish: None,
+};
+
+const FAILED: RunEnded = RunEnded {
+    outcome: TurnOutcome::Failed,
+    finish: None,
+};
+
+////////////////////////////////
+//  Functions & Helpers
+
+fn assembler_of(mutex: &Mutex<StepAssembler>) -> MutexGuard<'_, StepAssembler> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Step rows a run holds.
+pub fn steps_of(thread: &Thread, run_id: &str) -> usize {
+    known_entries(thread)
+        .filter(|entry| matches!(entry, KnownEntry::Step(step) if step.run_id == run_id))
+        .count()
+}
+
+fn refused(routes: &Unresolved) -> Notice {
+    Notice {
+        kind: NoticeKind::parse(routes.refusal.as_str()).unwrap_or(NoticeKind::NoModel),
+        status: None,
+        message: None,
+        reasons: None,
+        limit: None,
+        reset: None,
+        resets_at: None,
+        next_try_at: None,
+        model: None,
+        entry: routes.entry.clone(),
+    }
+}
+
+fn producer_of(route: &Resolved, host: Option<&str>) -> StepProducer {
+    StepProducer {
+        entry: route.entry.id.clone(),
+        label: route.entry.label.clone(),
+        kind: route.kind.kind(),
+        plan: route.entry.plan,
+        model: route.binding.id.clone(),
+        host: host.map(str::to_owned),
+    }
+}
+
+fn stored_parts(parts: &[ReplyPart]) -> Vec<StepPart> {
+    parts
+        .iter()
+        .map(|part| match part {
+            ReplyPart::Call(call) => StepPart::Call(StoredCall {
+                index: call.index as u64,
+                wire_id: (!call.wire_id.is_empty()).then(|| call.wire_id.clone()),
+                tool: call.name.clone(),
+                arguments: call.arguments_text.clone(),
+                status: None,
+                effect: None,
+                error: None,
+                result: None,
+                slots: None,
+            }),
+            ReplyPart::Text(text) => StepPart::Text(text.clone()),
+            ReplyPart::Thought(thought) => StepPart::Thought(thought.clone()),
+        })
+        .collect()
+}
+
+fn tokens_of(usage: Option<&NormalizedUsage>) -> Option<StepTokens> {
+    usage.map(|usage| StepTokens {
+        input: usage.input,
+        output: usage.output,
+        cached: usage.cached,
+    })
+}
+
+fn carries_thoughts(history: &[Turn]) -> bool {
+    history.iter().any(|turn| match turn {
+        Turn::Step(step) => step
+            .parts
+            .iter()
+            .any(|part| matches!(part, TurnPart::Thought(_))),
+        Turn::User(_) => false,
+    })
+}
+
+fn effort_of(thread: &Thread) -> Option<Effort> {
+    thread.effort.as_deref().and_then(Effort::parse)
+}
+
+fn system_of(options: &ConversationOptions) -> Vec<String> {
+    let own = match &options.sections {
+        None => vec![SYSTEM_PROSE.to_owned(), SYSTEM_TOOLS.to_owned()],
+        Some(sections) => sections
+            .iter()
+            .map(|section| prompt_section(&section.title, &section.body))
+            .collect(),
+    };
+    own.into_iter()
+        .chain(
+            options
+                .rules
+                .iter()
+                .map(|rule| prompt_section(&rule.title, &rule.body)),
+        )
+        .collect()
+}
+
+fn long_cache(tag: &CallTag, route: &Resolved) -> bool {
+    wants_long_cache(tag, route.view.cache_write1h.is_some())
+}
+
+fn request_of(p: &RunPort, shared: &Shared, route: &Resolved) -> CanonicalRequest {
+    let view = &route.view;
+    let effort = run_effort(Some(view), shared.effort);
+    let cache = view.cache.unwrap_or(view.row.cache);
+    CanonicalRequest {
+        model: route.binding.id.clone(),
+        system: shared.system.clone(),
+        summary: shared.summary.clone(),
+        history: shared.history.clone(),
+        state: shared.state.clone(),
+        tools: shared.tools.clone(),
+        tool_choice: None,
+        schema: None,
+        effort,
+        cache: CanonicalRequestCache {
+            kind: CanonicalRequestCacheKind::parse(cache.as_str())
+                .unwrap_or(CanonicalRequestCacheKind::None),
+            ttl: long_cache(&p.options().tag, route).then_some(()),
+        },
+        max_tokens: None,
+        session: shared.session.clone(),
+        zdr_only: route.zdr_only(),
+    }
+}
+
+fn send_error(error: TransportError) -> SendError {
+    match error {
+        TransportError::Provider(held) => Box::new(held),
+        TransportError::Cancelled => Box::new(TransportError::Cancelled),
+    }
+}
+
+/// A billed request that failed, as a usage row.
+async fn land_failed(
+    p: &RunPort,
+    id: String,
+    route: &Resolved,
+    error: &SendError,
+    billed: Option<FailureBilled>,
+) -> Result<(), ConversationError> {
+    let owed = failure_of(&**error).and_then(|held| held.billed.clone());
+    let usage = billed
+        .as_ref()
+        .and_then(|held| held.usage.clone())
+        .or_else(|| owed.as_ref().and_then(|held| held.usage.clone()));
+    let pick = |from: fn(&FailureBilled) -> Option<String>| {
+        billed
+            .as_ref()
+            .and_then(from)
+            .or_else(|| owed.as_ref().and_then(from))
+    };
+    let generation = pick(|held| held.generation_id.clone());
+    if usage.is_none() && generation.is_none() {
+        return Ok(());
+    }
+    p.land(ThreadEvent::Usage(ThreadEventUsage {
+        id,
+        run_id: Some(p.run_id().to_owned()),
+        at: p.now(),
+        tokens: tokens_of(usage.as_ref()),
+        cost: Some(step_cost(
+            usage.as_ref(),
+            route.view.price.as_ref(),
+            long_cache(&p.options().tag, route),
+        )),
+        model: Some(route.key.clone()),
+        finish: None,
+        provider: pick(|held| held.host.clone()),
+        generation,
+        purpose: Some(ThreadEventUsagePurpose::Failed),
+    }))
+    .await
+}
+
+/// One step's request, sent through a route.
+struct StepCall<'s> {
+    p: &'s RunPort,
+    step_id: &'s str,
+    shared: &'s Shared,
+    state: Arc<StepState>,
+}
+
+impl StepCall<'_> {
+    /// One attempt's stream, assembled.
+    async fn stream(
+        &self,
+        route: &Resolved,
+        first_token: &(dyn Fn() + Send + Sync),
+        attempt: u64,
+    ) -> Result<StepResult, SendError> {
+        let p = self.p;
+        let producer = producer_of(route, None);
+        let mut events: Option<EventStream<'_>> = None;
+        loop {
+            // The first pull starts the request.
+            let pulled = asked(p, || {
+                let held = events.get_or_insert_with(|| {
+                    route.transport.stream(
+                        &*route.codec,
+                        request_of(p, self.shared, route),
+                        p.signal(),
+                    )
+                });
+                Box::pin(held.next())
+            })
+            .await
+            .map_err(|error| error as SendError)?;
+            // A stopped stream is let go, as the transport does.
+            let Some(pulled) = pulled else {
+                return Err(send_error(TransportError::Cancelled));
+            };
+            let event = match pulled {
+                Ok(Some(event)) => event,
+                Ok(None) => break,
+                Err(error) => return Err(send_error(error)),
+            };
+            let (parts, seen) = {
+                let mut assembler = self.state.assembler();
+                let changed = assembler
+                    .add(&event)
+                    .map_err(|error| Box::new(error) as SendError)?;
+                (
+                    changed.then(|| stored_parts(&assembler.snapshot())),
+                    assembler.output_seen(),
+                )
+            };
+            if let Some(parts) = parts {
+                p.tell(LiveFrame::StepSnapshot(LiveFrameStepSnapshot {
+                    run_id: p.run_id().to_owned(),
+                    step_id: self.step_id.to_owned(),
+                    attempt,
+                    producer: producer.clone(),
+                    parts,
+                }))
+                .await
+                .map_err(|error| error as SendError)?;
+            }
+            if seen {
+                first_token();
+            }
+        }
+        let result = self.state.assembler().result();
+        if result.finish == FinishReason::Error {
+            return Err(Box::new(failed(
+                FailureCategory::Stream,
+                "The provider ended the step.",
+                FailureExtra::default(),
+            )));
+        }
+        let cut = matches!(
+            result.finish,
+            FinishReason::Length | FinishReason::ContentFilter
+        );
+        if !cut && trim_text(&reply_text(&result)).is_empty() && reply_calls(&result).is_empty() {
+            return Err(Box::new(failed(
+                FailureCategory::Empty,
+                "The reply was empty.",
+                FailureExtra::default(),
+            )));
+        }
+        Ok(result)
+    }
+}
+
+impl Call for StepCall<'_> {
+    type Value = StepResult;
+
+    fn tag(&self) -> &CallTag {
+        &self.p.options().tag
+    }
+
+    fn cancel(&self) -> &CancelToken {
+        self.p.signal()
+    }
+
+    fn ended(&self) -> Option<CallEnd> {
+        self.p.ended()
+    }
+
+    fn send<'a>(
+        &'a self,
+        route: &'a Resolved,
+        first_token: &'a (dyn Fn() + Send + Sync),
+    ) -> BoxFuture<'a, Result<StepResult, SendError>> {
+        Box::pin(async move {
+            *self.state.assembler() = StepAssembler::new();
+            let attempt = self.state.attempt.fetch_add(1, Ordering::SeqCst) + 1;
+            let error = match self.stream(route, first_token, attempt).await {
+                Ok(result) => return Ok(result),
+                Err(error) => error,
+            };
+            let p = self.p;
+            let billed = self.state.assembler().billed();
+            land_failed(
+                p,
+                format!("{}/{attempt}", self.step_id),
+                route,
+                &error,
+                billed,
+            )
+            .await
+            .map_err(|failed| failed as SendError)?;
+            // A failed attempt's partial output is void.
+            let reset = p
+                .quiet(|| self.state.assembler().output_seen() && !p.signal().is_cancelled())
+                .await
+                .map_err(|failed| failed as SendError)?;
+            if reset {
+                p.tell(LiveFrame::AttemptReset(LiveFrameAttemptReset {
+                    run_id: p.run_id().to_owned(),
+                    step_id: self.step_id.to_owned(),
+                    attempt,
+                }))
+                .await
+                .map_err(|failed| failed as SendError)?;
+            }
+            Err(error)
+        })
+    }
+
+    fn read(&self, value: &StepResult) -> Metered {
+        metered_of(value)
+    }
+
+    fn usage(value: &StepResult) -> Option<&NormalizedUsage> {
+        value.usage.as_ref()
+    }
+
+    fn billed(&self) -> Option<FailureBilled> {
+        self.state.assembler().billed()
+    }
+}
+
+/// What the lifecycle tells of a step, shown live.
+struct StepWatch {
+    p: RunPort,
+    step_id: String,
+    state: Arc<StepState>,
+}
+
+impl Observer for StepWatch {
+    fn fresh(&self) -> bool {
+        !self.state.assembler().output_seen()
+    }
+
+    fn on_retry(&self, attempt: i64, wait_ms: f64, status: &ErrorStatus) {
+        // Shown behind what came before; nothing waits for it.
+        drop(self.p.tell(LiveFrame::Retry(LiveFrameRetry {
+            run_id: self.p.run_id().to_owned(),
+            attempt: attempt.max(0).unsigned_abs(),
+            wait_ms,
+            status: status.clone(),
+        })));
+    }
+
+    fn on_wait(&self, waiting: Option<&GateWaiting>) {
+        let run_id = self.p.run_id().to_owned();
+        drop(self.p.tell(match waiting {
+            None => LiveFrame::Released(LiveFrameReleased { run_id }),
+            Some(waiting) => LiveFrame::Held(LiveFrameHeld {
+                run_id,
+                waiting: waiting.clone(),
+            }),
+        }));
+    }
+
+    fn on_skip(&self, skip: &Skip) {
+        let attempt = self.state.attempt.load(Ordering::SeqCst);
+        // Lands behind what came before; nothing waits for it.
+        drop(self.p.land(ThreadEvent::Skipped(ThreadEventSkipped {
+            id: format!("{}/{attempt}/{}", self.step_id, skip.entry),
+            run_id: self.p.run_id().to_owned(),
+            at: self.p.now(),
+            step_id: Some(self.step_id.clone()),
+            entry: skip.entry.clone(),
+            label: skip.label.clone(),
+            reason: skip.reason,
+        })));
+    }
+}
+
+/// One step, retried whole until an attempt has output.
+async fn stream_step<'r>(
+    p: &RunPort,
+    run: &RunRoute,
+    step_id: &str,
+    routes: &'r Routes,
+    shared: &Shared,
+) -> Result<Attempt<'r, StepResult>, ConversationError> {
+    let state = Arc::new(StepState {
+        assembler: Mutex::new(StepAssembler::new()),
+        attempt: AtomicU64::new(0),
+    });
+    let call = StepCall {
+        p,
+        step_id,
+        shared,
+        state: Arc::clone(&state),
+    };
+    let watch: Arc<dyn Observer> = Arc::new(StepWatch {
+        p: p.clone(),
+        step_id: step_id.to_owned(),
+        state,
+    });
+    run.run(routes, &call, &watch).await
+}
+
+fn tool_result(p: &RunPort, step_id: &str, index: u64, answer: ToolAnswer) -> ThreadEvent {
+    ThreadEvent::ToolResult(ThreadEventToolResult {
+        run_id: p.run_id().to_owned(),
+        step_id: step_id.to_owned(),
+        index,
+        status: answer.status,
+        effect: answer.effect,
+        error: answer.error.map(|held| ThreadEventToolResultError {
+            code: held.code,
+            message: held.message,
+            fix: held.fix,
+        }),
+        result: ThreadEventToolResultResult {
+            text: answer.result.text,
+            is_error: answer.result.is_error,
+        },
+        slots: answer.slots,
+    })
+}
+
+/// What follows a step's calls.
+enum Next {
+    Capped,
+    Done,
+    /// The taken messages, landing.
+    Take(Waiter),
+}
+
+/// How a request ended: its answer, or `None` when the stop came first. Judges nothing.
+type Outcome<'a, T> = BoxFuture<'a, Option<T>>;
+
+/// Waits for the request, or the stop.
+fn ended<'a, T: Send + 'a>(signal: &CancelToken, answer: BoxFuture<'a, T>) -> Outcome<'a, T> {
+    let signal = signal.clone();
+    Box::pin(async move { signal.run_until(answer).await })
+}
+
+/// Asks at rest and takes the answer at rest. `None` once stopped: whatever came is dropped.
+async fn asked<'a, T: Send + 'a>(
+    p: &RunPort,
+    request: impl FnOnce() -> BoxFuture<'a, T>,
+) -> Result<Option<T>, ConversationError> {
+    let signal = p.signal().clone();
+    let waiting = p
+        .quiet(|| (!signal.is_cancelled()).then(|| ended(&signal, request())))
+        .await?;
+    let outcome = match waiting {
+        Some(waiting) => p.alongside(waiting).await,
+        None => None,
+    };
+    p.quiet(|| outcome.filter(|_| !signal.is_cancelled())).await
+}
+
+/// One call of a group: asked, or holding the engine's refusal.
+struct Member {
+    index: u64,
+    /// Set once the host was asked.
+    id: Option<String>,
+    refused: Option<ToolAnswer>,
+    /// The host's answer until it came.
+    asked: Option<BoxFuture<'static, Result<ToolAnswer, ConversationError>>>,
+    /// What came, kept stopped or not.
+    came: Option<Result<ToolAnswer, ConversationError>>,
+}
+
+/// Asks the host now, or holds the engine's refusal.
+fn ask(p: &RunPort, step_id: &str, call: &ReplyPartCall, tools: &HashMap<String, Tool>) -> Member {
+    let index = call.index as u64;
+    match checked_input(tools.get(&call.name), &call.name, &call.arguments_text) {
+        CheckedInput::Ok(input) => {
+            let id = call_key(step_id, index);
+            let asked = ToolCall {
+                id: id.clone(),
+                run_id: p.run_id().to_owned(),
+                step_id: step_id.to_owned(),
+                index,
+                tool: call.name.clone(),
+                input,
+            };
+            Member {
+                index,
+                id: Some(id),
+                refused: None,
+                asked: Some(p.host().call(&asked, p.signal())),
+                came: None,
+            }
+        }
+        CheckedInput::Refused(answer) => Member {
+            index,
+            id: None,
+            refused: Some(*answer),
+            asked: None,
+            came: None,
+        },
+    }
+}
+
+/// Keeps each answer that came by now; true once every member ended.
+fn take_came(members: &mut [Member], cx: &mut Context<'_>) -> bool {
+    for member in members.iter_mut() {
+        let Some(asked) = member.asked.as_mut() else {
+            continue;
+        };
+        if let Poll::Ready(came) = asked.as_mut().poll(cx) {
+            member.came = Some(came);
+            member.asked = None;
+        }
+    }
+    members.iter().all(|member| member.asked.is_none())
+}
+
+/// Ends once every member ended, or at the stop; works the outbox meanwhile.
+async fn or_stop(p: &RunPort, members: &mut [Member]) {
+    let signal = p.signal().clone();
+    let mut stopped = pin!(signal.cancelled());
+    poll_fn(|cx| {
+        p.listen(cx);
+        if take_came(members, cx) || stopped.as_mut().poll(cx).is_ready() {
+            Poll::Ready(())
+        } else {
+            Poll::Pending
+        }
+    })
+    .await;
+}
+
+/// Runs a step's calls: a run of concurrent neighbours goes together, any other call alone.
+/// Once every member ended, or at the stop, the group is judged at rest. False once stopped.
+async fn run_calls(
+    p: &RunPort,
+    step_id: &str,
+    calls: &[ReplyPartCall],
+    tools: &HashMap<String, Tool>,
+) -> Result<bool, ConversationError> {
+    let signal = p.signal().clone();
+    let together = |call: Option<&ReplyPartCall>| {
+        call.and_then(|call| tools.get(&call.name))
+            .is_some_and(|tool| tool.listing.concurrent.is_some())
+    };
+    let mut at = 0;
+    while at < calls.len() {
+        let mut group = p
+            .quiet(|| {
+                let mut members = Vec::new();
+                while at < calls.len() && !signal.is_cancelled() {
+                    let call = &calls[at];
+                    members.push(ask(p, step_id, call, tools));
+                    at += 1;
+                    if !together(Some(call)) || !together(calls.get(at)) {
+                        break;
+                    }
+                }
+                members
+            })
+            .await?;
+        if group.is_empty() {
+            return Ok(false);
+        }
+        or_stop(p, &mut group).await;
+        // One judgment: whether stopped, and what is there.
+        let live = p
+            .quiet_polled(|cx| {
+                take_came(&mut group, cx);
+                !signal.is_cancelled()
+            })
+            .await?;
+        let mut failure = None;
+        for member in group {
+            match (member.refused, member.came) {
+                (Some(answer), _) | (None, Some(Ok(answer))) => {
+                    p.land(tool_result(p, step_id, member.index, answer))
+                        .await?;
+                }
+                // A failure after the stop is the host letting go.
+                (None, Some(Err(error))) if live => {
+                    failure.get_or_insert(error);
+                }
+                _ => {
+                    if let Some(id) = member.id {
+                        p.tell(LiveFrame::ToolCancelled(LiveFrameToolCancelled { id }))
+                            .await?;
+                    }
+                }
+            }
+        }
+        if let Some(error) = failure {
+            return Err(error);
+        }
+        if !live {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+async fn ended_as(p: &RunPort, ended: Ended) -> Result<RunEnded, ConversationError> {
+    let Ended::Notice(notice) = ended else {
+        return Ok(STOPPED);
+    };
+    if p.quiet(|| p.signal().is_cancelled()).await? {
+        return Ok(STOPPED);
+    }
+    p.land(ThreadEvent::Notice(ThreadEventNotice {
+        id: p.new_id(),
+        run_id: p.run_id().to_owned(),
+        at: p.now(),
+        notice,
+    }))
+    .await?;
+    Ok(FAILED)
+}
+
+/// Works a started run to its end. The caller records how it ended.
+pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
+    let options = p.options();
+    let run_id = p.run_id().to_owned();
+    let listed = tools_of(&options.tools);
+    let tools = tool_specs(&options.tools);
+    let system = system_of(options);
+    let (model, session, effort) = p
+        .quiet(|| {
+            let thread = p.thread();
+            let session = thread
+                .branched_from
+                .as_ref()
+                .map_or_else(|| thread.id.clone(), |held| held.root.clone());
+            (thread.model.clone(), session, effort_of(&thread))
+        })
+        .await?;
+    let run = p.engine().begin();
+    let mut steps = p.quiet(|| steps_of(&p.thread(), &run_id)).await?;
+    let mut taken: u64 = 0;
+    let mut thoughts = true;
+
+    let Some(model) = model else {
+        return ended_as(p, notice(NoticeKind::NoModel, None, None)).await;
+    };
+    loop {
+        let planned = asked(p, || p.engine().routes(&model, &options.use_)).await?;
+        let Some(planned) = planned else {
+            return Ok(STOPPED);
+        };
+        let routes = match planned {
+            Planned::Routes(routes) => routes,
+            Planned::Unresolved(held) => {
+                return ended_as(p, Ended::Notice(refused(&held))).await;
+            }
+        };
+
+        let history = p.quiet(|| history_of(&p.thread())).await?;
+        let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
+        let mut turns = read_turns(&history.restored);
+        turns.extend(turns_of(&history.runs, &elided, thoughts));
+        let files = visible_files_of(&history.runs, &elided, &history.restored);
+        match asked(p, || p.host().seen(&run_id, &files)).await? {
+            None => return Ok(STOPPED),
+            Some(seen) => seen?,
+        }
+        let state = match asked(p, || p.host().state(&run_id)).await? {
+            None => return Ok(STOPPED),
+            Some(state) => state?,
+        };
+
+        let shared = Shared {
+            system: system.clone(),
+            summary: history
+                .summary
+                .as_ref()
+                .filter(|held| !held.text.is_empty())
+                .map(|held| history_summary(&held.text)),
+            history: turns,
+            state: state.map(|held| state_note(&held)),
+            tools: (!tools.is_empty()).then(|| tools.clone()),
+            session: session.clone(),
+            effort,
+        };
+        steps += 1;
+        taken += 1;
+        let step_id = format!("{run_id}.{steps}");
+        p.tell(LiveFrame::StepStarted(LiveFrameStepStarted {
+            run_id: run_id.clone(),
+            step_id: step_id.clone(),
+            model: model.clone(),
+        }))
+        .await?;
+
+        let streamed = stream_step(p, &run, &step_id, &routes, &shared).await?;
+        let (result, route) = match streamed {
+            Attempt::Served { value, route } => (value, route),
+            Attempt::Failed { outcome, failure } => {
+                // A host refused thought state another host made: once more without it.
+                let rejected = failure
+                    .as_ref()
+                    .is_some_and(|held| held.category == FailureCategory::ReplayRejected);
+                if thoughts && rejected && carries_thoughts(&shared.history) {
+                    thoughts = false;
+                    taken -= 1;
+                    continue;
+                }
+                return ended_as(p, outcome).await;
+            }
+        };
+        thoughts = true;
+
+        p.land(ThreadEvent::StepEnded(ThreadEventStepEnded {
+            id: step_id.clone(),
+            run_id: run_id.clone(),
+            at: p.now(),
+            producer: producer_of(route, result.serving.host.as_deref()),
+            parts: stored_parts(&result.parts),
+            finish: Some(result.finish.as_str().to_owned()),
+            tokens: tokens_of(result.usage.as_ref()),
+            cost: Some(step_cost(
+                result.usage.as_ref(),
+                route.view.price.as_ref(),
+                long_cache(&options.tag, route),
+            )),
+            generation: result.serving.generation_id.clone(),
+        }))
+        .await?;
+
+        if result.finish == FinishReason::Length {
+            return ended_as(p, notice(NoticeKind::OutputCut, None, None)).await;
+        }
+        if result.finish == FinishReason::ContentFilter {
+            return ended_as(p, notice(NoticeKind::Refused, None, Some(route))).await;
+        }
+        let calls = reply_calls(&result);
+        let going = run_calls(p, &step_id, &calls, &listed).await?;
+        if !going {
+            return Ok(STOPPED);
+        }
+        let next = p
+            .quiet(|| {
+                // A message the cap leaves untaken trails the run.
+                let more = !calls.is_empty() || p.waiting() > 0;
+                if more && options.step_cap.is_some_and(|cap| taken >= cap) {
+                    p.capped();
+                    return Next::Capped;
+                }
+                let joined = p.take();
+                if calls.is_empty() && joined.is_empty() {
+                    p.closing();
+                    return Next::Done;
+                }
+                Next::Take(p.take_all(joined, &step_id))
+            })
+            .await?;
+        match next {
+            Next::Capped => return Ok(STOPPED),
+            Next::Done => {
+                return Ok(RunEnded {
+                    outcome: TurnOutcome::Done,
+                    finish: Some(result.finish.as_str().to_owned()),
+                });
+            }
+            Next::Take(landing) => landing.await?,
+        }
+    }
+}

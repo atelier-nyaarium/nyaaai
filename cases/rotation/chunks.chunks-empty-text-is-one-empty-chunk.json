@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.chunks",
+	"name": "chunks-empty-text-is-one-empty-chunk",
+	"input": {
+		"text": "",
+		"maxChars": 8
+	},
+	"expected": {
+		"chunks": [
+			""
+		]
+	}
+}

@@ -1,0 +1,212 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.plan",
+	"name": "plan-a-leading-message-leaves-with-the-first-step",
+	"input": {
+		"charsPerToken": 1,
+		"runs": [
+			{
+				"runId": "r1",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m1",
+								"text": "m1............................"
+							}
+						]
+					},
+					{
+						"after": "r1.1",
+						"messages": [
+							{
+								"id": "m2",
+								"text": "m2............................"
+							}
+						]
+					},
+					{
+						"after": "r1.2",
+						"messages": [
+							{
+								"id": "m3",
+								"text": "m3............................"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r1.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					},
+					{
+						"id": "r1.2",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					},
+					{
+						"id": "r1.3",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					}
+				]
+			}
+		],
+		"budget": {
+			"poolTokens": 300,
+			"keepTokens": 250,
+			"summaryTokens": 0
+		},
+		"current": "r1"
+	},
+	"expected": {
+		"rotation": {
+			"summarize": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1............................"
+								}
+							]
+						},
+						{
+							"after": "r1.1",
+							"messages": [
+								{
+									"id": "m2",
+									"text": "m2............................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"keep": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"after": "r1.2",
+							"messages": [
+								{
+									"id": "m3",
+									"text": "m3............................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.2",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						},
+						{
+							"id": "r1.3",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"elide": [],
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m1"
+				},
+				{
+					"runId": "r1",
+					"messageId": "m2"
+				}
+			]
+		},
+		"coverage": {
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m1"
+				},
+				{
+					"runId": "r1",
+					"messageId": "m2"
+				}
+			],
+			"affectedRuns": [
+				"r1"
+			],
+			"elided": []
+		},
+		"same": false
+	}
+}

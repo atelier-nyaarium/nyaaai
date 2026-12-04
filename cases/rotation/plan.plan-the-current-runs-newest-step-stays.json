@@ -1,0 +1,197 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.plan",
+	"name": "plan-the-current-runs-newest-step-stays",
+	"input": {
+		"charsPerToken": 1,
+		"runs": [
+			{
+				"runId": "r1",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m1",
+								"text": "go"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r1.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					},
+					{
+						"id": "r1.2",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					},
+					{
+						"id": "r1.3",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					},
+					{
+						"id": "r1.4",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					}
+				]
+			}
+		],
+		"budget": {
+			"poolTokens": 300,
+			"keepTokens": 1,
+			"summaryTokens": 0
+		},
+		"current": "r1"
+	},
+	"expected": {
+		"rotation": {
+			"summarize": [
+				{
+					"runId": "r1",
+					"messages": [],
+					"steps": [
+						{
+							"id": "r1.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						},
+						{
+							"id": "r1.2",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						},
+						{
+							"id": "r1.3",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"keep": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "go"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.4",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"elide": [],
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				},
+				{
+					"runId": "r1",
+					"stepId": "r1.2"
+				},
+				{
+					"runId": "r1",
+					"stepId": "r1.3"
+				}
+			],
+			"messages": []
+		},
+		"coverage": {
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				},
+				{
+					"runId": "r1",
+					"stepId": "r1.2"
+				},
+				{
+					"runId": "r1",
+					"stepId": "r1.3"
+				}
+			],
+			"messages": [],
+			"affectedRuns": [
+				"r1"
+			],
+			"elided": []
+		},
+		"same": false
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-a-900k-window-reserves-64k-of-output",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 900000
+			}
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 836000,
+				"outputTokens": 64000,
+				"budget": {
+					"poolTokens": 804000,
+					"keepTokens": 80400,
+					"summaryTokens": 64000,
+					"restoreTokens": 80400
+				}
+			}
+		],
+		"tightest": 0
+	}
+}

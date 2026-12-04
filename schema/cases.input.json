@@ -24550,6 +24550,998 @@
 				"built",
 				"steps"
 			]
+		},
+		"ConversationReply": {
+			"type": "object",
+			"properties": {
+				"status": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"headers": {
+					"$ref": "step.input.json#/$defs/HeaderList"
+				},
+				"chunks": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"status",
+				"headers",
+				"chunks"
+			]
+		},
+		"ConversationWhen": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "store"
+						},
+						"event": {
+							"type": "string"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"event",
+						"nth"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "tool"
+						},
+						"tool": {
+							"type": "string"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"tool",
+						"nth"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "state"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"nth"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "seen"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"nth"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "live"
+						},
+						"frame": {
+							"type": "string"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"frame",
+						"nth"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"ConversationAction": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "send"
+						},
+						"message": {
+							"$ref": "conversation.input.json#/$defs/MessageInput"
+						},
+						"deadlineMs": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "interrupt"
+						},
+						"reason": {
+							"type": "string",
+							"enum": [
+								"person",
+								"deadline"
+							]
+						}
+					},
+					"required": [
+						"kind",
+						"reason"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "steer"
+						},
+						"message": {
+							"$ref": "conversation.input.json#/$defs/MessageInput"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "withdraw"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "advance"
+						},
+						"ms": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"ms"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "rewind"
+						},
+						"message": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "redo"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "clearAbove"
+						},
+						"row": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"row"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "uncut"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "branch"
+						},
+						"through": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"through"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"ConversationHook": {
+			"type": "object",
+			"properties": {
+				"when": {
+					"$ref": "#/$defs/ConversationWhen"
+				},
+				"do": {
+					"$ref": "#/$defs/ConversationAction"
+				}
+			},
+			"required": [
+				"when",
+				"do"
+			]
+		},
+		"ConversationFault": {
+			"type": "object",
+			"properties": {
+				"when": {
+					"$ref": "#/$defs/ConversationWhen"
+				},
+				"fault": {
+					"type": "string",
+					"enum": [
+						"throw",
+						"reject",
+						"hang"
+					]
+				}
+			},
+			"required": [
+				"when",
+				"fault"
+			]
+		},
+		"ConversationCrossing": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "store"
+						},
+						"event": {
+							"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+						}
+					},
+					"required": [
+						"kind",
+						"event"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "state"
+						},
+						"runId": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"runId"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "tool"
+						},
+						"call": {
+							"$ref": "conversation.input.json#/$defs/ToolCall"
+						}
+					},
+					"required": [
+						"kind",
+						"call"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "seen"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"files": {
+							"type": "array",
+							"items": {
+								"$ref": "history.input.json#/$defs/VisibleFile"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"files"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "live"
+						},
+						"frame": {
+							"$ref": "conversation.input.json#/$defs/LiveFrame"
+						}
+					},
+					"required": [
+						"kind",
+						"frame"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "request"
+						},
+						"url": {
+							"type": "string"
+						},
+						"body": {}
+					},
+					"required": [
+						"kind",
+						"url",
+						"body"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"ConversationAnswer": {
+			"type": "object",
+			"properties": {
+				"action": {
+					"type": "string",
+					"enum": [
+						"send",
+						"interrupt",
+						"steer",
+						"withdraw",
+						"advance",
+						"rewind",
+						"redo",
+						"clearAbove",
+						"uncut",
+						"branch"
+					]
+				},
+				"result": {
+					"$ref": "conversation.input.json#/$defs/TurnResult"
+				},
+				"message": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"branch": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"refusal": {
+					"$ref": "conversation.input.json#/$defs/ConversationRefusal"
+				},
+				"nowMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"threw": {
+					"type": "string",
+					"enum": [
+						"store",
+						"tool",
+						"state",
+						"seen",
+						"other"
+					]
+				}
+			},
+			"required": [
+				"action"
+			]
+		},
+		"ConversationRunInput": {
+			"type": "object",
+			"properties": {
+				"startMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.input.json#/$defs/ProviderEntry"
+					}
+				},
+				"keys": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "key"
+									},
+									"key": {
+										"type": "string"
+									},
+									"boundTo": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"kind",
+									"key"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "none"
+									}
+								},
+								"required": [
+									"kind"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "refused"
+									}
+								},
+								"required": [
+									"kind"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "unready"
+									}
+								},
+								"required": [
+									"kind"
+								]
+							}
+						],
+						"x-tag": "kind"
+					}
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"exchanges": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationReply"
+					}
+				},
+				"thread": {
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"model": {
+							"type": "string"
+						},
+						"effort": {
+							"type": "string"
+						},
+						"events": {
+							"type": "array",
+							"items": {
+								"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+							}
+						}
+					},
+					"required": [
+						"id",
+						"events"
+					]
+				},
+				"options": {
+					"$ref": "conversation.input.json#/$defs/ConversationOptions"
+				},
+				"idPrefix": {
+					"type": "string"
+				},
+				"host": {
+					"type": "object",
+					"properties": {
+						"answers": {
+							"type": "object",
+							"propertyNames": {
+								"type": "string"
+							},
+							"additionalProperties": {
+								"type": "array",
+								"items": {
+									"$ref": "conversation.input.json#/$defs/ToolAnswer"
+								}
+							}
+						},
+						"states": {
+							"type": "array",
+							"items": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					},
+					"required": [
+						"answers",
+						"states"
+					]
+				},
+				"steps": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationAction"
+					}
+				},
+				"hooks": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationHook"
+					}
+				},
+				"faults": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationFault"
+					}
+				}
+			},
+			"required": [
+				"startMs",
+				"entries",
+				"keys",
+				"rows",
+				"exchanges",
+				"thread",
+				"options",
+				"idPrefix",
+				"host",
+				"steps",
+				"hooks"
+			]
+		},
+		"ConversationRunResult": {
+			"type": "object",
+			"properties": {
+				"trace": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationCrossing"
+					}
+				},
+				"results": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationAnswer"
+					}
+				},
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				}
+			},
+			"required": [
+				"trace",
+				"results",
+				"thread"
+			]
+		},
+		"RotationWindowInput": {
+			"type": "object",
+			"properties": {
+				"views": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"promptLimit": {
+										"type": "number"
+									},
+									"price": {
+										"anyOf": [
+											{
+												"$ref": "model.input.json#/$defs/Price"
+											},
+											{
+												"type": "string",
+												"const": "free"
+											},
+											{
+												"type": "string",
+												"const": "unknown"
+											}
+										]
+									}
+								}
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				}
+			},
+			"required": [
+				"views"
+			]
+		},
+		"RotationWindowResult": {
+			"type": "object",
+			"properties": {
+				"windows": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"promptTokens": {
+								"type": "number"
+							},
+							"outputTokens": {
+								"type": "number"
+							},
+							"budget": {
+								"type": "object",
+								"properties": {
+									"poolTokens": {
+										"type": "number"
+									},
+									"keepTokens": {
+										"type": "number"
+									},
+									"summaryTokens": {
+										"type": "number"
+									},
+									"restoreTokens": {
+										"type": "number"
+									}
+								},
+								"required": [
+									"poolTokens",
+									"keepTokens",
+									"summaryTokens"
+								]
+							}
+						},
+						"required": [
+							"promptTokens",
+							"outputTokens",
+							"budget"
+						]
+					}
+				},
+				"tightest": {
+					"anyOf": [
+						{
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": [
+				"windows",
+				"tightest"
+			]
+		},
+		"RotationPlanInput": {
+			"type": "object",
+			"properties": {
+				"runs": {
+					"type": "array",
+					"items": {
+						"$ref": "history.input.json#/$defs/HistoryRun"
+					}
+				},
+				"budget": {
+					"type": "object",
+					"properties": {
+						"poolTokens": {
+							"type": "number"
+						},
+						"keepTokens": {
+							"type": "number"
+						},
+						"summaryTokens": {
+							"type": "number"
+						},
+						"restoreTokens": {
+							"type": "number"
+						}
+					},
+					"required": [
+						"poolTokens",
+						"keepTokens",
+						"summaryTokens"
+					]
+				},
+				"charsPerToken": {
+					"type": "number"
+				},
+				"current": {
+					"type": "string"
+				},
+				"locked": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"carried": {
+					"type": "number"
+				},
+				"covers": {
+					"$ref": "thread.input.json#/$defs/Coverage"
+				}
+			},
+			"required": [
+				"runs",
+				"budget",
+				"current"
+			]
+		},
+		"RotationPlanResult": {
+			"type": "object",
+			"properties": {
+				"rotation": {
+					"type": "object",
+					"properties": {
+						"summarize": {
+							"type": "array",
+							"items": {
+								"$ref": "history.input.json#/$defs/HistoryRun"
+							}
+						},
+						"keep": {
+							"type": "array",
+							"items": {
+								"$ref": "history.input.json#/$defs/HistoryRun"
+							}
+						},
+						"elide": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"runs": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"steps": {
+							"type": "array",
+							"items": {
+								"$ref": "thread.input.json#/$defs/CoveredStep"
+							}
+						},
+						"messages": {
+							"type": "array",
+							"items": {
+								"$ref": "thread.input.json#/$defs/CoveredMessage"
+							}
+						}
+					},
+					"required": [
+						"summarize",
+						"keep",
+						"elide",
+						"runs",
+						"steps",
+						"messages"
+					]
+				},
+				"coverage": {
+					"$ref": "thread.input.json#/$defs/Coverage"
+				},
+				"same": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"rotation",
+				"coverage",
+				"same"
+			]
+		},
+		"RotationSummaryCapInput": {
+			"type": "object",
+			"properties": {
+				"summary": {
+					"type": "string"
+				},
+				"maxSize": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"summary",
+				"maxSize"
+			]
+		},
+		"RotationSummaryCapResult": {
+			"type": "object",
+			"properties": {
+				"capped": {
+					"type": "string"
+				},
+				"length": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"capped",
+				"length"
+			]
+		},
+		"RotationChunksInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"maxChars": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"text",
+				"maxChars"
+			]
+		},
+		"RotationChunksResult": {
+			"type": "object",
+			"properties": {
+				"chunks": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"chunks"
+			]
 		}
 	}
 }

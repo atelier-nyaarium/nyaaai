@@ -1,0 +1,162 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.plan",
+	"name": "plan-the-last-message-stays-when-its-step-goes",
+	"input": {
+		"charsPerToken": 1,
+		"runs": [
+			{
+				"runId": "r1",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m1",
+								"text": "m1......................................"
+							}
+						]
+					},
+					{
+						"after": "r1.1",
+						"messages": [
+							{
+								"id": "m2",
+								"text": "m2......................................"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r1.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					},
+					{
+						"id": "r1.2",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					}
+				]
+			}
+		],
+		"budget": {
+			"poolTokens": 200,
+			"keepTokens": 1,
+			"summaryTokens": 0
+		},
+		"current": "r1"
+	},
+	"expected": {
+		"rotation": {
+			"summarize": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1......................................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"keep": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"after": "r1.1",
+							"messages": [
+								{
+									"id": "m2",
+									"text": "m2......................................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.2",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"elide": [],
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m1"
+				}
+			]
+		},
+		"coverage": {
+			"runs": [],
+			"steps": [
+				{
+					"runId": "r1",
+					"stepId": "r1.1"
+				}
+			],
+			"messages": [
+				{
+					"runId": "r1",
+					"messageId": "m1"
+				}
+			],
+			"affectedRuns": [
+				"r1"
+			],
+			"elided": []
+		},
+		"same": false
+	}
+}

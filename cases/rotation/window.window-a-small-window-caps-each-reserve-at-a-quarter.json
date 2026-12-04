@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-a-small-window-caps-each-reserve-at-a-quarter",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 32768
+			}
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 24576,
+				"outputTokens": 8192,
+				"budget": {
+					"poolTokens": 16384,
+					"keepTokens": 1638,
+					"summaryTokens": 1638,
+					"restoreTokens": 1638
+				}
+			}
+		],
+		"tightest": 0
+	}
+}

@@ -1,0 +1,29 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-a-free-model-has-no-tier",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 1000000,
+				"price": "free"
+			}
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 936000,
+				"outputTokens": 64000,
+				"budget": {
+					"poolTokens": 904000,
+					"keepTokens": 90400,
+					"summaryTokens": 64000,
+					"restoreTokens": 90400
+				}
+			}
+		],
+		"tightest": 0
+	}
+}

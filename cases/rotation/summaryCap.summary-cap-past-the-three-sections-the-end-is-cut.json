@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.summaryCap",
+	"name": "summary-cap-past-the-three-sections-the-end-is-cut",
+	"input": {
+		"summary": "## Goal\nKeep the goal.\n## User instructions\nKeep the rule.\n## Decisions\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n## Files and artifacts\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\n## Current state\nCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\n## Procedures\nKeep the steps.\n## Next steps\nFinish.\n",
+		"maxSize": 100
+	},
+	"expected": {
+		"capped": "## Goal\nKeep the goal.\n## User instructions\nKeep the rule.\n## Decisions\n[trimmed]\n## Files and artif",
+		"length": 100
+	}
+}

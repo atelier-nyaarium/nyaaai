@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-no-view-is-a-128k-window",
+	"input": {
+		"views": [
+			null
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 96000,
+				"outputTokens": 32000,
+				"budget": {
+					"poolTokens": 64000,
+					"keepTokens": 6400,
+					"summaryTokens": 6400,
+					"restoreTokens": 6400
+				}
+			}
+		],
+		"tightest": null
+	}
+}

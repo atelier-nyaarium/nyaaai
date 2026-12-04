@@ -7,6 +7,7 @@ import { ISSUE_MESSAGES } from "@nyaaai/contract/issues";
 import { CONTRACT_VERSION } from "@nyaaai/contract/shape";
 import * as strict from "@nyaaai/contract/strictSchema";
 import * as httpDates from "@nyaaai/contract/time";
+import "@nyaaai/contract/shapes/conversation";
 import "@nyaaai/contract/shapes/handoff";
 import "@nyaaai/contract/shapes/health";
 import "@nyaaai/contract/shapes/history";
@@ -31,6 +32,7 @@ import { catalog } from "./scripts/caseGroups/catalog";
 import { claude } from "./scripts/caseGroups/claude";
 import { codec } from "./scripts/caseGroups/codec";
 import { contract } from "./scripts/caseGroups/contract";
+import { conversation } from "./scripts/caseGroups/conversation";
 import { cost } from "./scripts/caseGroups/cost";
 import { curated } from "./scripts/caseGroups/curated";
 import { disposition } from "./scripts/caseGroups/disposition";
@@ -60,6 +62,7 @@ import { registry } from "./scripts/caseGroups/registry";
 import { resolver } from "./scripts/caseGroups/resolver";
 import { retention } from "./scripts/caseGroups/retention";
 import { retry } from "./scripts/caseGroups/retry";
+import { rotation } from "./scripts/caseGroups/rotation";
 import { rowKeyGroup } from "./scripts/caseGroups/rowKey";
 import { schemaProjection } from "./scripts/caseGroups/schemaProjection";
 import { secret } from "./scripts/caseGroups/secret";
@@ -192,6 +195,11 @@ export default project({
 			module: "shapes::session_cut",
 			file: "rust/contract/src/shapes/session_cut.rs",
 		},
+		conversation: {
+			crate: "nyaaai_contract",
+			module: "shapes::conversation",
+			file: "rust/contract/src/shapes/conversation.rs",
+		},
 		handoff: { crate: "nyaaai_contract", module: "shapes::handoff", file: "rust/contract/src/shapes/handoff.rs" },
 		thread: { crate: "nyaaai_contract", module: "shapes::thread", file: "rust/contract/src/shapes/thread.rs" },
 		history: { crate: "nyaaai_contract", module: "shapes::history", file: "rust/contract/src/shapes/history.rs" },
@@ -286,6 +294,8 @@ export default project({
 		meter,
 		stats,
 		engine,
+		conversation,
+		rotation,
 	],
 	runs: adapterCases,
 	cases: { crate: "nyaaai_cli", module: "cases", dir: "rust/cli/src/cases" },

@@ -27,6 +27,7 @@
 		"./strictSchema": "./src/strictSchema.ts",
 		"./shape": "./src/shape.ts",
 		"./shapes/frames": "./src/shapes/frames.ts",
+		"./shapes/conversation": "./src/shapes/conversation.ts",
 		"./shapes/handoff": "./src/shapes/handoff.ts",
 		"./shapes/health": "./src/shapes/health.ts",
 		"./shapes/history": "./src/shapes/history.ts",

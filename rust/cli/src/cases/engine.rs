@@ -55,7 +55,7 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// The store's answer, a key planted for the entry given.
-fn answer_of(held: &EngineStepKeyAnswer, entry: Option<&ProviderEntry>) -> KeyAnswer {
+pub(super) fn answer_of(held: &EngineStepKeyAnswer, entry: Option<&ProviderEntry>) -> KeyAnswer {
     match held {
         EngineStepKeyAnswer::Key(held) => planted(&held.key, held.bound_to.as_deref(), entry),
         EngineStepKeyAnswer::None(_) => KeyAnswer::None,
@@ -64,7 +64,7 @@ fn answer_of(held: &EngineStepKeyAnswer, entry: Option<&ProviderEntry>) -> KeyAn
     }
 }
 
-fn rows_of(keys: &[String]) -> Outcome<Vec<ModelRow>> {
+pub(super) fn rows_of(keys: &[String]) -> Outcome<Vec<ModelRow>> {
     keys.iter().map(|key| row_for(key)).collect()
 }
 
@@ -184,10 +184,34 @@ impl EntryCatalog for HostedCatalog {
 }
 
 /// What the script says of the kinds, and the catalogs they made.
-struct Script {
+pub(super) struct Script {
     states: Mutex<HashMap<&'static str, KeyState>>,
     catalogs: Mutex<Vec<Arc<dyn EntryCatalog>>>,
     registry: Arc<ScriptedModelRegistry>,
+}
+
+impl Script {
+    /// Every check passes until told otherwise.
+    pub(super) fn new(registry: &Arc<ScriptedModelRegistry>) -> Arc<Self> {
+        Arc::new(Self {
+            states: Mutex::default(),
+            catalogs: Mutex::default(),
+            registry: Arc::clone(registry),
+        })
+    }
+}
+
+/// The real kinds, each check and hosted catalog answered by the script.
+pub(super) fn stubbed_kinds(script: &Arc<Script>) -> Vec<Arc<dyn ProviderKind>> {
+    KINDS
+        .iter()
+        .map(|real| {
+            Arc::new(Kind {
+                real: Arc::clone(real),
+                script: Arc::clone(script),
+            }) as Arc<dyn ProviderKind>
+        })
+        .collect()
 }
 
 /// The real kind, with a scripted key check and a stub catalog for a hosted one.
@@ -460,11 +484,7 @@ async fn play(input: EngineRunInput) -> Outcome<EngineRunResult> {
         seen: Mutex::default(),
         hold: Mutex::default(),
     });
-    let script = Arc::new(Script {
-        states: Mutex::default(),
-        catalogs: Mutex::default(),
-        registry: Arc::clone(&registry),
-    });
+    let script = Script::new(&registry);
     let host = KindDeps {
         runtime: runtime(),
         fetch: net.clone(),
@@ -490,17 +510,7 @@ async fn play(input: EngineRunInput) -> Outcome<EngineRunResult> {
             scheduler: Arc::new(FakeScheduler::new(Arc::clone(&wheel))),
             kind_deps: Arc::new(move |_| host.clone()),
             zdr_only: Arc::new(|| true),
-            kinds: Some(
-                KINDS
-                    .iter()
-                    .map(|real| {
-                        Arc::new(Kind {
-                            real: Arc::clone(real),
-                            script: Arc::clone(&script),
-                        }) as Arc<dyn ProviderKind>
-                    })
-                    .collect(),
-            ),
+            kinds: Some(stubbed_kinds(&script)),
             retry: None,
             budgets,
         },

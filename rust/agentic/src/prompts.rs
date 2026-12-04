@@ -1,5 +1,34 @@
 //! Generated from prompts/agentic by scripts/contract.ts. Do not edit.
 
+/// prompts/agentic/history-summary.md
+pub fn history_summary(summary: &str) -> String {
+    ["# Summary of Older History\u{a}\u{a}", summary, ""].concat()
+}
+
+/// prompts/agentic/invalid-input-fix.md
+pub fn invalid_input_fix(name: &str) -> String {
+    ["Match the input schema of ", name, "."].concat()
+}
+
+/// prompts/agentic/malformed-input-fix.md
+pub const MALFORMED_INPUT_FIX: &str =
+    "Send the arguments as one JSON object matching the input schema.";
+
+/// prompts/agentic/malformed-input.md
+pub fn malformed_input(name: &str) -> String {
+    ["The arguments for ", name, " are not valid JSON."].concat()
+}
+
+/// prompts/agentic/prompt-section.md
+pub fn prompt_section(title: &str, body: &str) -> String {
+    ["# ", title, "\u{a}\u{a}", body, ""].concat()
+}
+
+/// prompts/agentic/refusal-text.md
+pub fn refusal_text(message: &str, fix: &str) -> String {
+    ["", message, " ", fix, ""].concat()
+}
+
 /// prompts/agentic/result-elided.md
 pub const RESULT_ELIDED: &str =
     "[Result elided to fit the context budget. Call the tool again if you need it.]";
@@ -10,4 +39,18 @@ pub const RESULT_UNKNOWN: &str = "Result unknown: the run stopped before this ca
 /// prompts/agentic/state-note.md
 pub fn state_note(state: &str) -> String {
     ["<system-reminder>\u{a}", state, "\u{a}</system-reminder>"].concat()
+}
+
+/// prompts/agentic/system-prose.md
+pub const SYSTEM_PROSE: &str = "# Response Prose\u{a}\u{a}- Short replies. Lead with the answer or outcome.\u{a}- Between tool calls, write no text.\u{a}- Write text only to ask the owner something, or as the final reply.\u{a}- No filler or closing offers.\u{a}- Name files and symbols as the tools report them.\u{a}- Regular quotes, never smart quotes.";
+
+/// prompts/agentic/system-tools.md
+pub const SYSTEM_TOOLS: &str = "# Tool Use\u{a}\u{a}**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\u{a}\u{a}**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\u{a}\u{a}**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged.";
+
+/// prompts/agentic/unknown-tool-fix.md
+pub const UNKNOWN_TOOL_FIX: &str = "Use a tool from the tool list.";
+
+/// prompts/agentic/unknown-tool.md
+pub fn unknown_tool(name: &str) -> String {
+    ["No tool named ", name, "."].concat()
 }

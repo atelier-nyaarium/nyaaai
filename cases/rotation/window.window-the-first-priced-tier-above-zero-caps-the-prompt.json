@@ -1,0 +1,55 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-the-first-priced-tier-above-zero-caps-the-prompt",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 1000000,
+				"price": {
+					"prompt": [
+						1,
+						1
+					],
+					"completion": [
+						2,
+						2
+					],
+					"tiers": [
+						{
+							"minPromptTokens": 0,
+							"prompt": 1,
+							"completion": 2
+						},
+						{
+							"minPromptTokens": 200000,
+							"prompt": 1,
+							"completion": 2
+						},
+						{
+							"minPromptTokens": 500000,
+							"prompt": 1,
+							"completion": 2
+						}
+					]
+				}
+			}
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 200000,
+				"outputTokens": 64000,
+				"budget": {
+					"poolTokens": 168000,
+					"keepTokens": 16800,
+					"summaryTokens": 16800,
+					"restoreTokens": 16800
+				}
+			}
+		],
+		"tightest": 0
+	}
+}

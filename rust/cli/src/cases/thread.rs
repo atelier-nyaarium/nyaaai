@@ -16,7 +16,7 @@ use nyaaai_testkit::cases::Outcome;
 use super::shapes::*;
 
 /// The empty thread `t1`.
-fn empty() -> Thread {
+pub(super) fn empty() -> Thread {
     Thread {
         id: "t1".to_owned(),
         title: String::new(),

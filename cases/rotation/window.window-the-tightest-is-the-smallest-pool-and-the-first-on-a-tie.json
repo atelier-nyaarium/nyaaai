@@ -1,0 +1,55 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-the-tightest-is-the-smallest-pool-and-the-first-on-a-tie",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 1000000
+			},
+			{
+				"promptLimit": 32768
+			},
+			{
+				"promptLimit": 32768,
+				"price": "unknown"
+			}
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"promptTokens": 936000,
+				"outputTokens": 64000,
+				"budget": {
+					"poolTokens": 904000,
+					"keepTokens": 90400,
+					"summaryTokens": 64000,
+					"restoreTokens": 90400
+				}
+			},
+			{
+				"promptTokens": 24576,
+				"outputTokens": 8192,
+				"budget": {
+					"poolTokens": 16384,
+					"keepTokens": 1638,
+					"summaryTokens": 1638,
+					"restoreTokens": 1638
+				}
+			},
+			{
+				"promptTokens": 24576,
+				"outputTokens": 8192,
+				"budget": {
+					"poolTokens": 16384,
+					"keepTokens": 1638,
+					"summaryTokens": 1638,
+					"restoreTokens": 1638
+				}
+			}
+		],
+		"tightest": 1
+	}
+}

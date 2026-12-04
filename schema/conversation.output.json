@@ -1,0 +1,500 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "conversation.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"ToolListing": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"description": {
+					"type": "string"
+				},
+				"inputSchema": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"concurrent": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"name",
+				"description",
+				"inputSchema"
+			],
+			"additionalProperties": false
+		},
+		"PromptSection": {
+			"type": "object",
+			"properties": {
+				"title": {
+					"type": "string"
+				},
+				"body": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"title",
+				"body"
+			],
+			"additionalProperties": false
+		},
+		"ConversationOptions": {
+			"type": "object",
+			"properties": {
+				"use": {
+					"$ref": "model.output.json#/$defs/ModelUse"
+				},
+				"tag": {
+					"$ref": "usage.output.json#/$defs/CallTag"
+				},
+				"sections": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/PromptSection"
+					}
+				},
+				"rules": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/PromptSection"
+					}
+				},
+				"tools": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ToolListing"
+					}
+				},
+				"stepCap": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"use",
+				"tag",
+				"rules",
+				"tools"
+			],
+			"additionalProperties": false
+		},
+		"MessageInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"files": {
+					"type": "string"
+				},
+				"note": {
+					"type": "string"
+				},
+				"slots": {
+					"$ref": "thread.output.json#/$defs/Slots"
+				}
+			},
+			"required": [
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"ToolCall": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"stepId": {
+					"type": "string"
+				},
+				"index": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"tool": {
+					"type": "string"
+				},
+				"input": {}
+			},
+			"required": [
+				"id",
+				"runId",
+				"stepId",
+				"index",
+				"tool",
+				"input"
+			],
+			"additionalProperties": false
+		},
+		"ToolAnswer": {
+			"type": "object",
+			"properties": {
+				"status": {
+					"$ref": "thread.output.json#/$defs/CallStatus"
+				},
+				"effect": {
+					"$ref": "thread.output.json#/$defs/CallEffect"
+				},
+				"error": {
+					"type": "object",
+					"properties": {
+						"code": {
+							"type": "string"
+						},
+						"message": {
+							"type": "string"
+						},
+						"fix": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"code",
+						"message",
+						"fix"
+					],
+					"additionalProperties": false
+				},
+				"result": {
+					"type": "object",
+					"properties": {
+						"text": {
+							"type": "string"
+						},
+						"isError": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"text",
+						"isError"
+					],
+					"additionalProperties": false
+				},
+				"slots": {
+					"$ref": "thread.output.json#/$defs/Slots"
+				}
+			},
+			"required": [
+				"status",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"HostRequest": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "event"
+						},
+						"event": {
+							"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+						}
+					},
+					"required": [
+						"kind",
+						"event"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "state"
+						},
+						"runId": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"runId"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "tool"
+						},
+						"call": {
+							"$ref": "#/$defs/ToolCall"
+						}
+					},
+					"required": [
+						"kind",
+						"call"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "seen"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"files": {
+							"type": "array",
+							"items": {
+								"$ref": "history.output.json#/$defs/VisibleFile"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"files"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"LiveFrame": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "stepStarted"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"stepId": {
+							"type": "string"
+						},
+						"model": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"stepId",
+						"model"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "stepSnapshot"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"stepId": {
+							"type": "string"
+						},
+						"attempt": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						},
+						"producer": {
+							"$ref": "thread.output.json#/$defs/StepProducer"
+						},
+						"parts": {
+							"type": "array",
+							"items": {
+								"$ref": "thread.output.json#/$defs/StepPart"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"stepId",
+						"attempt",
+						"producer",
+						"parts"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "attemptReset"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"stepId": {
+							"type": "string"
+						},
+						"attempt": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"stepId",
+						"attempt"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "retry"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"attempt": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						},
+						"waitMs": {
+							"type": "number"
+						},
+						"status": {
+							"$ref": "health.output.json#/$defs/ErrorStatus"
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"attempt",
+						"waitMs",
+						"status"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "held"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"waiting": {
+							"$ref": "health.output.json#/$defs/GateWaiting"
+						}
+					},
+					"required": [
+						"kind",
+						"runId",
+						"waiting"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "released"
+						},
+						"runId": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"runId"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "toolCancelled"
+						},
+						"id": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"id"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"StopReason": {
+			"type": "string",
+			"enum": [
+				"person",
+				"deadline",
+				"stepCap"
+			]
+		},
+		"TurnResult": {
+			"type": "object",
+			"properties": {
+				"runId": {
+					"type": "string"
+				},
+				"outcome": {
+					"$ref": "thread.output.json#/$defs/TurnOutcome"
+				},
+				"finish": {
+					"type": "string"
+				},
+				"stopped": {
+					"$ref": "#/$defs/StopReason"
+				}
+			},
+			"required": [
+				"runId",
+				"outcome"
+			],
+			"additionalProperties": false
+		},
+		"ConversationRefusal": {
+			"type": "string",
+			"enum": [
+				"busy",
+				"noRun",
+				"taken",
+				"nothing"
+			]
+		}
+	}
+}

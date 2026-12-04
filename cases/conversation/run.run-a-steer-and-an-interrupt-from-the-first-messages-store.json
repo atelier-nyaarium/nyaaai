@@ -1,0 +1,265 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "run-a-steer-and-an-interrupt-from-the-first-messages-store",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": []
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true
+				},
+				{
+					"name": "write",
+					"description": "Writes a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": []
+		},
+		"steps": [
+			{
+				"kind": "send",
+				"message": {
+					"text": "Hello."
+				}
+			}
+		],
+		"hooks": [
+			{
+				"when": {
+					"kind": "store",
+					"event": "message",
+					"nth": 1
+				},
+				"do": {
+					"kind": "steer",
+					"message": {
+						"text": "Early."
+					}
+				}
+			},
+			{
+				"when": {
+					"kind": "store",
+					"event": "message",
+					"nth": 1
+				},
+				"do": {
+					"kind": "interrupt",
+					"reason": "person"
+				}
+			}
+		]
+	},
+	"expected": {
+		"trace": [
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"text": "Hello."
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runStarted",
+					"id": "x1",
+					"at": 1794052800000,
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "x2",
+					"runId": "x1",
+					"startsRun": true
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runLive",
+					"runId": "x1",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "x3",
+					"at": 1794052800000,
+					"text": "Early."
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "x3",
+					"runId": "x1",
+					"startsRun": false
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "stopRequested",
+					"runId": "x1",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "turnEnd",
+					"id": "x4",
+					"runId": "x1",
+					"at": 1794052800000,
+					"outcome": "stopped"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runSettled",
+					"runId": "x1",
+					"at": 1794052800000,
+					"end": "stopped"
+				}
+			}
+		],
+		"results": [
+			{
+				"action": "send",
+				"result": {
+					"runId": "x1",
+					"outcome": "stopped",
+					"stopped": "person"
+				}
+			},
+			{
+				"action": "steer",
+				"message": "x3"
+			},
+			{
+				"action": "interrupt"
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "x1",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"stopRequestedAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "stopped"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"runId": "x1",
+					"text": "Hello.",
+					"startsRun": true
+				},
+				{
+					"kind": "message",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"text": "Early.",
+					"startsRun": false
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x1",
+					"outcome": "stopped"
+				}
+			]
+		}
+	}
+}

@@ -1,5 +1,6 @@
 pub mod chat;
 pub mod codec;
+pub mod conversation;
 pub mod dialects;
 pub mod effort;
 pub mod engine;

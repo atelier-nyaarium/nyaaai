@@ -932,6 +932,26 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "engine.run" => {
             run::<shapes::EngineRunInput, shapes::EngineRunResult>(input, super::engine::run)
         }
+        "conversation.run" => run::<shapes::ConversationRunInput, shapes::ConversationRunResult>(
+            input,
+            super::conversation::run,
+        ),
+        "rotation.window" => run::<shapes::RotationWindowInput, shapes::RotationWindowResult>(
+            input,
+            super::rotation::window,
+        ),
+        "rotation.plan" => run::<shapes::RotationPlanInput, shapes::RotationPlanResult>(
+            input,
+            super::rotation::plan,
+        ),
+        "rotation.summaryCap" => run::<
+            shapes::RotationSummaryCapInput,
+            shapes::RotationSummaryCapResult,
+        >(input, super::rotation::summary_cap),
+        "rotation.chunks" => run::<shapes::RotationChunksInput, shapes::RotationChunksResult>(
+            input,
+            super::rotation::chunks,
+        ),
         _ => return None,
     })
 }

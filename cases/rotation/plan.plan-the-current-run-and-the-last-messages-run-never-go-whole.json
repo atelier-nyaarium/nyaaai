@@ -1,0 +1,206 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.plan",
+	"name": "plan-the-current-run-and-the-last-messages-run-never-go-whole",
+	"input": {
+		"charsPerToken": 4,
+		"runs": [
+			{
+				"runId": "r1",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m1",
+								"text": "m1........"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r1.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttt"
+							}
+						]
+					}
+				]
+			},
+			{
+				"runId": "r2",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m2",
+								"text": "m2................................................"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r2.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					}
+				]
+			},
+			{
+				"runId": "r3",
+				"messages": [
+					{
+						"messages": [
+							{
+								"id": "m3",
+								"text": "m3................................................"
+							}
+						]
+					}
+				],
+				"steps": [
+					{
+						"id": "r3.1",
+						"producer": {
+							"model": "m/one"
+						},
+						"parts": [
+							{
+								"kind": "text",
+								"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+							}
+						]
+					}
+				]
+			}
+		],
+		"budget": {
+			"poolTokens": 75,
+			"keepTokens": 50,
+			"summaryTokens": 0
+		},
+		"current": "r1"
+	},
+	"expected": {
+		"rotation": {
+			"summarize": [
+				{
+					"runId": "r2",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m2",
+									"text": "m2................................................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r2.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"keep": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1........"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r1.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttt"
+								}
+							]
+						}
+					]
+				},
+				{
+					"runId": "r3",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m3",
+									"text": "m3................................................"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "r3.1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+								}
+							]
+						}
+					]
+				}
+			],
+			"elide": [],
+			"runs": [
+				"r2"
+			],
+			"steps": [],
+			"messages": []
+		},
+		"coverage": {
+			"runs": [
+				"r2"
+			],
+			"steps": [],
+			"messages": [],
+			"affectedRuns": [
+				"r2",
+				"r1"
+			],
+			"elided": []
+		},
+		"same": false
+	}
+}
