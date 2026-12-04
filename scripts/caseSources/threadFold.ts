@@ -87,6 +87,20 @@ const LATE: ThreadEvent[] = [
 	}),
 ];
 
+/** A later summary over all three runs, voided by a rewind of the last. */
+const REPLACED: ThreadEvent[] = [
+	...ran(1, 1),
+	...opened(2, 10),
+	step("r2", "s2", 11),
+	summary("x1", "r2", 12, { covers: runs("r1") }),
+	settled("r2", 13),
+	...opened(3, 20),
+	summary("x2", "r3", 21, { after: "x1", covers: { ...runs("r1", "r2"), affectedRuns: ["r1", "r2", "r3"] } }),
+	step("r3", "s3", 22),
+	settled("r3", 23),
+	rewind("w1", 30, "m3", "r3"),
+];
+
 const STACKED: ThreadEvent[] = [
 	...ran(1, 1),
 	...ran(2, 5),
@@ -204,5 +218,18 @@ export const foldCases: CaseSource[] = [
 	]),
 	fold("a-rewind-across-a-cut-voids-it", [...CROSSED, rewind("w1", 21, "m2", "r2", "r3")]),
 	fold("a-redo-restores-the-cut", [...CROSSED, rewind("w1", 21, "m2", "r2", "r3"), { kind: "redo", rewind: "w1" }]),
+	fold("a-rewind-of-a-later-run-leaves-the-summary-and-its-reads", [
+		...SUMMED,
+		...ran(4, 20),
+		rewind("w1", 30, "m4", "r4"),
+	]),
+	fold("a-rewind-returns-to-the-summary-before", REPLACED),
+	fold("a-redo-returns-to-the-later-summary", [...REPLACED, { kind: "redo", rewind: "w1" }]),
+	fold("calls-thoughts-and-text-keep-their-order-in-a-step", [
+		...opened(1, 1),
+		step("r1", "s1", 2, [THOUGHT, call(2), text("reading"), THOUGHT, call(0)]),
+		result("r1", "s1", 0),
+		result("r1", "s1", 2),
+	]),
 	fold("damaged-and-unknown-rows-stay-out", [], { thread: DAMAGED_STEP }),
 ];

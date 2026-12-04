@@ -1642,10 +1642,11 @@ pub enum ThreadRefusal {
     NotCuttable,
     Stale,
     Damaged,
+    Malformed,
 }
 
 impl ThreadRefusal {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::UnknownRun,
         Self::SettledRun,
         Self::KnownRun,
@@ -1661,6 +1662,7 @@ impl ThreadRefusal {
         Self::NotCuttable,
         Self::Stale,
         Self::Damaged,
+        Self::Malformed,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -1680,6 +1682,7 @@ impl ThreadRefusal {
             Self::NotCuttable => "notCuttable",
             Self::Stale => "stale",
             Self::Damaged => "damaged",
+            Self::Malformed => "malformed",
         }
     }
 

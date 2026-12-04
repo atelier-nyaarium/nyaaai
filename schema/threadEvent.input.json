@@ -932,7 +932,8 @@
 				"notRedoable",
 				"notCuttable",
 				"stale",
-				"damaged"
+				"damaged",
+				"malformed"
 			]
 		},
 		"ReplaySkip": {

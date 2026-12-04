@@ -8,6 +8,7 @@
 		"shape": "StoredCall",
 		"texts": [
 			"{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\"}",
+			"{\"kind\":\"call\",\"index\":0.5,\"tool\":\"Bash\",\"arguments\":\"{}\"}",
 			"{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"wireId\":\"w\",\"status\":\"ok\",\"effect\":{\"kind\":\"read\",\"file\":\"/work/a.ts\",\"from\":0,\"to\":4},\"error\":{\"code\":\"E\",\"message\":\"m\",\"fix\":\"f\"},\"result\":{\"text\":\"t\",\"isError\":false},\"slots\":{\"note\":{\"any\":[1]}}}",
 			"{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\",\"extra\":1}",
 			"{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\"}",
@@ -19,6 +20,12 @@
 			{
 				"ok": true,
 				"text": "{\"kind\":\"call\",\"index\":0,\"tool\":\"Bash\",\"arguments\":\"{}\"}"
+			},
+			{
+				"ok": false,
+				"path": [
+					"index"
+				]
 			},
 			{
 				"ok": true,

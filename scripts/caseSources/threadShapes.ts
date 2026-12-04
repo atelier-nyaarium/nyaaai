@@ -136,6 +136,7 @@ export const threadShapeCases: CaseSource[] = [
 	thread("CallStatus", ["ok", "cancelled", "unknown", "fine"]),
 	thread("StoredCall", [
 		call,
+		{ ...call, index: 0.5 },
 		{
 			...call,
 			wireId: "w",

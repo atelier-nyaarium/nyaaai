@@ -312,8 +312,7 @@ function slots(thread: Thread, event: EventOf<"slots">): Applied {
 	}
 }
 
-/** The thread with the event applied, or why nothing changed. */
-export function applyEvent(thread: Thread, event: ThreadEvent): Applied {
+function landed(thread: Thread, event: ThreadEvent): Applied {
 	switch (event.kind) {
 		case "message":
 			return holdsId(thread, event.id)
@@ -378,6 +377,12 @@ export function applyEvent(thread: Thread, event: ThreadEvent): Applied {
 	}
 }
 
+/** The thread with the event applied, or why nothing changed. Only the event's own fields land. */
+export function applyEvent(thread: Thread, event: ThreadEvent): Applied {
+	const read = decode(ThreadEvent, event) as Decoded<ThreadEvent>;
+	return read.ok ? landed(thread, read.value) : "malformed";
+}
+
 /** Every event, stopping at the first refusal. */
 export function applyEvents(thread: Thread, events: readonly ThreadEvent[]): Applied {
 	let held = thread;
@@ -406,7 +411,7 @@ export function replay(thread: Thread, events: readonly unknown[]): Replayed {
 			skipped.push({ at, why: unknownKind(raw, event.path) ? "unknownKind" : "malformed" });
 			continue;
 		}
-		const next = applyEvent(held, event.value);
+		const next = landed(held, event.value);
 		if (isRefusal(next)) skipped.push({ at, why: "refused", refusal: next });
 		else held = next;
 	}

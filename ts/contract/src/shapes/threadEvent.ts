@@ -228,6 +228,8 @@ export const ThreadRefusal = z.enum([
 	"notCuttable",
 	"stale",
 	"damaged",
+	/** Not an event's shape. */
+	"malformed",
 ]);
 export type ThreadRefusal = z.infer<typeof ThreadRefusal>;
 
