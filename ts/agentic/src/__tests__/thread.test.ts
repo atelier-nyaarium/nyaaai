@@ -9,6 +9,7 @@ describe("applyEvent", () => {
 	test("a field outside an event's shape never reaches the record", () => {
 		const leaky = { kind: "message", id: "m1", at: 1, text: "hi", authorization: "Bearer key" };
 		const thread = applyEvents(EMPTY, [leaky as ThreadEvent]);
+		expect(thread).toMatchObject({ entries: [{ kind: "message", id: "m1" }] });
 		expect(JSON.stringify(thread)).not.toContain("authorization");
 	});
 

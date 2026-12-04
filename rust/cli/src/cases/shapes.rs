@@ -4956,13 +4956,13 @@ impl Shape for ThreadFileResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ThreadPlanCutInput {
+pub struct ThreadRunsAboveInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
     pub rows: Vec<String>,
 }
 
-impl Shape for ThreadPlanCutInput {
+impl Shape for ThreadRunsAboveInput {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let thread = shape::optional(
@@ -5011,49 +5011,121 @@ impl Shape for ThreadPlanCutInput {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ThreadPlanCutResult {
-    pub plans: Vec<ThreadPlanCutResultPlansItem>,
+pub struct ThreadRunsAboveResult {
+    pub above: Vec<ThreadRunsAboveResultAboveItem>,
 }
 
-impl Shape for ThreadPlanCutResult {
+impl Shape for ThreadRunsAboveResult {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
-        let plans = shape::required(object, "plans", at, |value, at| {
-            shape::list(value, at, ThreadPlanCutResultPlansItem::decode_at)
+        let above = shape::required(object, "above", at, |value, at| {
+            shape::list(value, at, ThreadRunsAboveResultAboveItem::decode_at)
         })?;
-        Ok(Self { plans })
+        Ok(Self { above })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert(
-            "plans",
-            Value::Array(self.plans.iter().map(|held| held.encode()).collect()),
+            "above",
+            Value::Array(self.above.iter().map(|held| held.encode()).collect()),
         );
         Value::Object(object)
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ThreadPlanCutResultPlansItem {
+pub struct ThreadRunsAboveResultAboveItem {
     pub row: String,
-    pub through: Option<String>,
+    pub runs: Option<Vec<String>>,
 }
 
-impl Shape for ThreadPlanCutResultPlansItem {
+impl Shape for ThreadRunsAboveResultAboveItem {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let row = shape::required(object, "row", at, shape::text)?;
-        let through = shape::optional(object, "through", at, shape::text)?;
-        Ok(Self { row, through })
+        let runs = shape::optional(object, "runs", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { row, runs })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("row", Value::from(self.row.as_str()));
-        if let Some(held) = &self.through {
-            object.insert("through", Value::from(held.as_str()));
+        if let Some(held) = &self.runs {
+            object.insert(
+                "runs",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadShownInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+}
+
+impl Shape for ThreadShownInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        Ok(Self { thread, events })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadShownResult {
+    pub ids: Vec<String>,
+}
+
+impl Shape for ThreadShownResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let ids = shape::required(object, "ids", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { ids })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "ids",
+            Value::Array(
+                self.ids
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
         Value::Object(object)
     }
 }
@@ -48146,9 +48218,9 @@ pub enum ConversationAction {
     Advance(ConversationActionAdvance),
     Rewind(ConversationActionRewind),
     Redo(ConversationActionRedo),
-    ClearAbove(ConversationActionClearAbove),
     CompactAbove(ConversationActionCompactAbove),
-    Uncut(ConversationActionUncut),
+    Uncompact(ConversationActionUncompact),
+    ClearAbove(ConversationActionClearAbove),
     Branch(ConversationActionBranch),
 }
 
@@ -48165,13 +48237,13 @@ impl Shape for ConversationAction {
             "advance" => ConversationActionAdvance::decode_at(value, at).map(Self::Advance),
             "rewind" => ConversationActionRewind::decode_at(value, at).map(Self::Rewind),
             "redo" => ConversationActionRedo::decode_at(value, at).map(Self::Redo),
-            "clearAbove" => {
-                ConversationActionClearAbove::decode_at(value, at).map(Self::ClearAbove)
-            }
             "compactAbove" => {
                 ConversationActionCompactAbove::decode_at(value, at).map(Self::CompactAbove)
             }
-            "uncut" => ConversationActionUncut::decode_at(value, at).map(Self::Uncut),
+            "uncompact" => ConversationActionUncompact::decode_at(value, at).map(Self::Uncompact),
+            "clearAbove" => {
+                ConversationActionClearAbove::decode_at(value, at).map(Self::ClearAbove)
+            }
             "branch" => ConversationActionBranch::decode_at(value, at).map(Self::Branch),
             _ => Err(shape::no_branch(at, "kind")),
         }
@@ -48188,9 +48260,9 @@ impl Shape for ConversationAction {
             Self::Advance(held) => held.encode(),
             Self::Rewind(held) => held.encode(),
             Self::Redo(held) => held.encode(),
-            Self::ClearAbove(held) => held.encode(),
             Self::CompactAbove(held) => held.encode(),
-            Self::Uncut(held) => held.encode(),
+            Self::Uncompact(held) => held.encode(),
+            Self::ClearAbove(held) => held.encode(),
             Self::Branch(held) => held.encode(),
         }
     }
@@ -48471,29 +48543,6 @@ impl Shape for ConversationActionRedo {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ConversationActionClearAbove {
-    pub row: String,
-}
-
-impl Shape for ConversationActionClearAbove {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "kind", at, |value, at| {
-            shape::is_text(value, at, "clearAbove")
-        })?;
-        let row = shape::required(object, "row", at, shape::text)?;
-        Ok(Self { row })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("kind", Value::from("clearAbove"));
-        object.insert("row", Value::from(self.row.as_str()));
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub struct ConversationActionCompactAbove {
     pub row: String,
 }
@@ -48517,20 +48566,39 @@ impl Shape for ConversationActionCompactAbove {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ConversationActionUncut {}
+pub struct ConversationActionUncompact {}
 
-impl Shape for ConversationActionUncut {
+impl Shape for ConversationActionUncompact {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         shape::required(object, "kind", at, |value, at| {
-            shape::is_text(value, at, "uncut")
+            shape::is_text(value, at, "uncompact")
         })?;
         Ok(Self {})
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
-        object.insert("kind", Value::from("uncut"));
+        object.insert("kind", Value::from("uncompact"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionClearAbove {}
+
+impl Shape for ConversationActionClearAbove {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "clearAbove")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("clearAbove"));
         Value::Object(object)
     }
 }
@@ -49004,9 +49072,9 @@ pub enum ConversationAnswerAction {
     Advance,
     Rewind,
     Redo,
-    ClearAbove,
     CompactAbove,
-    Uncut,
+    Uncompact,
+    ClearAbove,
     Branch,
 }
 
@@ -49021,9 +49089,9 @@ impl ConversationAnswerAction {
         Self::Advance,
         Self::Rewind,
         Self::Redo,
-        Self::ClearAbove,
         Self::CompactAbove,
-        Self::Uncut,
+        Self::Uncompact,
+        Self::ClearAbove,
         Self::Branch,
     ];
 
@@ -49038,9 +49106,9 @@ impl ConversationAnswerAction {
             Self::Advance => "advance",
             Self::Rewind => "rewind",
             Self::Redo => "redo",
-            Self::ClearAbove => "clearAbove",
             Self::CompactAbove => "compactAbove",
-            Self::Uncut => "uncut",
+            Self::Uncompact => "uncompact",
+            Self::ClearAbove => "clearAbove",
             Self::Branch => "branch",
         }
     }

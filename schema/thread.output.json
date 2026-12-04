@@ -862,60 +862,6 @@
 			],
 			"additionalProperties": false
 		},
-		"CutSummary": {
-			"type": "object",
-			"properties": {
-				"text": {
-					"type": "string"
-				},
-				"tokens": {
-					"$ref": "#/$defs/StepTokens"
-				},
-				"cost": {
-					"$ref": "usage.output.json#/$defs/Cost"
-				}
-			},
-			"required": [
-				"text"
-			],
-			"additionalProperties": false
-		},
-		"CutEntry": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "cut"
-				},
-				"id": {
-					"type": "string"
-				},
-				"at": {
-					"type": "number"
-				},
-				"mode": {
-					"type": "string",
-					"enum": [
-						"clear",
-						"compact"
-					]
-				},
-				"through": {
-					"type": "string"
-				},
-				"summary": {
-					"$ref": "#/$defs/CutSummary"
-				}
-			},
-			"required": [
-				"kind",
-				"id",
-				"at",
-				"mode",
-				"through"
-			],
-			"additionalProperties": false
-		},
 		"CustomEntry": {
 			"type": "object",
 			"properties": {
@@ -998,9 +944,6 @@
 				},
 				{
 					"$ref": "#/$defs/RewindEntry"
-				},
-				{
-					"$ref": "#/$defs/CutEntry"
 				},
 				{
 					"$ref": "#/$defs/CustomEntry"

@@ -28,9 +28,8 @@ fn unpaid(entry: Entry) -> Entry {
     }
 }
 
-/// The shown rows through `through`, in display order, as a thread of their own. None when no row has that id.
-///
-/// Rewound runs and the working run stay behind. A cut above the row is made permanent; one that hides it is dropped.
+/// The rows shown at or above `through`, as a thread of their own. None when no row has that id.
+/// Rewound runs and the working run stay behind. So does a summary made between runs that covers the row's own.
 pub fn branch_of(source: &Thread, through: &str, init: BranchInit) -> Option<Thread> {
     let placed = placed_entries(source);
     let at = placed
@@ -65,12 +64,17 @@ pub fn branch_of(source: &Thread, through: &str, init: BranchInit) -> Option<Thr
             Entry::RawEntry(_) => is_above(entry),
             Entry::KnownEntry(known) => match known {
                 KnownEntry::Rewind(_) => false,
-                KnownEntry::Cut(cut) => {
-                    !dead.contains(&cut.through)
-                        && run_at(&cut.through)
-                            .is_some_and(|place| reach.is_some_and(|reach| place < reach))
-                }
                 KnownEntry::RestoredRead(read) => summaries.contains(read.summary.as_str()),
+                KnownEntry::Summary(summary)
+                    if summary.run_id.is_none() && !summary.covers.runs.is_empty() =>
+                {
+                    let affected = &summary.covers.affected_runs;
+                    let kept = affected.iter().all(|run| run_at(run) < reach);
+                    if kept {
+                        summaries.insert(&summary.id);
+                    }
+                    kept
+                }
                 _ if !is_above(entry) => false,
                 KnownEntry::Usage(usage) => {
                     usage.run_id.is_some() && usage.purpose != Some(UsageEntryPurpose::Title)

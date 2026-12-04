@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { applyEvent, applyEvents, replay } from "@nyaaai/agentic/thread/apply";
 import { branchOf } from "@nyaaai/agentic/thread/branch";
 import { resourceKey, staleReads, visibleFilesOf } from "@nyaaai/agentic/thread/effects";
-import { planCut, workingRun } from "@nyaaai/agentic/thread/entries";
+import { entryId, runsAbove, shownEntries, workingRun } from "@nyaaai/agentic/thread/entries";
 import { appendThreadFile, readThreadFile, writeThreadFile } from "@nyaaai/agentic/thread/file";
 import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
 import { handoffOf } from "@nyaaai/agentic/thread/handoff";
@@ -23,7 +23,7 @@ import { EMPTY } from "../caseSources/threadKit";
 ////////////////////////////////
 //  Shapes
 
-/** Absent starts from an empty thread `t1`. */
+/** Missing thread means empty. */
 const Start = { thread: Thread.exactOptional(), events: z.array(ThreadEvent) };
 
 export const ThreadRefused = z.object({ at: z.int().min(0), refusal: ThreadRefusal });
@@ -32,7 +32,6 @@ export type ThreadRefused = z.infer<typeof ThreadRefused>;
 ////////////////////////////////
 //  Functions & Helpers
 
-/** Each event in turn. A refused one changes nothing and is listed by its place. */
 function applied(input: { thread?: Thread; events: ThreadEvent[] }): { thread: Thread; refused: ThreadRefused[] } {
 	const refused: ThreadRefused[] = [];
 	let held = input.thread ?? EMPTY;
@@ -60,13 +59,13 @@ export const thread = caseGroup("thread", {
 				return typeof next === "string" ? { thread: start, refusal: next } : { thread: next };
 			},
 		),
-		/** Stored events as a host reads them back. */
+		/** Replays stored events. */
 		replay: kind(
 			z.object({ thread: Thread.exactOptional(), events: z.array(z.unknown()) }),
 			z.object({ ...Replayed.shape }),
 			(input) => replay(input.thread ?? EMPTY, input.events),
 		),
-		/** A file's text and what it reads back as. `torn` is a write cut short after `events`. */
+		/** Simulates a torn append. */
 		file: kind(
 			z.object({ events: z.array(ThreadEvent), torn: z.string(), after: z.array(ThreadEvent) }),
 			z.object({ text: z.string(), read: Replayed.nullable() }),
@@ -80,21 +79,25 @@ export const thread = caseGroup("thread", {
 			},
 			{ context: true },
 		),
-		/** Where a cut at each row would reach. No `through` refuses it. */
-		planCut: kind(
+		/** Nothing to cover omits `runs`. */
+		runsAbove: kind(
 			z.object({ ...Start, rows: z.array(z.string()) }),
-			z.object({ plans: z.array(z.object({ row: z.string(), through: z.string().exactOptional() })) }),
+			z.object({ above: z.array(z.object({ row: z.string(), runs: z.array(z.string()).exactOptional() })) }),
 			(input) => {
 				const { thread: held } = applied(input);
 				return {
-					plans: input.rows.map((row) => {
-						const through = planCut(held, row);
-						return { row, ...(through === null ? {} : { through }) };
+					above: input.rows.map((row) => {
+						const runs = runsAbove(held, row);
+						return { row, ...(runs === null ? {} : { runs }) };
 					}),
 				};
 			},
 		),
-		/** A branch `b1` at time 99 through each row. No `thread` refuses it. */
+		/** Entry ids in display order. */
+		shown: kind(z.object(Start), z.object({ ids: z.array(z.string()) }), (input) => ({
+			ids: shownEntries(applied(input).thread).flatMap((entry) => entryId(entry) ?? []),
+		})),
+		/** Missing branch omits `thread`. */
 		branch: kind(
 			z.object({ ...Start, rows: z.array(z.string()) }),
 			z.object({ branches: z.array(z.object({ row: z.string(), thread: Thread.exactOptional() })) }),
@@ -108,7 +111,7 @@ export const thread = caseGroup("thread", {
 				};
 			},
 		),
-		/** What the folded history's calls touched: each shown call's target, the stale reads, the files in view. */
+		/** Folded call effects. */
 		effects: kind(
 			z.object(Start),
 			z.object({
@@ -136,7 +139,6 @@ export const thread = caseGroup("thread", {
 				};
 			},
 		),
-		/** The record the events leave, as the handoff a CLI session is seeded with. */
 		handoff: kind(
 			z.object({ ...Start, path: z.string().exactOptional(), maxBytes: z.int().min(0).exactOptional() }),
 			z.object({ handoff: Handoff.exactOptional(), refusal: HandoffRefusal.exactOptional() }),
@@ -148,7 +150,6 @@ export const thread = caseGroup("thread", {
 				return made.ok ? { handoff: made.handoff } : { refusal: made.reason };
 			},
 		),
-		/** The fold of the record the events leave, and the turns a request carries. */
 		fold: kind(
 			z.object({ ...Start, thoughts: z.boolean() }),
 			z.object({

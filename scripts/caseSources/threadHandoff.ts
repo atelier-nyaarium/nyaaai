@@ -1,4 +1,4 @@
-// A conversation record as a handoff.
+// Thread handoff cases. Run with bun scripts/cases.ts.
 
 import type { CallEffect, StepPart } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
@@ -6,7 +6,6 @@ import type { CaseSource } from "../caseAdapter";
 import {
 	bound,
 	call,
-	cut,
 	joined,
 	NO_COVER,
 	opened,
@@ -35,7 +34,6 @@ const thought: StepPart = { kind: "thought", type: "reasoning", segments: [{ kin
 
 const wrote = (files: string[]): CallEffect => ({ kind: "written", files });
 
-/** Run 1 answers in two steps around a joined message, then run 2. */
 const TALK: ThreadEvent[] = [
 	...opened(1, 1),
 	step("r1", "s1", 2, [thought, text("Looking."), call(0), text(""), call(1, "write")]),
@@ -80,7 +78,6 @@ export const handoffCases: CaseSource[] = [
 		step("r2", "s2", 12),
 		settled("r2", 13),
 	]),
-	handoff("a-cut-leaves-out-what-is-above-it", [...ran(1, 1), ...ran(2, 10), cut("c1", 20, "r1", "Above the cut.")]),
 	handoff("a-rewound-run-gives-no-entry-file-or-question", [
 		...ran(1, 1),
 		...opened(2, 10),

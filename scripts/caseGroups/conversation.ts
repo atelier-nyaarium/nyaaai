@@ -44,25 +44,22 @@ import { plantedAll, storedKey } from "./keyKit";
 ////////////////////////////////
 //  Shapes
 
-/** One request's reply. */
 const ConversationReply = z.object({ status: z.int(), headers: HeaderList, chunks: z.array(z.string()) });
 
-/** What the engine runs on. */
 const SCRIPTED = {
 	startMs: z.int(),
 	entries: z.array(ProviderEntry),
-	/** The store's answers by entry id. */
 	keys: z.record(z.string(), storedKey()),
-	/** The registry's rows, by key. */
+	/** Registry model keys. */
 	rows: z.array(z.string()),
-	/** Prompt tokens by row key. */
+	/** Model token limits. */
 	promptLimits: z.record(z.string(), z.int()).exactOptional(),
-	/** What the network answers, in order. */
+	/** Network replies in order. */
 	exchanges: z.array(ConversationReply),
 };
 const Scripted = z.object(SCRIPTED);
 
-/** The nth crossing of one thing, counted from 1. */
+/** One-based crossing count. */
 const ConversationWhen = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("store"), event: z.string(), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("tool"), tool: z.string(), nth: z.int().min(1) }),
@@ -73,7 +70,7 @@ const ConversationWhen = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("request"), nth: z.int().min(1) }),
 ]);
 
-/** What the host does: a step from outside, awaited, or a hook's from inside a callback, never awaited there. */
+/** Callback actions are not awaited. */
 const ConversationAction = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("send"),
@@ -87,24 +84,23 @@ const ConversationAction = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("use"), options: ConversationOptions }),
 	z.object({ kind: z.literal("interrupt"), reason: z.enum(["person", "deadline"]) }),
 	z.object({ kind: z.literal("steer"), message: MessageInput }),
-	/** The last steered message. */
+	/** Last steered message. */
 	z.object({ kind: z.literal("withdraw") }),
 	z.object({ kind: z.literal("advance"), ms: z.int().min(0) }),
 	z.object({ kind: z.literal("rewind"), message: z.string(), slots: Slots.exactOptional() }),
 	z.object({ kind: z.literal("redo") }),
-	z.object({ kind: z.literal("clearAbove"), row: z.string() }),
 	z.object({ kind: z.literal("compactAbove"), row: z.string() }),
-	/** The last cut made. */
-	z.object({ kind: z.literal("uncut") }),
+	z.object({ kind: z.literal("uncompact") }),
+	/** The last compaction. */
+	z.object({ kind: z.literal("clearAbove") }),
 	z.object({ kind: z.literal("branch"), through: z.string() }),
 ]);
 
 const ConversationHook = z.object({ when: ConversationWhen, do: ConversationAction });
 
-/** The host's answer at a crossing: thrown at once, rejected, or never given. No fault at a frame, a request or a hung store. */
+/** Faults exclude frames, requests, and hung stores. */
 const ConversationFault = z.object({ when: ConversationWhen, fault: z.enum(["throw", "reject", "hang"]) });
 
-/** One thing that crossed the conversation's edge. */
 const ConversationCrossing = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("store"), event: ThreadEvent }),
 	z.object({ kind: z.literal("state"), runId: z.string() }),
@@ -112,16 +108,14 @@ const ConversationCrossing = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("seen"), runId: z.string(), files: z.array(VisibleFile) }),
 	z.object({ kind: z.literal("compactor") }),
 	z.object({ kind: z.literal("live"), frame: LiveFrame }),
-	/** The JSON body sent. */
+	/** JSON request body. */
 	z.object({ kind: z.literal("request"), url: z.string(), body: z.unknown() }),
 ]);
 type Crossing = z.infer<typeof ConversationCrossing>;
 
-/** Where a host fault was made. */
 const FaultAt = z.enum(["store", "tool", "state", "seen", "compactor"]);
 type FaultAt = z.infer<typeof FaultAt>;
 
-/** What a step or an action answered. */
 const ConversationAnswer = z.object({
 	action: z.enum([
 		"send",
@@ -133,25 +127,24 @@ const ConversationAnswer = z.object({
 		"advance",
 		"rewind",
 		"redo",
-		"clearAbove",
 		"compactAbove",
-		"uncut",
+		"uncompact",
+		"clearAbove",
 		"branch",
 	]),
 	result: TurnResult.exactOptional(),
-	/** A steered message's id. */
+	/** Steered message id. */
 	message: z.string().exactOptional(),
-	/** A rewind's or a cut's id. */
+	/** A rewind's or a summary's id. */
 	id: z.string().exactOptional(),
 	branch: Thread.exactOptional(),
 	refusal: ConversationRefusal.exactOptional(),
-	/** What the record refused of an apply. */
+	/** Apply refusal. */
 	recordRefusal: ThreadRefusal.exactOptional(),
-	/** The refusal's notice, by kind. */
+	/** Refusal notice kind. */
 	notice: z.string().exactOptional(),
-	/** The wheel after an advance. */
+	/** Wheel time. */
 	nowMs: z.int().exactOptional(),
-	/** The host fault it threw, or `other`. */
 	threw: z.enum([...FaultAt.options, "other"]).exactOptional(),
 });
 type Answer = z.infer<typeof ConversationAnswer>;
@@ -164,7 +157,6 @@ const UTF8 = new TextEncoder();
 ////////////////////////////////
 //  Classes
 
-/** A failure the scripted host made. */
 class HostFault extends Error {
 	constructor(readonly at: FaultAt) {
 		super(`The host failed at ${at}.`);
@@ -174,7 +166,6 @@ class HostFault extends Error {
 ////////////////////////////////
 //  Functions & Helpers
 
-/** The host's answer, or the fault set for it. */
 function answered<T>(
 	at: FaultAt,
 	fault: z.infer<typeof ConversationFault>["fault"] | undefined,
@@ -194,7 +185,6 @@ function exchangeOf(held: z.infer<typeof ConversationReply>): ScriptedExchange {
 	};
 }
 
-/** The real engine over the scripted parts. `sent` is told each request; `close` ends it. */
 function scriptedEngine(
 	held: z.infer<typeof Scripted>,
 	scheduler: FakeScheduler,
@@ -212,7 +202,7 @@ function scriptedEngine(
 		registry,
 		usage: scriptedUsageSink(),
 		scheduler,
-		// The engine's scheduler replaces this one.
+		// Engine replaces this scheduler.
 		kindDeps: () => ({
 			fetch,
 			scheduler: fakeScheduler(new TimerWheel(0)),
@@ -241,7 +231,7 @@ function sentOf(sent: Sent): Answer {
 	return sent.ok ? { action: "send", result: sent.result } : { action: "send", refusal: sent.refusal };
 }
 
-/** The thing a crossing counts as, for hooks. */
+/** Hook crossing key. */
 function thingOf(crossing: Crossing): string {
 	switch (crossing.kind) {
 		case "store":
@@ -282,11 +272,11 @@ export const conversation = caseGroup("conversation", {
 		ConversationAnswer,
 	},
 	kinds: {
-		/** A conversation on scripted ports and the wheel; everything that crossed its edge, in order. */
+		/** Scripted conversation trace. */
 		run: kind(
 			z.object({
 				...SCRIPTED,
-				/** Replayed onto an empty record. */
+				/** Initial thread events. */
 				thread: z.object({
 					id: z.string(),
 					model: z.string().exactOptional(),
@@ -296,11 +286,11 @@ export const conversation = caseGroup("conversation", {
 				options: ConversationOptions,
 				idPrefix: z.string(),
 				host: z.object({
-					/** By tool name, in order. */
+					/** Tool answers in order. */
 					answers: z.record(z.string(), z.array(ToolAnswer)),
-					/** In order; null after. */
+					/** Null after exhaustion. */
 					states: z.array(z.string().nullable()),
-					/** Its answer each time. Absent: the host has no such method. */
+					/** Omitted means no method. */
 					compactor: CompactionModel.nullable().exactOptional(),
 				}),
 				steps: z.array(ConversationAction).min(1),
@@ -309,7 +299,7 @@ export const conversation = caseGroup("conversation", {
 			}),
 			z.object({
 				trace: z.array(ConversationCrossing),
-				/** In the order started. */
+				/** Results preserve start order. */
 				results: z.array(ConversationAnswer),
 				thread: Thread,
 			}),
@@ -352,14 +342,13 @@ export const conversation = caseGroup("conversation", {
 				const results: Array<Answer | undefined> = [];
 				const pending: Array<Promise<void>> = [];
 				let steered: string | undefined;
-				let cut: string | undefined;
+				let summary: string | undefined;
 				let held: Conversation | undefined;
 				const talk = (): Conversation => {
 					if (held === undefined) throw new Error("No conversation yet.");
 					return held;
 				};
 
-				/** Starts an action at once; its answer fills its place when it settles. */
 				const begin = (action: z.infer<typeof ConversationAction>) => {
 					const place = results.length;
 					results.push(undefined);
@@ -433,15 +422,6 @@ export const conversation = caseGroup("conversation", {
 										out.ok ? { action: "redo" } : { action: "redo", refusal: out.refusal },
 									);
 								break;
-							case "clearAbove":
-								made = talk()
-									.clearAbove(action.row)
-									.then((out) => {
-										if (!out.ok) return { action: "clearAbove", refusal: out.refusal };
-										cut = out.cut;
-										return { action: "clearAbove", id: out.cut };
-									});
-								break;
 							case "compactAbove":
 								made = talk()
 									.compactAbove(action.row)
@@ -452,15 +432,26 @@ export const conversation = caseGroup("conversation", {
 												refusal: out.refusal,
 												...(out.notice === undefined ? {} : { notice: out.notice.kind }),
 											};
-										cut = out.cut;
-										return { action: "compactAbove", id: out.cut };
+										summary = out.summary;
+										return { action: "compactAbove", id: out.summary };
 									});
 								break;
-							case "uncut":
+							case "uncompact":
 								made = talk()
-									.uncut(cut ?? "")
+									.uncompact()
 									.then((out) =>
-										out.ok ? { action: "uncut" } : { action: "uncut", refusal: out.refusal },
+										out.ok
+											? { action: "uncompact" }
+											: { action: "uncompact", refusal: out.refusal },
+									);
+								break;
+							case "clearAbove":
+								made = talk()
+									.clearAbove(summary ?? "")
+									.then((out) =>
+										out.ok
+											? { action: "clearAbove" }
+											: { action: "clearAbove", refusal: out.refusal },
 									);
 								break;
 							case "branch":
@@ -486,7 +477,6 @@ export const conversation = caseGroup("conversation", {
 					return settled;
 				};
 
-				/** Records the crossing, starts its hooks, and answers the fault set for it. */
 				const counts = new Map<string, number>();
 				const cross = (crossing: Crossing) => {
 					trace.push(crossing);
@@ -513,7 +503,7 @@ export const conversation = caseGroup("conversation", {
 							answered("state", cross({ kind: "state", runId }), async () => states.shift() ?? null),
 						call: (call, signal) =>
 							answered("tool", cross({ kind: "tool", call }), async () => {
-								// A real host answers nothing once stopped.
+								// Stopped hosts answer nothing.
 								if (signal.aborted) throw new Error("The call was stopped.");
 								const answer = answers.get(call.tool)?.shift();
 								if (answer === undefined) throw new Error(`The host holds no answer for ${call.tool}.`);
@@ -546,7 +536,6 @@ export const conversation = caseGroup("conversation", {
 				};
 			},
 		),
-		/** One question to a model. */
 		ask: kind(
 			z.object({
 				...SCRIPTED,
@@ -563,7 +552,6 @@ export const conversation = caseGroup("conversation", {
 				}),
 			}),
 			z.object({
-				/** The JSON bodies sent, in order. */
 				requests: z.array(z.unknown()),
 				result: TurnResult,
 				thread: Thread,

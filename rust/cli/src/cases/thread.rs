@@ -7,7 +7,9 @@ use std::io::Write;
 use nyaaai_agentic::thread::apply::{apply_event, apply_events, replay as replay_events};
 use nyaaai_agentic::thread::branch::{BranchInit, branch_of};
 use nyaaai_agentic::thread::effects::{resource_key, stale_reads, visible_files_of};
-use nyaaai_agentic::thread::entries::{plan_cut as plan_cut_at, working_run};
+use nyaaai_agentic::thread::entries::{
+    entry_id, runs_above as runs_above_at, shown_entries, working_run,
+};
 use nyaaai_agentic::thread::file::{append_thread_file, read_thread_file, write_thread_file};
 use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
 use nyaaai_agentic::thread::handoff::{HandoffOptions, handoff_of};
@@ -18,7 +20,6 @@ use nyaaai_testkit::cases::{CaseContext, Outcome, failed};
 
 use super::shapes::*;
 
-/// The empty thread `t1`.
 pub(super) fn empty() -> Thread {
     Thread {
         id: "t1".to_owned(),
@@ -37,7 +38,6 @@ pub(super) fn empty() -> Thread {
     }
 }
 
-/// Each event in turn; a refused one is listed by its place.
 fn applied(
     thread: Option<Thread>,
     events: Vec<ThreadEvent>,
@@ -61,14 +61,13 @@ pub fn apply(input: ThreadApplyInput) -> Outcome<ThreadApplyResult> {
     Ok(ThreadApplyResult { thread, refused })
 }
 
-/// Every event or none.
+/// Applies every event or none.
 pub fn apply_all(input: ThreadApplyAllInput) -> Outcome<ThreadApplyAllResult> {
     let mut thread = input.thread.unwrap_or_else(empty);
     let refusal = apply_events(&mut thread, input.events).err();
     Ok(ThreadApplyAllResult { thread, refusal })
 }
 
-/// Stored events as a host reads them back.
 pub fn replay(input: ThreadReplayInput) -> Outcome<ThreadReplayResult> {
     let replayed = replay_events(input.thread.unwrap_or_else(empty), &input.events);
     Ok(ThreadReplayResult {
@@ -77,7 +76,7 @@ pub fn replay(input: ThreadReplayInput) -> Outcome<ThreadReplayResult> {
     })
 }
 
-/// A file's text and what it reads back as. `torn` is a write cut short after `events`.
+/// Torn text follows events.
 pub fn file(input: ThreadFileInput, context: &CaseContext) -> Outcome<ThreadFileResult> {
     let path = context.tmp()?.join("thread.jsonl");
     write_thread_file(&path, &empty()).map_err(failed)?;
@@ -98,21 +97,28 @@ pub fn file(input: ThreadFileInput, context: &CaseContext) -> Outcome<ThreadFile
     })
 }
 
-/// Where a cut at each row would reach. No `through` refuses it.
-pub fn plan_cut(input: ThreadPlanCutInput) -> Outcome<ThreadPlanCutResult> {
+pub fn runs_above(input: ThreadRunsAboveInput) -> Outcome<ThreadRunsAboveResult> {
     let (thread, _) = applied(input.thread, input.events);
-    let plans = input
+    let above = input
         .rows
         .into_iter()
-        .map(|row| ThreadPlanCutResultPlansItem {
-            through: plan_cut_at(&thread, &row),
+        .map(|row| ThreadRunsAboveResultAboveItem {
+            runs: runs_above_at(&thread, &row),
             row,
         })
         .collect();
-    Ok(ThreadPlanCutResult { plans })
+    Ok(ThreadRunsAboveResult { above })
 }
 
-/// A branch `b1` at time 99 through each row. No `thread` refuses it.
+pub fn shown(input: ThreadShownInput) -> Outcome<ThreadShownResult> {
+    let (thread, _) = applied(input.thread, input.events);
+    let ids = shown_entries(&thread)
+        .into_iter()
+        .filter_map(|entry| entry_id(entry).map(str::to_owned))
+        .collect();
+    Ok(ThreadShownResult { ids })
+}
+
 pub fn branch(input: ThreadBranchInput) -> Outcome<ThreadBranchResult> {
     let (thread, _) = applied(input.thread, input.events);
     let init = BranchInit {
@@ -130,7 +136,6 @@ pub fn branch(input: ThreadBranchInput) -> Outcome<ThreadBranchResult> {
     Ok(ThreadBranchResult { branches })
 }
 
-/// What the folded history's calls touched: each shown call's target, the stale reads, the files in view.
 pub fn effects(input: ThreadEffectsInput) -> Outcome<ThreadEffectsResult> {
     let (thread, _) = applied(input.thread, input.events);
     let history = history_of(&thread);
@@ -157,7 +162,6 @@ pub fn effects(input: ThreadEffectsInput) -> Outcome<ThreadEffectsResult> {
     })
 }
 
-/// The record the events leave, as the handoff a CLI session is seeded with.
 pub fn handoff(input: ThreadHandoffInput) -> Outcome<ThreadHandoffResult> {
     let (thread, _) = applied(input.thread, input.events);
     let options = HandoffOptions {
@@ -176,7 +180,6 @@ pub fn handoff(input: ThreadHandoffInput) -> Outcome<ThreadHandoffResult> {
     })
 }
 
-/// The fold of the record the events leave, and the turns a request carries.
 pub fn fold(input: ThreadFoldInput) -> Outcome<ThreadFoldResult> {
     let (thread, refused) = applied(input.thread, input.events);
     let history = history_of(&thread);

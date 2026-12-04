@@ -213,7 +213,7 @@ export const SkippedEntry = z.object({
 });
 export type SkippedEntry = z.infer<typeof SkippedEntry>;
 
-/** Folded older history. `after` is the head it was planned on. */
+/** Folded older history. `after` is the head it was planned on; one without it starts over. */
 export const SummaryEntry = z.object({
 	kind: z.literal("summary"),
 	...head,
@@ -260,23 +260,6 @@ export const RewindEntry = z.object({
 });
 export type RewindEntry = z.infer<typeof RewindEntry>;
 
-export const CutSummary = z.object({
-	text: z.string(),
-	tokens: StepTokens.exactOptional(),
-	cost: Cost.exactOptional(),
-});
-export type CutSummary = z.infer<typeof CutSummary>;
-
-/** Hides every run through `through` until the next message deletes them. `compact` leaves its summary. */
-export const CutEntry = z.object({
-	kind: z.literal("cut"),
-	...row,
-	mode: z.enum(["clear", "compact"]),
-	through: z.string(),
-	summary: CutSummary.exactOptional(),
-});
-export type CutEntry = z.infer<typeof CutEntry>;
-
 /** A consumer's own entry. */
 export const CustomEntry = z.object({
 	kind: z.literal("custom"),
@@ -304,7 +287,6 @@ export const KnownEntry = z.discriminatedUnion("kind", [
 	RotationEntry,
 	RestoredReadEntry,
 	RewindEntry,
-	CutEntry,
 	CustomEntry,
 	DamagedEntry,
 ]);
@@ -389,8 +371,6 @@ export const threadSet = shapeSet("thread", {
 	RotationEntry,
 	RestoredReadEntry,
 	RewindEntry,
-	CutSummary,
-	CutEntry,
 	CustomEntry,
 	DamagedEntry,
 	KnownEntry,

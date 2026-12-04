@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.apply",
-	"name": "apply-the-next-message-turns-a-compact-cut-into-a-summary",
+	"name": "apply-clearing-an-older-summary-keeps-the-later-one",
 	"input": {
 		"events": [
 			{
@@ -76,8 +76,10 @@
 				},
 				"parts": [
 					{
-						"kind": "text",
-						"text": "s2"
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
 					}
 				]
 			},
@@ -117,8 +119,10 @@
 				},
 				"parts": [
 					{
-						"kind": "text",
-						"text": "s3"
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
 					}
 				]
 			},
@@ -156,40 +160,16 @@
 				}
 			},
 			{
-				"kind": "cut",
-				"id": "c1",
-				"at": 13,
-				"mode": "compact",
-				"through": "r2",
-				"summary": {
-					"text": "above"
-				}
-			},
-			{
-				"kind": "rotation",
-				"id": "o1",
-				"runId": "r3",
-				"at": 14,
-				"covers": {
-					"runs": [],
-					"steps": [],
-					"messages": [],
-					"affectedRuns": [
-						"r3"
-					],
-					"elided": [
-						"s3/0"
-					]
-				}
-			},
-			{
 				"kind": "summary",
 				"id": "x2",
 				"runId": "r3",
-				"at": 14,
+				"at": 13,
 				"text": "x2",
 				"covers": {
-					"runs": [],
+					"runs": [
+						"r1",
+						"r2"
+					],
 					"steps": [
 						{
 							"runId": "r3",
@@ -198,25 +178,37 @@
 					],
 					"messages": [],
 					"affectedRuns": [
+						"r1",
+						"r2",
 						"r3"
 					],
-					"elided": []
+					"elided": [
+						"s2/0",
+						"s3/0"
+					]
 				},
-				"restored": [],
+				"restored": [
+					{
+						"id": "d2",
+						"callId": "c-d2",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d2",
+						"isError": false
+					}
+				],
 				"retired": [],
-				"after": "c1"
+				"after": "x1"
 			},
 			{
-				"kind": "message",
-				"id": "j1",
-				"at": 15,
-				"text": "j1"
-			},
-			{
-				"kind": "messageBound",
-				"message": "j1",
+				"kind": "runSettled",
 				"runId": "r3",
-				"startsRun": false
+				"at": 14,
+				"end": "done"
+			},
+			{
+				"kind": "clear",
+				"summary": "x1"
 			}
 		]
 	},
@@ -226,14 +218,68 @@
 			"id": "t1",
 			"title": "",
 			"createdAt": 0,
-			"lastActivity": 15,
+			"lastActivity": 10,
 			"runs": [
 				{
+					"id": "r2",
+					"startedAt": 5,
+					"settledAt": 7,
+					"end": "done"
+				},
+				{
 					"id": "r3",
-					"startedAt": 10
+					"startedAt": 10,
+					"settledAt": 14,
+					"end": "done"
 				}
 			],
 			"entries": [
+				{
+					"kind": "summary",
+					"id": "x1",
+					"at": 12,
+					"runId": "r3",
+					"text": "x1",
+					"covers": {
+						"runs": [],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [],
+						"elided": []
+					},
+					"tokens": {
+						"input": 1,
+						"output": 1
+					}
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 5,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 6,
+					"runId": "r2",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{}"
+						}
+					]
+				},
 				{
 					"kind": "message",
 					"id": "m3",
@@ -255,32 +301,35 @@
 					},
 					"parts": [
 						{
-							"kind": "text",
-							"text": "s3"
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{}"
 						}
 					]
 				},
 				{
-					"kind": "summary",
-					"id": "c1",
-					"at": 13,
-					"text": "above",
-					"covers": {
-						"runs": [],
-						"steps": [],
-						"messages": [],
-						"affectedRuns": [],
-						"elided": []
-					}
+					"kind": "restoredRead",
+					"id": "d1",
+					"at": 12,
+					"runId": "r3",
+					"summary": "x1",
+					"callId": "c-d1",
+					"tool": "read",
+					"arguments": "{}",
+					"text": "d1",
+					"isError": false
 				},
 				{
 					"kind": "summary",
 					"id": "x2",
-					"at": 14,
+					"at": 13,
 					"runId": "r3",
 					"text": "x2",
 					"covers": {
-						"runs": [],
+						"runs": [
+							"r2"
+						],
 						"steps": [
 							{
 								"runId": "r3",
@@ -289,27 +338,29 @@
 						],
 						"messages": [],
 						"affectedRuns": [
+							"r2",
 							"r3"
 						],
-						"elided": []
+						"elided": [
+							"s2/0",
+							"s3/0"
+						]
 					},
-					"after": "c1"
+					"after": "x1"
 				},
 				{
-					"kind": "message",
-					"id": "j1",
-					"at": 15,
+					"kind": "restoredRead",
+					"id": "d2",
+					"at": 13,
 					"runId": "r3",
-					"text": "j1",
-					"startsRun": false
+					"summary": "x2",
+					"callId": "c-d2",
+					"tool": "read",
+					"arguments": "{}",
+					"text": "d2",
+					"isError": false
 				}
-			],
-			"pruned": {
-				"tokens": {
-					"input": 1,
-					"output": 1
-				}
-			}
+			]
 		},
 		"refused": []
 	}

@@ -1,8 +1,8 @@
 {
 	"format": 2,
 	"type": "function",
-	"kind": "thread.fold",
-	"name": "fold-a-clear-cut-hides-what-is-above-and-starts-over",
+	"kind": "thread.runsAbove",
+	"name": "runsAbove-a-compaction-covers-through-the-last-settled-shown-run-before-its-rows-own",
 	"input": {
 		"events": [
 			{
@@ -105,39 +105,10 @@
 				"startsRun": true
 			},
 			{
-				"kind": "summary",
-				"id": "x1",
-				"runId": "r3",
-				"at": 11,
-				"text": "x1",
-				"covers": {
-					"runs": [
-						"r1"
-					],
-					"steps": [],
-					"messages": [],
-					"affectedRuns": [
-						"r1"
-					],
-					"elided": []
-				},
-				"restored": [
-					{
-						"id": "d1",
-						"callId": "c-d1",
-						"tool": "read",
-						"arguments": "{}",
-						"text": "d1",
-						"isError": false
-					}
-				],
-				"retired": []
-			},
-			{
 				"kind": "stepEnded",
 				"id": "s3",
 				"runId": "r3",
-				"at": 12,
+				"at": 11,
 				"producer": {
 					"entry": "main",
 					"label": "Main",
@@ -152,75 +123,113 @@
 				]
 			},
 			{
-				"kind": "cut",
-				"id": "c1",
-				"at": 13,
-				"mode": "clear",
-				"through": "r2"
-			}
-		],
-		"thoughts": true
-	},
-	"expected": {
-		"history": {
-			"runs": [
-				{
-					"runId": "r3",
-					"messages": [
-						{
-							"messages": [
-								{
-									"id": "m3",
-									"text": "m3"
-								}
-							]
-						}
-					],
-					"steps": [
-						{
-							"id": "s3",
-							"producer": {
-								"model": "m/one"
-							},
-							"parts": [
-								{
-									"kind": "text",
-									"text": "s3"
-								}
-							]
-						}
-					]
-				}
-			],
-			"covers": {
-				"runs": [],
-				"steps": [],
-				"messages": [],
-				"affectedRuns": [],
-				"elided": []
-			},
-			"restored": [],
-			"head": "c1"
-		},
-		"reads": [],
-		"turns": [
-			{
-				"role": "user",
-				"text": "m3"
+				"kind": "runSettled",
+				"runId": "r3",
+				"at": 12,
+				"end": "done"
 			},
 			{
-				"role": "step",
+				"kind": "runStarted",
+				"id": "r4",
+				"at": 15
+			},
+			{
+				"kind": "message",
+				"id": "m4",
+				"at": 15,
+				"text": "m4"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m4",
+				"runId": "r4",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s4",
+				"runId": "r4",
+				"at": 16,
 				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
 					"model": "m/one"
 				},
 				"parts": [
 					{
 						"kind": "text",
-						"text": "s3"
+						"text": "s4"
 					}
 				]
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"at": 17,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
 			}
 		],
-		"refused": []
+		"rows": [
+			"m1",
+			"m2",
+			"s2",
+			"m3",
+			"m4",
+			"s4",
+			"nobody"
+		]
+	},
+	"expected": {
+		"above": [
+			{
+				"row": "m1"
+			},
+			{
+				"row": "m2"
+			},
+			{
+				"row": "s2"
+			},
+			{
+				"row": "m3",
+				"runs": [
+					"r1",
+					"r2"
+				]
+			},
+			{
+				"row": "m4",
+				"runs": [
+					"r1",
+					"r2",
+					"r3"
+				]
+			},
+			{
+				"row": "s4",
+				"runs": [
+					"r1",
+					"r2",
+					"r3"
+				]
+			},
+			{
+				"row": "nobody"
+			}
+		]
 	}
 }

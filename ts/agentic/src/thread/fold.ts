@@ -69,7 +69,7 @@ function historyStep(entry: StepEntry): HistoryStep {
 	};
 }
 
-/** Rewound runs, runs above a cut and covered history stay out. A join the working run has not taken waits. */
+/** Rewound runs and covered history stay out. A join the working run has not taken waits. */
 export function historyOf(thread: Thread): History {
 	const rewound = rewoundRuns(thread);
 	const entries = knownEntries(thread);
@@ -78,7 +78,7 @@ export function historyOf(thread: Thread): History {
 	const coveredRuns = new Set(covers.runs);
 	const coveredStep = byRun(covers.steps, (step) => step.stepId);
 	const coveredMessage = byRun(covers.messages, (message) => message.messageId);
-	const hidden = (runId: string) => rewound.has(runId) || standing.cut.has(runId) || coveredRuns.has(runId);
+	const hidden = (runId: string) => rewound.has(runId) || coveredRuns.has(runId);
 	const working = workingRun(thread)?.id;
 	const runs = new Map<string, HistoryRun>();
 	const runOf = (runId: string): HistoryRun => {

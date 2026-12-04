@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.fold",
-	"name": "fold-a-redo-restores-the-cut",
+	"name": "fold-a-cleared-summary-still-stands-in",
 	"input": {
 		"events": [
 			{
@@ -105,10 +105,39 @@
 				"startsRun": true
 			},
 			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r3",
+				"at": 11,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": []
+			},
+			{
 				"kind": "stepEnded",
 				"id": "s3",
 				"runId": "r3",
-				"at": 11,
+				"at": 12,
 				"producer": {
 					"entry": "main",
 					"label": "Main",
@@ -125,29 +154,33 @@
 			{
 				"kind": "runSettled",
 				"runId": "r3",
-				"at": 12,
+				"at": 13,
 				"end": "done"
 			},
 			{
-				"kind": "cut",
-				"id": "c1",
+				"kind": "summary",
+				"id": "x2",
 				"at": 20,
-				"mode": "clear",
-				"through": "r2"
+				"text": "x2",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
 			},
 			{
-				"kind": "rewind",
-				"id": "w1",
-				"at": 21,
-				"entry": "m2",
-				"runs": [
-					"r2",
-					"r3"
-				]
-			},
-			{
-				"kind": "redo",
-				"rewind": "w1"
+				"kind": "clear",
+				"summary": "x2"
 			}
 		],
 		"thoughts": true
@@ -183,6 +216,10 @@
 					]
 				}
 			],
+			"summary": {
+				"id": "x2",
+				"text": "x2"
+			},
 			"covers": {
 				"runs": [],
 				"steps": [],
@@ -191,7 +228,7 @@
 				"elided": []
 			},
 			"restored": [],
-			"head": "c1"
+			"head": "x2"
 		},
 		"reads": [],
 		"turns": [

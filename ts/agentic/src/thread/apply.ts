@@ -13,17 +13,17 @@ import type {
 } from "@nyaaai/contract/shapes/thread";
 import { type Replayed, type ReplaySkip, ThreadEvent, type ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import {
+	clearable,
 	entryId,
 	foldDamaged,
 	isKnown,
 	redoable,
 	rewindable,
-	rewoundRuns,
 	runOf,
-	standingOf,
 	titleFence,
+	uncompactable,
 } from "./entries";
-import { endUndo, removed, swept, visibleThoughts } from "./prune";
+import { endUndo, removed, swept, visibleThoughts, withoutCovered } from "./prune";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -188,7 +188,7 @@ function toolResult(thread: Thread, event: EventOf<"toolResult">): Applied {
 	});
 }
 
-/** The summary, its restored reads and the retired thoughts land together. One that holds deletes the reads of the summary it replaces. */
+/** The summary, its restored reads and the retired thoughts land together. */
 function summary(thread: Thread, event: EventOf<"summary">): Applied {
 	const { kind, restored, retired: steps, ...rest } = event;
 	if (unplanned(thread, event.after)) return "stale";
@@ -207,10 +207,7 @@ function summary(thread: Thread, event: EventOf<"summary">): Applied {
 			...read,
 		}),
 	);
-	const before = standingOf(thread).summary?.id;
-	const next = retired(pushed(thread, { kind, ...rest }, ...reads), steps);
-	if (before === undefined || standingOf(next).summary?.id !== event.id) return next;
-	return removed(next, (entry) => isKnown(entry) && entry.kind === "restoredRead" && entry.summary === before);
+	return retired(pushed(thread, { kind, ...rest }, ...reads), steps);
 }
 
 /** A title spend may follow its run's settling. */
@@ -241,18 +238,14 @@ function rewind(thread: Thread, event: EventOf<"rewind">): Applied {
 	return holdsId(thread, event.id) ? "knownId" : pushed(thread, { ...event, runs });
 }
 
-function cut(thread: Thread, event: EventOf<"cut">): Applied {
-	const run = runOf(thread, event.through);
-	if (run === undefined || run.settledAt === undefined) return "notCuttable";
-	if ((event.mode === "compact") !== (event.summary !== undefined)) return "notCuttable";
-	if (rewoundRuns(thread).has(event.through) || standingOf(thread).cut.has(event.through)) return "notCuttable";
-	return holdsId(thread, event.id) ? "knownId" : pushed(thread, event);
+function uncompact(thread: Thread, event: EventOf<"uncompact">): Applied {
+	if (uncompactable(thread) !== event.summary) return "stale";
+	return swept(removed(thread, (entry) => entryId(entry) === event.summary));
 }
 
-/** Rows planned on the cut go with it. */
-function uncut(thread: Thread, event: EventOf<"uncut">): Applied {
-	const held = removed(thread, (entry) => isKnown(entry) && entry.kind === "cut" && entry.id === event.cut);
-	return held === thread ? "unknownEntry" : swept(held);
+function clear(thread: Thread, event: EventOf<"clear">): Applied {
+	const summary = clearable(thread, event.summary);
+	return summary === null ? "stale" : withoutCovered(thread, summary);
 }
 
 /** A person's title always lands; a model's needs an untitled thread and its fence. */
@@ -362,10 +355,10 @@ function landed(thread: Thread, event: ThreadEvent): Applied {
 		case "redo":
 			if (redoable(thread) !== event.rewind) return "notRedoable";
 			return removed(thread, (entry) => isKnown(entry) && entry.kind === "rewind" && entry.id === event.rewind);
-		case "cut":
-			return cut(thread, event);
-		case "uncut":
-			return uncut(thread, event);
+		case "uncompact":
+			return uncompact(thread, event);
+		case "clear":
+			return clear(thread, event);
 		case "titled":
 			return titled(thread, event);
 		case "configured":

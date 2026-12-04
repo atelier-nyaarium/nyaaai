@@ -1,8 +1,8 @@
 {
 	"format": 2,
 	"type": "function",
-	"kind": "thread.fold",
-	"name": "fold-a-cut-made-while-a-wider-one-was-voided-yields-to-it-on-redo",
+	"kind": "thread.shown",
+	"name": "shown-a-summary-a-rewind-voids-is-left-out",
 	"input": {
 		"events": [
 			{
@@ -76,8 +76,10 @@
 				},
 				"parts": [
 					{
-						"kind": "text",
-						"text": "s2"
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
 					}
 				]
 			},
@@ -117,116 +119,117 @@
 				},
 				"parts": [
 					{
-						"kind": "text",
-						"text": "s3"
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
 					}
 				]
 			},
 			{
-				"kind": "runSettled",
+				"kind": "summary",
+				"id": "x1",
 				"runId": "r3",
 				"at": 12,
-				"end": "done"
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": [],
+				"tokens": {
+					"input": 1,
+					"output": 1
+				}
 			},
 			{
-				"kind": "runStarted",
-				"id": "r4",
-				"at": 15
-			},
-			{
-				"kind": "message",
-				"id": "m4",
-				"at": 15,
-				"text": "m4"
-			},
-			{
-				"kind": "messageBound",
-				"message": "m4",
-				"runId": "r4",
-				"startsRun": true
+				"kind": "summary",
+				"id": "x2",
+				"runId": "r3",
+				"at": 13,
+				"text": "x2",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [
+						{
+							"runId": "r3",
+							"stepId": "s3"
+						}
+					],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2",
+						"r3"
+					],
+					"elided": [
+						"s2/0",
+						"s3/0"
+					]
+				},
+				"restored": [
+					{
+						"id": "d2",
+						"callId": "c-d2",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d2",
+						"isError": false
+					}
+				],
+				"retired": [],
+				"after": "x1"
 			},
 			{
 				"kind": "runSettled",
-				"runId": "r4",
-				"at": 16,
+				"runId": "r3",
+				"at": 14,
 				"end": "done"
-			},
-			{
-				"kind": "cut",
-				"id": "c1",
-				"at": 20,
-				"mode": "compact",
-				"through": "r3",
-				"summary": {
-					"text": "wide"
-				}
 			},
 			{
 				"kind": "rewind",
 				"id": "w1",
-				"at": 21,
-				"entry": "m3",
+				"at": 20,
+				"entry": "m2",
 				"runs": [
-					"r3",
-					"r4"
+					"r2",
+					"r3"
 				]
-			},
-			{
-				"kind": "cut",
-				"id": "c2",
-				"at": 22,
-				"mode": "compact",
-				"through": "r2",
-				"summary": {
-					"text": "narrow"
-				}
-			},
-			{
-				"kind": "redo",
-				"rewind": "w1"
 			}
-		],
-		"thoughts": true
+		]
 	},
 	"expected": {
-		"history": {
-			"runs": [
-				{
-					"runId": "r4",
-					"messages": [
-						{
-							"messages": [
-								{
-									"id": "m4",
-									"text": "m4"
-								}
-							]
-						}
-					],
-					"steps": []
-				}
-			],
-			"summary": {
-				"id": "c1",
-				"text": "wide"
-			},
-			"covers": {
-				"runs": [],
-				"steps": [],
-				"messages": [],
-				"affectedRuns": [],
-				"elided": []
-			},
-			"restored": [],
-			"head": "c1"
-		},
-		"reads": [],
-		"turns": [
-			{
-				"role": "user",
-				"text": "m4"
-			}
-		],
-		"refused": []
+		"ids": [
+			"m1",
+			"s1",
+			"x1",
+			"m2",
+			"s2",
+			"m3",
+			"s3",
+			"d1",
+			"d2",
+			"w1"
+		]
 	}
 }

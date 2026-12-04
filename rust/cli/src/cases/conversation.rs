@@ -1,4 +1,4 @@
-//! Conversation cases: a conversation on scripted ports and the wheel, and everything that crossed its edge.
+//! Conversation case harness.
 
 use std::collections::{HashMap, VecDeque};
 use std::error::Error;
@@ -43,10 +43,8 @@ use super::thread::empty;
 ////////////////////////////////
 //  Interfaces & Types
 
-/// An answer, or the host fault it threw.
 type Made = BoxFuture<'static, Result<ConversationAnswer, ConversationAnswerThrew>>;
 
-/// A failure the scripted host made.
 #[derive(Debug)]
 struct HostFault(ConversationAnswerThrew);
 
@@ -58,10 +56,8 @@ impl Display for HostFault {
 
 impl Error for HostFault {}
 
-/// Ids that remember the last one made.
 struct Minted {
     counted: CountedIds,
-    /// How many were made, and the last.
     state: Mutex<(u64, String)>,
 }
 
@@ -81,35 +77,29 @@ struct Harness {
     hooks: Vec<ConversationHook>,
     faults: Vec<ConversationFault>,
     results: Mutex<Vec<Option<ConversationAnswer>>>,
-    /// Every action until it settles, in the order started.
+    /// Pending actions in start order.
     pending: Mutex<Vec<Option<BoxFuture<'static, ()>>>>,
-    /// The last steered message.
     steered: Mutex<Option<String>>,
-    /// The last cut made.
-    cut: Mutex<Option<String>>,
+    summary: Mutex<Option<String>>,
     ids: Arc<Minted>,
-    /// Let go at the end; it holds the host.
+    /// Keeps the host alive.
     talk: Mutex<Option<Conversation>>,
     wheel: Arc<TimerWheel>,
     answers: Mutex<HashMap<String, VecDeque<ToolAnswer>>>,
     states: Mutex<VecDeque<Option<String>>>,
-    /// Absent: the host has no such method.
+    /// None omits the host method.
     compactor: Option<Option<CompactionModel>>,
 }
 
-/// The host: every crossing traced, hooks started inside it.
 struct Host(Arc<Harness>);
 
-/// Told each request's URL and body.
 type Sent = Box<dyn Fn(&str, Value) + Send + Sync>;
 
-/// The network: each request told, then answered by the script.
 struct Watched {
     played: Arc<ScriptedFetch>,
     sent: Sent,
 }
 
-/// The real engine over the scripted parts.
 struct Scripted {
     engine: Arc<Engine>,
     played: Arc<ScriptedFetch>,
@@ -150,7 +140,6 @@ fn kind_name(value: &Value) -> String {
         .to_owned()
 }
 
-/// The thing a crossing counts as, for hooks.
 fn thing_of(crossing: &ConversationCrossing) -> String {
     match crossing {
         ConversationCrossing::Store(held) => format!("store {}", kind_name(&held.event.encode())),
@@ -172,7 +161,6 @@ fn thing_when(when: &ConversationWhen) -> (String, u64) {
     }
 }
 
-/// No fault at a frame or a request, and no hung store.
 fn refused_fault(fault: &ConversationFault) -> Option<String> {
     let at = match (&fault.when, fault.fault) {
         (ConversationWhen::Live(_), _) => "live",
@@ -183,7 +171,6 @@ fn refused_fault(fault: &ConversationFault) -> Option<String> {
     Some(format!("No {} fault at {at}.", fault.fault.as_str()))
 }
 
-/// The host's answer, or the fault set for it.
 fn answered<T: Send + 'static>(
     at: ConversationAnswerThrew,
     fault: Option<ConversationFaultFault>,
@@ -201,7 +188,6 @@ fn answered<T: Send + 'static>(
     }
 }
 
-/// The host fault behind an error, or `other`.
 fn threw_of(error: &ConversationError) -> ConversationAnswerThrew {
     let held: &(dyn Error + 'static) = match error.downcast_ref::<SharedError>() {
         Some(shared) => shared.inner(),
@@ -222,9 +208,9 @@ fn action_of(action: &ConversationAction) -> ConversationAnswerAction {
         ConversationAction::Advance(_) => ConversationAnswerAction::Advance,
         ConversationAction::Rewind(_) => ConversationAnswerAction::Rewind,
         ConversationAction::Redo(_) => ConversationAnswerAction::Redo,
-        ConversationAction::ClearAbove(_) => ConversationAnswerAction::ClearAbove,
         ConversationAction::CompactAbove(_) => ConversationAnswerAction::CompactAbove,
-        ConversationAction::Uncut(_) => ConversationAnswerAction::Uncut,
+        ConversationAction::Uncompact(_) => ConversationAnswerAction::Uncompact,
+        ConversationAction::ClearAbove(_) => ConversationAnswerAction::ClearAbove,
         ConversationAction::Branch(_) => ConversationAnswerAction::Branch,
     }
 }
@@ -248,7 +234,6 @@ fn ready(held: ConversationAnswer) -> Made {
     Box::pin(async move { Ok(held) })
 }
 
-/// An answer or a refusal once the loop settles it.
 fn settled<T: Send + 'static>(
     action: ConversationAnswerAction,
     out: BoxFuture<'static, Answered<T>>,
@@ -271,7 +256,6 @@ impl Harness {
         locked(&self.talk).clone()
     }
 
-    /// Starts an action at once; its answer fills its place when it settles.
     fn begin(self: &Arc<Self>, action: ConversationAction) -> usize {
         let place = {
             let mut results = locked(&self.results);
@@ -374,25 +358,15 @@ impl Harness {
                 })
             }
             ConversationAction::Redo(_) => settled(kind, talk.redo(), |(), done| done),
-            ConversationAction::ClearAbove(held) => {
-                let harness = Arc::clone(self);
-                settled(kind, talk.clear_above(&held.row), move |cut, done| {
-                    *locked(&harness.cut) = Some(cut.clone());
-                    ConversationAnswer {
-                        id: Some(cut),
-                        ..done
-                    }
-                })
-            }
             ConversationAction::CompactAbove(held) => {
                 let harness = Arc::clone(self);
                 let out = talk.compact_above(&held.row);
                 Box::pin(async move {
                     match out.await {
-                        Ok(Ok(cut)) => {
-                            *locked(&harness.cut) = Some(cut.clone());
+                        Ok(Ok(summary)) => {
+                            *locked(&harness.summary) = Some(summary.clone());
                             Ok(ConversationAnswer {
-                                id: Some(cut),
+                                id: Some(summary),
                                 ..answer(kind)
                             })
                         }
@@ -405,9 +379,10 @@ impl Harness {
                     }
                 })
             }
-            ConversationAction::Uncut(_) => {
-                let cut = locked(&self.cut).clone().unwrap_or_default();
-                settled(kind, talk.uncut(&cut), |(), done| done)
+            ConversationAction::Uncompact(_) => settled(kind, talk.uncompact(), |(), done| done),
+            ConversationAction::ClearAbove(_) => {
+                let summary = locked(&self.summary).clone().unwrap_or_default();
+                settled(kind, talk.clear_above(&summary), |(), done| done)
             }
             ConversationAction::Branch(held) => match talk.branch(&held.through) {
                 Ok(thread) => ready(ConversationAnswer {
@@ -422,7 +397,6 @@ impl Harness {
         }
     }
 
-    /// Records the crossing, starts its hooks, and answers the fault set for it.
     fn cross(self: &Arc<Self>, crossing: ConversationCrossing) -> Option<ConversationFaultFault> {
         let thing = thing_of(&crossing);
         locked(&self.trace).push(crossing);
@@ -444,7 +418,6 @@ impl Harness {
             .map(|held| held.fault)
     }
 
-    /// Polls every action in the order started until `until` settles, or all have.
     async fn settle(&self, until: Option<usize>) {
         poll_fn(|cx| {
             let mut at = 0;
@@ -509,7 +482,7 @@ impl ConversationHost for Host {
                 call: call.clone(),
             }));
         answered(ConversationAnswerThrew::Tool, fault, || {
-            // A real host answers nothing once stopped.
+            // Stopped hosts drop pending answers.
             if cancel.is_cancelled() {
                 return Err("The call was stopped.".into());
             }
@@ -567,7 +540,6 @@ impl Fetch for Watched {
 }
 
 impl Scripted {
-    /// `sent` is told each request.
     fn new<K: Shape>(
         entries: &[ProviderEntry],
         keys: &Record<K>,
@@ -595,7 +567,7 @@ impl Scripted {
                 played: Arc::clone(&played),
                 sent,
             }),
-            // The engine's scheduler replaces this one.
+            // The engine uses its scheduler.
             scheduler: Arc::new(FakeScheduler::new(Arc::new(TimerWheel::new(0)))),
             log: Arc::new(|_| {}),
             user_agent: "cases/1.0".to_owned(),
@@ -711,7 +683,7 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         results: Mutex::default(),
         pending: Mutex::default(),
         steered: Mutex::default(),
-        cut: Mutex::default(),
+        summary: Mutex::default(),
         ids: Arc::new(Minted {
             counted: CountedIds::new(&input.id_prefix),
             state: Mutex::default(),

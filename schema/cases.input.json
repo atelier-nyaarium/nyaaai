@@ -2624,7 +2624,7 @@
 				"read"
 			]
 		},
-		"ThreadPlanCutInput": {
+		"ThreadRunsAboveInput": {
 			"type": "object",
 			"properties": {
 				"thread": {
@@ -2648,10 +2648,10 @@
 				"rows"
 			]
 		},
-		"ThreadPlanCutResult": {
+		"ThreadRunsAboveResult": {
 			"type": "object",
 			"properties": {
-				"plans": {
+				"above": {
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -2659,8 +2659,11 @@
 							"row": {
 								"type": "string"
 							},
-							"through": {
-								"type": "string"
+							"runs": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
 							}
 						},
 						"required": [
@@ -2670,7 +2673,38 @@
 				}
 			},
 			"required": [
-				"plans"
+				"above"
+			]
+		},
+		"ThreadShownInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.input.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events"
+			]
+		},
+		"ThreadShownResult": {
+			"type": "object",
+			"properties": {
+				"ids": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"ids"
 			]
 		},
 		"ThreadBranchInput": {
@@ -24927,22 +24961,6 @@
 					"properties": {
 						"kind": {
 							"type": "string",
-							"const": "clearAbove"
-						},
-						"row": {
-							"type": "string"
-						}
-					},
-					"required": [
-						"kind",
-						"row"
-					]
-				},
-				{
-					"type": "object",
-					"properties": {
-						"kind": {
-							"type": "string",
 							"const": "compactAbove"
 						},
 						"row": {
@@ -24959,7 +24977,19 @@
 					"properties": {
 						"kind": {
 							"type": "string",
-							"const": "uncut"
+							"const": "uncompact"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "clearAbove"
 						}
 					},
 					"required": [
@@ -25157,9 +25187,9 @@
 						"advance",
 						"rewind",
 						"redo",
-						"clearAbove",
 						"compactAbove",
-						"uncut",
+						"uncompact",
+						"clearAbove",
 						"branch"
 					]
 				},

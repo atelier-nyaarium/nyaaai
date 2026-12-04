@@ -1,8 +1,8 @@
 {
 	"format": 2,
 	"type": "function",
-	"kind": "thread.apply",
-	"name": "apply-a-cut-inside-a-wider-one-goes-with-it",
+	"kind": "thread.fold",
+	"name": "fold-a-rewind-across-it-voids-it",
 	"input": {
 		"events": [
 			{
@@ -105,10 +105,39 @@
 				"startsRun": true
 			},
 			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r3",
+				"at": 11,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": []
+			},
+			{
 				"kind": "stepEnded",
 				"id": "s3",
 				"runId": "r3",
-				"at": 11,
+				"at": 12,
 				"producer": {
 					"entry": "main",
 					"label": "Main",
@@ -125,80 +154,66 @@
 			{
 				"kind": "runSettled",
 				"runId": "r3",
-				"at": 12,
+				"at": 13,
 				"end": "done"
 			},
 			{
-				"kind": "cut",
-				"id": "c1",
+				"kind": "summary",
+				"id": "x2",
 				"at": 20,
-				"mode": "compact",
-				"through": "r3",
-				"summary": {
-					"text": "wide"
-				}
+				"text": "x2",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
 			},
 			{
 				"kind": "rewind",
 				"id": "w1",
 				"at": 21,
-				"entry": "m3",
+				"entry": "m2",
 				"runs": [
+					"r2",
 					"r3"
 				]
-			},
-			{
-				"kind": "cut",
-				"id": "c2",
-				"at": 22,
-				"mode": "compact",
-				"through": "r2",
-				"summary": {
-					"text": "narrow"
-				}
-			},
-			{
-				"kind": "redo",
-				"rewind": "w1"
-			},
-			{
-				"kind": "message",
-				"id": "q1",
-				"at": 23,
-				"text": "q1"
 			}
-		]
+		],
+		"thoughts": true
 	},
 	"expected": {
-		"thread": {
-			"version": 1,
-			"id": "t1",
-			"title": "",
-			"createdAt": 0,
-			"lastActivity": 23,
+		"history": {
 			"runs": [],
-			"entries": [
-				{
-					"kind": "summary",
-					"id": "c1",
-					"at": 20,
-					"text": "wide",
-					"covers": {
-						"runs": [],
-						"steps": [],
-						"messages": [],
-						"affectedRuns": [],
-						"elided": []
-					}
-				},
-				{
-					"kind": "message",
-					"id": "q1",
-					"at": 23,
-					"text": "q1"
-				}
-			]
+			"summary": {
+				"id": "x1",
+				"text": "x1"
+			},
+			"covers": {
+				"runs": [
+					"r1"
+				],
+				"steps": [],
+				"messages": [],
+				"affectedRuns": [
+					"r1"
+				],
+				"elided": []
+			},
+			"restored": [],
+			"head": "x1"
 		},
+		"reads": [],
+		"turns": [],
 		"refused": []
 	}
 }

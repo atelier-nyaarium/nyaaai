@@ -7,25 +7,24 @@ use std::collections::HashSet;
 use nyaaai_contract::json::{Record, Value};
 use nyaaai_contract::shape::{PathPart, Shape};
 use nyaaai_contract::shapes::thread::{
-    CoveredStep, CustomEntry, CutEntry, CutEntryMode, Entry, KnownEntry, MessageEntry,
-    MessageEntryTaken, NoticeEntry, RestoredReadEntry, RewindEntry, RotationEntry, SkippedEntry,
-    Slots, StepEntry, StepPart, StoredCall, StoredCallError, StoredCallResult, SummaryEntry,
-    Thread, ThreadRun, ThreadTitledBy, TurnEndEntry, UsageEntry, UsageEntryPurpose,
+    CoveredStep, CustomEntry, Entry, KnownEntry, MessageEntry, MessageEntryTaken, NoticeEntry,
+    RestoredReadEntry, RewindEntry, RotationEntry, SkippedEntry, Slots, StepEntry, StepPart,
+    StoredCall, StoredCallError, StoredCallResult, SummaryEntry, Thread, ThreadRun, ThreadTitledBy,
+    TurnEndEntry, UsageEntry, UsageEntryPurpose,
 };
 use nyaaai_contract::shapes::thread_event::{
     ReplaySkip, ReplaySkipWhy, Replayed, SlotHolder, ThreadEvent, ThreadEventCustom,
-    ThreadEventCutMode, ThreadEventMessageBound, ThreadEventMessagePrepared,
-    ThreadEventMessageTaken, ThreadEventMessageWithdrawn, ThreadEventNotice, ThreadEventRewind,
-    ThreadEventRunStarted, ThreadEventSlots, ThreadEventSummary, ThreadEventTitled,
-    ThreadEventTitledBy, ThreadEventToolResult, ThreadEventUsage, ThreadEventUsagePurpose,
-    ThreadRefusal,
+    ThreadEventMessageBound, ThreadEventMessagePrepared, ThreadEventMessageTaken,
+    ThreadEventMessageWithdrawn, ThreadEventNotice, ThreadEventRewind, ThreadEventRunStarted,
+    ThreadEventSlots, ThreadEventSummary, ThreadEventTitled, ThreadEventTitledBy,
+    ThreadEventToolResult, ThreadEventUsage, ThreadEventUsagePurpose, ThreadRefusal,
 };
 
 use super::entries::{
-    entry_id, fold_damaged, is_known, redoable, rewindable, rewound_runs, run_of, standing_of,
-    title_fence,
+    clearable, entry_id, fold_damaged, is_known, redoable, rewindable, run_of, title_fence,
+    uncompactable,
 };
-use super::prune::{end_undo, removed, removed_at, swept, visible_thoughts};
+use super::prune::{end_undo, removed, removed_at, swept, visible_thoughts, without_covered};
 
 type Applied = Result<(), ThreadRefusal>;
 
@@ -297,7 +296,7 @@ fn tool_result(thread: &mut Thread, event: ThreadEventToolResult) -> Applied {
     Ok(())
 }
 
-/// The summary, its restored reads and the retired thoughts land together. One that holds deletes the reads of the summary it replaces.
+/// The summary, its restored reads and the retired thoughts land together.
 fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
     if unplanned(thread, event.after.as_deref()) {
         return Err(ThreadRefusal::Stale);
@@ -312,7 +311,6 @@ fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
     if unique.len() != ids.len() || ids.iter().any(|id| holds_id(thread, id)) {
         return Err(ThreadRefusal::KnownId);
     }
-    let before = standing_of(thread).summary.map(|held| held.id);
     push(
         thread,
         KnownEntry::Summary(SummaryEntry {
@@ -344,16 +342,6 @@ fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
         );
     }
     retired(thread, &event.retired);
-    let Some(before) = before else {
-        return Ok(());
-    };
-    if standing_of(thread).summary.map(|held| held.id) != Some(event.id) {
-        return Ok(());
-    }
-    removed(
-        thread,
-        |entry| matches!(is_known(entry), Some(KnownEntry::RestoredRead(read)) if read.summary == before),
-    );
     Ok(())
 }
 
@@ -589,46 +577,19 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
             );
             Ok(())
         }
-        ThreadEvent::Cut(event) => {
-            let cuttable =
-                run_of(thread, &event.through).is_some_and(|run| run.settled_at.is_some());
-            let compact = event.mode == ThreadEventCutMode::Compact;
-            if !cuttable || compact != event.summary.is_some() {
-                return Err(ThreadRefusal::NotCuttable);
+        ThreadEvent::Uncompact(event) => {
+            if uncompactable(thread) != Some(event.summary.as_str()) {
+                return Err(ThreadRefusal::Stale);
             }
-            if rewound_runs(thread).contains(event.through.as_str())
-                || standing_of(thread).cut.contains(&event.through)
-            {
-                return Err(ThreadRefusal::NotCuttable);
-            }
-            if holds_id(thread, &event.id) {
-                return Err(ThreadRefusal::KnownId);
-            }
-            push(
-                thread,
-                KnownEntry::Cut(CutEntry {
-                    id: event.id,
-                    at: event.at,
-                    mode: if compact {
-                        CutEntryMode::Compact
-                    } else {
-                        CutEntryMode::Clear
-                    },
-                    through: event.through,
-                    summary: event.summary,
-                }),
-            );
+            removed(thread, |entry| entry_id(entry) == Some(&event.summary));
+            swept(thread);
             Ok(())
         }
-        ThreadEvent::Uncut(event) => {
-            let gone = removed(
-                thread,
-                |entry| matches!(is_known(entry), Some(KnownEntry::Cut(cut)) if cut.id == event.cut),
-            );
-            if !gone {
-                return Err(ThreadRefusal::UnknownEntry);
-            }
-            swept(thread);
+        ThreadEvent::Clear(event) => {
+            let summary = clearable(thread, &event.summary)
+                .cloned()
+                .ok_or(ThreadRefusal::Stale)?;
+            without_covered(thread, summary);
             Ok(())
         }
         ThreadEvent::Titled(event) => titled(thread, event),

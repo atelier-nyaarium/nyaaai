@@ -25,12 +25,12 @@ use nyaaai_contract::shapes::conversation::{
 use nyaaai_contract::shapes::health::Notice;
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
-use nyaaai_contract::shapes::thread::{KnownEntry, RunEnd, Slots, Thread, TurnOutcome};
+use nyaaai_contract::shapes::thread::{Coverage, RunEnd, Slots, Thread, TurnOutcome};
 use nyaaai_contract::shapes::thread_event::{
-    ThreadEvent, ThreadEventCut, ThreadEventCutMode, ThreadEventMessage, ThreadEventMessageBound,
+    ThreadEvent, ThreadEventClear, ThreadEventMessage, ThreadEventMessageBound,
     ThreadEventMessageTaken, ThreadEventMessageWithdrawn, ThreadEventRedo, ThreadEventRewind,
     ThreadEventRunLive, ThreadEventRunSettled, ThreadEventRunStarted, ThreadEventStopRequested,
-    ThreadEventTurnEnd, ThreadEventUncut, ThreadRefusal,
+    ThreadEventSummary, ThreadEventTurnEnd, ThreadEventUncompact, ThreadRefusal,
 };
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::time::{Deadline, Ended as LimitEnd, Scheduler, deadline};
@@ -46,7 +46,9 @@ use crate::lifecycle::lifecycle::{CallEnd, RunRoute};
 use crate::provider::resolver::Planned;
 use crate::thread::apply::apply_event;
 use crate::thread::branch::{BranchInit, branch_of};
-use crate::thread::entries::{known_entries, plan_cut, redoable, rewindable, working_run};
+use crate::thread::entries::{
+    NO_COVER, clearable, redoable, rewindable, uncompactable, working_run,
+};
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -278,7 +280,7 @@ enum Item {
 #[derive(Clone, Copy, PartialEq)]
 enum Hold {
     Stays,
-    /// However the item ends.
+    /// As the item begins.
     Ends,
 }
 
@@ -375,7 +377,7 @@ struct Inner {
     thread: Mutex<Arc<Thread>>,
     /// Characters per token, from the steps so far.
     estimator: Mutex<TokenEstimator>,
-    /// Let go inside the item that ends it, as `compacting` is.
+    /// Let go as the item that ends it begins, as `compacting` is: a host that sees the end can act on it.
     working: Mutex<Option<Arc<Working>>>,
     compacting: Mutex<Option<Arc<Compaction>>>,
     outbox: Mutex<Outbox>,
@@ -639,6 +641,14 @@ impl Inner {
 
     /// The front item's next move; at rest, the run's next item joins the queue.
     fn next_move(&self) -> Move {
+        let ends = self
+            .outbox()
+            .queue
+            .front_mut()
+            .is_some_and(|front| std::mem::replace(&mut front.hold, Hold::Stays) == Hold::Ends);
+        if ends {
+            self.let_go();
+        }
         let mut held = self.outbox();
         let outbox = &mut *held;
         if outbox.queue.is_empty()
@@ -670,10 +680,6 @@ impl Inner {
 
     /// Ends the front item; the rest of its events are dropped.
     fn end_front(&self, result: Result<(), ConversationError>) {
-        let hold = self.outbox().queue.front().map(|front| front.hold);
-        if hold == Some(Hold::Ends) {
-            self.let_go();
-        }
         let mut outbox = self.outbox();
         if let Some(front) = outbox.queue.pop_front() {
             outbox.finish(front.ticket, result);
@@ -1396,28 +1402,7 @@ impl Conversation {
         })
     }
 
-    /// Clears everything through this row out of what a model is sent. The next message deletes it.
-    pub fn clear_above(&self, row: &str) -> BoxFuture<'static, Answered<String>> {
-        let inner = &self.inner;
-        if inner.busy() {
-            return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
-        }
-        let cut = inner.ids.new_id();
-        let (id, at, row) = (cut.clone(), inner.now(), row.to_owned());
-        let landed = inner.between(move |thread| {
-            let through = plan_cut(thread, &row)?;
-            Some(ThreadEvent::Cut(ThreadEventCut {
-                id,
-                at,
-                mode: ThreadEventCutMode::Clear,
-                through,
-                summary: None,
-            }))
-        });
-        Box::pin(async move { Ok(landed.await?.map(|()| cut)) })
-    }
-
-    /// As `clear_above`, leaving a summary of it. The conversation is busy until then.
+    /// Sends a model a summary of what is above this row. The record keeps its rows. The conversation is busy until then.
     pub fn compact_above(&self, row: &str) -> BoxFuture<'static, Answered<String, Refused>> {
         let inner = Arc::clone(&self.inner);
         if inner.busy() {
@@ -1453,39 +1438,61 @@ impl Conversation {
             };
             let deps = inner.summary_deps(&compaction.stop, &options.tag);
             let Through { rows, end } = summary_through(deps, work).await;
-            let cut = inner.ids.new_id();
+            let summary = inner.ids.new_id();
             let mut landed: VecDeque<ThreadEvent> =
                 rows.into_iter().map(ThreadEvent::Usage).collect();
             let answer = match end {
-                ThroughEnd::Done { through, summary } => {
-                    landed.push_back(ThreadEvent::Cut(ThreadEventCut {
-                        id: cut.clone(),
+                ThroughEnd::Done {
+                    covers: runs,
+                    text,
+                    spend,
+                } => {
+                    landed.push_back(ThreadEvent::Summary(ThreadEventSummary {
+                        id: summary.clone(),
                         at: inner.now(),
-                        mode: ThreadEventCutMode::Compact,
-                        through,
-                        summary: Some(summary),
+                        run_id: None,
+                        text,
+                        covers: Coverage {
+                            affected_runs: runs.clone(),
+                            runs,
+                            ..NO_COVER
+                        },
+                        after: None,
+                        tokens: spend.tokens,
+                        cost: spend.cost,
+                        restored: Vec::new(),
+                        retired: Vec::new(),
                     }));
-                    Ok(Ok(cut))
+                    Ok(Ok(summary))
                 }
                 ThroughEnd::Refused(refused) => Ok(Err(*refused)),
                 ThroughEnd::Threw(error) => Err(error),
             };
-            // One item: an event queued behind it finds the compaction over.
             inner.queue(Item::Land(landed), Hold::Ends).await?;
             answer
         })
     }
 
-    /// Undoes a cut the next message has not made permanent.
-    pub fn uncut(&self, cut: &str) -> BoxFuture<'static, Answered<()>> {
+    /// Undoes the latest `compact_above`, until the next message.
+    pub fn uncompact(&self) -> BoxFuture<'static, Answered<()>> {
         if self.inner.busy() {
             return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
         }
-        let cut = cut.to_owned();
+        self.inner.between(|thread| {
+            let summary = uncompactable(thread)?.to_owned();
+            Some(ThreadEvent::Uncompact(ThreadEventUncompact { summary }))
+        })
+    }
+
+    /// Deletes the runs this summary covers.
+    pub fn clear_above(&self, summary: &str) -> BoxFuture<'static, Answered<()>> {
+        if self.inner.busy() {
+            return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
+        }
+        let summary = summary.to_owned();
         self.inner.between(move |thread| {
-            known_entries(thread)
-                .any(|entry| matches!(entry, KnownEntry::Cut(held) if held.id == cut))
-                .then_some(ThreadEvent::Uncut(ThreadEventUncut { cut }))
+            clearable(thread, &summary)?;
+            Some(ThreadEvent::Clear(ThreadEventClear { summary }))
         })
     }
 

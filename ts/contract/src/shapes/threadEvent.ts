@@ -9,7 +9,6 @@ import {
 	CallStatus,
 	Coverage,
 	CoveredStep,
-	CutSummary,
 	RunEnd,
 	Slots,
 	StepPart,
@@ -182,16 +181,10 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 	}),
 	/** Removes the latest rewind. */
 	z.object({ kind: z.literal("redo"), rewind: z.string() }),
-	z.object({
-		kind: z.literal("cut"),
-		id: z.string(),
-		at: z.number(),
-		mode: z.enum(["clear", "compact"]),
-		through: z.string(),
-		summary: CutSummary.exactOptional(),
-	}),
-	/** Removes the cut. */
-	z.object({ kind: z.literal("uncut"), cut: z.string() }),
+	/** Removes a summary made between runs, until the next message. */
+	z.object({ kind: z.literal("uncompact"), summary: z.string() }),
+	/** Deletes the runs a summary covers. */
+	z.object({ kind: z.literal("clear"), summary: z.string() }),
 	/** A model's title needs its fence. */
 	z.object({
 		kind: z.literal("titled"),
@@ -229,7 +222,6 @@ export const ThreadRefusal = z.enum([
 	"knownId",
 	"notRewindable",
 	"notRedoable",
-	"notCuttable",
 	"stale",
 	"damaged",
 	/** Not an event's shape. */

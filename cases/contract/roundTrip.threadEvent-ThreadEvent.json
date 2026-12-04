@@ -27,8 +27,8 @@
 			"{\"kind\":\"turnEnd\",\"id\":\"t1\",\"runId\":\"r1\",\"at\":1,\"outcome\":\"parked\",\"question\":\"q\"}",
 			"{\"kind\":\"rewind\",\"id\":\"w1\",\"at\":1,\"entry\":\"m1\",\"runs\":[\"r1\"],\"slots\":{\"note\":{\"any\":[1]}}}",
 			"{\"kind\":\"redo\",\"rewind\":\"w1\"}",
-			"{\"kind\":\"cut\",\"id\":\"c1\",\"at\":1,\"mode\":\"compact\",\"through\":\"m1\",\"summary\":{\"text\":\"t\"}}",
-			"{\"kind\":\"uncut\",\"cut\":\"c1\"}",
+			"{\"kind\":\"uncompact\",\"summary\":\"c1\"}",
+			"{\"kind\":\"clear\",\"summary\":\"c1\"}",
 			"{\"kind\":\"titled\",\"title\":\"T\",\"by\":\"model\",\"fence\":{\"first\":\"m1\"}}",
 			"{\"kind\":\"configured\",\"model\":\"m\",\"effort\":\"high\"}",
 			"{\"kind\":\"custom\",\"id\":\"c1\",\"runId\":\"r1\",\"at\":1,\"owner\":\"o\",\"payload\":null}",
@@ -123,11 +123,11 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"cut\",\"id\":\"c1\",\"at\":1,\"mode\":\"compact\",\"through\":\"m1\",\"summary\":{\"text\":\"t\"}}"
+				"text": "{\"kind\":\"uncompact\",\"summary\":\"c1\"}"
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"uncut\",\"cut\":\"c1\"}"
+				"text": "{\"kind\":\"clear\",\"summary\":\"c1\"}"
 			},
 			{
 				"ok": true,

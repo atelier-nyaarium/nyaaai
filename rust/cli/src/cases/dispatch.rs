@@ -236,10 +236,13 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             root,
             super::thread::file,
         ),
-        "thread.planCut" => run::<shapes::ThreadPlanCutInput, shapes::ThreadPlanCutResult>(
+        "thread.runsAbove" => run::<shapes::ThreadRunsAboveInput, shapes::ThreadRunsAboveResult>(
             input,
-            super::thread::plan_cut,
+            super::thread::runs_above,
         ),
+        "thread.shown" => {
+            run::<shapes::ThreadShownInput, shapes::ThreadShownResult>(input, super::thread::shown)
+        }
         "thread.branch" => run::<shapes::ThreadBranchInput, shapes::ThreadBranchResult>(
             input,
             super::thread::branch,

@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use nyaaai_contract::json::{Record, Value};
 use nyaaai_contract::shapes::thread::{
     Coverage, DamagedEntry, Entry, KnownEntry, MessageEntry, StepEntry, StepPart, StoredCall,
-    Thread, ThreadRun,
+    SummaryEntry, Thread, ThreadRun,
 };
 use nyaaai_contract::shapes::thread_event::TitleFence;
 
@@ -23,19 +23,16 @@ pub struct Standing {
     pub head: Option<String>,
     pub summary: Option<StandingSummary>,
     pub covers: Coverage,
-    /// Runs a standing cut hides.
-    pub cut: HashSet<String>,
 }
 
 /// Kinds the fold reads; a damaged one makes it unsafe.
-const FOLD_KINDS: [&str; 7] = [
+const FOLD_KINDS: [&str; 6] = [
     "message",
     "step",
     "summary",
     "rotation",
     "restoredRead",
     "rewind",
-    "cut",
 ];
 
 pub const NO_COVER: Coverage = Coverage {
@@ -94,7 +91,6 @@ pub fn known_id(entry: &KnownEntry) -> Option<&str> {
         KnownEntry::Rotation(held) => &held.id,
         KnownEntry::RestoredRead(held) => &held.id,
         KnownEntry::Rewind(held) => &held.id,
-        KnownEntry::Cut(held) => &held.id,
         KnownEntry::Custom(held) => &held.id,
         KnownEntry::Damaged(_) => return None,
     })
@@ -112,7 +108,7 @@ pub fn known_run(entry: &KnownEntry) -> Option<&str> {
         KnownEntry::Summary(held) => held.run_id.as_deref(),
         KnownEntry::Rotation(held) => held.run_id.as_deref(),
         KnownEntry::RestoredRead(held) => held.run_id.as_deref(),
-        KnownEntry::Rewind(_) | KnownEntry::Cut(_) => None,
+        KnownEntry::Rewind(_) => None,
         KnownEntry::Custom(held) => held.run_id.as_deref(),
         KnownEntry::Damaged(_) => None,
     }
@@ -170,46 +166,22 @@ pub fn working_run(thread: &Thread) -> Option<&ThreadRun> {
     thread.runs.last().filter(|run| run.settled_at.is_none())
 }
 
-/// A standing cut hides every run through its boundary and starts the compaction state over. One a standing cut already hides yields to it.
 pub fn standing_of(thread: &Thread) -> Standing {
     let rewound = rewound_runs(thread);
     let mut head: Option<&str> = None;
     let mut summary: Option<StandingSummary> = None;
     let none = NO_COVER;
     let mut covers = &none;
-    let mut cut: HashSet<String> = HashSet::new();
     for entry in known_entries(thread) {
-        if let KnownEntry::Cut(held) = entry {
-            let Some(through) = thread.runs.iter().position(|run| run.id == held.through) else {
-                continue;
-            };
-            if rewound.contains(held.through.as_str()) || cut.contains(&held.through) {
-                continue;
-            }
-            head = Some(&held.id);
-            covers = &none;
-            cut = thread.runs[..=through]
-                .iter()
-                .map(|run| run.id.clone())
-                .collect();
-            summary = held.summary.as_ref().map(|own| StandingSummary {
-                id: held.id.clone(),
-                text: own.text.clone(),
-            });
-        }
         let (id, after, held_covers) = match entry {
             KnownEntry::Summary(held) => (&held.id, &held.after, &held.covers),
             KnownEntry::Rotation(held) => (&held.id, &held.after, &held.covers),
             _ => continue,
         };
-        if after.as_deref() != head {
+        if after.is_some() && after.as_deref() != head {
             continue;
         }
-        if held_covers
-            .affected_runs
-            .iter()
-            .any(|run| rewound.contains(run.as_str()))
-        {
+        if covers_any(held_covers, &rewound) {
             continue;
         }
         head = Some(id);
@@ -225,7 +197,6 @@ pub fn standing_of(thread: &Thread) -> Standing {
         head: head.map(str::to_owned),
         summary,
         covers: covers.clone(),
-        cut,
     }
 }
 
@@ -271,27 +242,75 @@ pub fn redoable(thread: &Thread) -> Option<&str> {
         })
 }
 
-/// The run a cut above this row reaches through: the last shown, settled run before the row's own.
-pub fn plan_cut(thread: &Thread, row: &str) -> Option<String> {
+/// Runs a compaction above this row covers: through the last shown, settled run before the row's own. None when a summary covers them already.
+pub fn runs_above(thread: &Thread, row: &str) -> Option<Vec<String>> {
     let entries = placed_entries(thread);
     let at = entries
         .iter()
         .position(|entry| entry_id(entry) == Some(row))?;
     let own = entry_run(entries[at]);
-    let rewound = rewound_runs(thread);
-    let Standing { cut, .. } = standing_of(thread);
     let working = working_run(thread).map(|run| run.id.as_str());
-    entries[..at]
+    let rewound = rewound_runs(thread);
+    let above: HashSet<&str> = entries[..at]
+        .iter()
+        .filter_map(|entry| entry_run(entry))
+        .collect();
+    let reach = thread.runs.iter().rposition(|run| {
+        let id = run.id.as_str();
+        above.contains(id) && Some(id) != own && Some(id) != working && !rewound.contains(id)
+    })?;
+    if standing_of(thread)
+        .covers
+        .runs
+        .contains(&thread.runs[reach].id)
+    {
+        return None;
+    }
+    Some(
+        thread.runs[..=reach]
+            .iter()
+            .filter(|run| !rewound.contains(run.id.as_str()))
+            .map(|run| run.id.clone())
+            .collect(),
+    )
+}
+
+/// The summary made between runs since the last message, or None.
+pub fn uncompactable(thread: &Thread) -> Option<&str> {
+    let last = thread
+        .entries
         .iter()
         .rev()
-        .filter_map(|entry| entry_run(entry))
-        .find(|run| {
-            Some(*run) != own
-                && Some(*run) != working
-                && !rewound.contains(*run)
-                && !cut.contains(*run)
-        })
-        .map(str::to_owned)
+        .filter_map(is_known)
+        .find(|entry| {
+            matches!(
+                entry,
+                KnownEntry::Message(_) | KnownEntry::Summary(_) | KnownEntry::Rotation(_)
+            )
+        })?;
+    match last {
+        KnownEntry::Summary(held) if held.run_id.is_none() && !held.covers.runs.is_empty() => {
+            Some(&held.id)
+        }
+        _ => None,
+    }
+}
+
+/// The summary, when it covers runs to delete.
+pub fn clearable<'a>(thread: &'a Thread, summary: &str) -> Option<&'a SummaryEntry> {
+    let held = known_entries(thread).find_map(|entry| match entry {
+        KnownEntry::Summary(held) if held.id == summary => Some(held),
+        _ => None,
+    })?;
+    let rewound = rewound_runs(thread);
+    (!held.covers.runs.is_empty() && !covers_any(&held.covers, &rewound)).then_some(held)
+}
+
+fn covers_any(covers: &Coverage, runs: &HashSet<&str>) -> bool {
+    covers
+        .affected_runs
+        .iter()
+        .any(|run| runs.contains(run.as_str()))
 }
 
 /// What a model's title must still find when it lands.
@@ -319,7 +338,7 @@ pub fn fold_damaged(thread: &Thread) -> bool {
         .any(|damaged| FOLD_KINDS.contains(&text_at(&damaged.value, "kind").unwrap_or("")))
 }
 
-/// Display order: a taken message sits right after the step that came before it.
+/// Sent order: a taken message sits right after the step that came before it.
 pub fn placed_entries(thread: &Thread) -> Vec<&Entry> {
     let mut moved: HashMap<&str, Vec<usize>> = HashMap::new();
     for (at, entry) in thread.entries.iter().enumerate() {
@@ -359,6 +378,46 @@ pub fn placed_entries(thread: &Thread) -> Vec<&Entry> {
         }
     }
     placed
+}
+
+/// Display order: as sent, and each summary below the last run it covers whole. One a rewind voids is left out.
+pub fn shown_entries(thread: &Thread) -> Vec<&Entry> {
+    let rewound = rewound_runs(thread);
+    let mut below: HashMap<&str, Vec<&Entry>> = HashMap::new();
+    let mut rest = placed_entries(thread);
+    rest.retain(|entry| {
+        let Some(KnownEntry::Summary(held)) = is_known(entry) else {
+            return true;
+        };
+        if covers_any(&held.covers, &rewound) {
+            return false;
+        }
+        let covered = |run: &&ThreadRun| held.covers.runs.contains(&run.id);
+        let Some(last) = thread.runs.iter().rfind(covered) else {
+            return true;
+        };
+        below.entry(&last.id).or_default().push(entry);
+        false
+    });
+    let mut ends: HashMap<&str, usize> = HashMap::new();
+    for (at, entry) in rest.iter().enumerate() {
+        // A title is paid for after its run.
+        if !matches!(is_known(entry), Some(KnownEntry::Usage(_)))
+            && let Some(run) = entry_run(entry)
+        {
+            ends.insert(run, at);
+        }
+    }
+    let mut shown = Vec::new();
+    for (at, entry) in rest.into_iter().enumerate() {
+        shown.push(entry);
+        if let Some(run) = entry_run(entry)
+            && ends.get(run) == Some(&at)
+        {
+            shown.extend(below.remove(run).unwrap_or_default());
+        }
+    }
+    shown
 }
 
 /// The step a taken message follows.

@@ -16,7 +16,7 @@ function unpaid(entry: Entry): Entry {
 
 /**
  * The rows shown at or above `through`, as a thread of their own. Null when no row has that id.
- * Rewound runs and the working run stay behind. A cut whose boundary is above the row is made permanent; one that hides it is dropped.
+ * Rewound runs and the working run stay behind. So does a summary made between runs that covers the row's own.
  */
 export function branchOf(source: Thread, through: string, init: { id: string; now: number }): Thread | null {
 	const placed = placedEntries(source);
@@ -35,10 +35,10 @@ export function branchOf(source: Thread, through: string, init: { id: string; no
 	const entries = source.entries.filter((entry) => {
 		if (!isKnown(entry)) return above.has(entry);
 		if (entry.kind === "rewind") return false;
-		if (entry.kind === "cut")
-			return runAt(entry.through) >= 0 && !dead.has(entry.through) && runAt(entry.through) < reach;
 		if (entry.kind === "restoredRead") return summaries.has(entry.summary);
-		if (!above.has(entry)) return false;
+		if (entry.kind === "summary" && entry.runId === undefined && entry.covers.runs.length > 0) {
+			if (entry.covers.affectedRuns.some((run) => runAt(run) >= reach)) return false;
+		} else if (!above.has(entry)) return false;
 		if (entry.kind === "usage") return entry.runId !== undefined && entry.purpose !== "title";
 		if (entry.kind === "message") return entry.runId !== undefined;
 		if (entry.kind === "summary") summaries.add(entry.id);

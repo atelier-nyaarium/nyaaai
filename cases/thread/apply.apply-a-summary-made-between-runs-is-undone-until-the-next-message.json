@@ -1,0 +1,479 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "apply-a-summary-made-between-runs-is-undone-until-the-next-message",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 5
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 5,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 6,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r3",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m3",
+				"at": 10,
+				"text": "m3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m3",
+				"runId": "r3",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r3",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r3",
+				"at": 12,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": [],
+				"tokens": {
+					"input": 1,
+					"output": 1
+				}
+			},
+			{
+				"kind": "summary",
+				"id": "x2",
+				"runId": "r3",
+				"at": 13,
+				"text": "x2",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [
+						{
+							"runId": "r3",
+							"stepId": "s3"
+						}
+					],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2",
+						"r3"
+					],
+					"elided": [
+						"s2/0",
+						"s3/0"
+					]
+				},
+				"restored": [
+					{
+						"id": "d2",
+						"callId": "c-d2",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d2",
+						"isError": false
+					}
+				],
+				"retired": [],
+				"after": "x1"
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r3",
+				"at": 14,
+				"end": "done"
+			},
+			{
+				"kind": "uncompact",
+				"summary": "x2"
+			},
+			{
+				"kind": "summary",
+				"id": "x3",
+				"at": 20,
+				"text": "x3",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
+			},
+			{
+				"kind": "uncompact",
+				"summary": "x2"
+			},
+			{
+				"kind": "uncompact",
+				"summary": "x3"
+			},
+			{
+				"kind": "summary",
+				"id": "x4",
+				"at": 21,
+				"text": "x4",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
+			},
+			{
+				"kind": "message",
+				"id": "q1",
+				"at": 22,
+				"text": "q1"
+			},
+			{
+				"kind": "uncompact",
+				"summary": "x4"
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 22,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 3,
+					"end": "done"
+				},
+				{
+					"id": "r2",
+					"startedAt": 5,
+					"settledAt": 7,
+					"end": "done"
+				},
+				{
+					"id": "r3",
+					"startedAt": 10,
+					"settledAt": 14,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 5,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 6,
+					"runId": "r2",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{}"
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "m3",
+					"at": 10,
+					"runId": "r3",
+					"text": "m3",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s3",
+					"at": 11,
+					"runId": "r3",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{}"
+						}
+					]
+				},
+				{
+					"kind": "summary",
+					"id": "x1",
+					"at": 12,
+					"runId": "r3",
+					"text": "x1",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					},
+					"tokens": {
+						"input": 1,
+						"output": 1
+					}
+				},
+				{
+					"kind": "summary",
+					"id": "x2",
+					"at": 13,
+					"runId": "r3",
+					"text": "x2",
+					"covers": {
+						"runs": [
+							"r1",
+							"r2"
+						],
+						"steps": [
+							{
+								"runId": "r3",
+								"stepId": "s3"
+							}
+						],
+						"messages": [],
+						"affectedRuns": [
+							"r1",
+							"r2",
+							"r3"
+						],
+						"elided": [
+							"s2/0",
+							"s3/0"
+						]
+					},
+					"after": "x1"
+				},
+				{
+					"kind": "summary",
+					"id": "x4",
+					"at": 21,
+					"text": "x4",
+					"covers": {
+						"runs": [
+							"r1",
+							"r2"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1",
+							"r2"
+						],
+						"elided": []
+					}
+				},
+				{
+					"kind": "message",
+					"id": "q1",
+					"at": 22,
+					"text": "q1"
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 17,
+				"refusal": "stale"
+			},
+			{
+				"at": 19,
+				"refusal": "stale"
+			},
+			{
+				"at": 23,
+				"refusal": "stale"
+			}
+		]
+	}
+}

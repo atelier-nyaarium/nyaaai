@@ -1,9 +1,9 @@
-// What a folded history's calls touched.
+// Thread effects cases. Run with bun scripts/cases.ts.
 
 import type { CallEffect } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { CaseSource } from "../caseAdapter";
-import { call, cut, NO_COVER, opened, read, result, rewind, settled, step, summary } from "./threadKit";
+import { call, compacted, NO_COVER, opened, read, result, rewind, settled, step, summary } from "./threadKit";
 
 ////////////////////////////////
 //  Helpers
@@ -14,7 +14,7 @@ const effects = (name: string, events: ThreadEvent[]): CaseSource => ({
 	input: { events },
 });
 
-/** Longer than the placeholder an elided result leaves. */
+/** Exceeds the placeholder. */
 const LONG = "x".repeat(120);
 
 const seen = (file: string, from: number, to: number, rest: object = {}): CallEffect => ({
@@ -30,7 +30,6 @@ const whole = (file: string, hash: string, rest: object = {}): CallEffect =>
 
 const wrote = (files: string[], rest: object = {}): CallEffect => ({ kind: "written", files, ...rest });
 
-/** One step of one call per effect, in run `r<n>`: steps `<n>a`, `<n>b` and on. */
 const acts = (n: number, at: number, list: (CallEffect | { effect: CallEffect; text?: string; isError?: boolean })[]) =>
 	list.flatMap((item, index): ThreadEvent[] => {
 		const { effect, text = LONG, isError = false } = "effect" in item ? item : { effect: item };
@@ -136,5 +135,5 @@ export const effectCases: CaseSource[] = [
 		settled("r1", 20),
 	]),
 	effects("a-rewound-run-leaves-the-view", [...TWO_RUNS, rewind("w1", 20, "m2", "r2")]),
-	effects("a-cut-run-leaves-the-view", [...TWO_RUNS, cut("c1", 20, "r1")]),
+	effects("a-covered-run-leaves-the-view", [...TWO_RUNS, compacted("x1", 20, "r1")]),
 ];

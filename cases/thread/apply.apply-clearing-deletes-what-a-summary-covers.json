@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.apply",
-	"name": "apply-undoing-a-cut-removes-it-and-what-was-planned-on-it",
+	"name": "apply-clearing-deletes-what-a-summary-covers",
 	"input": {
 		"events": [
 			{
@@ -76,16 +76,61 @@
 				},
 				"parts": [
 					{
-						"kind": "text",
-						"text": "s2"
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 7,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r3",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m3",
+				"at": 10,
+				"text": "m3"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m3",
+				"runId": "r3",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s3",
+				"runId": "r3",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
 					}
 				]
 			},
 			{
 				"kind": "summary",
 				"id": "x1",
-				"runId": "r2",
-				"at": 7,
+				"runId": "r3",
+				"at": 12,
 				"text": "x1",
 				"covers": {
 					"runs": [
@@ -98,35 +143,49 @@
 					],
 					"elided": []
 				},
-				"restored": [],
-				"retired": []
-			},
-			{
-				"kind": "cut",
-				"id": "c1",
-				"at": 8,
-				"mode": "compact",
-				"through": "r1",
-				"summary": {
-					"text": "above",
-					"tokens": {
-						"input": 3,
-						"output": 4
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
 					}
+				],
+				"retired": [],
+				"tokens": {
+					"input": 1,
+					"output": 1
 				}
 			},
 			{
 				"kind": "summary",
 				"id": "x2",
-				"runId": "r2",
-				"at": 9,
+				"runId": "r3",
+				"at": 13,
 				"text": "x2",
 				"covers": {
-					"runs": [],
-					"steps": [],
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [
+						{
+							"runId": "r3",
+							"stepId": "s3"
+						}
+					],
 					"messages": [],
-					"affectedRuns": [],
-					"elided": []
+					"affectedRuns": [
+						"r1",
+						"r2",
+						"r3"
+					],
+					"elided": [
+						"s2/0",
+						"s3/0"
+					]
 				},
 				"restored": [
 					{
@@ -139,41 +198,25 @@
 					}
 				],
 				"retired": [],
-				"after": "c1"
-			},
-			{
-				"kind": "summary",
-				"id": "x3",
-				"runId": "r2",
-				"at": 10,
-				"text": "x3",
-				"covers": {
-					"runs": [
-						"r1"
-					],
-					"steps": [],
-					"messages": [],
-					"affectedRuns": [
-						"r1"
-					],
-					"elided": []
-				},
-				"restored": [
-					{
-						"id": "d3",
-						"callId": "c-d3",
-						"tool": "read",
-						"arguments": "{}",
-						"text": "d3",
-						"isError": false
-					}
-				],
-				"retired": [],
 				"after": "x1"
 			},
 			{
-				"kind": "uncut",
-				"cut": "c1"
+				"kind": "runSettled",
+				"runId": "r3",
+				"at": 14,
+				"end": "done"
+			},
+			{
+				"kind": "clear",
+				"summary": "x9"
+			},
+			{
+				"kind": "clear",
+				"summary": "x2"
+			},
+			{
+				"kind": "clear",
+				"summary": "x2"
 			}
 		]
 	},
@@ -183,129 +226,96 @@
 			"id": "t1",
 			"title": "",
 			"createdAt": 0,
-			"lastActivity": 5,
+			"lastActivity": 10,
 			"runs": [
 				{
-					"id": "r1",
-					"startedAt": 1,
-					"settledAt": 3,
+					"id": "r3",
+					"startedAt": 10,
+					"settledAt": 14,
 					"end": "done"
-				},
-				{
-					"id": "r2",
-					"startedAt": 5
 				}
 			],
 			"entries": [
 				{
-					"kind": "message",
-					"id": "m1",
-					"at": 1,
-					"runId": "r1",
-					"text": "m1",
-					"startsRun": true
-				},
-				{
-					"kind": "step",
-					"id": "s1",
-					"at": 2,
-					"runId": "r1",
-					"producer": {
-						"entry": "main",
-						"label": "Main",
-						"kind": "openrouter",
-						"model": "m/one"
-					},
-					"parts": [
-						{
-							"kind": "text",
-							"text": "s1"
-						}
-					]
-				},
-				{
-					"kind": "message",
-					"id": "m2",
-					"at": 5,
-					"runId": "r2",
-					"text": "m2",
-					"startsRun": true
-				},
-				{
-					"kind": "step",
-					"id": "s2",
-					"at": 6,
-					"runId": "r2",
-					"producer": {
-						"entry": "main",
-						"label": "Main",
-						"kind": "openrouter",
-						"model": "m/one"
-					},
-					"parts": [
-						{
-							"kind": "text",
-							"text": "s2"
-						}
-					]
-				},
-				{
 					"kind": "summary",
-					"id": "x1",
-					"at": 7,
-					"runId": "r2",
-					"text": "x1",
+					"id": "x2",
+					"at": 13,
+					"runId": "r3",
+					"text": "x2",
 					"covers": {
-						"runs": [
-							"r1"
+						"runs": [],
+						"steps": [
+							{
+								"runId": "r3",
+								"stepId": "s3"
+							}
 						],
-						"steps": [],
 						"messages": [],
 						"affectedRuns": [
-							"r1"
+							"r3"
 						],
-						"elided": []
+						"elided": [
+							"s3/0"
+						]
 					}
 				},
 				{
-					"kind": "summary",
-					"id": "x3",
+					"kind": "message",
+					"id": "m3",
 					"at": 10,
-					"runId": "r2",
-					"text": "x3",
-					"covers": {
-						"runs": [
-							"r1"
-						],
-						"steps": [],
-						"messages": [],
-						"affectedRuns": [
-							"r1"
-						],
-						"elided": []
+					"runId": "r3",
+					"text": "m3",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s3",
+					"at": 11,
+					"runId": "r3",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
 					},
-					"after": "x1"
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{}"
+						}
+					]
 				},
 				{
 					"kind": "restoredRead",
-					"id": "d3",
-					"at": 10,
-					"runId": "r2",
-					"summary": "x3",
-					"callId": "c-d3",
+					"id": "d2",
+					"at": 13,
+					"runId": "r3",
+					"summary": "x2",
+					"callId": "c-d2",
 					"tool": "read",
 					"arguments": "{}",
-					"text": "d3",
+					"text": "d2",
 					"isError": false
 				}
 			],
 			"pruned": {
 				"tokens": {
-					"input": 3,
-					"output": 4
+					"input": 1,
+					"output": 1
 				}
 			}
 		},
-		"refused": []
+		"refused": [
+			{
+				"at": 17,
+				"refusal": "stale"
+			},
+			{
+				"at": 19,
+				"refusal": "stale"
+			}
+		]
 	}
 }

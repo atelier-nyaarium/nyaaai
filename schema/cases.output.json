@@ -2765,7 +2765,7 @@
 			],
 			"additionalProperties": false
 		},
-		"ThreadPlanCutInput": {
+		"ThreadRunsAboveInput": {
 			"type": "object",
 			"properties": {
 				"thread": {
@@ -2790,10 +2790,10 @@
 			],
 			"additionalProperties": false
 		},
-		"ThreadPlanCutResult": {
+		"ThreadRunsAboveResult": {
 			"type": "object",
 			"properties": {
-				"plans": {
+				"above": {
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -2801,8 +2801,11 @@
 							"row": {
 								"type": "string"
 							},
-							"through": {
-								"type": "string"
+							"runs": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
 							}
 						},
 						"required": [
@@ -2813,7 +2816,40 @@
 				}
 			},
 			"required": [
-				"plans"
+				"above"
+			],
+			"additionalProperties": false
+		},
+		"ThreadShownInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+					}
+				}
+			},
+			"required": [
+				"events"
+			],
+			"additionalProperties": false
+		},
+		"ThreadShownResult": {
+			"type": "object",
+			"properties": {
+				"ids": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"ids"
 			],
 			"additionalProperties": false
 		},
@@ -26094,23 +26130,6 @@
 					"properties": {
 						"kind": {
 							"type": "string",
-							"const": "clearAbove"
-						},
-						"row": {
-							"type": "string"
-						}
-					},
-					"required": [
-						"kind",
-						"row"
-					],
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"properties": {
-						"kind": {
-							"type": "string",
 							"const": "compactAbove"
 						},
 						"row": {
@@ -26128,7 +26147,20 @@
 					"properties": {
 						"kind": {
 							"type": "string",
-							"const": "uncut"
+							"const": "uncompact"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "clearAbove"
 						}
 					},
 					"required": [
@@ -26337,9 +26369,9 @@
 						"advance",
 						"rewind",
 						"redo",
-						"clearAbove",
 						"compactAbove",
-						"uncut",
+						"uncompact",
+						"clearAbove",
 						"branch"
 					]
 				},

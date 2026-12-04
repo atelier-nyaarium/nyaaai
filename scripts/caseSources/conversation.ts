@@ -1,4 +1,4 @@
-// Conversation run cases. Every value is made up.
+// Conversation run cases. Run with bun scripts/cases.ts.
 
 import type { CaseSource } from "../caseAdapter";
 import { caseOf } from "./catalogKit";
@@ -75,7 +75,6 @@ const BAD = '{"good":"yes"}';
 
 export const says = (content: string): Json => sse([frame(text(content)), frame(finish("stop", USAGE)), DONE_TEXT]);
 
-/** One step asking for these calls, by tool and arguments. */
 export const calls = (...each: Array<[string, string]>): Json =>
 	sse([
 		...each.map(([name, args], index) => frame(call(index, { id: `call_${index}`, name, args }))),
@@ -110,11 +109,11 @@ export const advance = (ms: number): Json => ({ kind: "advance", ms });
 const sendFrom = (message: string): Json => ({ kind: "send", message: { text: message } });
 const rewind = (message: string): Json => ({ kind: "rewind", message });
 const redo = { kind: "redo" };
-const clearAbove = (row: string): Json => ({ kind: "clearAbove", row });
-export const uncut = { kind: "uncut" };
+/** The last compaction. */
+export const clearAbove = { kind: "clearAbove" };
+export const uncompact = { kind: "uncompact" };
 const branch = (through: string): Json => ({ kind: "branch", through });
 
-/** Two reads asked as one group. */
 const TWO_READS = calls(["read", PATH_A], ["read", '{"path":"b"}']);
 
 export const run = (name: string, held: Json): CaseSource =>
@@ -186,11 +185,6 @@ export const conversationCases: CaseSource[] = [
 		exchanges: [says("First."), says("Second.")],
 		hooks: [hook(onLive("stepSnapshot"), steer("One more thing."))],
 	}),
-	run("run-a-withdraw-right-after-a-steer-during-a-call", {
-		exchanges: [calls(["read", PATH_A]), says("Read it.")],
-		host: { answers: { read: [ok("one")] }, states: [] },
-		hooks: [hook(onTool("read"), steer("And b too.")), hook(onStore("message", 2), withdraw)],
-	}),
 
 	run("run-an-interrupt-during-a-call-leaves-it-unsettled", {
 		exchanges: [calls(["read", PATH_A])],
@@ -233,6 +227,10 @@ export const conversationCases: CaseSource[] = [
 	run("run-a-second-send-while-one-works-is-busy", {
 		exchanges: [says("Hi there.")],
 		hooks: [hook(onState(), sendFrom("Hello again."))],
+	}),
+	run("run-a-send-from-the-store-of-a-runs-end-starts-the-next", {
+		exchanges: [says("Hi there."), says("Again.")],
+		hooks: [hook(onStore("runSettled"), sendFrom("Hello again."))],
 	}),
 	run("run-the-state-note-and-the-system-prompt", {
 		exchanges: [calls(["read", PATH_A]), says("Done.")],
@@ -300,14 +298,6 @@ export const conversationCases: CaseSource[] = [
 		exchanges: [says("One."), says("Two.")],
 		steps: [send("First."), send("Second."), rewind("x5"), redo],
 	}),
-	run("run-clear-above-then-a-send-leaves-the-cleared-run-out", {
-		exchanges: [says("One."), says("Two."), says("Three.")],
-		steps: [send("First."), send("Second."), clearAbove("x5"), send("Third.")],
-	}),
-	run("run-clear-above-then-uncut-brings-the-run-back", {
-		exchanges: [says("One."), says("Two.")],
-		steps: [send("First."), send("Second."), clearAbove("x5"), uncut],
-	}),
 	run("run-a-branch-after-two-runs-holds-the-rows-above", {
 		exchanges: [says("One."), says("Two.")],
 		steps: [send("First."), send("Second."), branch("x3")],
@@ -317,8 +307,8 @@ export const conversationCases: CaseSource[] = [
 		hooks: [
 			hook(onState(), rewind("x2")),
 			hook(onState(), redo),
-			hook(onState(), clearAbove("x2")),
-			hook(onState(), uncut),
+			hook(onState(), clearAbove),
+			hook(onState(), uncompact),
 			hook(onState(), branch("x2")),
 		],
 	}),

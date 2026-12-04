@@ -10,6 +10,7 @@ import {
 	type MessageEntry,
 	type StepEntry,
 	type StoredCall,
+	type SummaryEntry,
 	type Thread,
 	type ThreadRun,
 } from "@nyaaai/contract/shapes/thread";
@@ -24,23 +25,13 @@ export interface Standing {
 	head?: string;
 	summary?: { id: string; text: string };
 	covers: Coverage;
-	/** Runs a standing cut hides. */
-	cut: ReadonlySet<string>;
 }
 
 ////////////////////////////////
 //  Constants
 
 /** Kinds the fold reads; a damaged one makes it unsafe. */
-const FOLD_KINDS: ReadonlySet<string> = new Set([
-	"message",
-	"step",
-	"summary",
-	"rotation",
-	"restoredRead",
-	"rewind",
-	"cut",
-]);
+const FOLD_KINDS: ReadonlySet<string> = new Set(["message", "step", "summary", "rotation", "restoredRead", "rewind"]);
 
 export const NO_COVER: Coverage = { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] };
 
@@ -100,30 +91,20 @@ export function workingRun(thread: Thread): ThreadRun | undefined {
 	return run !== undefined && run.settledAt === undefined ? run : undefined;
 }
 
-/** A standing cut hides every run through its boundary and starts the compaction state over. One a standing cut already hides yields to it. */
 export function standingOf(thread: Thread): Standing {
 	const rewound = rewoundRuns(thread);
 	let head: string | undefined;
 	let summary: Standing["summary"];
 	let covers = NO_COVER;
-	let cut: ReadonlySet<string> = new Set();
 	for (const entry of knownEntries(thread)) {
-		if (entry.kind === "cut") {
-			const through = thread.runs.findIndex((run) => run.id === entry.through);
-			if (through < 0 || rewound.has(entry.through) || cut.has(entry.through)) continue;
-			head = entry.id;
-			covers = NO_COVER;
-			cut = new Set(thread.runs.slice(0, through + 1).map((run) => run.id));
-			summary = entry.summary === undefined ? undefined : { id: entry.id, text: entry.summary.text };
-		}
 		if (entry.kind !== "summary" && entry.kind !== "rotation") continue;
-		if (entry.after !== head) continue;
+		if (entry.after !== undefined && entry.after !== head) continue;
 		if (entry.covers.affectedRuns.some((run) => rewound.has(run))) continue;
 		head = entry.id;
 		covers = entry.covers;
 		if (entry.kind === "summary") summary = { id: entry.id, text: entry.text };
 	}
-	return { ...(head === undefined ? {} : { head }), ...(summary === undefined ? {} : { summary }), covers, cut };
+	return { ...(head === undefined ? {} : { head }), ...(summary === undefined ? {} : { summary }), covers };
 }
 
 export const startsShownRun = (entry: KnownEntry, hidden: ReadonlySet<string>): entry is MessageEntry =>
@@ -147,21 +128,42 @@ export function redoable(thread: Thread): string | null {
 	return knownEntries(thread).findLast((entry) => entry.kind === "rewind")?.id ?? null;
 }
 
-/** The run a cut above this row reaches through: the last shown, settled run before the row's own. */
-export function planCut(thread: Thread, row: string): string | null {
+/** Runs a compaction above this row covers: through the last shown, settled run before the row's own. Null when a summary covers them already. */
+export function runsAbove(thread: Thread, row: string): string[] | null {
 	const entries = placedEntries(thread);
 	const at = entries.findIndex((entry) => entryId(entry) === row);
 	const pressed = entries[at];
 	if (pressed === undefined) return null;
 	const own = entryRun(pressed);
-	const rewound = rewoundRuns(thread);
-	const { cut } = standingOf(thread);
 	const working = workingRun(thread)?.id;
-	const runs = entries.slice(0, at).map(entryRun);
-	const reached = runs.findLast(
-		(run) => run !== undefined && run !== own && run !== working && !rewound.has(run) && !cut.has(run),
+	const rewound = rewoundRuns(thread);
+	const above = new Set(entries.slice(0, at).map(entryRun));
+	const reach = thread.runs.findLastIndex(
+		({ id }) => above.has(id) && id !== own && id !== working && !rewound.has(id),
 	);
-	return reached ?? null;
+	const through = thread.runs[reach];
+	if (through === undefined || standingOf(thread).covers.runs.includes(through.id)) return null;
+	return thread.runs
+		.slice(0, reach + 1)
+		.map((run) => run.id)
+		.filter((run) => !rewound.has(run));
+}
+
+/** The summary made between runs since the last message, or null. */
+export function uncompactable(thread: Thread): string | null {
+	const last = knownEntries(thread).findLast(
+		({ kind }) => kind === "message" || kind === "summary" || kind === "rotation",
+	);
+	if (last?.kind !== "summary" || last.runId !== undefined || last.covers.runs.length === 0) return null;
+	return last.id;
+}
+
+/** The summary, when it covers runs to delete. */
+export function clearable(thread: Thread, summary: string): SummaryEntry | null {
+	const held = knownEntries(thread).find((entry) => entry.kind === "summary" && entry.id === summary);
+	if (held?.kind !== "summary" || held.covers.runs.length === 0) return null;
+	const rewound = rewoundRuns(thread);
+	return held.covers.affectedRuns.some((run) => rewound.has(run)) ? null : held;
 }
 
 /** What a model's title must still find when it lands. */
@@ -180,7 +182,7 @@ export function foldDamaged(thread: Thread): boolean {
 	return damagedEntries(thread).some(({ value }) => FOLD_KINDS.has(textAt(value, "kind") ?? ""));
 }
 
-/** Display order: a taken message sits right after the step that came before it. */
+/** Sent order: a taken message sits right after the step that came before it. */
 export function placedEntries(thread: Thread): Entry[] {
 	const moved = new Map<string, MessageEntry[]>();
 	for (const entry of knownEntries(thread)) {
@@ -203,4 +205,26 @@ export function placedEntries(thread: Thread): Entry[] {
 		if (isKnown(entry) && entry.kind === "step") placed.push(...(moved.get(entry.id) ?? []).filter(later));
 	}
 	return placed;
+}
+
+/** Display order: as sent, and each summary below the last run it covers whole. One a rewind voids is left out. */
+export function shownEntries(thread: Thread): Entry[] {
+	const rewound = rewoundRuns(thread);
+	const below = new Map<string, Entry[]>();
+	const rest = placedEntries(thread).filter((entry) => {
+		if (!isKnown(entry) || entry.kind !== "summary") return true;
+		const { runs, affectedRuns } = entry.covers;
+		if (affectedRuns.some((run) => rewound.has(run))) return false;
+		const last = thread.runs.findLast((run) => runs.includes(run.id));
+		if (last === undefined) return true;
+		below.set(last.id, [...(below.get(last.id) ?? []), entry]);
+		return false;
+	});
+	const ends = new Map<string | undefined, Entry>();
+	// A title is paid for after its run.
+	for (const entry of rest) if (entry.kind !== "usage") ends.set(entryRun(entry), entry);
+	return rest.flatMap((entry) => {
+		const run = entryRun(entry);
+		return run !== undefined && ends.get(run) === entry ? [entry, ...(below.get(run) ?? [])] : [entry];
+	});
 }

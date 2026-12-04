@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "conversation.run",
-	"name": "run-compact-above-under-a-later-summary-covers-only-its-rows",
+	"name": "run-compact-above-covers-nothing-a-summary-covers",
 	"input": {
 		"startMs": 1794052800000,
 		"entries": [
@@ -276,79 +276,11 @@
 		}
 	},
 	"expected": {
-		"trace": [
-			{
-				"kind": "compactor"
-			},
-			{
-				"kind": "request",
-				"url": "https://openrouter.ai/api/v1/chat/completions",
-				"body": {
-					"model": "anthropic/claude-opus-5.5",
-					"messages": [
-						{
-							"role": "system",
-							"content": "# Summary\n\nYou keep the working memory of an agent. Its older turns are being removed from its context, and it continues from your summary alone. Anything you leave out is lost.\n\nYou get the current summary, if there is one, and the turns being removed. Answer with the complete updated summary.\n\nUse these sections in this order. Write \"None\" under an empty one.\n\n## Goal\nWhat the user wants overall, in their words where possible. Carry it forward unchanged unless the user changed it.\n\n## User instructions\nRules, preferences and choices the user stated about how to work. Quote them.\n\n## Procedures\nHow the work is done here: what the agent would otherwise have to find out again. The exact command that works. How a tool is driven, step by step. The order the person agreed to. What was tried and failed, and what to do instead.\nCopy every procedure in the current summary that still holds, word for word. Add one for each thing the next steps need that the agent learned in the removed turns. Remove one only when a later turn replaced it.\n\n## Decisions\nEach choice made and why. Include what was ruled out, so it is not tried again.\n\n## Files and artifacts\nEvery file read, created, edited or deleted, by exact path, with one line on what was done or learned. Also commands, branches, commits, URLs and IDs worth reusing.\n\n## Current state\nWhat is done and verified, and what is done but not yet verified. Say which.\n\n## Open problems\nUnresolved errors with the exact message, and questions waiting on the user.\n\n## Next steps\nWhat the agent was about to do, in order.\n\nRules:\n- Merge into the current summary. Keep every item that is still true. Update an item when the turns change it. Mark finished work done in a few words rather than deleting it.\n- Remove an item only when a later turn supersedes it, or when it is content the agent can get back by reading a file or running a command again. Then keep the path or command.\n- Copy exact strings exactly: paths, identifiers, commands, error messages, numbers, versions.\n- Write only what the turns show. Do not assume the outcome of anything not seen.\n- Terse bullets. No narrative, no turn-by-turn retelling.\n- Stay under 200 characters. If you must cut, shorten Files and artifacts first, then Current state, then Decisions. Never cut Goal, User instructions or Procedures."
-						},
-						{
-							"role": "user",
-							"content": "<current_summary>\nNone\n</current_summary>\n\n<removed_turns>\nUSER: m1\nTOOL CALL read: {\"path\":\"a\"}\nTOOL RESULT read: one\n</removed_turns>\n\n<restore_candidates>\nNone\n</restore_candidates>"
-						}
-					],
-					"stream": true,
-					"session_id": "x1",
-					"provider": {
-						"zdr": true,
-						"data_collection": "deny",
-						"require_parameters": true
-					},
-					"response_format": {
-						"type": "json_schema",
-						"json_schema": {
-							"name": "summary",
-							"strict": true,
-							"schema": {
-								"type": "object",
-								"properties": {
-									"summary": {
-										"type": "string"
-									}
-								},
-								"required": [
-									"summary"
-								],
-								"additionalProperties": false
-							}
-						}
-					}
-				}
-			},
-			{
-				"kind": "store",
-				"event": {
-					"kind": "cut",
-					"id": "x5",
-					"at": 1794052800000,
-					"mode": "compact",
-					"through": "r1",
-					"summary": {
-						"text": "Read a.",
-						"tokens": {
-							"input": 100,
-							"output": 10
-						},
-						"cost": {
-							"usd": 0.001,
-							"estimated": false
-						}
-					}
-				}
-			}
-		],
+		"trace": [],
 		"results": [
 			{
 				"action": "compactAbove",
-				"id": "x5"
+				"refusal": "nothing"
 			}
 		],
 		"thread": {
@@ -490,24 +422,6 @@
 							"text": "s3"
 						}
 					]
-				},
-				{
-					"kind": "cut",
-					"id": "x5",
-					"at": 1794052800000,
-					"mode": "compact",
-					"through": "r1",
-					"summary": {
-						"text": "Read a.",
-						"tokens": {
-							"input": 100,
-							"output": 10
-						},
-						"cost": {
-							"usd": 0.001,
-							"estimated": false
-						}
-					}
 				}
 			]
 		}

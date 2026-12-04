@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.fold",
-	"name": "fold-a-compaction-planned-before-a-cut-is-skipped-after-it",
+	"name": "fold-a-compaction-between-runs-starts-over-from-its-summary",
 	"input": {
 		"events": [
 			{
@@ -152,17 +152,15 @@
 				]
 			},
 			{
-				"kind": "cut",
-				"id": "c1",
+				"kind": "runSettled",
+				"runId": "r3",
 				"at": 13,
-				"mode": "clear",
-				"through": "r2"
+				"end": "done"
 			},
 			{
 				"kind": "summary",
 				"id": "x2",
-				"runId": "r3",
-				"at": 14,
+				"at": 20,
 				"text": "x2",
 				"covers": {
 					"runs": [
@@ -178,32 +176,7 @@
 					"elided": []
 				},
 				"restored": [],
-				"retired": [],
-				"after": "x1"
-			},
-			{
-				"kind": "summary",
-				"id": "x3",
-				"runId": "r3",
-				"at": 15,
-				"text": "x3",
-				"covers": {
-					"runs": [],
-					"steps": [
-						{
-							"runId": "r3",
-							"stepId": "s3"
-						}
-					],
-					"messages": [],
-					"affectedRuns": [
-						"r3"
-					],
-					"elided": []
-				},
-				"restored": [],
-				"retired": [],
-				"after": "c1"
+				"retired": []
 			}
 		],
 		"thoughts": true
@@ -223,35 +196,59 @@
 							]
 						}
 					],
-					"steps": []
+					"steps": [
+						{
+							"id": "s3",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s3"
+								}
+							]
+						}
+					]
 				}
 			],
 			"summary": {
-				"id": "x3",
-				"text": "x3"
+				"id": "x2",
+				"text": "x2"
 			},
 			"covers": {
-				"runs": [],
-				"steps": [
-					{
-						"runId": "r3",
-						"stepId": "s3"
-					}
+				"runs": [
+					"r1",
+					"r2"
 				],
+				"steps": [],
 				"messages": [],
 				"affectedRuns": [
-					"r3"
+					"r1",
+					"r2"
 				],
 				"elided": []
 			},
 			"restored": [],
-			"head": "x3"
+			"head": "x2"
 		},
 		"reads": [],
 		"turns": [
 			{
 				"role": "user",
 				"text": "m3"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
+					}
+				]
 			}
 		],
 		"refused": []

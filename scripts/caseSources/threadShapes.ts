@@ -1,4 +1,4 @@
-// Thread shape round-trip cases.
+// Thread shape cases. Run with bun scripts/cases.ts.
 
 import type { CaseSource } from "../caseAdapter";
 
@@ -61,7 +61,6 @@ const restoredRead = {
 	isError: false,
 };
 const rewind = { kind: "rewind", ...head, entry: "m1", runs: ["r1"] };
-const cut = { kind: "cut", ...head, mode: "clear", through: "m1" };
 const custom = { kind: "custom", ...head, owner: "o", payload: { a: 1 } };
 const damaged = { kind: "damaged", value: message };
 const unknown = { kind: "voiceNote", clip: "a.ogg" };
@@ -302,13 +301,6 @@ export const threadShapeCases: CaseSource[] = [
 		{ ...rewind, extra: 1 },
 		{ kind: "rewind", ...head, entry: "m1" },
 	]),
-	thread("CutSummary", [{ text: "t" }, { text: "t", tokens, cost }, { text: "t", extra: 1 }, { tokens }]),
-	thread("CutEntry", [
-		cut,
-		{ ...cut, runId: "r1", summary: { text: "t", tokens, cost } },
-		{ ...cut, extra: 1 },
-		{ ...cut, mode: "trim" },
-	]),
 	thread("CustomEntry", [
 		custom,
 		{ ...custom, extra: 1 },
@@ -333,7 +325,6 @@ export const threadShapeCases: CaseSource[] = [
 		rotation,
 		restoredRead,
 		rewind,
-		cut,
 		custom,
 		damaged,
 		unknown,
@@ -343,7 +334,6 @@ export const threadShapeCases: CaseSource[] = [
 		message,
 		unknown,
 		{ kind: "redo", id: "u1", at: 1, rewind: "w1" },
-		{ kind: "uncut", id: "u2", at: 1, cut: "c1" },
 		{ kind: "step", id: "s1", at: 1, runId: "r1", parts: "oops" },
 		damaged,
 		{ kind: "damaged", value: "not an object" },
@@ -422,8 +412,8 @@ export const threadShapeCases: CaseSource[] = [
 		{ kind: "turnEnd", id: "t1", runId: "r1", at: 1, outcome: "parked", question: "q" },
 		{ kind: "rewind", id: "w1", at: 1, entry: "m1", runs: ["r1"], slots },
 		{ kind: "redo", rewind: "w1" },
-		{ kind: "cut", id: "c1", at: 1, mode: "compact", through: "m1", summary: { text: "t" } },
-		{ kind: "uncut", cut: "c1" },
+		{ kind: "uncompact", summary: "c1" },
+		{ kind: "clear", summary: "c1" },
 		{ kind: "titled", title: "T", by: "model", fence: { first: "m1" } },
 		{ kind: "configured", model: "m", effort: "high" },
 		{ kind: "custom", id: "c1", runId: "r1", at: 1, owner: "o", payload: null },

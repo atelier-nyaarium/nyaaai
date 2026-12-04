@@ -1,4 +1,4 @@
-// What a conversation record folds to.
+// Thread fold cases. Run with bun scripts/cases.ts.
 
 import type { StepPart, Thread } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
@@ -6,7 +6,7 @@ import type { CaseSource } from "../caseAdapter";
 import {
 	bound,
 	call,
-	cut,
+	compacted,
 	DAMAGED_STEP,
 	joined,
 	NO_COVER,
@@ -44,7 +44,6 @@ const taken = (message: string, after?: string): ThreadEvent => ({
 
 const THOUGHT: StepPart = { kind: "thought", type: "reasoning", segments: [{ kind: "content", text: "hm" }] };
 
-/** A run a reader took from a CLI session. */
 const IMPORTED: ThreadEvent[] = [
 	{ kind: "runStarted", id: "r1", at: 1, source: SOURCE },
 	said("m1", 1),
@@ -68,7 +67,6 @@ const CALLS: ThreadEvent[] = [
 	{ kind: "rotation", id: "o1", runId: "r1", at: 4, covers: { ...NO_COVER, elided: ["s2/0"] } },
 ];
 
-/** A summary made in `r2` over `r1` and its own first step. */
 const SUMMED: ThreadEvent[] = [
 	...ran(1, 1),
 	...opened(2, 10),
@@ -81,25 +79,6 @@ const SUMMED: ThreadEvent[] = [
 	settled("r2", 14),
 ];
 
-/** A summary of `r1` with a read, made in the working run `r3`. */
-const CUT: ThreadEvent[] = [
-	...ran(1, 1),
-	...ran(2, 5),
-	...opened(3, 10),
-	summary("x1", "r3", 11, { covers: runs("r1"), restored: [read("d1")] }),
-	step("r3", "s3", 12),
-];
-
-/** One compaction planned before the cut `c1`, one planned on it. */
-const LATE: ThreadEvent[] = [
-	summary("x2", "r3", 14, { after: "x1", covers: runs("r1", "r2") }),
-	summary("x3", "r3", 15, {
-		after: "c1",
-		covers: { ...NO_COVER, steps: [{ runId: "r3", stepId: "s3" }], affectedRuns: ["r3"] },
-	}),
-];
-
-/** A later summary over all three runs, voided by a rewind of the last. */
 const REPLACED: ThreadEvent[] = [
 	...ran(1, 1),
 	...opened(2, 10),
@@ -116,13 +95,12 @@ const REPLACED: ThreadEvent[] = [
 const STACKED: ThreadEvent[] = [
 	...ran(1, 1),
 	...ran(2, 5),
-	...ran(3, 10),
-	...opened(4, 15),
-	cut("c1", 16, "r1", "one"),
-	cut("c2", 17, "r3", "two"),
+	...opened(3, 10),
+	summary("x1", "r3", 11, { covers: runs("r1"), restored: [read("d1")] }),
+	step("r3", "s3", 12),
+	settled("r3", 13),
+	compacted("x2", 20, "r1", "r2"),
 ];
-
-const CROSSED: ThreadEvent[] = [...ran(1, 1), ...ran(2, 5), ...ran(3, 10), cut("c1", 20, "r2")];
 
 ////////////////////////////////
 //  Cases
@@ -206,30 +184,13 @@ export const foldCases: CaseSource[] = [
 			},
 		}),
 	]),
-	fold("a-clear-cut-hides-what-is-above-and-starts-over", [...CUT, cut("c1", 13, "r2")]),
-	fold("a-compact-cut-leaves-its-summary", [...CUT, cut("c1", 13, "r2", "above")]),
-	fold("a-compaction-planned-before-a-cut-is-skipped-after-it", [...CUT, cut("c1", 13, "r2"), ...LATE]),
-	fold("undoing-the-cut-brings-that-compaction-back", [
-		...CUT,
-		cut("c1", 13, "r2"),
-		...LATE,
-		{ kind: "uncut", cut: "c1" },
+	fold("a-compaction-between-runs-starts-over-from-its-summary", STACKED),
+	fold("undoing-it-brings-the-earlier-summary-and-its-reads-back", [
+		...STACKED,
+		{ kind: "uncompact", summary: "x2" },
 	]),
-	fold("a-later-cut-hides-more-and-its-undo-returns-to-the-earlier", [...STACKED, { kind: "uncut", cut: "c2" }]),
-	fold("a-later-cut-hides-more", STACKED),
-	fold("a-cut-made-while-a-wider-one-was-voided-yields-to-it-on-redo", [
-		...ran(1, 1),
-		...ran(2, 5),
-		...ran(3, 10),
-		...opened(4, 15),
-		settled("r4", 16),
-		cut("c1", 20, "r3", "wide"),
-		rewind("w1", 21, "m3", "r3", "r4"),
-		cut("c2", 22, "r2", "narrow"),
-		{ kind: "redo", rewind: "w1" },
-	]),
-	fold("a-rewind-across-a-cut-voids-it", [...CROSSED, rewind("w1", 21, "m2", "r2", "r3")]),
-	fold("a-redo-restores-the-cut", [...CROSSED, rewind("w1", 21, "m2", "r2", "r3"), { kind: "redo", rewind: "w1" }]),
+	fold("a-rewind-across-it-voids-it", [...STACKED, rewind("w1", 21, "m2", "r2", "r3")]),
+	fold("a-cleared-summary-still-stands-in", [...STACKED, { kind: "clear", summary: "x2" }]),
 	fold("a-rewind-of-a-later-run-leaves-the-summary-and-its-reads", [
 		...SUMMED,
 		...ran(4, 20),

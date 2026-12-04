@@ -135,7 +135,7 @@ impl Runs {
     }
 }
 
-/// Rewound runs, runs above a cut and covered history stay out. A join the working run has not taken waits.
+/// Rewound runs and covered history stay out. A join the working run has not taken waits.
 pub fn history_of(thread: &Thread) -> History {
     let rewound = rewound_runs(thread);
     let entries: Vec<&KnownEntry> = known_entries(thread).collect();
@@ -148,9 +148,7 @@ pub fn history_of(thread: &Thread) -> History {
     let covered_message = by_run(&covers.messages, |message: &CoveredMessage| {
         (message.run_id.as_str(), message.message_id.as_str())
     });
-    let hidden = |run_id: &str| {
-        rewound.contains(run_id) || standing.cut.contains(run_id) || covered_runs.contains(run_id)
-    };
+    let hidden = |run_id: &str| rewound.contains(run_id) || covered_runs.contains(run_id);
     let working = working_run(thread).map(|run| run.id.as_str());
     let summary_id = standing.summary.as_ref().map(|summary| summary.id.as_str());
     let mut runs = Runs::default();

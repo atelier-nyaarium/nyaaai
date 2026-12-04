@@ -749,6 +749,18 @@
 					}
 				},
 				{
+					"kind": "restoredRead",
+					"id": "c1/0",
+					"at": 1794052790200,
+					"runId": "r2",
+					"summary": "c1",
+					"callId": "c1/0",
+					"tool": "read",
+					"arguments": "{\"path\":\"a\"}",
+					"text": "one",
+					"isError": false
+				},
+				{
 					"kind": "step",
 					"id": "s2",
 					"at": 1794052790201,

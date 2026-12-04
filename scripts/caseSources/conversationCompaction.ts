@@ -1,23 +1,35 @@
-// Conversation cases where history outgrows its window. Every value is made up.
+// Conversation compaction cases. Run with bun scripts/cases.ts.
 
 import type { StepPart } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { CaseSource } from "../caseAdapter";
 import type { Json } from "./codecFixtures";
-import { advance, hook, interrupt, OPTIONS, ok, onLive, onTool, READ, run, says, send, uncut } from "./conversation";
+import {
+	advance,
+	clearAbove,
+	hook,
+	interrupt,
+	OPTIONS,
+	ok,
+	onLive,
+	onTool,
+	READ,
+	run,
+	says,
+	send,
+	uncompact,
+} from "./conversation";
 import { LUNA, OPUS, START } from "./lifecycleKit";
 import { opened, result, runs, settled, step, summary } from "./threadKit";
 
 ////////////////////////////////
 //  Interfaces & Types
 
-/** A past call: its tool, arguments, result, and what it touched. */
 type Past = readonly [tool: string, args: string, text: string, effect?: object];
 
 ////////////////////////////////
 //  Constants
 
-/** History rotates past 2000 characters. What is kept, a summary and the restored reads get 200 each. */
 const SMALL = 1000;
 
 const THEN = START - 10_000;
@@ -37,7 +49,6 @@ const NOTES = {
 
 const RESTORES = { ...OPTIONS, tools: [{ ...READ, restores: true }, NOTES] };
 
-/** Two of them do not fit. */
 const LONG = "x".repeat(1100);
 
 const path = (file: string): string => JSON.stringify({ path: file });
@@ -45,7 +56,6 @@ const path = (file: string): string => JSON.stringify({ path: file });
 ////////////////////////////////
 //  Functions & Helpers
 
-/** Run `r<n>`: message `m<n>`, then step `s<n>` with these calls. */
 function past(n: number, ...each: Past[]): ThreadEvent[] {
 	const at = THEN + n * 100;
 	const asked = each.map(([tool, args], index): StepPart => ({ kind: "call", index, tool, arguments: args }));
@@ -62,7 +72,6 @@ function past(n: number, ...each: Past[]): ThreadEvent[] {
 	];
 }
 
-/** Run `r<n>`, where summary `c1` landed before its step. */
 const summedIn = (n: number, held: object): ThreadEvent[] => [
 	...opened(n, THEN + n * 100),
 	summary("c1", `r${n}`, THEN + n * 100, held),
@@ -72,7 +81,6 @@ const summedIn = (n: number, held: object): ThreadEvent[] => [
 
 const record = (...events: ThreadEvent[][]): Json => ({ id: "t1", model: LUNA, events: events.flat() });
 
-/** Reads of `a` and `b`, too long together. */
 const TWO_LONG = record(past(1, ["read", path("a"), LONG]), past(2, ["read", path("b"), LONG]));
 
 const summed = (text: string, ...restore: number[]): Json => says(JSON.stringify({ summary: text, restore }));
@@ -196,11 +204,15 @@ export const compactionCases: CaseSource[] = [
 		exchanges: [says('{"summary":"Read a."}'), says("Done.")],
 		steps: [compactAbove("m2"), send("Go on.")],
 	}),
-	compacts("run-compact-above-then-uncut-brings-the-run-back", {
+	compacts("run-compact-above-then-its-undo-brings-the-run-back", {
 		exchanges: [says('{"summary":"Read a."}')],
-		steps: [compactAbove("m2"), uncut],
+		steps: [compactAbove("m2"), uncompact, uncompact],
 	}),
-	compacts("run-compact-above-under-a-later-summary-covers-only-its-rows", {
+	compacts("run-clear-above-deletes-the-run-and-keeps-the-summary", {
+		exchanges: [says('{"summary":"Read a."}'), says("Done.")],
+		steps: [compactAbove("m2"), clearAbove, clearAbove, uncompact, send("Go on.")],
+	}),
+	compacts("run-compact-above-covers-nothing-a-summary-covers", {
 		exchanges: [says('{"summary":"Read a."}')],
 		thread: record(
 			past(1, ["read", path("a"), "one"]),

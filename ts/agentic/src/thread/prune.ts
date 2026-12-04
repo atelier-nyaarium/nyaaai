@@ -1,8 +1,17 @@
 // Deleting what can no longer come back.
 
-import type { Coverage, Entry, KnownEntry, Spend, StepPart, StepTokens, Thread } from "@nyaaai/contract/shapes/thread";
+import type {
+	Coverage,
+	Entry,
+	KnownEntry,
+	Spend,
+	StepPart,
+	StepTokens,
+	SummaryEntry,
+	Thread,
+} from "@nyaaai/contract/shapes/thread";
 import type { Cost } from "@nyaaai/contract/shapes/usage";
-import { entryId, entryRun, isKnown, NO_COVER, rewoundRuns } from "./entries";
+import { callKey, entryId, entryRun, isKnown, knownEntries, rewoundRuns, standingOf, stepCalls } from "./entries";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -27,8 +36,7 @@ function addCost(left: Cost | undefined, right: Cost | undefined): Cost | undefi
 /** What a row cost. */
 function spendOf(entry: Entry): Spend | undefined {
 	if (!isKnown(entry)) return undefined;
-	if (entry.kind === "step" || entry.kind === "usage" || entry.kind === "summary") return entry;
-	return entry.kind === "cut" ? entry.summary : undefined;
+	return entry.kind === "step" || entry.kind === "usage" || entry.kind === "summary" ? entry : undefined;
 }
 
 /** Both spends together. */
@@ -51,7 +59,7 @@ export function removed(thread: Thread, gone: (entry: Entry) => boolean): Thread
 	return { ...thread, entries, ...(pruned === undefined ? {} : { pruned }) };
 }
 
-const isCompaction = (entry: Entry): entry is Extract<KnownEntry, { kind: "summary" | "rotation" }> =>
+export const isCompaction = (entry: Entry): entry is Extract<KnownEntry, { kind: "summary" | "rotation" }> =>
 	isKnown(entry) && (entry.kind === "summary" || entry.kind === "rotation");
 
 /** A summary or rotation planned on a row that is gone never holds again; nor do a gone summary's reads. */
@@ -86,48 +94,44 @@ export function withoutRuns(thread: Thread, dead: ReadonlySet<string>): Thread {
 	return { ...held, entries, runs: held.runs.filter((run) => !dead.has(run.id)) };
 }
 
-/**
- * The runs through the first cut are deleted, with every summary, rotation and restored read before it
- * and each later one planned on no head. A compact cut becomes a summary under its id; a clear cut is removed.
- */
-function permanent(thread: Thread, at: number): Thread {
-	const cut = thread.entries[at];
-	if (cut === undefined || !isKnown(cut) || cut.kind !== "cut") return thread;
-	const through = thread.runs.findIndex((run) => run.id === cut.through);
-	const dead = new Set(thread.runs.slice(0, through + 1).map((run) => run.id));
-	const before = new Set(thread.entries.slice(0, at).map(entryId));
-	const cleared = removed(thread, (entry) => {
-		if (isCompaction(entry)) return entry.after === undefined || before.has(entry.id);
-		return isKnown(entry) && entry.kind === "restoredRead" && before.has(entry.id);
-	});
-	const held = withoutRuns(cleared, dead);
-	const { summary } = cut;
-	const entries = held.entries.flatMap((entry): Entry[] => {
-		if (entryId(entry) === cut.id) {
-			if (summary === undefined) return [];
-			const { kind: _kind, mode: _mode, through: _through, summary: _summary, ...head } = cut;
-			return [{ kind: "summary", ...head, covers: NO_COVER, ...summary }];
-		}
-		if (summary !== undefined || !isCompaction(entry) || entry.after !== cut.id) return [entry];
-		const { after: _after, ...rest } = entry;
-		return [rest];
-	});
-	return { ...held, entries };
+/** Undo ends: rewound runs go with their rows, and a replaced summary's reads. */
+export function endUndo(thread: Thread): Thread {
+	const held = withoutRuns(thread, rewoundRuns(thread));
+	const standing = standingOf(held).summary?.id;
+	return swept(
+		removed(held, (entry) => isKnown(entry) && entry.kind === "restoredRead" && entry.summary !== standing),
+	);
 }
 
-/** Undo ends: rewound runs go with their rows, and each cut becomes permanent. */
-export function endUndo(thread: Thread): Thread {
-	let held = withoutRuns(thread, rewoundRuns(thread));
-	for (;;) {
-		const { runs } = held;
-		held = removed(
-			held,
-			(entry) => isKnown(entry) && entry.kind === "cut" && !runs.some((run) => run.id === entry.through),
-		);
-		const at = held.entries.findIndex((entry) => isKnown(entry) && entry.kind === "cut");
-		if (at < 0) return swept(held);
-		held = permanent(held, at);
-	}
+/** Deletes the runs a summary covers and every compaction before it. The summary then leads the thread. */
+export function withoutCovered(thread: Thread, summary: SummaryEntry): Thread {
+	const dead = new Set(summary.covers.runs);
+	const at = thread.entries.indexOf(summary);
+	const before = new Set(thread.entries.slice(0, at).filter(isCompaction).map(entryId));
+	const held = removed(thread, (entry) => {
+		if (isCompaction(entry)) return before.has(entry.id);
+		return isKnown(entry) && entry.kind === "restoredRead" && before.has(entry.summary);
+	});
+	const uncovered = ({ runs, steps, messages, affectedRuns, elided }: Coverage): Coverage => ({
+		runs: runs.filter((run) => !dead.has(run)),
+		steps: steps.filter(({ runId }) => !dead.has(runId)),
+		messages: messages.filter(({ runId }) => !dead.has(runId)),
+		affectedRuns: affectedRuns.filter((run) => !dead.has(run)),
+		elided: elided.filter((key) => !gone.has(key)),
+	});
+	const gone = new Set(
+		knownEntries(thread).flatMap((entry) =>
+			entry.kind === "step" && dead.has(entry.runId)
+				? stepCalls(entry).map((call) => callKey(entry.id, call.index))
+				: [],
+		),
+	);
+	const entries = held.entries.map((entry) =>
+		isCompaction(entry) ? { ...entry, covers: uncovered(entry.covers) } : entry,
+	);
+	const kept = withoutRuns({ ...held, entries }, dead);
+	const { after: _after, ...lead } = { ...summary, covers: uncovered(summary.covers) };
+	return { ...kept, entries: [lead, ...kept.entries.filter((entry) => entryId(entry) !== summary.id)] };
 }
 
 /** Thoughts that never go back keep only their visible text. */

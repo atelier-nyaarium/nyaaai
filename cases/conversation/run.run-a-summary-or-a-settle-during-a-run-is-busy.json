@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "conversation.run",
-	"name": "run-a-cut-or-a-settle-during-a-run-is-busy",
+	"name": "run-a-summary-or-a-settle-during-a-run-is-busy",
 	"input": {
 		"startMs": 1794052800000,
 		"entries": [
@@ -182,11 +182,23 @@
 					"kind": "apply",
 					"events": [
 						{
-							"kind": "cut",
+							"kind": "summary",
 							"id": "c1",
 							"at": 1794052800000,
-							"mode": "clear",
-							"through": "r1"
+							"text": "c1",
+							"covers": {
+								"runs": [
+									"r1"
+								],
+								"steps": [],
+								"messages": [],
+								"affectedRuns": [
+									"r1"
+								],
+								"elided": []
+							},
+							"restored": [],
+							"retired": []
 						}
 					]
 				}

@@ -1522,112 +1522,6 @@ impl Shape for RewindEntry {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct CutSummary {
-    pub text: String,
-    pub tokens: Option<StepTokens>,
-    pub cost: Option<crate::shapes::usage::Cost>,
-}
-
-impl Shape for CutSummary {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let text = shape::required(object, "text", at, shape::text)?;
-        let tokens = shape::optional(object, "tokens", at, StepTokens::decode_at)?;
-        let cost = shape::optional(object, "cost", at, crate::shapes::usage::Cost::decode_at)?;
-        Ok(Self { text, tokens, cost })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("text", Value::from(self.text.as_str()));
-        if let Some(held) = &self.tokens {
-            object.insert("tokens", held.encode());
-        }
-        if let Some(held) = &self.cost {
-            object.insert("cost", held.encode());
-        }
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct CutEntry {
-    pub id: String,
-    pub at: f64,
-    pub mode: CutEntryMode,
-    pub through: String,
-    pub summary: Option<CutSummary>,
-}
-
-impl Shape for CutEntry {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "kind", at, |value, at| {
-            shape::is_text(value, at, "cut")
-        })?;
-        let id = shape::required(object, "id", at, shape::text)?;
-        let at_field = shape::required(object, "at", at, shape::number)?;
-        let mode = shape::required(object, "mode", at, CutEntryMode::decode_at)?;
-        let through = shape::required(object, "through", at, shape::text)?;
-        let summary = shape::optional(object, "summary", at, CutSummary::decode_at)?;
-        Ok(Self {
-            id,
-            at: at_field,
-            mode,
-            through,
-            summary,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("kind", Value::from("cut"));
-        object.insert("id", Value::from(self.id.as_str()));
-        object.insert("at", Value::Number(self.at));
-        object.insert("mode", self.mode.encode());
-        object.insert("through", Value::from(self.through.as_str()));
-        if let Some(held) = &self.summary {
-            object.insert("summary", held.encode());
-        }
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum CutEntryMode {
-    Clear,
-    Compact,
-}
-
-impl CutEntryMode {
-    pub const ALL: [Self; 2] = [Self::Clear, Self::Compact];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Clear => "clear",
-            Self::Compact => "compact",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for CutEntryMode {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub struct CustomEntry {
     pub id: String,
     pub at: f64,
@@ -1710,7 +1604,6 @@ pub enum KnownEntry {
     Rotation(RotationEntry),
     RestoredRead(RestoredReadEntry),
     Rewind(RewindEntry),
-    Cut(CutEntry),
     Custom(CustomEntry),
     Damaged(DamagedEntry),
 }
@@ -1729,7 +1622,6 @@ impl Shape for KnownEntry {
             "rotation" => RotationEntry::decode_at(value, at).map(Self::Rotation),
             "restoredRead" => RestoredReadEntry::decode_at(value, at).map(Self::RestoredRead),
             "rewind" => RewindEntry::decode_at(value, at).map(Self::Rewind),
-            "cut" => CutEntry::decode_at(value, at).map(Self::Cut),
             "custom" => CustomEntry::decode_at(value, at).map(Self::Custom),
             "damaged" => DamagedEntry::decode_at(value, at).map(Self::Damaged),
             _ => Err(shape::no_branch(at, "kind")),
@@ -1748,7 +1640,6 @@ impl Shape for KnownEntry {
             Self::Rotation(held) => held.encode(),
             Self::RestoredRead(held) => held.encode(),
             Self::Rewind(held) => held.encode(),
-            Self::Cut(held) => held.encode(),
             Self::Custom(held) => held.encode(),
             Self::Damaged(held) => held.encode(),
         }
@@ -1993,8 +1884,6 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "RotationEntry" => RotationEntry::decode_at(value, at).map(|held| held.encode()),
         "RestoredReadEntry" => RestoredReadEntry::decode_at(value, at).map(|held| held.encode()),
         "RewindEntry" => RewindEntry::decode_at(value, at).map(|held| held.encode()),
-        "CutSummary" => CutSummary::decode_at(value, at).map(|held| held.encode()),
-        "CutEntry" => CutEntry::decode_at(value, at).map(|held| held.encode()),
         "CustomEntry" => CustomEntry::decode_at(value, at).map(|held| held.encode()),
         "DamagedEntry" => DamagedEntry::decode_at(value, at).map(|held| held.encode()),
         "KnownEntry" => KnownEntry::decode_at(value, at).map(|held| held.encode()),

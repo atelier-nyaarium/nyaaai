@@ -1,4 +1,4 @@
-// Conversation cases where the host lands its own events. Every value is made up.
+// Conversation host cases. Run with bun scripts/cases.ts.
 
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { CaseSource } from "../caseAdapter";
@@ -20,7 +20,7 @@ import {
 	steer,
 } from "./conversation";
 import { LUNA, OPUS, START } from "./lifecycleKit";
-import { call, cut, opened, ran, result, settled, step } from "./threadKit";
+import { call, compacted, opened, ran, result, settled, step } from "./threadKit";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -29,7 +29,6 @@ const apply = (...events: ThreadEvent[]): Json => ({ kind: "apply", events });
 
 const titled: ThreadEvent = { kind: "titled", title: "Files", by: "person" };
 
-/** A run that reads once. */
 const readsOnce: Json = {
 	exchanges: [calls(["read", PATH_A]), says("One."), says("Two.")],
 	host: { answers: { read: [ok("one")] }, states: [] },
@@ -54,13 +53,13 @@ export const hostCases: CaseSource[] = [
 		rows: [LUNA, OPUS],
 		hooks: [hook(onTool("read"), apply({ kind: "configured", model: OPUS }, titled))],
 	}),
-	run("run-a-cut-or-a-settle-during-a-run-is-busy", {
+	run("run-a-summary-or-a-settle-during-a-run-is-busy", {
 		...readsOnce,
 		thread: { id: "t1", model: LUNA, events: ran(1, START - 1000) },
 		steps: [send("Read a.")],
 		exchanges: [calls(["read", PATH_A]), says("One.")],
 		hooks: [
-			hook(onTool("read"), apply(cut("c1", START, "r1"))),
+			hook(onTool("read"), apply(compacted("c1", START, "r1"))),
 			hook(onTool("read"), apply(titled, settled("x1", START))),
 		],
 	}),
@@ -118,9 +117,9 @@ export const hostCases: CaseSource[] = [
 		steps: [{ kind: "compactAbove", row: "m2" }, send("Go on.")],
 		faults: [fault({ kind: "compactor", nth: 1 }, "reject")],
 	}),
-	run("run-a-cut-behind-a-failed-store-throws-it", {
+	run("run-a-summary-behind-a-failed-store-throws-it", {
 		exchanges: [says("One.")],
-		hooks: [hook(onStore("stepEnded"), apply(cut("c1", START, "r1")))],
+		hooks: [hook(onStore("stepEnded"), apply(compacted("c1", START, "r1")))],
 		faults: [fault(onStore("stepEnded"), "reject")],
 	}),
 	run("run-a-refused-send-never-acts-on-the-run-it-was-named-as", {

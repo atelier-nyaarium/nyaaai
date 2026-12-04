@@ -40,7 +40,7 @@ const RotationPlan = z.object({
 
 export const rotation = caseGroup("rotation", {
 	kinds: {
-		/** Each view's window and budget; null is no view. `tightest` indexes the views when none is null. */
+		/** Null when a view is missing. */
 		window: kind(
 			z.object({ views: z.array(SizedView.nullable()).min(1) }),
 			z.object({
@@ -65,7 +65,7 @@ export const rotation = caseGroup("rotation", {
 				};
 			},
 		),
-		/** A plan over the runs, and the coverage it merges into. The estimator starts at `charsPerToken`, else 4. */
+		/** Estimator defaults to four. */
 		plan: kind(
 			z.object({
 				runs: z.array(HistoryRun),

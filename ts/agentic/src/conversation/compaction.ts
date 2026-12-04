@@ -17,7 +17,6 @@ import type {
 	CallEffect,
 	Coverage,
 	CoveredStep,
-	CutSummary,
 	SkippedEntry,
 	Spend,
 	Thread,
@@ -33,7 +32,7 @@ import { notRestored, promptSection, resultElided, summaryInput, summaryRestore,
 import type { Candidates } from "../provider/resolver";
 import { branchOf } from "../thread/branch";
 import { callsOf, fileKey, visibleFilesOf } from "../thread/effects";
-import { callKey, entryId, entryRun, isKnown, knownEntries, placedEntries, planCut } from "../thread/entries";
+import { callKey, entryId, entryRun, isKnown, knownEntries, placedEntries, runsAbove } from "../thread/entries";
 import { historyOf, readTurns, runOrder } from "../thread/fold";
 import { added } from "../thread/prune";
 import { onBehalfOf } from "../usage/meter";
@@ -544,7 +543,7 @@ function historyThrough(thread: Thread, through: string): History {
 	return historyOf(above);
 }
 
-/** A summary of everything a cut at this row covers, or why there is none. `rows` are to be stored either way. */
+/** A summary of everything above this row's run, or why there is none. `rows` are to be stored either way. */
 export async function summaryThrough(
 	d: SummaryDeps,
 	work: {
@@ -555,15 +554,16 @@ export async function summaryThrough(
 	},
 ): Promise<
 	{ rows: UsageEntry[] } & (
-		| { ok: true; through: string; summary: CutSummary }
+		| { ok: true; covers: string[]; text: string; spend: Spend }
 		| { ok: false; error: unknown }
 		| { ok: false; refusal: "nothing" | "noModel" | "stopped" | "failed"; notice?: Notice }
 	)
 > {
 	const { thread, row, use } = work;
 	const refuse = (refusal: "nothing" | "noModel" | "stopped") => ({ ok: false as const, refusal, rows: [] });
-	const through = planCut(thread, row);
-	if (through === null) return refuse("nothing");
+	const above = runsAbove(thread, row);
+	const through = above?.at(-1);
+	if (above === null || through === undefined) return refuse("nothing");
 	const { runs, summary, covers } = historyThrough(thread, through);
 	if (runs.length === 0 && summary === undefined) return refuse("nothing");
 	const chosen = await ended(d.signal, work.compactor);
@@ -592,8 +592,9 @@ export async function summaryThrough(
 	if (made.end === "done" && made.text !== undefined && !d.signal.aborted)
 		return {
 			ok: true,
-			through,
-			summary: { text: capSummaryToBudget(made.text, made.maxChars), ...made.spend },
+			covers: above,
+			text: capSummaryToBudget(made.text, made.maxChars),
+			spend: made.spend ?? {},
 			rows,
 		};
 	if (made.spend !== undefined) rows.push(spentRow(d, chosen.value.model, made.spend));

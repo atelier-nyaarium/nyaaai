@@ -1,9 +1,22 @@
-// What a branch of a conversation record holds.
+// Thread branch cases. Run with bun scripts/cases.ts.
 
 import type { Thread } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { CaseSource } from "../caseAdapter";
-import { cut, DAMAGED_STEP, joined, opened, ran, read, rewind, runs, said, settled, step, summary } from "./threadKit";
+import {
+	compacted,
+	DAMAGED_STEP,
+	joined,
+	opened,
+	ran,
+	read,
+	rewind,
+	runs,
+	said,
+	settled,
+	step,
+	summary,
+} from "./threadKit";
 
 ////////////////////////////////
 //  Helpers
@@ -16,7 +29,6 @@ const branch = (name: string, events: ThreadEvent[], rows: string[], thread?: Th
 
 const SPEND = { tokens: { input: 1, output: 2 }, cost: { usd: 0.5, estimated: false } };
 
-/** A summary of `r1` with a read, made in `r2`. */
 const SUMMARIZED: ThreadEvent[] = [
 	...ran(1, 1),
 	...opened(2, 5),
@@ -60,40 +72,9 @@ export const branchCases: CaseSource[] = [
 	branch("the-working-run-stays-behind", [...ran(1, 1), ...opened(2, 5), step("r2", "s2", 6)], ["s1", "s2"]),
 	branch("a-summary-brings-its-reads", SUMMARIZED, ["x1", "s2"]),
 	branch(
-		"a-compact-cut-above-the-row-arrives-as-its-summary",
-		[
-			...ran(1, 1),
-			...ran(2, 5),
-			...ran(3, 10),
-			{ ...cut("c1", 20, "r1"), mode: "compact", summary: { text: "above", ...SPEND } },
-		],
+		"a-summary-made-between-runs-comes-along-when-the-row-is-below-it",
+		[...SUMMARIZED, ...ran(4, 15), { ...compacted("x2", 20, "r1", "r2"), ...SPEND }],
 		["s1", "s2", "s3"],
-	),
-	branch("a-clear-cut-above-the-row-deletes-what-it-hides", [...SUMMARIZED, cut("c1", 20, "r2")], ["s2", "s3"]),
-	branch(
-		"a-later-cut-is-kept-and-the-one-hiding-the-row-is-dropped",
-		[
-			...ran(1, 1),
-			...ran(2, 5),
-			...ran(3, 10),
-			...ran(4, 15),
-			cut("c1", 20, "r1", "one"),
-			cut("c2", 21, "r3", "two"),
-		],
-		["s2", "s4"],
-	),
-	branch(
-		"a-cut-voided-by-a-rewind-is-not-carried",
-		[
-			...ran(1, 1),
-			...ran(2, 5),
-			...ran(3, 10),
-			...ran(4, 15),
-			cut("c1", 20, "r1", "one"),
-			cut("c2", 21, "r3", "two"),
-			rewind("w1", 22, "m3", "r3", "r4"),
-		],
-		["s2", "s4"],
 	),
 	branch("damaged-and-unknown-rows-and-the-root-are-carried", [], ["v1", "m1"], {
 		...DAMAGED_STEP,

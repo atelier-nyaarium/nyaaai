@@ -805,34 +805,15 @@
 					"properties": {
 						"kind": {
 							"type": "string",
-							"const": "cut"
-						},
-						"id": {
-							"type": "string"
-						},
-						"at": {
-							"type": "number"
-						},
-						"mode": {
-							"type": "string",
-							"enum": [
-								"clear",
-								"compact"
-							]
-						},
-						"through": {
-							"type": "string"
+							"const": "uncompact"
 						},
 						"summary": {
-							"$ref": "thread.output.json#/$defs/CutSummary"
+							"type": "string"
 						}
 					},
 					"required": [
 						"kind",
-						"id",
-						"at",
-						"mode",
-						"through"
+						"summary"
 					],
 					"additionalProperties": false
 				},
@@ -841,15 +822,15 @@
 					"properties": {
 						"kind": {
 							"type": "string",
-							"const": "uncut"
+							"const": "clear"
 						},
-						"cut": {
+						"summary": {
 							"type": "string"
 						}
 					},
 					"required": [
 						"kind",
-						"cut"
+						"summary"
 					],
 					"additionalProperties": false
 				},
@@ -971,7 +952,6 @@
 				"knownId",
 				"notRewindable",
 				"notRedoable",
-				"notCuttable",
 				"stale",
 				"damaged",
 				"malformed"

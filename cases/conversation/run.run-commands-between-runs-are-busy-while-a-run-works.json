@@ -131,8 +131,7 @@
 					"nth": 1
 				},
 				"do": {
-					"kind": "clearAbove",
-					"row": "x2"
+					"kind": "clearAbove"
 				}
 			},
 			{
@@ -141,7 +140,7 @@
 					"nth": 1
 				},
 				"do": {
-					"kind": "uncut"
+					"kind": "uncompact"
 				}
 			},
 			{
@@ -378,7 +377,7 @@
 				"refusal": "busy"
 			},
 			{
-				"action": "uncut",
+				"action": "uncompact",
 				"refusal": "busy"
 			},
 			{

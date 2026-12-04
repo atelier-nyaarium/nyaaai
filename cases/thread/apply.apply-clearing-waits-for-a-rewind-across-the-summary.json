@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.apply",
-	"name": "apply-a-cut-needs-a-settled-shown-run-and-a-summary-exactly-when-compact",
+	"name": "apply-clearing-waits-for-a-rewind-across-the-summary",
 	"input": {
 		"events": [
 			{
@@ -64,64 +64,61 @@
 				"startsRun": true
 			},
 			{
-				"kind": "cut",
-				"id": "c0",
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
 				"at": 6,
-				"mode": "clear",
-				"through": "r9"
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
 			},
 			{
-				"kind": "cut",
-				"id": "c0",
-				"at": 6,
-				"mode": "clear",
-				"through": "r2"
-			},
-			{
-				"kind": "cut",
-				"id": "c0",
-				"at": 6,
-				"mode": "compact",
-				"through": "r1"
-			},
-			{
-				"kind": "cut",
-				"id": "c0",
-				"at": 6,
-				"mode": "clear",
-				"through": "r1",
-				"summary": {
-					"text": "no"
-				}
-			},
-			{
-				"kind": "cut",
-				"id": "c1",
+				"kind": "runSettled",
+				"runId": "r2",
 				"at": 7,
-				"mode": "clear",
-				"through": "r1"
+				"end": "done"
 			},
 			{
-				"kind": "cut",
-				"id": "c2",
-				"at": 8,
-				"mode": "clear",
-				"through": "r1"
+				"kind": "summary",
+				"id": "x1",
+				"at": 10,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
 			},
 			{
-				"kind": "uncut",
-				"cut": "c9"
+				"kind": "rewind",
+				"id": "w1",
+				"at": 11,
+				"entry": "m1",
+				"runs": [
+					"r1",
+					"r2"
+				]
 			},
 			{
-				"kind": "uncut",
-				"cut": "c1"
-			},
-			{
-				"kind": "cut",
-				"id": "m1",
-				"at": 9,
-				"mode": "clear",
-				"through": "r1"
+				"kind": "clear",
+				"summary": "x1"
 			}
 		]
 	},
@@ -141,7 +138,9 @@
 				},
 				{
 					"id": "r2",
-					"startedAt": 5
+					"startedAt": 5,
+					"settledAt": 7,
+					"end": "done"
 				}
 			],
 			"entries": [
@@ -178,37 +177,58 @@
 					"runId": "r2",
 					"text": "m2",
 					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s2",
+					"at": 6,
+					"runId": "r2",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s2"
+						}
+					]
+				},
+				{
+					"kind": "summary",
+					"id": "x1",
+					"at": 10,
+					"text": "x1",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					}
+				},
+				{
+					"kind": "rewind",
+					"id": "w1",
+					"at": 11,
+					"entry": "m1",
+					"runs": [
+						"r1",
+						"r2"
+					]
 				}
 			]
 		},
 		"refused": [
 			{
-				"at": 8,
-				"refusal": "notCuttable"
-			},
-			{
-				"at": 9,
-				"refusal": "notCuttable"
-			},
-			{
-				"at": 10,
-				"refusal": "notCuttable"
-			},
-			{
-				"at": 11,
-				"refusal": "notCuttable"
-			},
-			{
-				"at": 13,
-				"refusal": "notCuttable"
-			},
-			{
-				"at": 14,
-				"refusal": "unknownEntry"
-			},
-			{
-				"at": 16,
-				"refusal": "knownId"
+				"at": 12,
+				"refusal": "stale"
 			}
 		]
 	}

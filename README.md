@@ -12,6 +12,52 @@ One design in two languages:
 
 Layout, commands and rules are in `AGENTS.md`. To add the settings page to an app, see [`ts/ui/README.md`](ts/ui/README.md).
 
+## Conversations
+
+A `Conversation` runs a model's turns over a record. The host stores each event, runs the tools and shows the text as it streams. Here the record is one file:
+
+```ts
+import { CHAT, type ConversationEngine, open } from "@nyaaai/agentic/engine";
+import { emptyThread } from "@nyaaai/agentic/thread/entries";
+import { appendThreadFile, readThreadFile, writeThreadFile } from "@nyaaai/agentic/thread/file";
+import { randomIds } from "@nyaaai/contract/id";
+import { systemScheduler } from "@nyaaai/contract/time";
+
+/** `engine` comes from `composeEngine`. */
+async function chat(engine: ConversationEngine, model: string, file: string) {
+	const saved = await readThreadFile(file);
+	const thread = saved?.thread ?? emptyThread({ id: randomIds.newId(), at: Date.now(), model });
+	await writeThreadFile(file, thread);
+	return open({
+		engine,
+		scheduler: systemScheduler,
+		ids: randomIds,
+		thread,
+		options: { use: CHAT, tag: { feature: "chat" }, rules: [], tools: [] },
+		host: {
+			store: (event) => appendThreadFile(file, event),
+			state: async () => null,
+			seen: async () => {},
+			call: async ({ tool }) => {
+				throw new Error(`${tool} is not listed`);
+			},
+			live: (frame) => {
+				if (frame.kind === "stepSnapshot") console.log(frame.parts);
+			},
+		},
+	});
+}
+```
+
+Then:
+
+```ts
+const talk = await chat(engine, "<model key>", "chat.jsonl");
+await talk.send({ text: "Which planet has the most moons?" });
+```
+
+While a run works, `steer` adds a message and `interrupt` stops it. Between runs, `rewind` and `compactAbove` change what the model sees. Both can be undone until the next message. `clearAbove` deletes what a summary covers. Rust has the same names in snake case.
+
 ## Sessions of agent CLIs
 
 `@nyaaai/operator/sessions` works on the sessions of Claude Code, OpenCode and GitHub Copilot CLI.

@@ -283,22 +283,31 @@
 			{
 				"kind": "store",
 				"event": {
-					"kind": "cut",
+					"kind": "summary",
 					"id": "x5",
 					"at": 1794052800000,
-					"mode": "compact",
-					"through": "r1",
-					"summary": {
-						"text": "Read a.",
-						"tokens": {
-							"input": 100,
-							"output": 10
-						},
-						"cost": {
-							"usd": 0.001,
-							"estimated": false
-						}
-					}
+					"text": "Read a.",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					},
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"restored": [],
+					"retired": []
 				}
 			},
 			{
@@ -539,6 +548,12 @@
 			"lastActivity": 1794052800000,
 			"runs": [
 				{
+					"id": "r1",
+					"startedAt": 1794052790100,
+					"settledAt": 1794052790102,
+					"end": "done"
+				},
+				{
 					"id": "r2",
 					"startedAt": 1794052790200,
 					"settledAt": 1794052790202,
@@ -554,6 +569,39 @@
 				}
 			],
 			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052790100,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 1794052790101,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}",
+							"status": "ok",
+							"result": {
+								"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+								"isError": false
+							}
+						}
+					]
+				},
 				{
 					"kind": "message",
 					"id": "m2",
@@ -593,10 +641,14 @@
 					"at": 1794052800000,
 					"text": "Read a.",
 					"covers": {
-						"runs": [],
+						"runs": [
+							"r1"
+						],
 						"steps": [],
 						"messages": [],
-						"affectedRuns": [],
+						"affectedRuns": [
+							"r1"
+						],
 						"elided": []
 					},
 					"tokens": {

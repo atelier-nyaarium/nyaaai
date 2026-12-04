@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.effects",
-	"name": "effects-a-cut-run-leaves-the-view",
+	"name": "effects-a-covered-run-leaves-the-view",
 	"input": {
 		"events": [
 			{
@@ -130,11 +130,23 @@
 				"end": "done"
 			},
 			{
-				"kind": "cut",
-				"id": "c1",
+				"kind": "summary",
+				"id": "x1",
 				"at": 20,
-				"mode": "clear",
-				"through": "r1"
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
 			}
 		]
 	},

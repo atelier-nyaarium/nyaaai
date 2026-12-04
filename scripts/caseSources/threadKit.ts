@@ -1,4 +1,4 @@
-// Builders for conversation record cases.
+// Thread case builders. Run with bun scripts/cases.ts.
 
 import type { Coverage, StepPart, StoredCall, Thread } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
@@ -25,7 +25,6 @@ export const PRODUCER = { entry: "main", label: "Main", kind: "openrouter", mode
 
 export const NO_COVER = { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] };
 
-/** A damaged step, a damaged usage row and a row of an unknown kind. */
 export const DAMAGED_STEP: Thread = {
 	version: 1,
 	id: "t1",
@@ -62,14 +61,12 @@ export const settled = (runId: string, at: number, end: EventOf<"runSettled">["e
 	end,
 });
 
-/** Run `r<n>` opened by message `m<n>`. */
 export const opened = (n: number, at: number): ThreadEvent[] => [
 	started(`r${n}`, at),
 	said(`m${n}`, at),
 	bound(`m${n}`, `r${n}`),
 ];
 
-/** A message joining a run in flight. */
 export const joined = (id: string, runId: string, at: number): ThreadEvent[] => [said(id, at), bound(id, runId, false)];
 
 export const text = (value: string): StepPart => ({ kind: "text", text: value });
@@ -100,7 +97,6 @@ export const result = (
 	...rest,
 });
 
-/** A whole run: opened, one step, settled. */
 export const ran = (n: number, at: number): ThreadEvent[] => [
 	...opened(n, at),
 	step(`r${n}`, `s${n}`, at + 1),
@@ -128,7 +124,6 @@ export const read = (id: string) => ({
 	isError: false,
 });
 
-/** Whole runs, each voiding the coverage when rewound. */
 export const runs = (...ids: string[]): Coverage => ({ ...NO_COVER, runs: ids, affectedRuns: ids });
 
 export const rewind = (id: string, at: number, entry: string, ...ids: string[]): ThreadEvent => ({
@@ -139,12 +134,13 @@ export const rewind = (id: string, at: number, entry: string, ...ids: string[]):
 	runs: ids,
 });
 
-/** A compact cut when it has a summary. */
-export const cut = (id: string, at: number, through: string, summary?: string): EventOf<"cut"> => ({
-	kind: "cut",
+/** Made between runs. */
+export const compacted = (id: string, at: number, ...ids: string[]): ThreadEvent => ({
+	kind: "summary",
 	id,
 	at,
-	mode: summary === undefined ? "clear" : "compact",
-	through,
-	...(summary === undefined ? {} : { summary: { text: summary } }),
+	text: id,
+	covers: runs(...ids),
+	restored: [],
+	retired: [],
 });

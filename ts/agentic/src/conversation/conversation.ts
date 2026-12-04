@@ -22,7 +22,7 @@ import type { RequestLifecycle } from "../lifecycle/lifecycle";
 import type { Plan } from "../provider/resolver";
 import { applyEvent, applyEvents } from "../thread/apply";
 import { branchOf } from "../thread/branch";
-import { knownEntries, planCut, redoable, rewindable, workingRun } from "../thread/entries";
+import { clearable, NO_COVER, redoable, rewindable, uncompactable, workingRun } from "../thread/entries";
 import { answerProblems } from "./answer";
 import { TokenEstimator } from "./budget";
 import { summaryThrough } from "./compaction";
@@ -118,7 +118,7 @@ export class Conversation {
 	private thread: Thread;
 	private options: ConversationOptions;
 	private readonly estimator = new TokenEstimator();
-	/** Let go inside the item that ends it, as `compacting` is. */
+	/** Let go as the item that ends it begins, as `compacting` is: a host that sees the end can act on it. */
 	private working: Working | undefined;
 	/** The compaction made between runs; `begun` once its summary is asked for. */
 	private compacting: { stop: AbortController; begun: boolean } | undefined;
@@ -191,14 +191,11 @@ export class Conversation {
 			const now = scheduler.nowMs();
 			return this.fromRun(() =>
 				this.queued(async () => {
-					try {
-						await this.landed([
-							{ kind: "turnEnd", id: ids.newId(), runId: run.id, at: now, outcome, ...held },
-							{ kind: "runSettled", runId: run.id, at: now, end: outcome },
-						]);
-					} finally {
-						this.working = undefined;
-					}
+					this.working = undefined;
+					await this.landed([
+						{ kind: "turnEnd", id: ids.newId(), runId: run.id, at: now, outcome, ...held },
+						{ kind: "runSettled", runId: run.id, at: now, end: outcome },
+					]);
 				}),
 			);
 		};
@@ -326,20 +323,8 @@ export class Conversation {
 		return refusal === undefined ? { ok: true } : { ok: false, refusal };
 	}
 
-	/** Clears everything through this row out of what a model is sent. The next message deletes it. */
-	async clearAbove(row: string): Promise<{ ok: true; cut: string } | Refused> {
-		if (this.busy()) return { ok: false, refusal: "busy" };
-		const cut = this.d.ids.newId();
-		const at = this.d.scheduler.nowMs();
-		const refusal = await this.between(() => {
-			const through = planCut(this.thread, row);
-			return through === null ? "nothing" : { kind: "cut", id: cut, at, mode: "clear", through };
-		});
-		return refusal === undefined ? { ok: true, cut } : { ok: false, refusal };
-	}
-
-	/** As `clearAbove`, leaving a summary of it. The conversation is busy until then. */
-	async compactAbove(row: string): Promise<{ ok: true; cut: string } | Refused> {
+	/** Sends a model a summary of what is above this row. The record keeps its rows. The conversation is busy until then. */
+	async compactAbove(row: string): Promise<{ ok: true; summary: string } | Refused> {
 		if (this.busy()) return { ok: false, refusal: "busy" };
 		this.unbroken();
 		const { engine, host, ids, scheduler } = this.d;
@@ -365,33 +350,39 @@ export class Conversation {
 			).catch((error: unknown) => ({ ok: false as const, error, rows: [] }));
 		});
 		if (made === null) return { ok: false, refusal: "busy" };
-		const cut = ids.newId();
+		const summary = ids.newId();
 		const landed: ThreadEvent[] = [...made.rows];
 		if (made.ok) {
-			const { through, summary } = made;
-			landed.push({ kind: "cut", id: cut, at: scheduler.nowMs(), mode: "compact", through, summary });
+			const { covers: runs, text, spend } = made;
+			const covers = { ...NO_COVER, runs, affectedRuns: runs };
+			const at = scheduler.nowMs();
+			landed.push({ kind: "summary", id: summary, at, text, covers, ...spend, restored: [], retired: [] });
 		}
-		// One item: an event queued behind it finds the compaction over.
 		await this.queued(async () => {
-			try {
-				for (const event of landed) await this.landed([event]);
-			} finally {
-				this.compacting = undefined;
-			}
+			this.compacting = undefined;
+			for (const event of landed) await this.landed([event]);
 		});
-		if (made.ok) return { ok: true, cut };
+		if (made.ok) return { ok: true, summary };
 		if ("error" in made) throw made.error;
 		const { refusal, notice } = made;
 		return { ok: false, refusal, ...(notice === undefined ? {} : { notice }) };
 	}
 
-	/** Undoes a cut the next message has not made permanent. */
-	async uncut(cut: string): Promise<{ ok: true } | Refused> {
+	/** Undoes the latest `compactAbove`, until the next message. */
+	async uncompact(): Promise<{ ok: true } | Refused> {
+		if (this.busy()) return { ok: false, refusal: "busy" };
+		const refusal = await this.between(() => {
+			const summary = uncompactable(this.thread);
+			return summary === null ? "nothing" : { kind: "uncompact", summary };
+		});
+		return refusal === undefined ? { ok: true } : { ok: false, refusal };
+	}
+
+	/** Deletes the runs this summary covers. */
+	async clearAbove(summary: string): Promise<{ ok: true } | Refused> {
 		if (this.busy()) return { ok: false, refusal: "busy" };
 		const refusal = await this.between(() =>
-			knownEntries(this.thread).some((entry) => entry.kind === "cut" && entry.id === cut)
-				? { kind: "uncut", cut }
-				: "nothing",
+			clearable(this.thread, summary) ? { kind: "clear", summary } : "nothing",
 		);
 		return refusal === undefined ? { ok: true } : { ok: false, refusal };
 	}

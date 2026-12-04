@@ -8,7 +8,9 @@ use nyaaai_contract::shapes::thread::{
 };
 use nyaaai_contract::shapes::usage::Cost;
 
-use super::entries::{NO_COVER, entry_id, entry_run, is_known, rewound_runs};
+use super::entries::{
+    call_key, entry_id, entry_run, is_known, known_entries, rewound_runs, standing_of, step_calls,
+};
 
 fn add_tokens(left: Option<&StepTokens>, right: Option<&StepTokens>) -> Option<StepTokens> {
     let (Some(left), Some(right)) = (left, right) else {
@@ -49,10 +51,6 @@ fn spend_of(entry: &Entry) -> Option<Spend> {
         KnownEntry::Step(held) => (&held.tokens, &held.cost),
         KnownEntry::Usage(held) => (&held.tokens, &held.cost),
         KnownEntry::Summary(held) => (&held.tokens, &held.cost),
-        KnownEntry::Cut(held) => {
-            let summary = held.summary.as_ref()?;
-            (&summary.tokens, &summary.cost)
-        }
         _ => return None,
     };
     Some(Spend {
@@ -119,10 +117,10 @@ fn compaction(entry: &Entry) -> Option<(&Option<String>, &Coverage)> {
     }
 }
 
-fn compaction_mut(entry: &mut Entry) -> Option<(&mut Option<String>, &mut Option<String>)> {
+fn compaction_mut(entry: &mut Entry) -> Option<(&mut Option<String>, &mut Coverage)> {
     match entry {
-        Entry::KnownEntry(KnownEntry::Summary(held)) => Some((&mut held.run_id, &mut held.after)),
-        Entry::KnownEntry(KnownEntry::Rotation(held)) => Some((&mut held.run_id, &mut held.after)),
+        Entry::KnownEntry(KnownEntry::Summary(held)) => Some((&mut held.run_id, &mut held.covers)),
+        Entry::KnownEntry(KnownEntry::Rotation(held)) => Some((&mut held.run_id, &mut held.covers)),
         _ => None,
     }
 }
@@ -179,83 +177,69 @@ pub fn without_runs(thread: &mut Thread, dead: &HashSet<String>) {
     thread.runs.retain(|run| !dead.contains(&run.id));
 }
 
-/// The runs through the first cut are deleted, with every summary, rotation and restored read before it
-/// and each later one planned on no head. A compact cut becomes a summary under its id; a clear cut is removed.
-fn permanent(thread: &mut Thread, at: usize) {
-    let Some(KnownEntry::Cut(cut)) = thread.entries.get(at).and_then(is_known) else {
-        return;
-    };
-    let cut = cut.clone();
-    let through = thread.runs.iter().position(|run| run.id == cut.through);
-    let dead: HashSet<String> = through.map_or_else(HashSet::new, |through| {
-        thread.runs[..=through]
-            .iter()
-            .map(|run| run.id.clone())
-            .collect()
-    });
-    let before: HashSet<Option<String>> = thread.entries[..at]
-        .iter()
-        .map(|entry| entry_id(entry).map(str::to_owned))
-        .collect();
-    removed(thread, |entry| {
-        let earlier = || before.contains(&entry_id(entry).map(str::to_owned));
-        if let Some((after, _)) = compaction(entry) {
-            return after.is_none() || earlier();
-        }
-        matches!(is_known(entry), Some(KnownEntry::RestoredRead(_))) && earlier()
-    });
-    without_runs(thread, &dead);
-    let entries = std::mem::take(&mut thread.entries);
-    thread.entries = entries
-        .into_iter()
-        .filter_map(|mut entry| {
-            if entry_id(&entry) == Some(cut.id.as_str()) {
-                let summary = cut.summary.clone()?;
-                return Some(Entry::KnownEntry(KnownEntry::Summary(SummaryEntry {
-                    id: cut.id.clone(),
-                    at: cut.at,
-                    run_id: None,
-                    text: summary.text,
-                    covers: NO_COVER,
-                    after: None,
-                    tokens: summary.tokens,
-                    cost: summary.cost,
-                })));
-            }
-            if cut.summary.is_none()
-                && let Some((_, after)) = compaction_mut(&mut entry)
-                && after.as_deref() == Some(cut.id.as_str())
-            {
-                *after = None;
-            }
-            Some(entry)
-        })
-        .collect();
-}
-
-/// Undo ends: rewound runs go with their rows, and each cut becomes permanent.
+/// Undo ends: rewound runs go with their rows, and a replaced summary's reads.
 pub fn end_undo(thread: &mut Thread) {
     let rewound: HashSet<String> = rewound_runs(thread)
         .into_iter()
         .map(str::to_owned)
         .collect();
     without_runs(thread, &rewound);
-    loop {
-        let runs: HashSet<String> = thread.runs.iter().map(|run| run.id.clone()).collect();
-        removed(
-            thread,
-            |entry| matches!(is_known(entry), Some(KnownEntry::Cut(cut)) if !runs.contains(&cut.through)),
-        );
-        let Some(at) = thread
-            .entries
-            .iter()
-            .position(|entry| matches!(is_known(entry), Some(KnownEntry::Cut(_))))
-        else {
-            swept(thread);
-            return;
-        };
-        permanent(thread, at);
+    let standing = standing_of(thread).summary.map(|held| held.id);
+    removed(
+        thread,
+        |entry| matches!(is_known(entry), Some(KnownEntry::RestoredRead(read)) if Some(&read.summary) != standing.as_ref()),
+    );
+    swept(thread);
+}
+
+/// Deletes the runs a summary covers and every compaction before it. The summary then leads the thread.
+pub fn without_covered(thread: &mut Thread, mut summary: SummaryEntry) {
+    let dead: HashSet<String> = summary.covers.runs.iter().cloned().collect();
+    let before: HashSet<String> = thread
+        .entries
+        .iter()
+        .take_while(|entry| entry_id(entry) != Some(&summary.id))
+        .filter(|entry| compaction(entry).is_some())
+        .filter_map(|entry| entry_id(entry).map(str::to_owned))
+        .collect();
+    let gone: HashSet<String> = known_entries(thread)
+        .filter_map(|entry| match entry {
+            KnownEntry::Step(step) if dead.contains(&step.run_id) => Some(step),
+            _ => None,
+        })
+        .flat_map(|step| {
+            step_calls(step)
+                .into_iter()
+                .map(|call| call_key(&step.id, call.index))
+        })
+        .collect();
+    let uncover = |covers: &mut Coverage| {
+        covers.runs.retain(|run| !dead.contains(run));
+        covers.steps.retain(|step| !dead.contains(&step.run_id));
+        covers
+            .messages
+            .retain(|message| !dead.contains(&message.run_id));
+        covers.affected_runs.retain(|run| !dead.contains(run));
+        covers.elided.retain(|key| !gone.contains(key));
+    };
+    removed(thread, |entry| match is_known(entry) {
+        Some(KnownEntry::RestoredRead(read)) => before.contains(&read.summary),
+        _ => compaction(entry).is_some() && entry_id(entry).is_some_and(|id| before.contains(id)),
+    });
+    for entry in &mut thread.entries {
+        if let Some((_, covers)) = compaction_mut(entry) {
+            uncover(covers);
+        }
     }
+    without_runs(thread, &dead);
+    uncover(&mut summary.covers);
+    summary.after = None;
+    thread
+        .entries
+        .retain(|entry| entry_id(entry) != Some(&summary.id));
+    thread
+        .entries
+        .insert(0, Entry::KnownEntry(KnownEntry::Summary(summary)));
 }
 
 /// Thoughts that never go back keep only their visible text.

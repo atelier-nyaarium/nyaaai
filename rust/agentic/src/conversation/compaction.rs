@@ -16,8 +16,8 @@ use nyaaai_contract::shapes::history::{
 use nyaaai_contract::shapes::model::ModelUse;
 use nyaaai_contract::shapes::provider::NoticeKind;
 use nyaaai_contract::shapes::thread::{
-    CallEffect, Coverage, CoveredStep, CutSummary, KnownEntry, SkippedEntry, Spend, Thread,
-    TurnOutcome, UsageEntry,
+    CallEffect, Coverage, CoveredStep, KnownEntry, SkippedEntry, Spend, Thread, TurnOutcome,
+    UsageEntry,
 };
 use nyaaai_contract::shapes::thread_event::{
     RestoredRead, ThreadEvent, ThreadEventNotice, ThreadEventRotation, ThreadEventSkipped,
@@ -48,7 +48,7 @@ use crate::provider::resolver::{Planned, Resolved};
 use crate::thread::branch::{BranchInit, branch_of};
 use crate::thread::effects::{calls_of, file_key, visible_files_of};
 use crate::thread::entries::{
-    call_key, entry_id, entry_run, is_known, known_entries, placed_entries, plan_cut, step_calls,
+    call_key, entry_id, entry_run, is_known, known_entries, placed_entries, runs_above, step_calls,
 };
 use crate::thread::fold::{RunItem, history_of, read_turns, run_order};
 use crate::thread::prune::added;
@@ -147,7 +147,7 @@ pub struct ThroughWork<'a> {
     pub host: &'a dyn ConversationHost,
 }
 
-/// A summary for a cut. `rows` are to be stored, whatever came of it.
+/// `rows` are to be stored, whatever came of it.
 pub struct Through {
     pub rows: Vec<ThreadEventUsage>,
     pub end: ThroughEnd,
@@ -155,8 +155,9 @@ pub struct Through {
 
 pub enum ThroughEnd {
     Done {
-        through: String,
-        summary: CutSummary,
+        covers: Vec<String>,
+        text: String,
+        spend: Spend,
     },
     Refused(Box<Refused>),
     Threw(ConversationError),
@@ -877,7 +878,7 @@ fn history_through(thread: &Thread, through: &str) -> Result<History, Conversati
     .ok_or_else(|| format!("The record holds no row of run {through}.").into())
 }
 
-/// A summary of everything a cut at this row covers, or why there is none.
+/// A summary of everything above this row's run, or why there is none. `rows` are to be stored either way.
 pub async fn summary_through(d: SummaryDeps, work: ThroughWork<'_>) -> Through {
     let mut rows = Vec::new();
     let end = match through_end(d, work, &mut rows).await {
@@ -893,10 +894,13 @@ async fn through_end(
     rows: &mut Vec<ThreadEventUsage>,
 ) -> Result<ThroughEnd, ConversationError> {
     let refuse = |refusal: ConversationRefusal| Ok(ThroughEnd::Refused(Box::new(refusal.into())));
-    let Some(through) = plan_cut(work.thread, work.row) else {
+    let Some(covers) = runs_above(work.thread, work.row) else {
         return refuse(ConversationRefusal::Nothing);
     };
-    let history = history_through(work.thread, &through)?;
+    let Some(through) = covers.last() else {
+        return refuse(ConversationRefusal::Nothing);
+    };
+    let history = history_through(work.thread, through)?;
     if history.runs.is_empty() && history.summary.is_none() {
         return refuse(ConversationRefusal::Nothing);
     }
@@ -932,17 +936,13 @@ async fn through_end(
     }));
     let stopped = signal.is_cancelled();
     if let (SummaryEnd::Done(made), false) = (&end, stopped) {
-        let spend = paid.spend.unwrap_or(Spend {
-            tokens: None,
-            cost: None,
-        });
         return Ok(ThroughEnd::Done {
-            through,
-            summary: CutSummary {
-                text: cap_summary_to_budget(&made.text, made.max_chars),
-                tokens: spend.tokens,
-                cost: spend.cost,
-            },
+            covers,
+            text: cap_summary_to_budget(&made.text, made.max_chars),
+            spend: paid.spend.unwrap_or(Spend {
+                tokens: None,
+                cost: None,
+            }),
         });
     }
     if let Some(spend) = paid.spend {

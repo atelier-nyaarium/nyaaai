@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.fold",
-	"name": "fold-a-rewind-across-a-cut-voids-it",
+	"name": "fold-undoing-it-brings-the-earlier-summary-and-its-reads-back",
 	"input": {
 		"events": [
 			{
@@ -105,10 +105,39 @@
 				"startsRun": true
 			},
 			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r3",
+				"at": 11,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": []
+			},
+			{
 				"kind": "stepEnded",
 				"id": "s3",
 				"runId": "r3",
-				"at": 11,
+				"at": 12,
 				"producer": {
 					"entry": "main",
 					"label": "Main",
@@ -125,25 +154,33 @@
 			{
 				"kind": "runSettled",
 				"runId": "r3",
-				"at": 12,
+				"at": 13,
 				"end": "done"
 			},
 			{
-				"kind": "cut",
-				"id": "c1",
+				"kind": "summary",
+				"id": "x2",
 				"at": 20,
-				"mode": "clear",
-				"through": "r2"
+				"text": "x2",
+				"covers": {
+					"runs": [
+						"r1",
+						"r2"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1",
+						"r2"
+					],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
 			},
 			{
-				"kind": "rewind",
-				"id": "w1",
-				"at": 21,
-				"entry": "m2",
-				"runs": [
-					"r2",
-					"r3"
-				]
+				"kind": "uncompact",
+				"summary": "x2"
 			}
 		],
 		"thoughts": true
@@ -152,47 +189,111 @@
 		"history": {
 			"runs": [
 				{
-					"runId": "r1",
+					"runId": "r2",
 					"messages": [
 						{
 							"messages": [
 								{
-									"id": "m1",
-									"text": "m1"
+									"id": "m2",
+									"text": "m2"
 								}
 							]
 						}
 					],
 					"steps": [
 						{
-							"id": "s1",
+							"id": "s2",
 							"producer": {
 								"model": "m/one"
 							},
 							"parts": [
 								{
 									"kind": "text",
-									"text": "s1"
+									"text": "s2"
+								}
+							]
+						}
+					]
+				},
+				{
+					"runId": "r3",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m3",
+									"text": "m3"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "s3",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "s3"
 								}
 							]
 						}
 					]
 				}
 			],
+			"summary": {
+				"id": "x1",
+				"text": "x1"
+			},
 			"covers": {
-				"runs": [],
+				"runs": [
+					"r1"
+				],
 				"steps": [],
 				"messages": [],
-				"affectedRuns": [],
+				"affectedRuns": [
+					"r1"
+				],
 				"elided": []
 			},
-			"restored": []
+			"restored": [
+				{
+					"id": "d1",
+					"callId": "c-d1",
+					"tool": "read",
+					"arguments": "{}",
+					"text": "d1",
+					"isError": false
+				}
+			],
+			"head": "x1"
 		},
-		"reads": [],
+		"reads": [
+			{
+				"role": "step",
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"wireId": "c-d1",
+						"name": "read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 0,
+						"output": "d1",
+						"isError": false
+					}
+				]
+			}
+		],
 		"turns": [
 			{
 				"role": "user",
-				"text": "m1"
+				"text": "m2"
 			},
 			{
 				"role": "step",
@@ -202,7 +303,23 @@
 				"parts": [
 					{
 						"kind": "text",
-						"text": "s1"
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"role": "user",
+				"text": "m3"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s3"
 					}
 				]
 			}

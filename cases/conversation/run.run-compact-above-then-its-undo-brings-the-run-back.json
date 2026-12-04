@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "conversation.run",
-	"name": "run-compact-above-then-uncut-brings-the-run-back",
+	"name": "run-compact-above-then-its-undo-brings-the-run-back",
 	"input": {
 		"startMs": 1794052800000,
 		"entries": [
@@ -207,7 +207,10 @@
 				"row": "m2"
 			},
 			{
-				"kind": "uncut"
+				"kind": "uncompact"
+			},
+			{
+				"kind": "uncompact"
 			}
 		],
 		"hooks": [],
@@ -266,29 +269,38 @@
 			{
 				"kind": "store",
 				"event": {
-					"kind": "cut",
+					"kind": "summary",
 					"id": "x5",
 					"at": 1794052800000,
-					"mode": "compact",
-					"through": "r1",
-					"summary": {
-						"text": "Read a.",
-						"tokens": {
-							"input": 100,
-							"output": 10
-						},
-						"cost": {
-							"usd": 0.001,
-							"estimated": false
-						}
-					}
+					"text": "Read a.",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					},
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"restored": [],
+					"retired": []
 				}
 			},
 			{
 				"kind": "store",
 				"event": {
-					"kind": "uncut",
-					"cut": "x5"
+					"kind": "uncompact",
+					"summary": "x5"
 				}
 			}
 		],
@@ -298,7 +310,11 @@
 				"id": "x5"
 			},
 			{
-				"action": "uncut"
+				"action": "uncompact"
+			},
+			{
+				"action": "uncompact",
+				"refusal": "nothing"
 			}
 		],
 		"thread": {

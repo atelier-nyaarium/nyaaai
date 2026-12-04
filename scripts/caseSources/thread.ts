@@ -1,4 +1,4 @@
-// Conversation record cases.
+// Thread cases. Run with bun scripts/cases.ts.
 
 import type { Thread } from "@nyaaai/contract/shapes/thread";
 import type { SlotHolder, ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
@@ -6,7 +6,7 @@ import type { CaseSource } from "../caseAdapter";
 import {
 	bound,
 	call,
-	cut,
+	compacted,
 	DAMAGED_STEP,
 	joined,
 	NO_COVER,
@@ -40,29 +40,26 @@ const slot = (on: SlotHolder, name: string, value?: unknown): ThreadEvent => ({
 	...(value === undefined ? {} : { value }),
 });
 
-/** A summary of `r1`, made in the working run `r3`. */
-const CUT: ThreadEvent[] = [
+const COVERED: ThreadEvent[] = [
 	...ran(1, 1),
-	...ran(2, 5),
+	...opened(2, 5),
+	step("r2", "s2", 6, [call(0)]),
+	settled("r2", 7),
 	...opened(3, 10),
-	step("r3", "s3", 11),
+	step("r3", "s3", 11, [call(0)]),
 	summary("x1", "r3", 12, { covers: runs("r1"), tokens: { input: 1, output: 1 }, restored: [read("d1")] }),
-];
-
-/** A rotation planned before the cut `c1`, a summary planned on it, then the message that ends undo. */
-const AFTER_CUT: ThreadEvent[] = [
-	{
-		kind: "rotation",
-		id: "o1",
-		runId: "r3",
-		at: 14,
-		covers: { ...NO_COVER, elided: ["s3/0"], affectedRuns: ["r3"] },
-	},
-	summary("x2", "r3", 14, {
-		after: "c1",
-		covers: { ...NO_COVER, steps: [{ runId: "r3", stepId: "s3" }], affectedRuns: ["r3"] },
+	summary("x2", "r3", 13, {
+		after: "x1",
+		covers: {
+			runs: ["r1", "r2"],
+			steps: [{ runId: "r3", stepId: "s3" }],
+			messages: [],
+			affectedRuns: ["r1", "r2", "r3"],
+			elided: ["s2/0", "s3/0"],
+		},
+		restored: [read("d2")],
 	}),
-	...joined("j1", "r3", 15),
+	settled("r3", 14),
 ];
 
 ////////////////////////////////
@@ -292,48 +289,29 @@ export const threadCases: CaseSource[] = [
 		rewind("w1", 10, "m2", "r2"),
 		said("q1", 11),
 	]),
-	apply("a-cut-needs-a-settled-shown-run-and-a-summary-exactly-when-compact", [
-		...ran(1, 1),
-		...opened(2, 5),
-		cut("c0", 6, "r9"),
-		cut("c0", 6, "r2"),
-		{ kind: "cut", id: "c0", at: 6, mode: "compact", through: "r1" },
-		{ kind: "cut", id: "c0", at: 6, mode: "clear", through: "r1", summary: { text: "no" } },
-		cut("c1", 7, "r1"),
-		cut("c2", 8, "r1"),
-		{ kind: "uncut", cut: "c9" },
-		{ kind: "uncut", cut: "c1" },
-		cut("m1", 9, "r1"),
-	]),
-	apply("undoing-a-cut-removes-it-and-what-was-planned-on-it", [
-		...ran(1, 1),
-		...opened(2, 5),
-		step("r2", "s2", 6),
-		summary("x1", "r2", 7, { covers: runs("r1") }),
-		{ ...cut("c1", 8, "r1", "above"), summary: { text: "above", tokens: { input: 3, output: 4 } } },
-		summary("x2", "r2", 9, { after: "c1", restored: [read("d2")] }),
-		summary("x3", "r2", 10, { after: "x1", covers: runs("r1"), restored: [read("d3")] }),
-		{ kind: "uncut", cut: "c1" },
-	]),
-	apply("the-next-message-turns-a-compact-cut-into-a-summary", [...CUT, cut("c1", 13, "r2", "above"), ...AFTER_CUT]),
-	apply("the-next-message-removes-a-clear-cut-and-what-is-above-it", [...CUT, cut("c1", 13, "r2"), ...AFTER_CUT]),
-	apply("a-cut-inside-a-wider-one-goes-with-it", [
-		...ran(1, 1),
-		...ran(2, 5),
-		...ran(3, 10),
-		cut("c1", 20, "r3", "wide"),
-		rewind("w1", 21, "m3", "r3"),
-		cut("c2", 22, "r2", "narrow"),
-		{ kind: "redo", rewind: "w1" },
-		said("q1", 23),
-	]),
-	apply("a-cut-above-a-rewind-goes-with-the-rewound-runs", [
-		...ran(1, 1),
-		...ran(2, 5),
-		...ran(3, 10),
-		cut("c1", 20, "r2"),
-		rewind("w1", 21, "m2", "r2", "r3"),
+	apply("a-summary-made-between-runs-is-undone-until-the-next-message", [
+		...COVERED,
+		{ kind: "uncompact", summary: "x2" },
+		compacted("x3", 20, "r1", "r2"),
+		{ kind: "uncompact", summary: "x2" },
+		{ kind: "uncompact", summary: "x3" },
+		compacted("x4", 21, "r1", "r2"),
 		said("q1", 22),
+		{ kind: "uncompact", summary: "x4" },
+	]),
+	apply("clearing-deletes-what-a-summary-covers", [
+		...COVERED,
+		{ kind: "clear", summary: "x9" },
+		{ kind: "clear", summary: "x2" },
+		{ kind: "clear", summary: "x2" },
+	]),
+	apply("clearing-an-older-summary-keeps-the-later-one", [...COVERED, { kind: "clear", summary: "x1" }]),
+	apply("clearing-waits-for-a-rewind-across-the-summary", [
+		...ran(1, 1),
+		...ran(2, 5),
+		compacted("x1", 10, "r1"),
+		rewind("w1", 11, "m1", "r1", "r2"),
+		{ kind: "clear", summary: "x1" },
 	]),
 	apply("a-models-title-needs-an-untitled-thread-and-its-fence", [
 		{ kind: "titled", title: "Too early", by: "model", fence: { first: "m1" } },
@@ -387,8 +365,8 @@ export const threadCases: CaseSource[] = [
 		slot({ kind: "call", runId: "r1", stepId: "s9", index: 0 }, "host", 1),
 	]),
 	{
-		kind: "thread.planCut",
-		name: "planCut-a-cut-reaches-through-the-last-settled-shown-run-before-its-rows-own",
+		kind: "thread.runsAbove",
+		name: "runsAbove-a-compaction-covers-through-the-last-settled-shown-run-before-its-rows-own",
 		input: {
 			events: [
 				...ran(1, 1),
@@ -396,10 +374,33 @@ export const threadCases: CaseSource[] = [
 				...ran(3, 10),
 				...opened(4, 15),
 				step("r4", "s4", 16),
-				cut("c1", 17, "r1"),
+				compacted("x1", 17, "r1"),
 			],
-			rows: ["m1", "s2", "m3", "m4", "s4", "c1", "nobody"],
+			rows: ["m1", "m2", "s2", "m3", "m4", "s4", "nobody"],
 		},
+	},
+	{
+		kind: "thread.shown",
+		name: "shown-a-summary-sits-below-the-last-run-it-covers-whole",
+		input: {
+			events: [
+				...COVERED,
+				...opened(4, 20),
+				summary("x3", "r4", 21, {
+					after: "x2",
+					covers: { ...NO_COVER, steps: [{ runId: "r4", stepId: "s4" }], affectedRuns: ["r4"] },
+				}),
+				step("r4", "s5", 22),
+				settled("r4", 23),
+				{ kind: "usage", id: "u1", runId: "r1", at: 24, purpose: "title" },
+				compacted("x4", 25, "r1", "r2", "r3"),
+			],
+		},
+	},
+	{
+		kind: "thread.shown",
+		name: "shown-a-summary-a-rewind-voids-is-left-out",
+		input: { events: [...COVERED, rewind("w1", 20, "m2", "r2", "r3")] },
 	},
 	{
 		kind: "thread.applyAll",

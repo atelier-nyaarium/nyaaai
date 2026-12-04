@@ -230,8 +230,8 @@ pub enum ThreadEvent {
     TurnEnd(ThreadEventTurnEnd),
     Rewind(ThreadEventRewind),
     Redo(ThreadEventRedo),
-    Cut(ThreadEventCut),
-    Uncut(ThreadEventUncut),
+    Uncompact(ThreadEventUncompact),
+    Clear(ThreadEventClear),
     Titled(ThreadEventTitled),
     Configured(ThreadEventConfigured),
     Custom(ThreadEventCustom),
@@ -270,8 +270,8 @@ impl Shape for ThreadEvent {
             "turnEnd" => ThreadEventTurnEnd::decode_at(value, at).map(Self::TurnEnd),
             "rewind" => ThreadEventRewind::decode_at(value, at).map(Self::Rewind),
             "redo" => ThreadEventRedo::decode_at(value, at).map(Self::Redo),
-            "cut" => ThreadEventCut::decode_at(value, at).map(Self::Cut),
-            "uncut" => ThreadEventUncut::decode_at(value, at).map(Self::Uncut),
+            "uncompact" => ThreadEventUncompact::decode_at(value, at).map(Self::Uncompact),
+            "clear" => ThreadEventClear::decode_at(value, at).map(Self::Clear),
             "titled" => ThreadEventTitled::decode_at(value, at).map(Self::Titled),
             "configured" => ThreadEventConfigured::decode_at(value, at).map(Self::Configured),
             "custom" => ThreadEventCustom::decode_at(value, at).map(Self::Custom),
@@ -302,8 +302,8 @@ impl Shape for ThreadEvent {
             Self::TurnEnd(held) => held.encode(),
             Self::Rewind(held) => held.encode(),
             Self::Redo(held) => held.encode(),
-            Self::Cut(held) => held.encode(),
-            Self::Uncut(held) => held.encode(),
+            Self::Uncompact(held) => held.encode(),
+            Self::Clear(held) => held.encode(),
             Self::Titled(held) => held.encode(),
             Self::Configured(held) => held.encode(),
             Self::Custom(held) => held.encode(),
@@ -1286,72 +1286,47 @@ impl Shape for ThreadEventRedo {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ThreadEventCut {
-    pub id: String,
-    pub at: f64,
-    pub mode: ThreadEventCutMode,
-    pub through: String,
-    pub summary: Option<crate::shapes::thread::CutSummary>,
+pub struct ThreadEventUncompact {
+    pub summary: String,
 }
 
-impl Shape for ThreadEventCut {
+impl Shape for ThreadEventUncompact {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         shape::required(object, "kind", at, |value, at| {
-            shape::is_text(value, at, "cut")
+            shape::is_text(value, at, "uncompact")
         })?;
-        let id = shape::required(object, "id", at, shape::text)?;
-        let at_field = shape::required(object, "at", at, shape::number)?;
-        let mode = shape::required(object, "mode", at, ThreadEventCutMode::decode_at)?;
-        let through = shape::required(object, "through", at, shape::text)?;
-        let summary = shape::optional(
-            object,
-            "summary",
-            at,
-            crate::shapes::thread::CutSummary::decode_at,
-        )?;
-        Ok(Self {
-            id,
-            at: at_field,
-            mode,
-            through,
-            summary,
-        })
+        let summary = shape::required(object, "summary", at, shape::text)?;
+        Ok(Self { summary })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
-        object.insert("kind", Value::from("cut"));
-        object.insert("id", Value::from(self.id.as_str()));
-        object.insert("at", Value::Number(self.at));
-        object.insert("mode", self.mode.encode());
-        object.insert("through", Value::from(self.through.as_str()));
-        if let Some(held) = &self.summary {
-            object.insert("summary", held.encode());
-        }
+        object.insert("kind", Value::from("uncompact"));
+        object.insert("summary", Value::from(self.summary.as_str()));
         Value::Object(object)
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ThreadEventUncut {
-    pub cut: String,
+pub struct ThreadEventClear {
+    pub summary: String,
 }
 
-impl Shape for ThreadEventUncut {
+impl Shape for ThreadEventClear {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         shape::required(object, "kind", at, |value, at| {
-            shape::is_text(value, at, "uncut")
+            shape::is_text(value, at, "clear")
         })?;
-        let cut = shape::required(object, "cut", at, shape::text)?;
-        Ok(Self { cut })
+        let summary = shape::required(object, "summary", at, shape::text)?;
+        Ok(Self { summary })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
-        object.insert("kind", Value::from("uncut"));
-        object.insert("cut", Value::from(self.cut.as_str()));
+        object.insert("kind", Value::from("clear"));
+        object.insert("summary", Value::from(self.summary.as_str()));
         Value::Object(object)
     }
 }
@@ -1577,40 +1552,6 @@ impl Shape for ThreadEventUsagePurpose {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ThreadEventCutMode {
-    Clear,
-    Compact,
-}
-
-impl ThreadEventCutMode {
-    pub const ALL: [Self; 2] = [Self::Clear, Self::Compact];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Clear => "clear",
-            Self::Compact => "compact",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for ThreadEventCutMode {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThreadEventTitledBy {
     Person,
     Model,
@@ -1658,14 +1599,13 @@ pub enum ThreadRefusal {
     KnownId,
     NotRewindable,
     NotRedoable,
-    NotCuttable,
     Stale,
     Damaged,
     Malformed,
 }
 
 impl ThreadRefusal {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 15] = [
         Self::UnknownRun,
         Self::SettledRun,
         Self::KnownRun,
@@ -1678,7 +1618,6 @@ impl ThreadRefusal {
         Self::KnownId,
         Self::NotRewindable,
         Self::NotRedoable,
-        Self::NotCuttable,
         Self::Stale,
         Self::Damaged,
         Self::Malformed,
@@ -1698,7 +1637,6 @@ impl ThreadRefusal {
             Self::KnownId => "knownId",
             Self::NotRewindable => "notRewindable",
             Self::NotRedoable => "notRedoable",
-            Self::NotCuttable => "notCuttable",
             Self::Stale => "stale",
             Self::Damaged => "damaged",
             Self::Malformed => "malformed",

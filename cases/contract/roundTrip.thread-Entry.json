@@ -10,7 +10,6 @@
 			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}",
 			"{\"kind\":\"voiceNote\",\"clip\":\"a.ogg\"}",
 			"{\"kind\":\"redo\",\"id\":\"u1\",\"at\":1,\"rewind\":\"w1\"}",
-			"{\"kind\":\"uncut\",\"id\":\"u2\",\"at\":1,\"cut\":\"c1\"}",
 			"{\"kind\":\"step\",\"id\":\"s1\",\"at\":1,\"runId\":\"r1\",\"parts\":\"oops\"}",
 			"{\"kind\":\"damaged\",\"value\":{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}}",
 			"{\"kind\":\"damaged\",\"value\":\"not an object\"}",
@@ -30,10 +29,6 @@
 			{
 				"ok": true,
 				"text": "{\"kind\":\"redo\",\"id\":\"u1\",\"at\":1,\"rewind\":\"w1\"}"
-			},
-			{
-				"ok": true,
-				"text": "{\"kind\":\"uncut\",\"id\":\"u2\",\"at\":1,\"cut\":\"c1\"}"
 			},
 			{
 				"ok": true,
