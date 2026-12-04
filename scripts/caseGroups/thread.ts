@@ -3,7 +3,9 @@ import { branchOf } from "@nyaaai/agentic/thread/branch";
 import { resourceKey, staleReads, visibleFilesOf } from "@nyaaai/agentic/thread/effects";
 import { planCut, workingRun } from "@nyaaai/agentic/thread/entries";
 import { historyOf, readTurns, turnsOf } from "@nyaaai/agentic/thread/fold";
+import { handoffOf } from "@nyaaai/agentic/thread/handoff";
 import { z } from "@nyaaai/contract/shape";
+import { Handoff, HandoffRefusal } from "@nyaaai/contract/shapes/handoff";
 import { History, VisibleFile } from "@nyaaai/contract/shapes/history";
 import { Turn } from "@nyaaai/contract/shapes/step";
 import { Thread } from "@nyaaai/contract/shapes/thread";
@@ -13,6 +15,7 @@ import { threadCases } from "../caseSources/thread";
 import { branchCases } from "../caseSources/threadBranch";
 import { effectCases } from "../caseSources/threadEffects";
 import { foldCases } from "../caseSources/threadFold";
+import { handoffCases } from "../caseSources/threadHandoff";
 import { EMPTY } from "../caseSources/threadKit";
 
 ////////////////////////////////
@@ -117,6 +120,18 @@ export const thread = caseGroup("thread", {
 				};
 			},
 		),
+		/** The record the events leave, as the handoff a CLI session is seeded with. */
+		handoff: kind(
+			z.object({ ...Start, path: z.string().exactOptional(), maxBytes: z.int().min(0).exactOptional() }),
+			z.object({ handoff: Handoff.exactOptional(), refusal: HandoffRefusal.exactOptional() }),
+			({ path, maxBytes, ...input }) => {
+				const made = handoffOf(applied(input).thread, {
+					...(path === undefined ? {} : { path }),
+					...(maxBytes === undefined ? {} : { maxBytes }),
+				});
+				return made.ok ? { handoff: made.handoff } : { refusal: made.reason };
+			},
+		),
 		/** The fold of the record the events leave, and the turns a request carries. */
 		fold: kind(
 			z.object({ ...Start, thoughts: z.boolean() }),
@@ -138,5 +153,5 @@ export const thread = caseGroup("thread", {
 			},
 		),
 	},
-	sources: casesFor("thread", [...threadCases, ...foldCases, ...branchCases, ...effectCases]),
+	sources: casesFor("thread", [...threadCases, ...foldCases, ...branchCases, ...effectCases, ...handoffCases]),
 });

@@ -1,0 +1,39 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.text",
+	"name": "no-path",
+	"input": {
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"summary": "The parser is done.",
+			"entries": [
+				{
+					"kind": "message",
+					"text": "Hello"
+				},
+				{
+					"kind": "call",
+					"name": "read",
+					"input": "{}",
+					"result": "a"
+				},
+				{
+					"kind": "answer",
+					"text": "Hello."
+				}
+			],
+			"files": [
+				"/work/a.ts"
+			],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"text": "What follows is a record of an earlier conversation in another tool, nyaaai. The tools it names may not exist here. Long tool inputs and results are cut short or left out.\n\n## Summary\n\nThe parser is done.\n\n## User\n\nHello\n\n## Assistant\n\nCalled read {}\n```\na\n```\n\nHello.\n\n## End of the record\n\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\n- /work/a.ts\n\nThe last turn finished."
+	}
+}

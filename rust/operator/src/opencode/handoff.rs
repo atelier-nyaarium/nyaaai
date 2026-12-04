@@ -279,7 +279,7 @@ pub fn handoff_of_open_code(
         cli: "OpenCode".to_owned(),
         session_id: text_of_key(info, "id").map(str::to_owned),
         version: None,
-        path: clean(options.path),
+        path: Some(clean(options.path)),
     };
     let handoff = Handoff {
         from,

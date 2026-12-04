@@ -164,7 +164,8 @@ const oneLine = (text: string): string => text.replaceAll("\r", "\\r").replaceAl
 
 const frameText = ({ from }: Handoff): string => handoffFrame({ cli: oneLine(from.cli) });
 
-const sourceText = ({ from }: Handoff): string => handoffSource({ path: oneLine(from.path) });
+const sourceText = ({ from }: Handoff): string[] =>
+	from.path === undefined ? [] : [handoffSource({ path: oneLine(from.path) })];
 
 export const seedTitle = ({ from }: Handoff): string => handoffTitle({ cli: oneLine(from.cli) });
 
@@ -174,12 +175,18 @@ const openingText = (handoff: Handoff): string =>
 		`${OPENING_START}${frameText(handoff)}${OPENING_END}`,
 		...(handoff.summary === undefined ? [] : [handoff.summary]),
 		...handoffNotes(handoff),
-		sourceText(handoff),
+		...sourceText(handoff),
 	]);
 
+type HandoffCall = Pick<Extract<HandoffEntry, { kind: "call" }>, "name" | "input" | "result">;
+
 /** No result can close the tag. */
-const callLine = ({ name, input, result }: Extract<HandoffEntry, { kind: "call" }>): string =>
+const callLine = ({ name, input, result }: HandoffCall): string =>
 	stringifyJson({ name, input, ...(result === undefined ? {} : { result }) }).replaceAll("<", "\\u003c");
+
+/** Calls that already ran, as one marked message in the user's role. */
+const callsRecord = (calls: readonly HandoffCall[]): string =>
+	`${CALLS_START}${[handoffCalls, ...calls.map(callLine)].join("\n")}${CALLS_END}`;
 
 /** What a seeded session says, opening first; it ends on an answer. */
 export function seedMessages(handoff: Handoff): SeedMessage[] {
@@ -190,18 +197,17 @@ export function seedMessages(handoff: Handoff): SeedMessage[] {
 		if (last?.kind === "answer") last.text = paragraphs([last.text, text]);
 		else messages.push({ kind: "answer", text });
 	};
-	let calls: string[] = [];
+	let calls: HandoffCall[] = [];
 	const record = () => {
 		if (calls.length === 0) return;
-		const lines = [handoffCalls, ...calls].join("\n");
-		messages.push({ kind: "calls", text: `${CALLS_START}${lines}${CALLS_END}` });
+		messages.push({ kind: "calls", text: callsRecord(calls) });
 		calls = [];
 	};
 
 	if (handoff.entries[0]?.kind !== "answer") answer(handoffReady);
 	for (const entry of handoff.entries) {
 		if (entry.kind === "call") {
-			calls.push(callLine(entry));
+			calls.push(entry);
 			continue;
 		}
 		record();
@@ -222,7 +228,7 @@ export function handoffText(handoff: Handoff): string {
 		handoffEnd,
 		...handoffNotes(handoff),
 		handoff.unfinished ? handoffUnfinished : handoffFinished,
-		sourceText(handoff),
+		...sourceText(handoff),
 	]);
 }
 

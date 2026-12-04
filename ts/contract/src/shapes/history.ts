@@ -17,6 +17,8 @@ export const HistoryCall = z.object({
 	arguments: z.string(),
 	result: z.string(),
 	isError: z.boolean(),
+	/** It never finished; `result` stands in. */
+	unsettled: z.literal(true).exactOptional(),
 	effect: CallEffect.exactOptional(),
 });
 export type HistoryCall = z.infer<typeof HistoryCall>;

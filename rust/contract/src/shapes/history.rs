@@ -17,6 +17,7 @@ pub struct HistoryCall {
     pub arguments: String,
     pub result: String,
     pub is_error: bool,
+    pub unsettled: Option<()>,
     pub effect: Option<crate::shapes::thread::CallEffect>,
 }
 
@@ -32,6 +33,9 @@ impl Shape for HistoryCall {
         let arguments = shape::required(object, "arguments", at, shape::text)?;
         let result = shape::required(object, "result", at, shape::text)?;
         let is_error = shape::required(object, "isError", at, shape::flag)?;
+        let unsettled = shape::optional(object, "unsettled", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let effect = shape::optional(
             object,
             "effect",
@@ -45,6 +49,7 @@ impl Shape for HistoryCall {
             arguments,
             result,
             is_error,
+            unsettled,
             effect,
         })
     }
@@ -60,6 +65,9 @@ impl Shape for HistoryCall {
         object.insert("arguments", Value::from(self.arguments.as_str()));
         object.insert("result", Value::from(self.result.as_str()));
         object.insert("isError", Value::Bool(self.is_error));
+        if self.unsettled.is_some() {
+            object.insert("unsettled", Value::Bool(true));
+        }
         if let Some(held) = &self.effect {
             object.insert("effect", held.encode());
         }

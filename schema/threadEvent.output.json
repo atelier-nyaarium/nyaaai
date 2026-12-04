@@ -269,6 +269,9 @@
 						"effort": {
 							"type": "string"
 						},
+						"source": {
+							"$ref": "handoff.output.json#/$defs/HandoffSource"
+						},
 						"slots": {
 							"$ref": "thread.output.json#/$defs/Slots"
 						}

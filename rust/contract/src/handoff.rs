@@ -250,8 +250,10 @@ fn frame_text(handoff: &Handoff) -> String {
     prompts::handoff_frame(&one_line(&handoff.from.cli))
 }
 
-fn source_text(handoff: &Handoff) -> String {
-    prompts::handoff_source(&one_line(&handoff.from.path))
+/// None when no file holds the transcript.
+fn source_text(handoff: &Handoff) -> Option<String> {
+    let path = handoff.from.path.as_deref()?;
+    Some(prompts::handoff_source(&one_line(path)))
 }
 
 pub fn seed_title(handoff: &Handoff) -> String {
@@ -266,7 +268,7 @@ fn opening_text(handoff: &Handoff) -> String {
         parts.push(summary.clone());
     }
     parts.extend(handoff_notes(handoff));
-    parts.push(source_text(handoff));
+    parts.extend(source_text(handoff));
     paragraphs(&parts)
 }
 
@@ -279,6 +281,13 @@ fn call_line(call: &HandoffEntryCall) -> String {
         object.insert("result", Value::from(result.as_str()));
     }
     stringify_json(&Value::Object(object)).replace('<', "\\u003c")
+}
+
+/// Calls that already ran, as one marked message in the user's role.
+fn calls_record(calls: &[HandoffEntryCall]) -> String {
+    let mut lines = vec![prompts::HANDOFF_CALLS.to_owned()];
+    lines.extend(calls.iter().map(call_line));
+    format!("{CALLS_START}{}{CALLS_END}", lines.join("\n"))
 }
 
 /// Joins an answer onto the one above it.
@@ -298,16 +307,15 @@ fn push_answer(messages: &mut Vec<SeedMessage>, text: String) {
 }
 
 /// Writes the calls held so far as one record.
-fn record_calls(messages: &mut Vec<SeedMessage>, calls: &mut Vec<String>) {
+fn record_calls(messages: &mut Vec<SeedMessage>, calls: &mut Vec<HandoffEntryCall>) {
     if calls.is_empty() {
         return;
     }
-    let mut lines = vec![prompts::HANDOFF_CALLS.to_owned()];
-    lines.append(calls);
     messages.push(SeedMessage {
         kind: SeedKind::Calls,
-        text: format!("{CALLS_START}{}{CALLS_END}", lines.join("\n")),
+        text: calls_record(calls),
     });
+    calls.clear();
 }
 
 /// What a seeded session says, opening first; it ends on an answer.
@@ -316,14 +324,14 @@ pub fn seed_messages(handoff: &Handoff) -> Vec<SeedMessage> {
         kind: SeedKind::Opening,
         text: opening_text(handoff),
     }];
-    let mut calls: Vec<String> = Vec::new();
+    let mut calls: Vec<HandoffEntryCall> = Vec::new();
 
     if !matches!(handoff.entries.first(), Some(HandoffEntry::Answer(_))) {
         push_answer(&mut messages, prompts::HANDOFF_READY.to_owned());
     }
     for entry in &handoff.entries {
         match entry {
-            HandoffEntry::Call(call) => calls.push(call_line(call)),
+            HandoffEntry::Call(call) => calls.push(call.clone()),
             HandoffEntry::Answer(held) => {
                 record_calls(&mut messages, &mut calls);
                 push_answer(&mut messages, held.text.clone());
@@ -366,7 +374,7 @@ pub fn handoff_text(handoff: &Handoff) -> String {
     } else {
         prompts::HANDOFF_FINISHED.to_owned()
     });
-    parts.push(source_text(handoff));
+    parts.extend(source_text(handoff));
     paragraphs(&parts)
 }
 

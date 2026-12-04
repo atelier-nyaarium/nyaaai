@@ -1,0 +1,184 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.fold",
+	"name": "fold-a-run-from-a-cli-session-sends-its-calls-as-calls",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1,
+				"source": {
+					"cli": "Other",
+					"sessionId": "abc",
+					"path": "/s/abc.jsonl"
+				}
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "Looking."
+					},
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "Read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "call",
+						"index": 1,
+						"tool": "Bash",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "s1",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "s1/0",
+					"isError": false
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			}
+		],
+		"thoughts": true
+	},
+	"expected": {
+		"history": {
+			"runs": [
+				{
+					"runId": "r1",
+					"messages": [
+						{
+							"messages": [
+								{
+									"id": "m1",
+									"text": "m1"
+								}
+							]
+						}
+					],
+					"steps": [
+						{
+							"id": "s1",
+							"producer": {
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "Looking."
+								},
+								{
+									"kind": "call",
+									"index": 0,
+									"tool": "Read",
+									"arguments": "{}",
+									"result": "s1/0",
+									"isError": false
+								},
+								{
+									"kind": "call",
+									"index": 1,
+									"tool": "Bash",
+									"arguments": "{}",
+									"result": "Result unknown: the run stopped before this call finished.",
+									"isError": true,
+									"unsettled": true
+								}
+							]
+						}
+					]
+				}
+			],
+			"covers": {
+				"runs": [],
+				"steps": [],
+				"messages": [],
+				"affectedRuns": [],
+				"elided": []
+			},
+			"restored": []
+		},
+		"reads": [],
+		"turns": [
+			{
+				"role": "user",
+				"text": "m1"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "Looking."
+					},
+					{
+						"kind": "call",
+						"index": 0,
+						"wireId": "s1/0",
+						"name": "Read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 0,
+						"output": "s1/0",
+						"isError": false
+					},
+					{
+						"kind": "call",
+						"index": 1,
+						"wireId": "s1/1",
+						"name": "Bash",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 1,
+						"output": "Result unknown: the run stopped before this call finished.",
+						"isError": true
+					}
+				]
+			}
+		],
+		"refused": []
+	}
+}

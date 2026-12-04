@@ -1,0 +1,149 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.handoff",
+	"name": "handoff-the-summary-and-its-restored-reads-lead",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 10,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "summary",
+				"id": "x1",
+				"runId": "r2",
+				"at": 11,
+				"text": "x1",
+				"covers": {
+					"runs": [
+						"r1"
+					],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [
+						"r1"
+					],
+					"elided": []
+				},
+				"restored": [
+					{
+						"id": "d1",
+						"callId": "c-d1",
+						"tool": "read",
+						"arguments": "{}",
+						"text": "d1",
+						"isError": false
+					}
+				],
+				"retired": []
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 12,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s2"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 13,
+				"end": "done"
+			}
+		]
+	},
+	"expected": {
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"summary": "x1",
+			"entries": [
+				{
+					"kind": "call",
+					"name": "read",
+					"input": "{}",
+					"result": "d1"
+				},
+				{
+					"kind": "message",
+					"text": "m2"
+				},
+				{
+					"kind": "answer",
+					"text": "s2"
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	}
+}

@@ -771,6 +771,7 @@ pub struct ThreadRun {
     pub settled_at: Option<f64>,
     pub end: Option<RunEnd>,
     pub from: Option<String>,
+    pub source: Option<crate::shapes::handoff::HandoffSource>,
     pub slots: Option<Slots>,
 }
 
@@ -786,6 +787,12 @@ impl Shape for ThreadRun {
         let settled_at = shape::optional(object, "settledAt", at, shape::number)?;
         let end = shape::optional(object, "end", at, RunEnd::decode_at)?;
         let from = shape::optional(object, "from", at, shape::text)?;
+        let source = shape::optional(
+            object,
+            "source",
+            at,
+            crate::shapes::handoff::HandoffSource::decode_at,
+        )?;
         let slots = shape::optional(object, "slots", at, decode_slots)?;
         Ok(Self {
             id,
@@ -797,6 +804,7 @@ impl Shape for ThreadRun {
             settled_at,
             end,
             from,
+            source,
             slots,
         })
     }
@@ -825,6 +833,9 @@ impl Shape for ThreadRun {
         }
         if let Some(held) = &self.from {
             object.insert("from", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.source {
+            object.insert("source", held.encode());
         }
         if let Some(held) = &self.slots {
             object.insert("slots", encode_slots(held));

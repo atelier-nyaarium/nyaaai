@@ -101,6 +101,7 @@ fn history_step(entry: &StepEntry) -> HistoryStep {
                         .map_or(RESULT_UNKNOWN, |result| result.text.as_str())
                         .to_owned(),
                     is_error: call.result.as_ref().is_none_or(|result| result.is_error),
+                    unsettled: call.result.is_none().then_some(()),
                     effect: call.effect.clone(),
                 }),
             })
@@ -240,24 +241,32 @@ fn leads(part: &HistoryMessages) -> bool {
     part.after.is_none() && part.last.is_none()
 }
 
-fn run_turns(run: &HistoryRun, elided: &HashSet<String>, thoughts: bool) -> Vec<Turn> {
+/// One item of a run in sent order.
+#[derive(Debug, Clone, Copy)]
+pub enum RunItem<'a> {
+    Messages(&'a HistoryMessages),
+    Step(&'a HistoryStep),
+}
+
+/// A run in sent order. Messages follow the step that took them. One whose step is gone trails its run.
+pub fn run_order(run: &HistoryRun) -> Vec<RunItem<'_>> {
     let steps: HashSet<&str> = run.steps.iter().map(|step| step.id.as_str()).collect();
-    let mut turns: Vec<Turn> = run
+    let mut order: Vec<RunItem<'_>> = run
         .messages
         .iter()
         .filter(|part| leads(part))
-        .map(user_turn)
+        .map(RunItem::Messages)
         .collect();
     for step in &run.steps {
-        turns.push(step_turn(step, elided, thoughts));
-        turns.extend(
+        order.push(RunItem::Step(step));
+        order.extend(
             run.messages
                 .iter()
                 .filter(|part| part.after.as_deref() == Some(step.id.as_str()))
-                .map(user_turn),
+                .map(RunItem::Messages),
         );
     }
-    turns.extend(
+    order.extend(
         run.messages
             .iter()
             .filter(|part| {
@@ -267,12 +276,22 @@ fn run_turns(run: &HistoryRun, elided: &HashSet<String>, thoughts: bool) -> Vec<
                         .as_deref()
                         .is_none_or(|after| !steps.contains(after))
             })
-            .map(user_turn),
+            .map(RunItem::Messages),
     );
-    turns
+    order
 }
 
-/// Messages follow the step that took them. One whose step is gone trails its run.
+fn run_turns(run: &HistoryRun, elided: &HashSet<String>, thoughts: bool) -> Vec<Turn> {
+    run_order(run)
+        .into_iter()
+        .map(|item| match item {
+            RunItem::Step(step) => step_turn(step, elided, thoughts),
+            RunItem::Messages(part) => user_turn(part),
+        })
+        .collect()
+}
+
+/// A run a reader took from a CLI session is sent like any other: its calls as calls.
 pub fn turns_of(runs: &[HistoryRun], elided: &HashSet<String>, thoughts: bool) -> Vec<Turn> {
     runs.iter()
         .flat_map(|run| run_turns(run, elided, thoughts))

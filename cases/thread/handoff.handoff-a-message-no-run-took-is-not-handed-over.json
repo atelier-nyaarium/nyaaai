@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.handoff",
+	"name": "handoff-a-message-no-run-took-is-not-handed-over",
+	"input": {
+		"events": [
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			}
+		]
+	},
+	"expected": {
+		"refusal": "no_conversation"
+	}
+}

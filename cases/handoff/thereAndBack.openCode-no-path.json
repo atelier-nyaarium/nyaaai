@@ -1,0 +1,71 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "openCode-no-path",
+	"input": {
+		"cli": "openCode",
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"summary": "The parser is done.",
+			"entries": [
+				{
+					"kind": "message",
+					"text": "Hello"
+				},
+				{
+					"kind": "call",
+					"name": "read",
+					"input": "{}",
+					"result": "a"
+				},
+				{
+					"kind": "answer",
+					"text": "Hello."
+				}
+			],
+			"files": [
+				"/work/a.ts"
+			],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "OpenCode",
+					"sessionId": "ses_id-1",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The parser is done.\n\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\n- /work/a.ts",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Hello",
+						"time": "2026-11-13T02:00:00.000Z"
+					},
+					{
+						"kind": "call",
+						"name": "read",
+						"input": "{}",
+						"result": "a"
+					},
+					{
+						"kind": "answer",
+						"text": "Hello."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		},
+		"settled": true
+	}
+}

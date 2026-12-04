@@ -10,8 +10,8 @@ export const HandoffSource = z.object({
 	cli: z.string(),
 	sessionId: z.string().exactOptional(),
 	version: z.string().exactOptional(),
-	/** The transcript's path. */
-	path: z.string(),
+	/** The transcript's path, when a file holds it. */
+	path: z.string().exactOptional(),
 });
 export type HandoffSource = z.infer<typeof HandoffSource>;
 

@@ -337,7 +337,7 @@ where
         cli: "GitHub Copilot CLI".to_owned(),
         session_id,
         version,
-        path: clean(options.path),
+        path: Some(clean(options.path)),
     };
     let handoff = Handoff {
         from,

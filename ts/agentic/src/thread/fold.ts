@@ -61,6 +61,7 @@ function historyStep(entry: StepEntry): HistoryStep {
 				arguments: part.arguments,
 				result: result?.text ?? resultUnknown,
 				isError: result === undefined || result.isError,
+				...(result === undefined ? { unsettled: true as const } : {}),
 				...(part.effect === undefined ? {} : { effect: part.effect }),
 			};
 		}),
@@ -132,20 +133,25 @@ const userTurn = (part: HistoryMessages): Turn => ({
 	text: part.messages.map((message) => message.text).join("\n\n"),
 });
 
-function runTurns(run: HistoryRun, elided: ReadonlySet<string>, thoughts: boolean): Turn[] {
+/** A run in sent order. Messages follow the step that took them. One whose step is gone trails its run. */
+export function runOrder(run: HistoryRun): (HistoryMessages | HistoryStep)[] {
 	const steps = new Set(run.steps.map((step) => step.id));
 	const leads = (part: HistoryMessages) => part.after === undefined && part.last !== true;
-	const turns = run.messages.filter(leads).map(userTurn);
+	const order: (HistoryMessages | HistoryStep)[] = run.messages.filter(leads);
 	for (const step of run.steps) {
-		turns.push(stepTurn(step, elided, thoughts));
-		for (const part of run.messages) if (part.after === step.id) turns.push(userTurn(part));
+		order.push(step);
+		for (const part of run.messages) if (part.after === step.id) order.push(part);
 	}
 	for (const part of run.messages)
-		if (!leads(part) && (part.after === undefined || !steps.has(part.after))) turns.push(userTurn(part));
-	return turns;
+		if (!leads(part) && (part.after === undefined || !steps.has(part.after))) order.push(part);
+	return order;
 }
 
-/** Messages follow the step that took them. One whose step is gone trails its run. */
+function runTurns(run: HistoryRun, elided: ReadonlySet<string>, thoughts: boolean): Turn[] {
+	return runOrder(run).map((item) => ("parts" in item ? stepTurn(item, elided, thoughts) : userTurn(item)));
+}
+
+/** A run a reader took from a CLI session is sent like any other: its calls as calls. */
 export function turnsOf(runs: readonly HistoryRun[], elided: ReadonlySet<string>, thoughts: boolean): Turn[] {
 	return runs.flatMap((run) => runTurns(run, elided, thoughts));
 }

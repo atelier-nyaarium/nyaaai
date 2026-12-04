@@ -81,6 +81,7 @@
 		"./thread/effects": "./src/thread/effects.ts",
 		"./thread/entries": "./src/thread/entries.ts",
 		"./thread/fold": "./src/thread/fold.ts",
+		"./thread/handoff": "./src/thread/handoff.ts",
 		"./transport": "./src/transport.ts",
 		"./usage/cost": "./src/usage/cost.ts",
 		"./usage/meter": "./src/usage/meter.ts",

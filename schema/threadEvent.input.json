@@ -258,6 +258,9 @@
 						"effort": {
 							"type": "string"
 						},
+						"source": {
+							"$ref": "handoff.input.json#/$defs/HandoffSource"
+						},
 						"slots": {
 							"$ref": "thread.input.json#/$defs/Slots"
 						}

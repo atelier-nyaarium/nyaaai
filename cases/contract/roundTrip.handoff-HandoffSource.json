@@ -23,10 +23,8 @@
 				"text": "{\"cli\":\"Claude Code\",\"sessionId\":\"s1\",\"version\":\"2.1.323\",\"path\":\"/sessions/old.jsonl\"}"
 			},
 			{
-				"ok": false,
-				"path": [
-					"path"
-				]
+				"ok": true,
+				"text": "{\"cli\":\"a\"}"
 			}
 		]
 	}

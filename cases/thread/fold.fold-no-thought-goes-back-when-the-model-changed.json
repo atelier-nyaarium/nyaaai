@@ -218,7 +218,8 @@
 									"tool": "read",
 									"arguments": "{}",
 									"result": "Result unknown: the run stopped before this call finished.",
-									"isError": true
+									"isError": true,
+									"unsettled": true
 								},
 								{
 									"kind": "call",

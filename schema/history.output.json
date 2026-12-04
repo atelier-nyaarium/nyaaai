@@ -30,6 +30,10 @@
 				"isError": {
 					"type": "boolean"
 				},
+				"unsettled": {
+					"type": "boolean",
+					"const": true
+				},
 				"effect": {
 					"$ref": "thread.output.json#/$defs/CallEffect"
 				}

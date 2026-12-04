@@ -7,6 +7,7 @@ use nyaaai_agentic::thread::branch::{BranchInit, branch_of};
 use nyaaai_agentic::thread::effects::{resource_key, stale_reads, visible_files_of};
 use nyaaai_agentic::thread::entries::{plan_cut as plan_cut_at, working_run};
 use nyaaai_agentic::thread::fold::{history_of, read_turns, turns_of};
+use nyaaai_agentic::thread::handoff::{HandoffOptions, handoff_of};
 use nyaaai_contract::shapes::history::HistoryPart;
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::{ThreadEvent, ThreadRefusal};
@@ -129,6 +130,25 @@ pub fn effects(input: ThreadEffectsInput) -> Outcome<ThreadEffectsResult> {
         targets,
         stale: stale_reads(&history.runs, &elided, current),
         visible: visible_files_of(&history.runs, &elided, &history.restored),
+    })
+}
+
+/// The record the events leave, as the handoff a CLI session is seeded with.
+pub fn handoff(input: ThreadHandoffInput) -> Outcome<ThreadHandoffResult> {
+    let (thread, _) = applied(input.thread, input.events);
+    let options = HandoffOptions {
+        path: input.path,
+        max_bytes: input.max_bytes.map(|bytes| bytes as usize),
+    };
+    Ok(match handoff_of(&thread, options) {
+        Ok(made) => ThreadHandoffResult {
+            handoff: Some(made.handoff),
+            refusal: None,
+        },
+        Err(refused) => ThreadHandoffResult {
+            handoff: None,
+            refusal: Some(refused.reason),
+        },
     })
 }
 

@@ -106,6 +106,18 @@ const handoffs: Record<string, Handoff> = {
 		left: 0,
 		unfinished: false,
 	},
+	"no-path": {
+		from: { cli: "nyaaai", sessionId: "t1" },
+		summary: "The parser is done.",
+		entries: [
+			{ kind: "message", text: "Hello" },
+			{ kind: "call", name: "read", input: "{}", result: "a" },
+			{ kind: "answer", text: "Hello." },
+		],
+		files: ["/work/a.ts"],
+		left: 0,
+		unfinished: false,
+	},
 	"unfinished-with-entries-left-out": {
 		from,
 		summary: "The parser is done.",

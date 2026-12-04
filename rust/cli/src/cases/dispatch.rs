@@ -243,6 +243,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::thread::effects,
         ),
+        "thread.handoff" => run::<shapes::ThreadHandoffInput, shapes::ThreadHandoffResult>(
+            input,
+            super::thread::handoff,
+        ),
         "thread.fold" => {
             run::<shapes::ThreadFoldInput, shapes::ThreadFoldResult>(input, super::thread::fold)
         }

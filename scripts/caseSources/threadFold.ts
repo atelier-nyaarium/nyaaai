@@ -28,6 +28,8 @@ import {
 ////////////////////////////////
 //  Helpers
 
+const SOURCE = { cli: "Other", sessionId: "abc", path: "/s/abc.jsonl" };
+
 const fold = (name: string, events: ThreadEvent[], rest: { thread?: Thread; thoughts?: boolean } = {}): CaseSource => ({
 	kind: "thread.fold",
 	name: `fold-${name}`,
@@ -41,6 +43,16 @@ const taken = (message: string, after?: string): ThreadEvent => ({
 });
 
 const THOUGHT: StepPart = { kind: "thought", type: "reasoning", segments: [{ kind: "content", text: "hm" }] };
+
+/** A run a reader took from a CLI session. */
+const IMPORTED: ThreadEvent[] = [
+	{ kind: "runStarted", id: "r1", at: 1, source: SOURCE },
+	said("m1", 1),
+	bound("m1", "r1"),
+	step("r1", "s1", 2, [text("Looking."), call(0, "Read"), call(1, "Bash")]),
+	result("r1", "s1", 0),
+	settled("r1", 3),
+];
 
 const CALLS: ThreadEvent[] = [
 	...opened(1, 1),
@@ -232,4 +244,5 @@ export const foldCases: CaseSource[] = [
 		result("r1", "s1", 2),
 	]),
 	fold("damaged-and-unknown-rows-stay-out", [], { thread: DAMAGED_STEP }),
+	fold("a-run-from-a-cli-session-sends-its-calls-as-calls", IMPORTED),
 ];

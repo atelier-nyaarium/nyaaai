@@ -1,6 +1,7 @@
 // What changes a conversation record.
 
 import { shapeSet, z } from "../shape";
+import { HandoffSource } from "./handoff";
 import { Notice } from "./health";
 import { SkipReason } from "./provider";
 import {
@@ -78,6 +79,7 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		at: z.number(),
 		model: z.string().exactOptional(),
 		effort: z.string().exactOptional(),
+		source: HandoffSource.exactOptional(),
 		slots: Slots.exactOptional(),
 	}),
 	z.object({ kind: z.literal("runLive"), runId: z.string(), at: z.number() }),

@@ -251,6 +251,7 @@ fn run_started(thread: &mut Thread, event: ThreadEventRunStarted) -> Applied {
         settled_at: None,
         end: None,
         from: None,
+        source: event.source,
         slots: event.slots,
     });
     Ok(())

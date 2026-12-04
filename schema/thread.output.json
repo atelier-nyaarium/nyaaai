@@ -425,6 +425,9 @@
 				"from": {
 					"type": "string"
 				},
+				"source": {
+					"$ref": "handoff.output.json#/$defs/HandoffSource"
+				},
 				"slots": {
 					"$ref": "#/$defs/Slots"
 				}

@@ -14,7 +14,7 @@ pub struct HandoffSource {
     pub cli: String,
     pub session_id: Option<String>,
     pub version: Option<String>,
-    pub path: String,
+    pub path: Option<String>,
 }
 
 impl Shape for HandoffSource {
@@ -23,7 +23,7 @@ impl Shape for HandoffSource {
         let cli = shape::required(object, "cli", at, shape::text)?;
         let session_id = shape::optional(object, "sessionId", at, shape::text)?;
         let version = shape::optional(object, "version", at, shape::text)?;
-        let path = shape::required(object, "path", at, shape::text)?;
+        let path = shape::optional(object, "path", at, shape::text)?;
         Ok(Self {
             cli,
             session_id,
@@ -41,7 +41,9 @@ impl Shape for HandoffSource {
         if let Some(held) = &self.version {
             object.insert("version", Value::from(held.as_str()));
         }
-        object.insert("path", Value::from(self.path.as_str()));
+        if let Some(held) = &self.path {
+            object.insert("path", Value::from(held.as_str()));
+        }
         Value::Object(object)
     }
 }

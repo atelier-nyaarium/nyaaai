@@ -568,7 +568,7 @@ where
         cli: "Claude Code".to_owned(),
         session_id: held.session_id,
         version: held.version,
-        path: clean(options.path),
+        path: Some(clean(options.path)),
     };
     let handoff = Handoff {
         from,

@@ -490,6 +490,7 @@ pub struct ThreadEventRunStarted {
     pub at: f64,
     pub model: Option<String>,
     pub effort: Option<String>,
+    pub source: Option<crate::shapes::handoff::HandoffSource>,
     pub slots: Option<crate::shapes::thread::Slots>,
 }
 
@@ -503,12 +504,19 @@ impl Shape for ThreadEventRunStarted {
         let at_field = shape::required(object, "at", at, shape::number)?;
         let model = shape::optional(object, "model", at, shape::text)?;
         let effort = shape::optional(object, "effort", at, shape::text)?;
+        let source = shape::optional(
+            object,
+            "source",
+            at,
+            crate::shapes::handoff::HandoffSource::decode_at,
+        )?;
         let slots = shape::optional(object, "slots", at, crate::shapes::thread::decode_slots)?;
         Ok(Self {
             id,
             at: at_field,
             model,
             effort,
+            source,
             slots,
         })
     }
@@ -523,6 +531,9 @@ impl Shape for ThreadEventRunStarted {
         }
         if let Some(held) = &self.effort {
             object.insert("effort", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.source {
+            object.insert("source", held.encode());
         }
         if let Some(held) = &self.slots {
             object.insert("slots", crate::shapes::thread::encode_slots(held));

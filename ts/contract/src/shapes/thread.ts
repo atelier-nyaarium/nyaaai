@@ -124,6 +124,8 @@ export const ThreadRun = z.object({
 	end: RunEnd.exactOptional(),
 	/** The thread a branch copied it from. */
 	from: z.string().exactOptional(),
+	/** The CLI session a reader took it from. */
+	source: HandoffSource.exactOptional(),
 	slots: Slots.exactOptional(),
 });
 export type ThreadRun = z.infer<typeof ThreadRun>;

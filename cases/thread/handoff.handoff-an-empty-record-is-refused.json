@@ -1,0 +1,12 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.handoff",
+	"name": "handoff-an-empty-record-is-refused",
+	"input": {
+		"events": []
+	},
+	"expected": {
+		"refusal": "no_conversation"
+	}
+}

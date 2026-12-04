@@ -5235,6 +5235,95 @@ impl Shape for ThreadEffectsResultTargetsItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ThreadHandoffInput {
+    pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+    pub path: Option<String>,
+    pub max_bytes: Option<u64>,
+}
+
+impl Shape for ThreadHandoffInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::optional(
+            object,
+            "thread",
+            at,
+            nyaaai_contract::shapes::thread::Thread::decode_at,
+        )?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        let path = shape::optional(object, "path", at, shape::text)?;
+        let max_bytes = shape::optional(object, "maxBytes", at, shape::natural)?;
+        Ok(Self {
+            thread,
+            events,
+            path,
+            max_bytes,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.thread {
+            object.insert("thread", held.encode());
+        }
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.path {
+            object.insert("path", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.max_bytes {
+            object.insert("maxBytes", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadHandoffResult {
+    pub handoff: Option<nyaaai_contract::shapes::handoff::Handoff>,
+    pub refusal: Option<nyaaai_contract::shapes::handoff::HandoffRefusal>,
+}
+
+impl Shape for ThreadHandoffResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let handoff = shape::optional(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        let refusal = shape::optional(
+            object,
+            "refusal",
+            at,
+            nyaaai_contract::shapes::handoff::HandoffRefusal::decode_at,
+        )?;
+        Ok(Self { handoff, refusal })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.handoff {
+            object.insert("handoff", held.encode());
+        }
+        if let Some(held) = &self.refusal {
+            object.insert("refusal", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThreadFoldInput {
     pub thread: Option<nyaaai_contract::shapes::thread::Thread>,
     pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,

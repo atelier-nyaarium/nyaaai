@@ -1,0 +1,149 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.handoff",
+	"name": "handoff-a-rewound-run-gives-no-entry-file-or-question",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "s1"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 10
+			},
+			{
+				"kind": "message",
+				"id": "m2",
+				"at": 10,
+				"text": "m2"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m2",
+				"runId": "r2",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r2",
+				"at": 11,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "write",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r2",
+				"stepId": "s2",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "s2/0",
+					"isError": false
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"b"
+					]
+				}
+			},
+			{
+				"kind": "turnEnd",
+				"id": "e2",
+				"runId": "r2",
+				"at": 12,
+				"outcome": "parked",
+				"question": "Which one?"
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r2",
+				"at": 13,
+				"end": "parked"
+			},
+			{
+				"kind": "rewind",
+				"id": "w1",
+				"at": 20,
+				"entry": "m2",
+				"runs": [
+					"r2"
+				]
+			}
+		]
+	},
+	"expected": {
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"entries": [
+				{
+					"kind": "message",
+					"text": "m1"
+				},
+				{
+					"kind": "answer",
+					"text": "s1"
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	}
+}
