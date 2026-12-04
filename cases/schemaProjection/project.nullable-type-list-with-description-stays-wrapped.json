@@ -39,7 +39,6 @@
 			"required": [
 				"a"
 			]
-		},
-		"refusal": null
+		}
 	}
 }

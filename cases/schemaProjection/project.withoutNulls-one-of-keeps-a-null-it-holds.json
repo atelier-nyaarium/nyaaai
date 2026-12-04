@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "schemaProjection.project",
+	"name": "withoutNulls-one-of-keeps-a-null-it-holds",
+	"input": {
+		"projection": "withoutNulls",
+		"schema": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"properties": {
+						"note": {
+							"type": "null"
+						}
+					},
+					"required": [
+						"note"
+					]
+				}
+			]
+		},
+		"value": {
+			"note": null
+		}
+	},
+	"expected": {
+		"output": {
+			"note": null
+		}
+	}
+}

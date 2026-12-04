@@ -154,10 +154,7 @@ const requests: CaseSource[] = [
 		schema: TITLE_SCHEMA,
 		summary: "Earlier.",
 	}),
-	asks("gemini-schema-refused-by-ref", gemini(), {
-		schema: { name: "tree", json: { $ref: "#/$defs/node", $defs: { node: { type: "object" } } } },
-	}),
-	asks("gemini-schema-refused-optional-field", gemini(), {
+	asks("gemini-schema-beyond-strict-in-prompt", gemini(), {
 		schema: { name: "pick", json: { type: "object", properties: { a: { type: "string" } } } },
 	}),
 	// Thinking follows the model's efforts.

@@ -148,10 +148,7 @@ const requests: CaseSource[] = [
 		schema: TITLE_SCHEMA,
 		summary: "Earlier.",
 	}),
-	asks("responses-schema-refused-by-ref", responses(), {
-		schema: { name: "tree", json: { $ref: "#/$defs/node", $defs: { node: { type: "object" } } } },
-	}),
-	asks("responses-schema-refused-optional-field", responses(), {
+	asks("responses-schema-beyond-strict-in-prompt", responses(), {
 		schema: { name: "pick", json: { type: "object", properties: { a: { type: "string" } } } },
 	}),
 	// Effort is sent only when the model lists it.

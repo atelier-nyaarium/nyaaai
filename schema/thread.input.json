@@ -439,6 +439,10 @@
 				"runId": {
 					"type": "string"
 				},
+				"engine": {
+					"type": "boolean",
+					"const": true
+				},
 				"text": {
 					"type": "string"
 				},

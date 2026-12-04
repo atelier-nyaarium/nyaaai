@@ -4,6 +4,7 @@ import type { CallEffect, StepPart } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { CaseSource } from "../caseAdapter";
 import {
+	bound,
 	call,
 	cut,
 	joined,
@@ -54,6 +55,15 @@ export const handoffCases: CaseSource[] = [
 	handoff("the-path-is-named-when-given", ran(1, 1), { path: "/s/t1.json" }),
 	handoff("an-empty-record-is-refused", []),
 	handoff("a-message-no-run-took-is-not-handed-over", [said("m1", 1)]),
+	handoff("a-correction-is-not-handed-over", [
+		...opened(1, 1),
+		step("r1", "s1", 2, [text("It is good.")]),
+		{ kind: "message", id: "j1", at: 3, engine: true, text: "Not JSON." },
+		bound("j1", "r1", false),
+		{ kind: "messageTaken", message: "j1", after: "s1" },
+		step("r1", "s2", 4, [text("{}")]),
+		settled("r1", 5),
+	]),
 	handoff("a-working-run-is-unfinished", [...ran(1, 1), ...opened(2, 10), step("r2", "s2", 11)]),
 	handoff("a-stopped-run-is-unfinished", [...opened(1, 1), step("r1", "s1", 2), settled("r1", 3, "stopped")]),
 	handoff("a-parked-runs-question-closes-it", [

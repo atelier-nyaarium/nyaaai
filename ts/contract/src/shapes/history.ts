@@ -41,7 +41,14 @@ export const HistoryMessages = z.object({
 	after: z.string().exactOptional(),
 	/** They trail the run. */
 	last: z.literal(true).exactOptional(),
-	messages: z.array(z.object({ id: z.string(), text: z.string() })),
+	messages: z.array(
+		z.object({
+			id: z.string(),
+			/** Made by the engine, not a person. */
+			engine: z.literal(true).exactOptional(),
+			text: z.string(),
+		}),
+	),
 });
 export type HistoryMessages = z.infer<typeof HistoryMessages>;
 

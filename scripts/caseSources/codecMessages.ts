@@ -163,10 +163,7 @@ const requests: CaseSource[] = [
 		schema: TITLE_SCHEMA,
 		summary: "Earlier.",
 	}),
-	asks("messages-schema-refused-by-ref", messages(), {
-		schema: { name: "tree", json: { $ref: "#/$defs/node", $defs: { node: { type: "object" } } } },
-	}),
-	asks("messages-schema-refused-optional-field", messages(), {
+	asks("messages-schema-beyond-strict-in-prompt", messages(), {
 		schema: { name: "pick", json: { type: "object", properties: { a: { type: "string" } } } },
 	}),
 	// Thinking and effort follow the model.

@@ -46,7 +46,7 @@ export function numberOf(value: unknown): number | undefined {
 }
 
 export function schemaPrompt(json: Record<string, unknown>): string {
-	return `Answer with one JSON object matching this JSON Schema, and nothing else:\n${stringifyJson(json)}`;
+	return `The final answer is one JSON value matching this JSON Schema, and nothing else:\n${stringifyJson(json)}`;
 }
 
 /** System, summary, prompt schema. */

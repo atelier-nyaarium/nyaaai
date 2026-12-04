@@ -170,16 +170,11 @@ impl<C: Clock + Send + Sync> ChatDialect for OpenCodeDialect<C> {
         }
     }
 
-    fn schema(&self, json: &Object) -> Result<Option<Object>, String> {
-        let structured = self
-            .facts
+    fn schema(&self, json: &Object) -> Option<Object> {
+        self.facts
             .as_ref()
-            .is_some_and(|facts| facts.api.structured);
-        if structured {
-            strict_schema(json).map(Some)
-        } else {
-            Ok(None)
-        }
+            .filter(|facts| facts.api.structured)
+            .and_then(|_| strict_schema(json))
     }
 
     fn tool_choice(&self, name: &str) -> ToolChoiceRule {

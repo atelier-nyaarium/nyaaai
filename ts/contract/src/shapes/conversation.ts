@@ -20,6 +20,8 @@ export const ToolListing = z.object({
 	inputSchema: z.record(z.string(), z.unknown()),
 	/** Runs beside the calls around it. */
 	concurrent: z.literal(true).exactOptional(),
+	/** A call ends the run to ask a person; the host is not asked to run it. */
+	parks: z.literal(true).exactOptional(),
 });
 export type ToolListing = z.infer<typeof ToolListing>;
 
@@ -39,6 +41,14 @@ export const ConversationOptions = z.object({
 	stepCap: z.int().min(1).exactOptional(),
 });
 export type ConversationOptions = z.infer<typeof ConversationOptions>;
+
+/** The shape a run's final answer must hold. */
+export const AnswerSpec = z.object({
+	name: z.string(),
+	/** JSON Schema. */
+	schema: z.record(z.string(), z.unknown()),
+});
+export type AnswerSpec = z.infer<typeof AnswerSpec>;
 
 export const MessageInput = z.object({
 	text: z.string(),
@@ -126,6 +136,14 @@ export const TurnResult = z.object({
 	finish: z.string().exactOptional(),
 	/** When stopped. */
 	stopped: StopReason.exactOptional(),
+	/** The checked answer, of a run with an answer schema. */
+	answer: z.unknown().exactOptional(),
+	/** What a parked run asks. */
+	question: z.string().exactOptional(),
+	/** Why the last answer failed its schema. */
+	issues: z.array(z.string()).exactOptional(),
+	/** That answer's text. */
+	last: z.string().exactOptional(),
 });
 export type TurnResult = z.infer<typeof TurnResult>;
 
@@ -145,6 +163,7 @@ export const conversationSet = shapeSet("conversation", {
 	ToolListing,
 	PromptSection,
 	ConversationOptions,
+	AnswerSpec,
 	MessageInput,
 	ToolCall,
 	ToolAnswer,

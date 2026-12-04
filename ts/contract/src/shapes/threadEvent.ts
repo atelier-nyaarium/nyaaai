@@ -56,6 +56,8 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		kind: z.literal("message"),
 		id: z.string(),
 		at: z.number(),
+		/** Made by the engine, not a person. */
+		engine: z.literal(true).exactOptional(),
 		text: z.string(),
 		files: z.string().exactOptional(),
 		note: z.string().exactOptional(),

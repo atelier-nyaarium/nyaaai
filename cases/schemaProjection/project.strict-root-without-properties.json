@@ -11,10 +11,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": {
-			"type": "object",
-			"additionalProperties": false
-		},
-		"refusal": null
+		"output": null
 	}
 }

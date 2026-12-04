@@ -16,7 +16,6 @@
 		"output": {
 			"type": "string",
 			"format": "uri"
-		},
-		"refusal": null
+		}
 	}
 }

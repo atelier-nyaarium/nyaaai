@@ -44,7 +44,6 @@
 				"b"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

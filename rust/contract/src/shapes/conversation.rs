@@ -15,6 +15,7 @@ pub struct ToolListing {
     pub description: String,
     pub input_schema: Record<Value>,
     pub concurrent: Option<()>,
+    pub parks: Option<()>,
 }
 
 impl Shape for ToolListing {
@@ -28,11 +29,15 @@ impl Shape for ToolListing {
         let concurrent = shape::optional(object, "concurrent", at, |value, at| {
             shape::is_flag(value, at, true)
         })?;
+        let parks = shape::optional(object, "parks", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         Ok(Self {
             name,
             description,
             input_schema,
             concurrent,
+            parks,
         })
     }
 
@@ -46,6 +51,9 @@ impl Shape for ToolListing {
         );
         if self.concurrent.is_some() {
             object.insert("concurrent", Value::Bool(true));
+        }
+        if self.parks.is_some() {
+            object.insert("parks", Value::Bool(true));
         }
         Value::Object(object)
     }
@@ -131,6 +139,33 @@ impl Shape for ConversationOptions {
         if let Some(held) = &self.step_cap {
             object.insert("stepCap", Value::Number(*held as f64));
         }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnswerSpec {
+    pub name: String,
+    pub schema: Record<Value>,
+}
+
+impl Shape for AnswerSpec {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let schema = shape::required(object, "schema", at, |value, at| {
+            shape::record(value, at, shape::any)
+        })?;
+        Ok(Self { name, schema })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert(
+            "schema",
+            shape::record_value(&self.schema, |held| held.clone()),
+        );
         Value::Object(object)
     }
 }
@@ -775,6 +810,10 @@ pub struct TurnResult {
     pub outcome: crate::shapes::thread::TurnOutcome,
     pub finish: Option<String>,
     pub stopped: Option<StopReason>,
+    pub answer: Option<Value>,
+    pub question: Option<String>,
+    pub issues: Option<Vec<String>>,
+    pub last: Option<String>,
 }
 
 impl Shape for TurnResult {
@@ -789,11 +828,21 @@ impl Shape for TurnResult {
         )?;
         let finish = shape::optional(object, "finish", at, shape::text)?;
         let stopped = shape::optional(object, "stopped", at, StopReason::decode_at)?;
+        let answer = shape::optional(object, "answer", at, shape::any)?;
+        let question = shape::optional(object, "question", at, shape::text)?;
+        let issues = shape::optional(object, "issues", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let last = shape::optional(object, "last", at, shape::text)?;
         Ok(Self {
             run_id,
             outcome,
             finish,
             stopped,
+            answer,
+            question,
+            issues,
+            last,
         })
     }
 
@@ -806,6 +855,21 @@ impl Shape for TurnResult {
         }
         if let Some(held) = &self.stopped {
             object.insert("stopped", held.encode());
+        }
+        if let Some(held) = &self.answer {
+            object.insert("answer", held.clone());
+        }
+        if let Some(held) = &self.question {
+            object.insert("question", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.issues {
+            object.insert(
+                "issues",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.last {
+            object.insert("last", Value::from(held.as_str()));
         }
         Value::Object(object)
     }
@@ -858,6 +922,7 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "ConversationOptions" => {
             ConversationOptions::decode_at(value, at).map(|held| held.encode())
         }
+        "AnswerSpec" => AnswerSpec::decode_at(value, at).map(|held| held.encode()),
         "MessageInput" => MessageInput::decode_at(value, at).map(|held| held.encode()),
         "ToolCall" => ToolCall::decode_at(value, at).map(|held| held.encode()),
         "ToolAnswer" => ToolAnswer::decode_at(value, at).map(|held| held.encode()),

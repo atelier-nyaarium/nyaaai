@@ -10,7 +10,7 @@ use nyaaai_contract::shapes::conversation::{
 };
 use nyaaai_contract::shapes::step::ToolSpec;
 use nyaaai_contract::shapes::thread::CallStatus;
-use nyaaai_contract::strict_schema::{normalize_schema, validate};
+use nyaaai_contract::strict_schema::{Issue, normalize_schema, validate};
 
 use crate::prompts::{
     MALFORMED_INPUT_FIX, UNKNOWN_TOOL_FIX, invalid_input_fix, malformed_input, refusal_text,
@@ -86,6 +86,21 @@ fn path_text(path: &[PathPart]) -> String {
         .join(".")
 }
 
+/// One line an issue, its path first.
+pub fn issue_lines(issues: &[Issue]) -> Vec<String> {
+    issues
+        .iter()
+        .map(|issue| {
+            let path = path_text(&issue.path);
+            if path.is_empty() {
+                format!("{}.", issue.message)
+            } else {
+                format!("{path}: {}.", issue.message)
+            }
+        })
+        .collect()
+}
+
 /// A call's input, parsed and held to its listing's schema; else the refusal the model is told.
 pub fn checked_input(tool: Option<&Tool>, name: &str, arguments_text: &str) -> CheckedInput {
     let Some(tool) = tool else {
@@ -102,21 +117,14 @@ pub fn checked_input(tool: Option<&Tool>, name: &str, arguments_text: &str) -> C
             MALFORMED_INPUT_FIX.to_owned(),
         );
     };
-    let input = without_nulls(&tool.listing.input_schema, &parsed);
+    let input = without_nulls(&tool.schema, &parsed);
     let issues = validate(&tool.schema, &input);
     if issues.is_empty() {
         return CheckedInput::Ok(input);
     }
-    let lines: Vec<String> = issues
-        .iter()
-        .map(|issue| {
-            let path = path_text(&issue.path);
-            if path.is_empty() {
-                format!("{}.", issue.message)
-            } else {
-                format!("{path}: {}.", issue.message)
-            }
-        })
-        .collect();
-    refusal("invalidInput", lines.join("\n"), invalid_input_fix(name))
+    refusal(
+        "invalidInput",
+        issue_lines(&issues).join("\n"),
+        invalid_input_fix(name),
+    )
 }

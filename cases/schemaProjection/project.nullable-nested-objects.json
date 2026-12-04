@@ -71,7 +71,6 @@
 			"required": [
 				"outer"
 			]
-		},
-		"refusal": null
+		}
 	}
 }

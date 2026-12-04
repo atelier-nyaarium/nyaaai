@@ -1,0 +1,112 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.handoff",
+	"name": "handoff-a-correction-is-not-handed-over",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "It is good."
+					}
+				]
+			},
+			{
+				"kind": "message",
+				"id": "j1",
+				"at": 3,
+				"engine": true,
+				"text": "Not JSON."
+			},
+			{
+				"kind": "messageBound",
+				"message": "j1",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "messageTaken",
+				"message": "j1",
+				"after": "s1"
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r1",
+				"at": 4,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "{}"
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 5,
+				"end": "done"
+			}
+		]
+	},
+	"expected": {
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"entries": [
+				{
+					"kind": "message",
+					"text": "m1"
+				},
+				{
+					"kind": "answer",
+					"text": "It is good."
+				},
+				{
+					"kind": "answer",
+					"text": "{}"
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	}
+}

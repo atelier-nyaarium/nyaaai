@@ -65,7 +65,7 @@
 			"path": "/openai/v1/responses",
 			"body": {
 				"model": "gpt-6-luna",
-				"instructions": "Rules.\n\nAnswer with one JSON object matching this JSON Schema, and nothing else:\n{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\"}},\"required\":[\"title\"]}",
+				"instructions": "Rules.\n\nThe final answer is one JSON value matching this JSON Schema, and nothing else:\n{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\"}},\"required\":[\"title\"]}",
 				"input": [
 					{
 						"type": "message",

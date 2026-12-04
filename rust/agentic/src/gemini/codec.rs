@@ -236,11 +236,11 @@ fn choice_of(choice: &[String], name: &str) -> Option<Value> {
 }
 
 /// Catalog gates optional fields.
-fn body_of(facts: Option<&CodecFacts>, request: &CanonicalRequest) -> Result<Value, String> {
+fn body_of(facts: Option<&CodecFacts>, request: &CanonicalRequest) -> Value {
     let api = facts.map(|facts| &facts.api);
     let efforts = facts.map_or(&[][..], |facts| &facts.efforts);
     let enforced = match &request.schema {
-        Some(schema) if api.is_some_and(|api| api.structured) => Some(strict_schema(&schema.json)?),
+        Some(schema) if api.is_some_and(|api| api.structured) => strict_schema(&schema.json),
         _ => None,
     };
     let prompted = request
@@ -299,7 +299,7 @@ fn body_of(facts: Option<&CodecFacts>, request: &CanonicalRequest) -> Result<Val
     if !generation.is_empty() {
         body.insert("generationConfig", Value::Object(generation));
     }
-    Ok(Value::Object(body))
+    Value::Object(body)
 }
 
 /// Output includes thoughts.
@@ -629,7 +629,7 @@ impl<H: Host> Codec for GeminiCodec<H> {
         }
         Ok(Encoded {
             path: format!("{}/models/{model}:{method}", self.host.prefix()),
-            body: body_of(self.facts.as_ref(), request)?,
+            body: body_of(self.facts.as_ref(), request),
             headers: Some(headers),
         })
     }

@@ -298,8 +298,8 @@ impl ChatDialect for OpenRouterDialect {
         Some(vec![Value::Object(part)])
     }
 
-    fn schema(&self, json: &Object) -> Result<Option<Object>, String> {
-        strict_schema(json).map(Some)
+    fn schema(&self, json: &Object) -> Option<Object> {
+        strict_schema(json)
     }
 
     fn usage(&self, usage: &Usage) -> NormalizedUsage {

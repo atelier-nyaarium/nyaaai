@@ -1,5 +1,18 @@
 //! Generated from prompts/agentic by scripts/contract.ts. Do not edit.
 
+/// prompts/agentic/answer-correction.md
+pub fn answer_correction(issues: &str) -> String {
+    [
+        "The answer does not match its schema:\u{a}",
+        issues,
+        "\u{a}\u{a}Send the whole corrected answer.",
+    ]
+    .concat()
+}
+
+/// prompts/agentic/answer-not-json.md
+pub const ANSWER_NOT_JSON: &str = "The answer is not valid JSON.";
+
 /// prompts/agentic/history-summary.md
 pub fn history_summary(summary: &str) -> String {
     ["# Summary of Older History\u{a}\u{a}", summary, ""].concat()
@@ -18,6 +31,12 @@ pub const MALFORMED_INPUT_FIX: &str =
 pub fn malformed_input(name: &str) -> String {
     ["The arguments for ", name, " are not valid JSON."].concat()
 }
+
+/// prompts/agentic/not-run.md
+pub const NOT_RUN: &str = "Not run: the run ended to ask first.";
+
+/// prompts/agentic/parked-result.md
+pub const PARKED_RESULT: &str = "The run ended here to ask. The next message answers.";
 
 /// prompts/agentic/prompt-section.md
 pub fn prompt_section(title: &str, body: &str) -> String {

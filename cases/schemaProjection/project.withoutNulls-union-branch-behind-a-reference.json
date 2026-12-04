@@ -1,0 +1,35 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "schemaProjection.project",
+	"name": "withoutNulls-union-branch-behind-a-reference",
+	"input": {
+		"projection": "withoutNulls",
+		"schema": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/Spot"
+				},
+				{
+					"type": "string"
+				}
+			],
+			"$defs": {
+				"Spot": {
+					"type": "object",
+					"properties": {
+						"line": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"value": {
+			"line": null
+		}
+	},
+	"expected": {
+		"output": {}
+	}
+}

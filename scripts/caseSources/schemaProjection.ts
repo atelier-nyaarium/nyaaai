@@ -50,6 +50,23 @@ const FILLED = {
 	required: [],
 };
 
+/** Each object is 32 steps below the last: the eighth is at step 256. */
+const DEEP = {
+	type: "array",
+	items: { $ref: "#/$defs/r0" },
+	$defs: {
+		...Object.fromEntries(Array.from({ length: 30 }, (_, at) => [`r${at}`, { $ref: `#/$defs/r${at + 1}` }])),
+		r30: {
+			type: "object",
+			properties: {
+				note: str,
+				leaf: { type: "object", properties: { note: str } },
+				next: { $ref: "#/$defs/r0" },
+			},
+		},
+	},
+};
+
 type Node = { value: string; next: Node | null };
 const List: z.ZodType<Node> = z.lazy(() => z.object({ value: z.string(), next: List.nullable() }));
 
@@ -206,7 +223,63 @@ export const schemaProjectionCases: CaseSource[] = [
 
 	// Without nulls.
 	without("filled-optionals", FILLED, { note: null, items: [{ tag: null }], at: { line: null } }),
-	without("union-node-as-sent", FILLED, { at: null, items: [null, { tag: "x" }], note: "kept" }),
+	without("null-for-a-union-without-null", FILLED, { at: null, items: [null, { tag: "x" }], note: "kept" }),
+	without(
+		"union-takes-the-first-branch-that-holds",
+		{
+			anyOf: [
+				{ type: "object", properties: { kind: { const: "a" }, note: str }, required: ["kind"] },
+				{ type: "object", properties: { kind: { const: "b" }, size: str }, required: ["kind"] },
+			],
+		},
+		{ kind: "b", size: null },
+	),
+	without(
+		"one-of-keeps-a-null-it-holds",
+		{
+			oneOf: [
+				{ type: "object", properties: { note: str } },
+				{ type: "object", properties: { note: { type: "null" } }, required: ["note"] },
+			],
+		},
+		{ note: null },
+	),
+	without(
+		"nullable-object-field",
+		{
+			type: "object",
+			properties: { at: { anyOf: [{ type: "object", properties: { line: str } }, { type: "null" }] } },
+			required: ["at"],
+		},
+		{ at: { line: null } },
+	),
+	without(
+		"union-branch-behind-a-reference",
+		{
+			anyOf: [{ $ref: "#/$defs/Spot" }, str],
+			$defs: { Spot: { type: "object", properties: { line: str } } },
+		},
+		{ line: null },
+	),
+	without(
+		"union-branch-holding-a-reference",
+		{
+			anyOf: [
+				{ type: "object", properties: { id: { $ref: "#/$defs/Id" }, a: str }, required: ["id"] },
+				{ type: "object", properties: { id: str, b: str }, required: ["id"] },
+			],
+			$defs: { Id: { type: "integer" } },
+		},
+		{ id: "x", b: null },
+	),
+	without(
+		"no-branch-holds-the-value",
+		{ anyOf: [{ type: "object", properties: { a: str, b: str }, required: ["a"] }, str] },
+		{ a: 1, b: null },
+	),
+	without("past-the-depth-limit-stays", DEEP, [
+		{ next: { next: { next: { next: { next: { next: { next: { note: null, leaf: { note: null } } } } } } } } },
+	]),
 	without(
 		"required-null-stays",
 		{ type: "object", properties: { a: str, b: str }, required: ["a"] },
@@ -347,12 +420,6 @@ export const schemaProjectionCases: CaseSource[] = [
 	strict("refuses-tuple", sent(z.object({ pair: z.tuple([z.string(), z.number()]) }))),
 	strict("refuses-ref", { type: "object", properties: { a: { $ref: "#/$defs/A" } }, required: ["a"] }),
 	strict("refuses-defs", { type: "object", properties: { a: str }, required: ["a"], $defs: { A: str } }),
-	strict("refuses-defs-before-ref", {
-		type: "object",
-		properties: { a: { $ref: "#/$defs/A" } },
-		required: ["a"],
-		$defs: { A: str },
-	}),
 	strict("refuses-prefix-items", {
 		type: "object",
 		properties: { a: { type: "array", prefixItems: [str, { type: "number" }] } },
@@ -370,7 +437,6 @@ export const schemaProjectionCases: CaseSource[] = [
 		properties: { a: { anyOf: [str, { type: "object", properties: { b: str } }] } },
 		required: ["a"],
 	}),
-	strict("refuses-first-optional", { type: "object", properties: { a: str, b: str, c: str }, required: ["a"] }),
 	strict("refuses-without-required", { type: "object", properties: { only: str } }),
 	strict("refuses-in-items", {
 		type: "object",
@@ -389,5 +455,4 @@ export const schemaProjectionCases: CaseSource[] = [
 		required: ["outer"],
 	}),
 	strict("refuses-ref-beside-properties", { type: "object", properties: { a: str }, required: ["a"], $ref: "#" }),
-	strict("refuses-optional-property-name-with-backtick", { type: "object", properties: { "a`b": str } }),
 ];

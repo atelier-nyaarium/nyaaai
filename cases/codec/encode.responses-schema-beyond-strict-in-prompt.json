@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "codec.encode",
-	"name": "responses-schema-refused-optional-field",
+	"name": "responses-schema-beyond-strict-in-prompt",
 	"input": {
 		"codec": {
 			"family": "responses",
@@ -58,7 +58,28 @@
 		"mode": "complete"
 	},
 	"expected": {
-		"encoded": null,
-		"refusal": "A strict json_schema cannot carry an optional field `a`; make it `.nullable()`, which is what strict mode sends."
+		"encoded": {
+			"path": "/openai/v1/responses",
+			"body": {
+				"model": "gpt-6-luna",
+				"instructions": "Rules.\n\nThe final answer is one JSON value matching this JSON Schema, and nothing else:\n{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"string\"}}}",
+				"input": [
+					{
+						"type": "message",
+						"role": "user",
+						"content": "Hi"
+					}
+				],
+				"store": false,
+				"include": [
+					"reasoning.encrypted_content"
+				],
+				"stream": false
+			},
+			"headers": {
+				"x-opencode-session": "root-1"
+			}
+		},
+		"refusal": null
 	}
 }

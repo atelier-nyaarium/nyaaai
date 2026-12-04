@@ -2,6 +2,7 @@
 
 import type { Ids } from "@nyaaai/contract/id";
 import type {
+	AnswerSpec,
 	ConversationOptions,
 	ConversationRefusal,
 	LiveFrame,
@@ -20,6 +21,7 @@ import type { Plan } from "../provider/resolver";
 import { applyEvent } from "../thread/apply";
 import { branchOf } from "../thread/branch";
 import { knownEntries, planCut, redoable, rewindable, workingRun } from "../thread/entries";
+import { answerProblems } from "./answer";
 import { type RunEnded, type RunPort, workRun } from "./run";
 
 ////////////////////////////////
@@ -59,6 +61,8 @@ export interface ConversationDeps {
 export interface SendOptions {
 	/** The run stops after this long. */
 	deadlineMs?: number;
+	/** The final answer holds this, or the run ends `schemaFailed`. */
+	answer?: AnswerSpec;
 }
 
 export type Refused = { ok: false; refusal: ConversationRefusal };
@@ -107,6 +111,8 @@ export class Conversation {
 	async send(input: MessageInput, options: SendOptions = {}): Promise<Sent> {
 		if (this.broken !== undefined) throw this.broken.error;
 		if (this.busy()) return { ok: false, refusal: "busy" };
+		const problems = options.answer === undefined ? [] : answerProblems(options.answer);
+		if (problems.length > 0) throw new Error(`The answer schema cannot be checked. ${problems.join(" ")}`);
 		const { ids, scheduler } = this.d;
 		const { model, effort } = this.thread;
 		const runId = ids.newId();
@@ -118,13 +124,13 @@ export class Conversation {
 		const signal = limit?.signal ?? stop.signal;
 		const run: Working = { id: runId, stop, signal, waiting: [], taking: true, closed: false };
 		this.working = run;
-		const closed = (outcome: TurnOutcome) => {
+		const closed = (outcome: TurnOutcome, held: RunEnded["held"] = {}) => {
 			run.taking = false;
 			run.closed = true;
 			const now = scheduler.nowMs();
 			return this.fromRun(() =>
 				this.land(
-					{ kind: "turnEnd", id: ids.newId(), runId: run.id, at: now, outcome },
+					{ kind: "turnEnd", id: ids.newId(), runId: run.id, at: now, outcome, ...held },
 					{ kind: "runSettled", runId: run.id, at: now, end: outcome },
 				),
 			);
@@ -146,7 +152,7 @@ export class Conversation {
 
 			let ended: RunEnded;
 			try {
-				ended = await workRun(this.port(run, signal, () => limit?.ended()));
+				ended = await workRun(this.port(run, signal, () => limit?.ended(), options.answer));
 			} catch (error) {
 				if (this.broken === undefined) await closed("failed");
 				throw error;
@@ -154,7 +160,8 @@ export class Conversation {
 			if (signal.aborted) run.stopped ??= limit?.ended() === "deadline" ? "deadline" : "person";
 			const { stopped } = run;
 			const outcome = stopped === undefined ? ended.outcome : "stopped";
-			await closed(outcome);
+			const held = stopped === undefined ? ended.held : undefined;
+			await closed(outcome, held);
 			return {
 				ok: true,
 				result: {
@@ -162,6 +169,7 @@ export class Conversation {
 					outcome,
 					...(outcome === "done" && ended.finish !== undefined ? { finish: ended.finish } : {}),
 					...(stopped === undefined ? {} : { stopped }),
+					...held,
 				},
 			};
 		} finally {
@@ -254,7 +262,12 @@ export class Conversation {
 		return this.working !== undefined || workingRun(this.thread) !== undefined;
 	}
 
-	private port(run: Working, signal: AbortSignal, ended: () => "deadline" | "caller" | undefined): RunPort {
+	private port(
+		run: Working,
+		signal: AbortSignal,
+		ended: () => "deadline" | "caller" | undefined,
+		answer: AnswerSpec | undefined,
+	): RunPort {
 		const { engine, host, scheduler, ids, options } = this.d;
 		return {
 			engine,
@@ -273,6 +286,17 @@ export class Conversation {
 			take: (after) => {
 				const taken = run.waiting.splice(0);
 				return { taken, land: () => this.takeAll(taken, after) };
+			},
+			answer,
+			correct: (text, after) => {
+				const message = ids.newId();
+				return this.fromRun(() =>
+					this.land(
+						{ kind: "message", id: message, at: scheduler.nowMs(), engine: true, text },
+						{ kind: "messageBound", message, runId: run.id, startsRun: false },
+						{ kind: "messageTaken", message, after },
+					),
+				);
 			},
 			capped: () => {
 				run.stopped ??= "stepCap";

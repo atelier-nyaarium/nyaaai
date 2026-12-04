@@ -15,7 +15,6 @@
 		"output": {
 			"type": "object",
 			"description": "Free."
-		},
-		"refusal": null
+		}
 	}
 }

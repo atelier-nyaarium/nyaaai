@@ -17,8 +17,8 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::conversation::{
-    ConversationOptions, ConversationRefusal, LiveFrame, MessageInput, StopReason, ToolAnswer,
-    ToolCall, TurnResult,
+    AnswerSpec, ConversationOptions, ConversationRefusal, LiveFrame, MessageInput, StopReason,
+    ToolAnswer, ToolCall, TurnResult,
 };
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
@@ -31,7 +31,8 @@ use nyaaai_contract::shapes::thread_event::{
 };
 use nyaaai_contract::time::{Deadline, Ended as LimitEnd, Scheduler, deadline};
 
-use super::run::work_run;
+use super::answer::answer_problems;
+use super::run::{Held, work_run};
 use crate::engine::Engine;
 use crate::lifecycle::lifecycle::{CallEnd, RunRoute};
 use crate::provider::resolver::Planned;
@@ -131,10 +132,12 @@ pub struct ConversationDeps {
     pub options: ConversationOptions,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SendOptions {
     /// The run stops after this long.
     pub deadline_ms: Option<i64>,
+    /// The final answer holds this, or the run ends `schemaFailed`.
+    pub answer: Option<AnswerSpec>,
 }
 
 struct WorkingState {
@@ -280,6 +283,7 @@ fn message_event(id: &str, at: f64, input: MessageInput) -> ThreadEvent {
     ThreadEvent::Message(ThreadEventMessage {
         id: id.to_owned(),
         at,
+        engine: None,
         text: input.text,
         files: input.files,
         note: input.note,
@@ -300,7 +304,7 @@ fn run_end(outcome: TurnOutcome) -> RunEnd {
 }
 
 /// Decides the run's end and queues it as one item, at rest.
-fn closed(inner: &Arc<Inner>, run: &Working, outcome: TurnOutcome) -> Waiter {
+fn closed(inner: &Arc<Inner>, run: &Working, outcome: TurnOutcome, held: Held) -> Waiter {
     {
         let mut state = run.state();
         state.taking = false;
@@ -313,10 +317,10 @@ fn closed(inner: &Arc<Inner>, run: &Working, outcome: TurnOutcome) -> Waiter {
             run_id: run.id.clone(),
             at: now,
             outcome,
-            answer: None,
-            question: None,
-            issues: None,
-            last: None,
+            answer: held.answer,
+            question: held.question,
+            issues: held.issues,
+            last: held.last,
         }),
         ThreadEvent::RunSettled(ThreadEventRunSettled {
             run_id: run.id.clone(),
@@ -565,6 +569,7 @@ pub struct RunPort {
     inner: Arc<Inner>,
     run: Arc<Working>,
     limit: Option<Arc<Deadline>>,
+    answer: Option<AnswerSpec>,
 }
 
 impl RunPort {
@@ -689,6 +694,32 @@ impl RunPort {
         self.inner.from_run(Item::Land(events))
     }
 
+    /// What the final answer must hold.
+    pub fn answer(&self) -> Option<&AnswerSpec> {
+        self.answer.as_ref()
+    }
+
+    /// Records an engine's message after that step, taken at once, as one item.
+    pub fn correct(&self, text: String, after: &str) -> Waiter {
+        let message = self.new_id();
+        self.inner.from_run(Item::Land(VecDeque::from([
+            ThreadEvent::Message(ThreadEventMessage {
+                id: message.clone(),
+                at: self.now(),
+                engine: Some(()),
+                text,
+                files: None,
+                note: None,
+                slots: None,
+            }),
+            bound(&message, &self.run.id, false),
+            ThreadEvent::MessageTaken(ThreadEventMessageTaken {
+                message,
+                after: Some(after.to_owned()),
+            }),
+        ])))
+    }
+
     /// The step cap ended the run.
     pub fn capped(&self) {
         let mut state = self.run.state();
@@ -761,6 +792,16 @@ impl Conversation {
         if inner.busy() {
             return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
         }
+        let problems = options
+            .answer
+            .as_ref()
+            .map_or_else(Vec::new, answer_problems);
+        if !problems.is_empty() {
+            let listed = problems.join(" ");
+            return Box::pin(async move {
+                Err(format!("The answer schema cannot be checked. {listed}").into())
+            });
+        }
         let (model, effort) = {
             let thread = inner.thread();
             (thread.model.clone(), thread.effort.clone())
@@ -816,12 +857,13 @@ impl Conversation {
                 inner: Arc::clone(&inner),
                 run: Arc::clone(&run),
                 limit: limit.clone(),
+                answer: options.answer,
             };
             let ended = match work_run(&port).await {
                 Ok(ended) => ended,
                 Err(error) => {
                     if inner.broken().is_none() {
-                        closed(&inner, &run, TurnOutcome::Failed).await?;
+                        closed(&inner, &run, TurnOutcome::Failed, Held::default()).await?;
                     }
                     return Err(error);
                 }
@@ -840,12 +882,12 @@ impl Conversation {
                 }
                 state.stopped
             };
-            let outcome = if stopped.is_some() {
-                TurnOutcome::Stopped
+            let (outcome, held) = if stopped.is_some() {
+                (TurnOutcome::Stopped, Held::default())
             } else {
-                ended.outcome
+                (ended.outcome, ended.held)
             };
-            closed(&inner, &run, outcome).await?;
+            closed(&inner, &run, outcome, held.clone()).await?;
             Ok(Ok(TurnResult {
                 run_id: run.id.clone(),
                 outcome,
@@ -855,6 +897,10 @@ impl Conversation {
                     None
                 },
                 stopped,
+                answer: held.answer,
+                question: held.question,
+                issues: held.issues,
+                last: held.last,
             }))
         })
     }

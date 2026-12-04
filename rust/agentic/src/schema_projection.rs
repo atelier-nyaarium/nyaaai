@@ -1,6 +1,7 @@
 //! Provider JSON schema projections.
 
 use nyaaai_contract::json::{Object, Value};
+use nyaaai_contract::strict_schema::{MAX_VALIDATE_DEPTH, validate};
 
 /// JSON Schema nodes.
 pub type Schema = Object;
@@ -169,59 +170,159 @@ pub fn nullable_optionals(schema: &Schema) -> Schema {
     out
 }
 
-/// Drops each null `nullable_optionals` allowed in a tool call; a union node passes as sent.
-pub fn without_nulls(schema: &Schema, value: &Value) -> Value {
-    match value {
-        Value::Array(items) => match schema.get("items").and_then(Value::as_object) {
-            Some(each) => {
-                Value::Array(items.iter().map(|item| without_nulls(each, item)).collect())
-            }
-            None => value.clone(),
-        },
-        Value::Object(object) => {
-            let Some(properties) = schema.get("properties").and_then(Value::as_object) else {
-                return value.clone();
-            };
-            let required = required_of(schema);
-            let mut out = Object::new();
-            for (key, field) in object.iter() {
-                let Some(Value::Object(inner)) = properties.get(key) else {
-                    out.insert(key, field.clone());
-                    continue;
-                };
-                if field.is_null() && !required.contains(&key) && !accepts_null(inner) {
-                    continue;
-                }
-                out.insert(key, without_nulls(inner, field));
-            }
-            Value::Object(out)
+/// Trials a value's unions and references may spend.
+const MAX_TRIALS: usize = 10_000;
+
+/// Unions and references followed at one value.
+const MAX_HOPS: usize = 64;
+
+/// Drops nulls a model may send for an absent field. A union keeps a value it holds as sent, else drops them as the first branch by which it then holds. `schema` is normalized.
+pub fn without_nulls(schema: &Value, value: &Value) -> Value {
+    let Some(node) = schema.as_object() else {
+        return value.clone();
+    };
+    let mut strip = Strip {
+        defs: node.get("$defs"),
+        trials: MAX_TRIALS,
+    };
+    strip.node(node, value, 0, 0)
+}
+
+struct Strip<'a> {
+    defs: Option<&'a Value>,
+    trials: usize,
+}
+
+impl<'a> Strip<'a> {
+    fn definition(&self, reference: &str) -> Option<&'a Schema> {
+        let name = reference.strip_prefix("#/$defs/")?;
+        self.defs?.as_object()?.get(name)?.as_object()
+    }
+
+    fn node(&mut self, node: &'a Schema, value: &Value, hops: usize, depth: usize) -> Value {
+        // `validate` refuses what is deeper.
+        if depth > MAX_VALIDATE_DEPTH {
+            return value.clone();
         }
-        other => other.clone(),
+        if let Some(reference) = node.get("$ref").and_then(Value::as_str) {
+            return match self.definition(reference) {
+                Some(target) if hops < MAX_HOPS => self.node(target, value, hops + 1, depth + 1),
+                _ => value.clone(),
+            };
+        }
+        let properties = node.get("properties").and_then(Value::as_object);
+        if properties.is_none() {
+            let branches = branches_of(node);
+            if !branches.is_empty() {
+                return self.union(node, branches, value, hops, depth);
+            }
+        }
+        match value {
+            Value::Array(items) => match node.get("items").and_then(Value::as_object) {
+                Some(each) => Value::Array(
+                    items
+                        .iter()
+                        .map(|item| self.node(each, item, 0, depth + 1))
+                        .collect(),
+                ),
+                None => value.clone(),
+            },
+            Value::Object(object) => match properties {
+                Some(properties) => self.fields(node, properties, object, depth),
+                None => value.clone(),
+            },
+            other => other.clone(),
+        }
+    }
+
+    fn union(
+        &mut self,
+        node: &'a Schema,
+        branches: Vec<&'a Schema>,
+        value: &Value,
+        hops: usize,
+        depth: usize,
+    ) -> Value {
+        if hops >= MAX_HOPS || !self.spend() {
+            return value.clone();
+        }
+        let mut rooted = node.clone();
+        if let Some(defs) = self.defs {
+            rooted.insert("$defs", defs.clone());
+        }
+        let rooted = Value::Object(rooted);
+        let holds = |held: &Value| validate(&rooted, held).is_empty();
+        if holds(value) {
+            return value.clone();
+        }
+        for branch in branches {
+            if !self.spend() {
+                break;
+            }
+            let held = self.node(branch, value, hops + 1, depth + 1);
+            if holds(&held) {
+                return held;
+            }
+        }
+        value.clone()
+    }
+
+    /// Whether a trial was left to take.
+    fn spend(&mut self) -> bool {
+        let left = self.trials > 0;
+        self.trials = self.trials.saturating_sub(1);
+        left
+    }
+
+    fn fields(
+        &mut self,
+        node: &'a Schema,
+        properties: &'a Object,
+        object: &Object,
+        depth: usize,
+    ) -> Value {
+        let required = required_of(node);
+        let mut out = Object::new();
+        for (key, field) in object.iter() {
+            let Some(Value::Object(inner)) = properties.get(key) else {
+                out.insert(key, field.clone());
+                continue;
+            };
+            if field.is_null() && !required.contains(&key) && !accepts_null(inner) {
+                continue;
+            }
+            out.insert(key, self.node(inner, field, 0, depth + 1));
+        }
+        Value::Object(out)
     }
 }
 
-/// Closes objects, uses `anyOf`; refuses what strict mode cannot carry.
-fn closed(schema: &Schema) -> Result<Schema, String> {
-    for key in ["$ref", "$defs", "prefixItems"] {
-        if schema.get(key).is_some() {
-            return Err(format!(
-                "A strict json_schema cannot carry `{key}`; reshape the answer without it."
-            ));
-        }
-    }
-    if matches!(schema.get("additionalProperties"), Some(Value::Object(_))) {
-        return Err(
-            "A strict json_schema cannot carry an open record; name its keys as properties."
-                .to_owned(),
-        );
+/// Whether the node takes objects with no fields named and none refused.
+fn open_object(schema: &Schema) -> bool {
+    let object = match schema.get("type") {
+        Some(Value::String(kind)) => kind == "object",
+        Some(Value::Array(kinds)) => kinds.iter().any(|kind| kind.as_str() == Some("object")),
+        _ => false,
+    };
+    let named = matches!(schema.get("properties"), Some(Value::Object(_)));
+    let shut = schema.get("additionalProperties") == Some(&Value::Bool(false));
+    object && !named && !shut
+}
+
+/// Closes objects, uses `anyOf`; `None` for what strict mode cannot carry: a reference, a tuple, `allOf`, an open object, an optional field.
+fn closed(schema: &Schema) -> Option<Schema> {
+    if ["$ref", "$defs", "prefixItems", "allOf"]
+        .iter()
+        .any(|key| schema.get(key).is_some())
+        || matches!(schema.get("additionalProperties"), Some(Value::Object(_)))
+        || open_object(schema)
+    {
+        return None;
     }
     let required = required_of(schema);
     let properties = schema.get("properties").and_then(Value::as_object);
-    let optional = properties.and_then(|held| held.keys().find(|key| !required.contains(key)));
-    if let Some(optional) = optional {
-        return Err(format!(
-            "A strict json_schema cannot carry an optional field `{optional}`; make it `.nullable()`, which is what strict mode sends."
-        ));
+    if properties.is_some_and(|held| held.keys().any(|key| !required.contains(&key))) {
+        return None;
     }
     let mut out = schema.clone();
     if let Some(items) = schema.get("items").and_then(Value::as_object) {
@@ -233,7 +334,7 @@ fn closed(schema: &Schema) -> Result<Schema, String> {
         let mapped = branches
             .into_iter()
             .map(|branch| closed(branch).map(Value::Object))
-            .collect::<Result<Vec<_>, _>>()?;
+            .collect::<Option<Vec<_>>>()?;
         out.insert("anyOf", Value::Array(mapped));
     }
     if let Some(properties) = properties {
@@ -248,10 +349,10 @@ fn closed(schema: &Schema) -> Result<Schema, String> {
         out.insert("properties", Value::Object(fields));
         out.insert("additionalProperties", Value::Bool(false));
     }
-    Ok(out)
+    Some(out)
 }
 
-/// What a strict `json_schema` sends. An empty field is `.nullable()`, as the model answers it.
-pub fn strict_schema(schema: &Schema) -> Result<Schema, String> {
-    closed(&clean_schema(schema))
+/// What a strict `json_schema` sends, or `None` when strict mode cannot carry it: the schema then goes in the prompt.
+pub fn strict_schema(schema: &Schema) -> Option<Schema> {
+    closed(schema).map(|held| clean_schema(&held))
 }

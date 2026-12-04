@@ -7,20 +7,22 @@ use std::future::poll_fn;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::Poll;
 
+use nyaaai_agentic::conversation::ask::{AskDeps, Question, ask as ask_model};
 use nyaaai_agentic::conversation::conversation::{
     Answered, Conversation, ConversationDeps, ConversationEngine, ConversationError,
     ConversationHost, SendOptions, SharedError, open,
 };
-use nyaaai_agentic::engine::{EngineDeps, KindDeps, compose_engine};
+use nyaaai_agentic::engine::{Engine, EngineDeps, KindDeps, compose_engine};
 use nyaaai_agentic::thread::apply::apply_events;
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::fetch::{Fetch, FetchError, FetchRequest, FetchResponse};
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::id::{CountedIds, Ids};
-use nyaaai_contract::json::{Value, parse_json};
+use nyaaai_contract::json::{Record, Value, parse_json};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::conversation::{LiveFrame, StopReason, ToolAnswer, ToolCall};
 use nyaaai_contract::shapes::history::VisibleFile;
+use nyaaai_contract::shapes::provider::ProviderEntry;
 use nyaaai_contract::shapes::thread_event::ThreadEvent;
 use nyaaai_contract::time::{Clock, Scheduler};
 use nyaaai_testkit::cases::{Outcome, block_on, runtime};
@@ -93,10 +95,19 @@ struct Harness {
 /// The host: every crossing traced, hooks started inside it.
 struct Host(Arc<Harness>);
 
-/// The network: each request traced, then answered by the script.
+/// Told each request's URL and body.
+type Sent = Box<dyn Fn(&str, Value) + Send + Sync>;
+
+/// The network: each request told, then answered by the script.
 struct Watched {
     played: Arc<ScriptedFetch>,
-    harness: Arc<Harness>,
+    sent: Sent,
+}
+
+/// The real engine over the scripted parts.
+struct Scripted {
+    engine: Arc<Engine>,
+    played: Arc<ScriptedFetch>,
 }
 
 ////////////////////////////////
@@ -286,6 +297,7 @@ impl Harness {
                     held.message,
                     SendOptions {
                         deadline_ms: held.deadline_ms.map(|ms| ms as i64),
+                        answer: held.answer,
                     },
                 ),
                 |result, done| ConversationAnswer {
@@ -485,18 +497,123 @@ impl Fetch for Watched {
         let body = request.body.as_deref().map_or(Value::Null, |body| {
             parse_json(body).unwrap_or_else(|| Value::from(body))
         });
-        locked(&self.harness.trace).push(ConversationCrossing::Request(
-            ConversationCrossingRequest {
-                url: request.url.clone(),
-                body,
-            },
-        ));
+        (self.sent)(&request.url, body);
         self.played.fetch(request, cancel)
+    }
+}
+
+impl Scripted {
+    /// `sent` is told each request.
+    fn new<K: Shape>(
+        entries: &[ProviderEntry],
+        keys: &Record<K>,
+        rows: &[String],
+        exchanges: &[ConversationReply],
+        scheduler: &Arc<FakeScheduler>,
+        sent: Sent,
+    ) -> Outcome<Self> {
+        let played = Arc::new(ScriptedFetch::new(
+            exchanges.iter().map(exchange_of).collect(),
+            Arc::clone(scheduler),
+        ));
+        let held_keys = Arc::new(ScriptedEntryKeys::new());
+        for (id, held) in keys.iter() {
+            let entry = entries.iter().find(|each| each.id == id);
+            held_keys.set(id, answer_of(&convert(held)?, entry));
+        }
+        let registry = Arc::new(ScriptedModelRegistry::empty());
+        registry.set_rows(rows_of(rows)?);
+        let script = Script::new(&registry);
+        let host = KindDeps {
+            runtime: runtime(),
+            fetch: Arc::new(Watched {
+                played: Arc::clone(&played),
+                sent,
+            }),
+            // The engine's scheduler replaces this one.
+            scheduler: Arc::new(FakeScheduler::new(Arc::new(TimerWheel::new(0)))),
+            log: Arc::new(|_| {}),
+            user_agent: "cases/1.0".to_owned(),
+            base_url: None,
+            budgets: None,
+        };
+        let engine = Arc::new(compose_engine(
+            EngineDeps {
+                runtime: runtime(),
+                list: Arc::new(ScriptedProviderList::new(entries.to_vec())),
+                keys: held_keys,
+                registry,
+                usage: Arc::new(ScriptedUsageSink::new()),
+                scheduler: scheduler.clone(),
+                kind_deps: Arc::new(move |_| host.clone()),
+                zdr_only: Arc::new(|| true),
+                kinds: Some(stubbed_kinds(&script)),
+                retry: None,
+                budgets: Vec::new(),
+            },
+            &CountedIds::new("gate-"),
+        )?);
+        Ok(Self { engine, played })
+    }
+
+    fn close(&self) -> Outcome<()> {
+        self.engine.dispose();
+        if self.played.waited() > 0 {
+            return Err("two requests reached the network at once".to_owned());
+        }
+        Ok(())
     }
 }
 
 ////////////////////////////////
 //  Cases
+
+pub fn ask(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
+    block_on(asked(input))?
+}
+
+async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
+    let wheel = Arc::new(TimerWheel::new(input.start_ms));
+    let scheduler = Arc::new(FakeScheduler::new(wheel));
+    let requests = Arc::new(Mutex::new(Vec::new()));
+    let told = Arc::clone(&requests);
+    let scripted = Scripted::new(
+        &input.entries,
+        &input.keys,
+        &input.rows,
+        &input.exchanges,
+        &scheduler,
+        Box::new(move |_, body| locked(&told).push(body)),
+    )?;
+    let question = input.question;
+    let asked = ask_model(
+        AskDeps {
+            engine: Arc::clone(&scripted.engine) as Arc<dyn ConversationEngine>,
+            scheduler,
+            ids: Arc::new(CountedIds::new(&input.id_prefix)),
+        },
+        Question {
+            model: question.model,
+            effort: question.effort,
+            use_: question.use_,
+            tag: question.tag,
+            system: question.system,
+            text: question.text,
+            answer: question.answer,
+            deadline_ms: question.deadline_ms.map(|ms| ms as i64),
+            signal: None,
+        },
+    )
+    .await
+    .map_err(|error| error.to_string())?;
+    scripted.close()?;
+    let requests = std::mem::take(&mut *locked(&requests));
+    Ok(ConversationAskResult {
+        requests,
+        result: asked.result,
+        thread: asked.thread,
+    })
+}
 
 pub fn run(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
     block_on(play(input))?
@@ -505,10 +622,6 @@ pub fn run(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
 async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
     let wheel = Arc::new(TimerWheel::new(input.start_ms));
     let scheduler = Arc::new(FakeScheduler::new(Arc::clone(&wheel)));
-    let played = Arc::new(ScriptedFetch::new(
-        input.exchanges.iter().map(exchange_of).collect(),
-        Arc::clone(&scheduler),
-    ));
 
     let mut start = empty();
     start.id.clone_from(&input.thread.id);
@@ -548,47 +661,23 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         states: Mutex::new(input.host.states.iter().cloned().collect()),
     });
 
-    let list = Arc::new(ScriptedProviderList::new(input.entries.clone()));
-    let keys = Arc::new(ScriptedEntryKeys::new());
-    for (id, held) in input.keys.iter() {
-        let entry = input.entries.iter().find(|each| each.id == id);
-        keys.set(id, answer_of(&convert(held)?, entry));
-    }
-    let registry = Arc::new(ScriptedModelRegistry::empty());
-    registry.set_rows(rows_of(&input.rows)?);
-    let script = Script::new(&registry);
-    let host = KindDeps {
-        runtime: runtime(),
-        fetch: Arc::new(Watched {
-            played: Arc::clone(&played),
-            harness: Arc::clone(&harness),
+    let told = Arc::clone(&harness);
+    let scripted = Scripted::new(
+        &input.entries,
+        &input.keys,
+        &input.rows,
+        &input.exchanges,
+        &scheduler,
+        Box::new(move |url, body| {
+            locked(&told.trace).push(ConversationCrossing::Request(ConversationCrossingRequest {
+                url: url.to_owned(),
+                body,
+            }));
         }),
-        // The engine's scheduler replaces this one.
-        scheduler: Arc::new(FakeScheduler::new(Arc::new(TimerWheel::new(0)))),
-        log: Arc::new(|_| {}),
-        user_agent: "cases/1.0".to_owned(),
-        base_url: None,
-        budgets: None,
-    };
-    let engine = Arc::new(compose_engine(
-        EngineDeps {
-            runtime: runtime(),
-            list,
-            keys,
-            registry,
-            usage: Arc::new(ScriptedUsageSink::new()),
-            scheduler: scheduler.clone(),
-            kind_deps: Arc::new(move |_| host.clone()),
-            zdr_only: Arc::new(|| true),
-            kinds: Some(stubbed_kinds(&script)),
-            retry: None,
-            budgets: Vec::new(),
-        },
-        &CountedIds::new("gate-"),
-    )?);
+    )?;
 
     let talk = open(ConversationDeps {
-        engine: Arc::clone(&engine) as Arc<dyn ConversationEngine>,
+        engine: Arc::clone(&scripted.engine) as Arc<dyn ConversationEngine>,
         host: Arc::new(Host(Arc::clone(&harness))),
         scheduler: scheduler as Arc<dyn Scheduler>,
         ids: Arc::clone(&harness.ids) as Arc<dyn Ids + Send + Sync>,
@@ -602,11 +691,8 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         harness.settle(Some(place)).await;
     }
     harness.settle(None).await;
-    engine.dispose();
     *locked(&harness.talk) = None;
-    if played.waited() > 0 {
-        return Err("two requests reached the network at once".to_owned());
-    }
+    scripted.close()?;
     let trace = std::mem::take(&mut *locked(&harness.trace));
     let results = std::mem::take(&mut *locked(&harness.results))
         .into_iter()

@@ -57,10 +57,7 @@
 			"items": [
 				{}
 			],
-			"at": {
-				"line": null
-			}
-		},
-		"refusal": null
+			"at": {}
+		}
 	}
 }

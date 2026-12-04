@@ -50,7 +50,11 @@ export function runEffort(view: ModelView | undefined, wanted: Effort | undefine
 /** The promise, or the signal's reason once it aborts. */
 export function raced<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
 	if (signal === undefined) return promise;
-	signal.throwIfAborted();
+	if (signal.aborted) {
+		// What it fails with later is dropped.
+		promise.catch(() => {});
+		return Promise.reject(signal.reason);
+	}
 	return new Promise<T>((resolve, reject) => {
 		const stop = () => reject(signal.reason);
 		signal.addEventListener("abort", stop, { once: true });

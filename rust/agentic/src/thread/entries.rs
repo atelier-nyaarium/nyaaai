@@ -54,6 +54,25 @@ pub fn is_known(entry: &Entry) -> Option<&KnownEntry> {
     }
 }
 
+/// A record with nothing in it.
+pub fn empty_thread(id: String, at: f64, model: Option<String>, effort: Option<String>) -> Thread {
+    Thread {
+        id,
+        title: String::new(),
+        titled_by: None,
+        model,
+        effort,
+        created_at: at,
+        last_activity: at,
+        branched_from: None,
+        converted_from: None,
+        runs: Vec::new(),
+        entries: Vec::new(),
+        pruned: None,
+        slots: None,
+    }
+}
+
 pub fn known_entries(thread: &Thread) -> impl Iterator<Item = &KnownEntry> {
     thread.entries.iter().filter_map(is_known)
 }

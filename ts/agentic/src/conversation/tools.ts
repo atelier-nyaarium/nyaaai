@@ -5,7 +5,7 @@ import { numberText } from "@nyaaai/contract/number";
 import type { Json } from "@nyaaai/contract/schemaExport";
 import type { ToolAnswer, ToolListing } from "@nyaaai/contract/shapes/conversation";
 import type { ToolSpec } from "@nyaaai/contract/shapes/step";
-import { normalizeSchema, validate } from "@nyaaai/contract/strictSchema";
+import { type Issue, normalizeSchema, validate } from "@nyaaai/contract/strictSchema";
 import {
 	invalidInputFix,
 	malformedInput,
@@ -14,7 +14,7 @@ import {
 	unknownTool,
 	unknownToolFix,
 } from "../prompts";
-import { cleanSchema, nullableOptionals, withoutNulls } from "../schemaProjection";
+import { cleanSchema, nullableOptionals, type Schema, withoutNulls } from "../schemaProjection";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -44,6 +44,14 @@ export function toolsOf(listings: readonly ToolListing[]): Map<string, Tool> {
 	);
 }
 
+/** One line an issue, its path first. */
+export function issueLines(issues: readonly Issue[]): string[] {
+	return issues.map((issue) => {
+		const path = issue.path.map((part) => (typeof part === "number" ? numberText(part) : part)).join(".");
+		return path === "" ? `${issue.message}.` : `${path}: ${issue.message}.`;
+	});
+}
+
 function refusal(code: string, message: string, fix: string): CheckedInput {
 	return {
 		ok: false,
@@ -60,12 +68,8 @@ export function checkedInput(tool: Tool | undefined, name: string, argumentsText
 	if (tool === undefined) return refusal("unknownTool", unknownTool({ name }), unknownToolFix);
 	const parsed = parseJson(argumentsText);
 	if (parsed === undefined) return refusal("malformedInput", malformedInput({ name }), malformedInputFix);
-	const input = withoutNulls(tool.listing.inputSchema, parsed);
+	const input = withoutNulls(tool.schema as Schema, parsed);
 	const issues = validate(tool.schema, input as Json);
 	if (issues.length === 0) return { ok: true, input };
-	const lines = issues.map((issue) => {
-		const path = issue.path.map((part) => (typeof part === "number" ? numberText(part) : part)).join(".");
-		return path === "" ? `${issue.message}.` : `${path}: ${issue.message}.`;
-	});
-	return refusal("invalidInput", lines.join("\n"), invalidInputFix({ name }));
+	return refusal("invalidInput", issueLines(issues).join("\n"), invalidInputFix({ name }));
 }

@@ -99,7 +99,6 @@
 				"url"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

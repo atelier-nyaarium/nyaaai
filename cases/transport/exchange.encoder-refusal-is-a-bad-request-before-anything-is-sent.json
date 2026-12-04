@@ -58,19 +58,47 @@
 				"result": null,
 				"answer": null,
 				"failure": {
-					"category": "badRequest",
-					"status": "badRequest",
-					"message": "A strict json_schema cannot carry an optional field `a`; make it `.nullable()`, which is what strict mode sends."
+					"category": "network",
+					"status": "network",
+					"message": "the script holds no further exchange"
 				},
 				"thrown": null,
 				"aborted": false,
 				"nowMs": 1800000000000
 			}
 		],
-		"requests": [],
-		"log": [],
-		"settled": [],
-		"keyReads": 0,
+		"requests": [
+			{
+				"method": "POST",
+				"url": "https://openrouter.ai/api/v1/chat/completions",
+				"headers": [
+					[
+						"Content-Type",
+						"application/json"
+					],
+					[
+						"Accept",
+						"text/event-stream"
+					],
+					[
+						"Authorization",
+						"Bearer fake-key-one"
+					],
+					[
+						"User-Agent",
+						"lab-app/1.0"
+					]
+				],
+				"body": "{\"model\":\"openai/gpt-6-luna\",\"messages\":[{\"role\":\"system\",\"content\":\"The final answer is one JSON value matching this JSON Schema, and nothing else:\\n{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"a\\\":{\\\"type\\\":\\\"string\\\"}}}\"},{\"role\":\"user\",\"content\":\"Hi\"}],\"stream\":true,\"session_id\":\"root-1\",\"provider\":{\"zdr\":true,\"data_collection\":\"deny\",\"require_parameters\":true}}"
+			}
+		],
+		"log": [
+			"OpenRouter - - -"
+		],
+		"settled": [
+			"openai/gpt-6-luna"
+		],
+		"keyReads": 1,
 		"read": [],
 		"waiting": []
 	}

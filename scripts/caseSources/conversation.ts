@@ -42,6 +42,34 @@ const OPTIONS = {
 
 const PATH_A = '{"path":"a"}';
 
+const ASK = {
+	name: "ask",
+	description: "Asks the person.",
+	inputSchema: {
+		type: "object",
+		properties: { question: { type: "string" }, choices: { type: "array", items: { type: "string" } } },
+		additionalProperties: false,
+	},
+	parks: true,
+};
+
+const ASKS = { ...OPTIONS, tools: [READ, ASK] };
+
+const WHICH = '{"question":"Which one?","choices":null}';
+
+const VERDICT = {
+	name: "verdict",
+	schema: {
+		type: "object",
+		properties: { good: { type: "boolean" }, why: { type: "string" } },
+		required: ["good", "why"],
+		additionalProperties: false,
+	},
+};
+
+const GOOD = '{"good":true,"why":"Short."}';
+const BAD = '{"good":"yes"}';
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -64,6 +92,8 @@ const send = (message: string, deadlineMs?: number): Json => ({
 	message: { text: message },
 	...(deadlineMs === undefined ? {} : { deadlineMs }),
 });
+
+const judge: Json = { kind: "send", message: { text: "Judge it." }, answer: VERDICT };
 
 const onStore = (event: string, nth = 1) => ({ kind: "store", event, nth });
 const onTool = (tool: string, nth = 1) => ({ kind: "tool", tool, nth });
@@ -100,6 +130,25 @@ const run = (name: string, held: Json): CaseSource =>
 		host: { answers: {}, states: [] },
 		steps: [send("Hello.")],
 		hooks: [],
+		...held,
+	});
+
+const ask = (name: string, held: Json, question: Json): CaseSource =>
+	caseOf("conversation.ask")(name, {
+		startMs: START,
+		entries: [A],
+		keys: { a: KEY },
+		rows: [LUNA],
+		exchanges: [],
+		idPrefix: "x",
+		question: {
+			model: LUNA,
+			use: OPTIONS.use,
+			tag: OPTIONS.tag,
+			system: [{ title: "Role", body: "You judge files." }],
+			text: "Is it good?",
+			...question,
+		},
 		...held,
 	});
 
@@ -273,4 +322,80 @@ export const conversationCases: CaseSource[] = [
 			hook(onState(), branch("x2")),
 		],
 	}),
+
+	run("run-a-good-answer-after-a-tool-round-ends-the-run", {
+		exchanges: [calls(["read", PATH_A]), says(GOOD)],
+		host: { answers: { read: [ok("one")] }, states: [] },
+		steps: [judge],
+	}),
+	run("run-an-answer-in-one-fenced-block-is-taken", {
+		exchanges: [says(`\`\`\`json\n${GOOD}\n\`\`\``)],
+		steps: [judge],
+	}),
+	run("run-an-answer-that-is-not-json-is-corrected", {
+		exchanges: [says("It is good."), says(GOOD)],
+		steps: [judge],
+	}),
+	run("run-an-answer-outside-its-schema-is-corrected", {
+		exchanges: [says(BAD), says(GOOD)],
+		steps: [judge],
+	}),
+	run("run-a-third-bad-answer-ends-the-run", {
+		exchanges: [says(BAD), says("It is good."), says(BAD)],
+		steps: [judge],
+	}),
+	run("run-an-answer-schema-that-cannot-be-checked-starts-nothing", {
+		steps: [
+			{
+				kind: "send",
+				message: { text: "Judge it." },
+				answer: { name: "pair", schema: { type: "array", prefixItems: [{ type: "string" }] } },
+			},
+		],
+	}),
+	run("run-a-cut-output-is-never-corrected", { exchanges: [ends("length")], steps: [judge] }),
+	run("run-a-stop-while-a-correction-streams", {
+		exchanges: [says(BAD), says(GOOD)],
+		steps: [judge],
+		hooks: [hook(onLive("stepSnapshot", 2), interrupt)],
+	}),
+	run("run-a-stop-at-a-bad-answer-records-no-correction", {
+		exchanges: [says(BAD)],
+		steps: [judge],
+		hooks: [hook(onStore("stepEnded"), interrupt)],
+	}),
+	run("run-a-steer-waiting-at-a-bad-answer-spends-no-correction", {
+		exchanges: [says(BAD), says(BAD), says(BAD), says(GOOD)],
+		steps: [judge],
+		hooks: [hook(onLive("stepSnapshot"), steer("Be fair."))],
+	}),
+	run("run-the-step-cap-stops-a-correction", {
+		exchanges: [says(BAD)],
+		options: { ...OPTIONS, stepCap: 1 },
+		steps: [judge],
+	}),
+
+	run("run-a-parked-run-asks-and-the-next-send-answers", {
+		exchanges: [calls(["ask", WHICH]), says("B it is.")],
+		options: ASKS,
+		steps: [send("Pick one."), send("B.")],
+	}),
+	run("run-a-parking-input-without-a-question-is-asked-whole", {
+		exchanges: [calls(["ask", '{"choices":["a","b"]}'])],
+		options: ASKS,
+	}),
+	run("run-a-parked-run-owes-no-answer", { exchanges: [calls(["ask", WHICH])], options: ASKS, steps: [judge] }),
+	run("run-a-parking-call-runs-the-calls-before-it-alone", {
+		exchanges: [calls(["read", PATH_A], ["ask", WHICH], ["read", '{"path":"b"}'])],
+		host: { answers: { read: [ok("one")] }, states: [] },
+		options: ASKS,
+	}),
+	run("run-a-refused-parking-call-does-not-park", {
+		exchanges: [calls(["ask", '{"question":3}']), says("Never mind.")],
+		options: ASKS,
+	}),
+
+	ask("ask-an-answer-in-its-shape", { exchanges: [says(GOOD)] }, { answer: VERDICT }),
+	ask("ask-an-answer-never-in-its-shape", { exchanges: [says(BAD), says(BAD), says(BAD)] }, { answer: VERDICT }),
+	ask("ask-a-plain-question", { exchanges: [says("Yes.")] }, {}),
 ];

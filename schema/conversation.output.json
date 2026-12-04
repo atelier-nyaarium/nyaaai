@@ -22,6 +22,10 @@
 				"concurrent": {
 					"type": "boolean",
 					"const": true
+				},
+				"parks": {
+					"type": "boolean",
+					"const": true
 				}
 			},
 			"required": [
@@ -85,6 +89,26 @@
 				"tag",
 				"rules",
 				"tools"
+			],
+			"additionalProperties": false
+		},
+		"AnswerSpec": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"schema": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				}
+			},
+			"required": [
+				"name",
+				"schema"
 			],
 			"additionalProperties": false
 		},
@@ -479,6 +503,19 @@
 				},
 				"stopped": {
 					"$ref": "#/$defs/StopReason"
+				},
+				"answer": {},
+				"question": {
+					"type": "string"
+				},
+				"issues": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"last": {
+					"type": "string"
 				}
 			},
 			"required": [

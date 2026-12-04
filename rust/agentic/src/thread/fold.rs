@@ -169,6 +169,7 @@ pub fn history_of(thread: &Thread) -> History {
                 }
                 let said = HistoryMessagesMessagesItem {
                     id: message.id.clone(),
+                    engine: message.engine,
                     text: message_text(message),
                 };
                 let messages = &mut runs.of(run_id).messages;

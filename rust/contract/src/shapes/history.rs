@@ -211,6 +211,7 @@ impl Shape for HistoryMessages {
 #[derive(Debug, Clone, PartialEq)]
 pub struct HistoryMessagesMessagesItem {
     pub id: String,
+    pub engine: Option<()>,
     pub text: String,
 }
 
@@ -218,13 +219,19 @@ impl Shape for HistoryMessagesMessagesItem {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let id = shape::required(object, "id", at, shape::text)?;
+        let engine = shape::optional(object, "engine", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let text = shape::required(object, "text", at, shape::text)?;
-        Ok(Self { id, text })
+        Ok(Self { id, engine, text })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("id", Value::from(self.id.as_str()));
+        if self.engine.is_some() {
+            object.insert("engine", Value::Bool(true));
+        }
         object.insert("text", Value::from(self.text.as_str()));
         Value::Object(object)
     }

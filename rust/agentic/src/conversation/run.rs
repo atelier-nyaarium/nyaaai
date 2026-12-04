@@ -9,21 +9,22 @@ use std::task::{Context, Poll};
 
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
+use nyaaai_contract::json::{Value, stringify_json};
 use nyaaai_contract::shapes::conversation::{
     ConversationOptions, LiveFrame, LiveFrameAttemptReset, LiveFrameHeld, LiveFrameReleased,
     LiveFrameRetry, LiveFrameStepSnapshot, LiveFrameStepStarted, LiveFrameToolCancelled,
-    ToolAnswer, ToolCall,
+    ToolAnswer, ToolAnswerResult, ToolCall,
 };
 use nyaaai_contract::shapes::health::{ErrorStatus, GateWaiting, Notice};
 use nyaaai_contract::shapes::model::Unresolved;
 use nyaaai_contract::shapes::provider::{NoticeKind, Skip};
 use nyaaai_contract::shapes::step::{
-    CanonicalRequest, CanonicalRequestCache, CanonicalRequestCacheKind, Effort, FailureBilled,
-    FailureCategory, FinishReason, NormalizedUsage, ReplyPart, ReplyPartCall, StepResult, ToolSpec,
-    Turn, TurnPart,
+    CanonicalRequest, CanonicalRequestCache, CanonicalRequestCacheKind, CanonicalRequestSchema,
+    Effort, FailureBilled, FailureCategory, FinishReason, NormalizedUsage, ReplyPart,
+    ReplyPartCall, StepResult, ToolSpec, Turn, TurnPart,
 };
 use nyaaai_contract::shapes::thread::{
-    KnownEntry, StepPart, StepProducer, StepTokens, StoredCall, Thread, TurnOutcome,
+    CallStatus, KnownEntry, StepPart, StepProducer, StepTokens, StoredCall, Thread, TurnOutcome,
 };
 use nyaaai_contract::shapes::thread_event::{
     ThreadEvent, ThreadEventNotice, ThreadEventSkipped, ThreadEventStepEnded,
@@ -33,6 +34,7 @@ use nyaaai_contract::shapes::thread_event::{
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::text::trim_text;
 
+use super::answer::checked_answer;
 use super::conversation::{ConversationError, RunPort, Waiter};
 use super::tools::{CheckedInput, Tool, checked_input, tool_specs, tools_of};
 use crate::failure::{FailureExtra, failed, failure_of};
@@ -40,9 +42,12 @@ use crate::lifecycle::lifecycle::{
     Attempt, Call, CallEnd, Ended, Metered, Observer, RunRoute, SendError, metered_of, notice,
 };
 use crate::models::view::run_effort;
-use crate::prompts::{SYSTEM_PROSE, SYSTEM_TOOLS, history_summary, prompt_section, state_note};
+use crate::prompts::{
+    NOT_RUN, PARKED_RESULT, SYSTEM_PROSE, SYSTEM_TOOLS, answer_correction, history_summary,
+    prompt_section, state_note,
+};
 use crate::provider::resolver::{Planned, Resolved, Routes};
-use crate::step::{StepAssembler, reply_calls, reply_text};
+use crate::step::{StepAssembler, final_text, reply_calls, reply_text};
 use crate::thread::effects::visible_files_of;
 use crate::thread::entries::{call_key, known_entries};
 use crate::thread::fold::{history_of, read_turns, turns_of};
@@ -52,13 +57,23 @@ use crate::usage::cost::{step_cost, wants_long_cache};
 ////////////////////////////////
 //  Interfaces & Types
 
+/// What a run's end leaves its host.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Held {
+    pub answer: Option<Value>,
+    pub question: Option<String>,
+    pub issues: Option<Vec<String>>,
+    /// The refused answer's text.
+    pub last: Option<String>,
+}
+
 /// How a run ended; the caller records it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RunEnded {
-    /// Done, stopped or failed.
     pub outcome: TurnOutcome,
     /// The last step's finish.
     pub finish: Option<String>,
+    pub held: Held,
 }
 
 /// What every request of one step shares.
@@ -68,6 +83,7 @@ struct Shared {
     history: Vec<Turn>,
     state: Option<String>,
     tools: Option<Vec<ToolSpec>>,
+    schema: Option<CanonicalRequestSchema>,
     session: String,
     /// Read once, at the run's start.
     effort: Option<Effort>,
@@ -88,14 +104,26 @@ impl StepState {
 ////////////////////////////////
 //  Constants
 
+/// Corrections one run may ask for.
+const MAX_CORRECTIONS: u32 = 2;
+
+const NOTHING: Held = Held {
+    answer: None,
+    question: None,
+    issues: None,
+    last: None,
+};
+
 const STOPPED: RunEnded = RunEnded {
     outcome: TurnOutcome::Stopped,
     finish: None,
+    held: NOTHING,
 };
 
 const FAILED: RunEnded = RunEnded {
     outcome: TurnOutcome::Failed,
     finish: None,
+    held: NOTHING,
 };
 
 ////////////////////////////////
@@ -217,7 +245,7 @@ fn request_of(p: &RunPort, shared: &Shared, route: &Resolved) -> CanonicalReques
         state: shared.state.clone(),
         tools: shared.tools.clone(),
         tool_choice: None,
-        schema: None,
+        schema: shared.schema.clone(),
         effort,
         cache: CanonicalRequestCache {
             kind: CanonicalRequestCacheKind::parse(cache.as_str())
@@ -532,12 +560,19 @@ fn tool_result(p: &RunPort, step_id: &str, index: u64, answer: ToolAnswer) -> Th
     })
 }
 
+/// How a step's calls ended.
+enum CallsEnded {
+    Ran,
+    Stopped,
+    /// What the parking call asks.
+    Parked(String),
+}
+
 /// What follows a step's calls.
 enum Next {
-    Capped,
-    Done,
-    /// The taken messages, landing.
-    Take(Waiter),
+    Ended(RunEnded),
+    /// The taken messages, or a correction, landing.
+    Again(Waiter),
 }
 
 /// How a request ended: its answer, or `None` when the stop came first. Judges nothing.
@@ -565,22 +600,58 @@ async fn asked<'a, T: Send + 'a>(
     p.quiet(|| outcome.filter(|_| !signal.is_cancelled())).await
 }
 
-/// One call of a group: asked, or holding the engine's refusal.
+/// One call of a group: asked of the host, or answered by the engine.
 struct Member {
     index: u64,
     /// Set once the host was asked.
     id: Option<String>,
-    refused: Option<ToolAnswer>,
+    /// The engine's answer: a refusal, or a parking call's.
+    own: Option<ToolAnswer>,
+    /// What a parking call asks.
+    question: Option<String>,
     /// The host's answer until it came.
     asked: Option<BoxFuture<'static, Result<ToolAnswer, ConversationError>>>,
     /// What came, kept stopped or not.
     came: Option<Result<ToolAnswer, ConversationError>>,
 }
 
-/// Asks the host now, or holds the engine's refusal.
+/// A parking call's question: its input's own, or the whole input.
+fn question_of(input: &Value) -> String {
+    match input.get("question").and_then(Value::as_str) {
+        Some(asked) => asked.to_owned(),
+        None => stringify_json(input),
+    }
+}
+
+/// The engine's own answer to a call.
+fn own_answer(status: CallStatus, text: &str) -> ToolAnswer {
+    ToolAnswer {
+        status,
+        effect: None,
+        result: ToolAnswerResult {
+            text: text.to_owned(),
+            is_error: status != CallStatus::Ok,
+        },
+        error: None,
+        slots: None,
+    }
+}
+
+/// Asks the host now, or holds the engine's answer.
 fn ask(p: &RunPort, step_id: &str, call: &ReplyPartCall, tools: &HashMap<String, Tool>) -> Member {
     let index = call.index as u64;
-    match checked_input(tools.get(&call.name), &call.name, &call.arguments_text) {
+    let tool = tools.get(&call.name);
+    match checked_input(tool, &call.name, &call.arguments_text) {
+        CheckedInput::Ok(input) if tool.is_some_and(|tool| tool.listing.parks.is_some()) => {
+            Member {
+                index,
+                id: None,
+                own: Some(own_answer(CallStatus::Ok, PARKED_RESULT)),
+                question: Some(question_of(&input)),
+                asked: None,
+                came: None,
+            }
+        }
         CheckedInput::Ok(input) => {
             let id = call_key(step_id, index);
             let asked = ToolCall {
@@ -594,7 +665,8 @@ fn ask(p: &RunPort, step_id: &str, call: &ReplyPartCall, tools: &HashMap<String,
             Member {
                 index,
                 id: Some(id),
-                refused: None,
+                own: None,
+                question: None,
                 asked: Some(p.host().call(&asked, p.signal())),
                 came: None,
             }
@@ -602,7 +674,8 @@ fn ask(p: &RunPort, step_id: &str, call: &ReplyPartCall, tools: &HashMap<String,
         CheckedInput::Refused(answer) => Member {
             index,
             id: None,
-            refused: Some(*answer),
+            own: Some(*answer),
+            question: None,
             asked: None,
             came: None,
         },
@@ -639,17 +712,18 @@ async fn or_stop(p: &RunPort, members: &mut [Member]) {
 }
 
 /// Runs a step's calls: a run of concurrent neighbours goes together, any other call alone.
-/// Once every member ended, or at the stop, the group is judged at rest. False once stopped.
+/// Once every member ended, or at the stop, the group is judged at rest. A parking call is the
+/// engine's to answer; the calls after it are not asked.
 async fn run_calls(
     p: &RunPort,
     step_id: &str,
     calls: &[ReplyPartCall],
     tools: &HashMap<String, Tool>,
-) -> Result<bool, ConversationError> {
+) -> Result<CallsEnded, ConversationError> {
     let signal = p.signal().clone();
     let together = |call: Option<&ReplyPartCall>| {
         call.and_then(|call| tools.get(&call.name))
-            .is_some_and(|tool| tool.listing.concurrent.is_some())
+            .is_some_and(|tool| tool.listing.concurrent.is_some() && tool.listing.parks.is_none())
     };
     let mut at = 0;
     while at < calls.len() {
@@ -668,7 +742,7 @@ async fn run_calls(
             })
             .await?;
         if group.is_empty() {
-            return Ok(false);
+            return Ok(CallsEnded::Stopped);
         }
         or_stop(p, &mut group).await;
         // One judgment: whether stopped, and what is there.
@@ -678,9 +752,10 @@ async fn run_calls(
                 !signal.is_cancelled()
             })
             .await?;
+        let question = group.last_mut().and_then(|member| member.question.take());
         let mut failure = None;
         for member in group {
-            match (member.refused, member.came) {
+            match (member.own, member.came) {
                 (Some(answer), _) | (None, Some(Ok(answer))) => {
                     p.land(tool_result(p, step_id, member.index, answer))
                         .await?;
@@ -701,10 +776,18 @@ async fn run_calls(
             return Err(error);
         }
         if !live {
-            return Ok(false);
+            return Ok(CallsEnded::Stopped);
+        }
+        if let Some(question) = question {
+            for call in &calls[at..] {
+                let answer = own_answer(CallStatus::Cancelled, NOT_RUN);
+                p.land(tool_result(p, step_id, call.index as u64, answer))
+                    .await?;
+            }
+            return Ok(CallsEnded::Parked(question));
         }
     }
-    Ok(true)
+    Ok(CallsEnded::Ran)
 }
 
 async fn ended_as(p: &RunPort, ended: Ended) -> Result<RunEnded, ConversationError> {
@@ -744,6 +827,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
     let run = p.engine().begin();
     let mut steps = p.quiet(|| steps_of(&p.thread(), &run_id)).await?;
     let mut taken: u64 = 0;
+    let mut corrections = 0;
     let mut thoughts = true;
 
     let Some(model) = model else {
@@ -785,6 +869,10 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             history: turns,
             state: state.map(|held| state_note(&held)),
             tools: (!tools.is_empty()).then(|| tools.clone()),
+            schema: p.answer().map(|answer| CanonicalRequestSchema {
+                name: answer.name.clone(),
+                json: answer.schema.clone(),
+            }),
             session: session.clone(),
             effort,
         };
@@ -840,35 +928,74 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             return ended_as(p, notice(NoticeKind::Refused, None, Some(route))).await;
         }
         let calls = reply_calls(&result);
-        let going = run_calls(p, &step_id, &calls, &listed).await?;
-        if !going {
-            return Ok(STOPPED);
+        match run_calls(p, &step_id, &calls, &listed).await? {
+            CallsEnded::Ran => {}
+            CallsEnded::Stopped => return Ok(STOPPED),
+            CallsEnded::Parked(question) => {
+                p.quiet(|| p.closing()).await?;
+                return Ok(RunEnded {
+                    outcome: TurnOutcome::Parked,
+                    finish: None,
+                    held: Held {
+                        question: Some(question),
+                        ..NOTHING
+                    },
+                });
+            }
         }
+        let last = final_text(&result);
+        let checked = p
+            .answer()
+            .filter(|_| calls.is_empty())
+            .map(|answer| checked_answer(answer, &last))
+            .transpose();
         let next = p
             .quiet(|| {
+                if p.signal().is_cancelled() {
+                    return Next::Ended(STOPPED);
+                }
+                let corrects = checked.is_err() && corrections < MAX_CORRECTIONS;
                 // A message the cap leaves untaken trails the run.
-                let more = !calls.is_empty() || p.waiting() > 0;
+                let more = !calls.is_empty() || p.waiting() > 0 || corrects;
                 if more && options.step_cap.is_some_and(|cap| taken >= cap) {
                     p.capped();
-                    return Next::Capped;
+                    return Next::Ended(STOPPED);
                 }
                 let joined = p.take();
-                if calls.is_empty() && joined.is_empty() {
-                    p.closing();
-                    return Next::Done;
+                if !calls.is_empty() || !joined.is_empty() {
+                    return Next::Again(p.take_all(joined, &step_id));
                 }
-                Next::Take(p.take_all(joined, &step_id))
+                let answer = match checked {
+                    Ok(answer) => answer,
+                    Err(issues) if corrects => {
+                        corrections += 1;
+                        let text = answer_correction(&issues.join("\n"));
+                        return Next::Again(p.correct(text, &step_id));
+                    }
+                    Err(issues) => {
+                        p.closing();
+                        return Next::Ended(RunEnded {
+                            outcome: TurnOutcome::SchemaFailed,
+                            finish: None,
+                            held: Held {
+                                issues: Some(issues),
+                                last: Some(last),
+                                ..NOTHING
+                            },
+                        });
+                    }
+                };
+                p.closing();
+                Next::Ended(RunEnded {
+                    outcome: TurnOutcome::Done,
+                    finish: Some(result.finish.as_str().to_owned()),
+                    held: Held { answer, ..NOTHING },
+                })
             })
             .await?;
         match next {
-            Next::Capped => return Ok(STOPPED),
-            Next::Done => {
-                return Ok(RunEnded {
-                    outcome: TurnOutcome::Done,
-                    finish: Some(result.finish.as_str().to_owned()),
-                });
-            }
-            Next::Take(landing) => landing.await?,
+            Next::Ended(ended) => return Ok(ended),
+            Next::Again(landing) => landing.await?,
         }
     }
 }

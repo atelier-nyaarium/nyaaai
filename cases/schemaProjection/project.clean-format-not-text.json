@@ -40,7 +40,6 @@
 				}
 			},
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

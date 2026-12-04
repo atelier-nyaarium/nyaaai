@@ -138,6 +138,10 @@
 						"at": {
 							"type": "number"
 						},
+						"engine": {
+							"type": "boolean",
+							"const": true
+						},
 						"text": {
 							"type": "string"
 						},

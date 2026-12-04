@@ -10,6 +10,8 @@
 		"./chat/text": "./src/chat/text.ts",
 		"./chat/wire": "./src/chat/wire.ts",
 		"./codec": "./src/codec.ts",
+		"./conversation/answer": "./src/conversation/answer.ts",
+		"./conversation/ask": "./src/conversation/ask.ts",
 		"./conversation/budget": "./src/conversation/budget.ts",
 		"./conversation/conversation": "./src/conversation/conversation.ts",
 		"./conversation/rotation": "./src/conversation/rotation.ts",

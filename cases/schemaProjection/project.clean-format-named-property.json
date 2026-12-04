@@ -31,7 +31,6 @@
 				}
 			},
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

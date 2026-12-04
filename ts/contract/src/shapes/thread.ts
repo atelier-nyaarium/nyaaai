@@ -140,6 +140,8 @@ const inRun = { ...head, runId: z.string() };
 export const MessageEntry = z.object({
 	kind: z.literal("message"),
 	...head,
+	/** Made by the engine, not a person. */
+	engine: z.literal(true).exactOptional(),
 	text: z.string(),
 	/** Rendered attachments. */
 	files: z.string().exactOptional(),

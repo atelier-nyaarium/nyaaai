@@ -24,13 +24,14 @@ pub struct HandoffOptions {
     pub max_bytes: Option<usize>,
 }
 
-/// A run in sent order: messages, text and calls. No thoughts.
+/// A run in sent order: a person's messages, text and calls. No thoughts.
 fn run_entries(run: &HistoryRun, elided: &HashSet<String>) -> Vec<HandoffEntry> {
     let mut entries = Vec::new();
     for item in run_order(run) {
         let step = match item {
             RunItem::Messages(part) => {
-                entries.extend(part.messages.iter().map(|message| {
+                let said = part.messages.iter().filter(|held| held.engine.is_none());
+                entries.extend(said.map(|message| {
                     HandoffEntry::Message(HandoffEntryMessage {
                         text: message.text.clone(),
                         time: None,

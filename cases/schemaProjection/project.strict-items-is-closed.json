@@ -53,7 +53,6 @@
 				"list"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

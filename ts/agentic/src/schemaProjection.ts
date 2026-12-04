@@ -1,5 +1,8 @@
 // Provider JSON schema projections.
 
+import type { Json } from "@nyaaai/contract/schemaExport";
+import { MAX_VALIDATE_DEPTH, validate } from "@nyaaai/contract/strictSchema";
+
 ////////////////////////////////
 //  Interfaces & Types
 
@@ -100,58 +103,100 @@ export function nullableOptionals(schema: Schema): Schema {
 	return out;
 }
 
-/** Drops nulls `nullableOptionals` allowed; a union node passes as sent. */
+/** Trials a value's unions and references may spend. */
+const MAX_TRIALS = 10_000;
+
+const DEFS = "#/$defs/";
+
+/** Unions and references followed at one value. */
+const MAX_HOPS = 64;
+
+/** Drops nulls a model may send for an absent field. A union keeps a value it holds as sent, else drops them as the first branch by which it then holds. `schema` is normalized. */
 export function withoutNulls(schema: Schema, value: unknown): unknown {
-	if (Array.isArray(value)) {
-		const { items } = schema;
-		return isSchema(items) ? value.map((each) => withoutNulls(items, each)) : value;
-	}
-	if (!isSchema(value) || !isSchema(schema.properties)) return value;
-	const properties = schema.properties;
-	const required = requiredOf(schema);
-	// Preserve own `__proto__` keys.
-	return Object.fromEntries(
-		Object.entries(value).flatMap(([key, field]) => {
-			const inner = Object.hasOwn(properties, key) ? properties[key] : undefined;
-			if (!isSchema(inner)) return [[key, field]];
-			if (field === null && !required.has(key) && !acceptsNull(inner)) return [];
-			return [[key, withoutNulls(inner, field)]];
-		}),
-	);
+	const defs = schema["$defs"];
+	let trials = MAX_TRIALS;
+	const strip = (node: Schema, value: unknown, hops: number, depth: number): unknown => {
+		if (depth > MAX_VALIDATE_DEPTH) return value;
+		const ref = node["$ref"];
+		const branches = typeof ref === "string" || isSchema(node.properties) ? [] : branchesOf(node);
+		if (typeof ref === "string" || branches.length > 0) {
+			if (hops >= MAX_HOPS) return value;
+			if (typeof ref === "string") {
+				const name = ref.startsWith(DEFS) ? ref.slice(DEFS.length) : undefined;
+				const target =
+					name !== undefined && isSchema(defs) && Object.hasOwn(defs, name) ? defs[name] : undefined;
+				return isSchema(target) ? strip(target, value, hops + 1, depth + 1) : value;
+			}
+			const rooted = defs === undefined ? node : { ...node, $defs: defs };
+			const holds = (held: unknown) => validate(rooted as Json, held as Json).length === 0;
+			if (trials === 0) return value;
+			trials--;
+			if (holds(value)) return value;
+			for (const branch of branches) {
+				if (trials === 0) return value;
+				trials--;
+				const held = strip(branch, value, hops + 1, depth + 1);
+				if (holds(held)) return held;
+			}
+			return value;
+		}
+		if (Array.isArray(value)) {
+			const { items } = node;
+			return isSchema(items) ? value.map((each) => strip(items, each, 0, depth + 1)) : value;
+		}
+		if (!isSchema(value) || !isSchema(node.properties)) return value;
+		const properties = node.properties;
+		const required = requiredOf(node);
+		// Preserve own `__proto__` keys.
+		return Object.fromEntries(
+			Object.entries(value).flatMap(([key, field]) => {
+				const inner = Object.hasOwn(properties, key) ? properties[key] : undefined;
+				if (!isSchema(inner)) return [[key, field]];
+				if (field === null && !required.has(key) && !acceptsNull(inner)) return [];
+				return [[key, strip(inner, field, 0, depth + 1)]];
+			}),
+		);
+	};
+	return strip(schema, value, 0, 0);
 }
 
-/** Closes objects, uses `anyOf`; refuses what strict mode cannot carry. */
-function closed(schema: Schema): Schema {
-	for (const key of ["$ref", "$defs", "prefixItems"])
-		if (key in schema)
-			throw new Error(`A strict json_schema cannot carry \`${key}\`; reshape the answer without it.`);
-	if (isSchema(schema.additionalProperties))
-		throw new Error("A strict json_schema cannot carry an open record; name its keys as properties.");
+/** Closes objects, uses `anyOf`; undefined for what strict mode cannot carry: a reference, a tuple, `allOf`, an open object, an optional field. */
+function closed(schema: Schema): Schema | undefined {
+	for (const key of ["$ref", "$defs", "prefixItems", "allOf"]) if (key in schema) return undefined;
+	if (isSchema(schema.additionalProperties)) return undefined;
+	const object = schema.type === "object" || (Array.isArray(schema.type) && schema.type.includes("object"));
+	if (object && !isSchema(schema.properties) && schema.additionalProperties !== false) return undefined;
 	const required = requiredOf(schema);
-	const optional = Object.keys(isSchema(schema.properties) ? schema.properties : {}).find(
-		(key) => !required.has(key),
-	);
-	if (optional !== undefined)
-		throw new Error(
-			`A strict json_schema cannot carry an optional field \`${optional}\`; make it \`.nullable()\`, which is what strict mode sends.`,
-		);
+	const properties = isSchema(schema.properties) ? schema.properties : {};
+	if (Object.keys(properties).some((key) => !required.has(key))) return undefined;
 	const out: Schema = { ...schema };
-	if (isSchema(schema.items)) out.items = closed(schema.items);
+	if (isSchema(schema.items)) {
+		const items = closed(schema.items);
+		if (items === undefined) return undefined;
+		out.items = items;
+	}
 	const branches = branchesOf(schema);
 	if (branches.length > 0) {
 		delete out.oneOf;
-		out.anyOf = branches.map(closed);
+		const held = branches.map(closed);
+		if (held.includes(undefined)) return undefined;
+		out.anyOf = held;
 	}
 	if (isSchema(schema.properties)) {
-		out.properties = Object.fromEntries(
-			Object.entries(schema.properties).map(([key, field]) => [key, isSchema(field) ? closed(field) : field]),
-		);
+		const fields: [string, unknown][] = [];
+		for (const [key, field] of Object.entries(schema.properties)) {
+			const held = isSchema(field) ? closed(field) : field;
+			if (held === undefined) return undefined;
+			fields.push([key, held]);
+		}
+		out.properties = Object.fromEntries(fields);
 		out.additionalProperties = false;
 	}
 	return out;
 }
 
-/** What a strict `json_schema` sends; an empty field is `.nullable()`. */
-export function strictSchema(schema: Schema): Schema {
-	return closed(cleanSchema(schema));
+/** What a strict `json_schema` sends, or undefined when strict mode cannot carry it: the schema then goes in the prompt. */
+export function strictSchema(schema: Schema): Schema | undefined {
+	const held = closed(schema);
+	return held === undefined ? undefined : cleanSchema(held);
 }

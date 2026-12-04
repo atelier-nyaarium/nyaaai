@@ -1,0 +1,55 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "schemaProjection.project",
+	"name": "withoutNulls-union-branch-holding-a-reference",
+	"input": {
+		"projection": "withoutNulls",
+		"schema": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"$ref": "#/$defs/Id"
+						},
+						"a": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"id"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"b": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"id"
+					]
+				}
+			],
+			"$defs": {
+				"Id": {
+					"type": "integer"
+				}
+			}
+		},
+		"value": {
+			"id": "x",
+			"b": null
+		}
+	},
+	"expected": {
+		"output": {
+			"id": "x"
+		}
+	}
+}

@@ -1,5 +1,15 @@
 // Generated from prompts/agentic by scripts/contract.ts. Do not edit.
 
+/** prompts/agentic/answer-correction.md */
+export const answerCorrection = (slots: { issues: string }): string =>
+	`The answer does not match its schema:
+${slots.issues}
+
+Send the whole corrected answer.`;
+
+/** prompts/agentic/answer-not-json.md */
+export const answerNotJson = "The answer is not valid JSON.";
+
 /** prompts/agentic/history-summary.md */
 export const historySummary = (slots: { summary: string }): string =>
 	`# Summary of Older History
@@ -15,6 +25,12 @@ export const malformedInputFix = "Send the arguments as one JSON object matching
 /** prompts/agentic/malformed-input.md */
 export const malformedInput = (slots: { name: string }): string =>
 	`The arguments for ${slots.name} are not valid JSON.`;
+
+/** prompts/agentic/not-run.md */
+export const notRun = "Not run: the run ended to ask first.";
+
+/** prompts/agentic/parked-result.md */
+export const parkedResult = "The run ended here to ask. The next message answers.";
 
 /** prompts/agentic/prompt-section.md */
 export const promptSection = (slots: { title: string; body: string }): string =>

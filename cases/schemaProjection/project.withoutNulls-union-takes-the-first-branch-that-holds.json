@@ -1,0 +1,50 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "schemaProjection.project",
+	"name": "withoutNulls-union-takes-the-first-branch-that-holds",
+	"input": {
+		"projection": "withoutNulls",
+		"schema": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"const": "a"
+						},
+						"note": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"const": "b"
+						},
+						"size": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				}
+			]
+		},
+		"value": {
+			"kind": "b",
+			"size": null
+		}
+	},
+	"expected": {
+		"output": {
+			"kind": "b"
+		}
+	}
+}

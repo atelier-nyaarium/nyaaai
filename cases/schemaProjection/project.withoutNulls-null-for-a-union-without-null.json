@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "schemaProjection.project",
-	"name": "withoutNulls-union-node-as-sent",
+	"name": "withoutNulls-null-for-a-union-without-null",
 	"input": {
 		"projection": "withoutNulls",
 		"schema": {
@@ -60,7 +60,6 @@
 				}
 			],
 			"note": "kept"
-		},
-		"refusal": null
+		}
 	}
 }

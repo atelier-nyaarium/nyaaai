@@ -78,11 +78,12 @@ fn leads(part: &HistoryMessages) -> bool {
     part.after.is_none() && part.last.is_none()
 }
 
-/// The run and id of the newest message.
+/// The run and id of the last message a person sent.
 fn last_message_of(runs: &[HistoryRun]) -> Option<(&str, &str)> {
     runs.iter().rev().find_map(|run| {
-        let id = &run.messages.last()?.messages.last()?.id;
-        Some((run.run_id.as_str(), id.as_str()))
+        let mut said = run.messages.iter().flat_map(|part| &part.messages);
+        let last = said.rfind(|message| message.engine.is_none())?;
+        Some((run.run_id.as_str(), last.id.as_str()))
     })
 }
 

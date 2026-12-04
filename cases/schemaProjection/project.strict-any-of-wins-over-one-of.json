@@ -43,7 +43,6 @@
 				"a"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

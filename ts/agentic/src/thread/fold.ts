@@ -97,7 +97,8 @@ export function historyOf(thread: Thread): History {
 			if (place === null || hidden(runId) || coveredMessage(runId, entry.id)) continue;
 			const { messages } = runOf(runId);
 			const last = messages.at(-1);
-			const said = { id: entry.id, text: messageText(entry) };
+			const { id, engine } = entry;
+			const said = { id, ...(engine === undefined ? {} : { engine }), text: messageText(entry) };
 			if (last !== undefined && last.after === place.after && last.last === place.last) last.messages.push(said);
 			else messages.push({ ...place, messages: [said] });
 		}

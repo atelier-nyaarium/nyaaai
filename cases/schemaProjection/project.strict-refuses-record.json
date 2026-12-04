@@ -27,7 +27,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": null,
-		"refusal": "A strict json_schema cannot carry an open record; name its keys as properties."
+		"output": null
 	}
 }

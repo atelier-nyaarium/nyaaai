@@ -50,8 +50,8 @@ pub trait ChatDialect: Send + Sync {
         None
     }
 
-    /// Enforced vs prompt-only schema; `Err`: refused.
-    fn schema(&self, json: &Object) -> Result<Option<Object>, String>;
+    /// Enforced vs prompt-only schema.
+    fn schema(&self, json: &Object) -> Option<Object>;
 
     /// Enforcement hides descriptions.
     fn prompt_schema(&self) -> bool {
@@ -287,11 +287,11 @@ fn messages_of(
     messages
 }
 
-fn body_of(d: &dyn ChatDialect, request: &CanonicalRequest, mode: Mode) -> Result<Value, String> {
-    let enforced = match &request.schema {
-        None => None,
-        Some(schema) => d.schema(&schema.json)?,
-    };
+fn body_of(d: &dyn ChatDialect, request: &CanonicalRequest, mode: Mode) -> Value {
+    let enforced = request
+        .schema
+        .as_ref()
+        .and_then(|schema| d.schema(&schema.json));
     let prompted = request.schema.as_ref().and_then(|schema| {
         (enforced.is_none() || d.prompt_schema()).then(|| schema_prompt(&schema.json))
     });
@@ -345,7 +345,7 @@ fn body_of(d: &dyn ChatDialect, request: &CanonicalRequest, mode: Mode) -> Resul
     if let Some(max) = request.max_tokens {
         body.insert("max_tokens", Value::Number(max.max(d.min_tokens()) as f64));
     }
-    Ok(Value::Object(body))
+    Value::Object(body)
 }
 
 fn serving_event(
@@ -605,7 +605,7 @@ impl<D: ChatDialect> Codec for ChatCodec<D> {
         let d = &self.dialect;
         Ok(Encoded {
             path: d.path().to_owned(),
-            body: body_of(d, request, mode)?,
+            body: body_of(d, request, mode),
             headers: d.headers(request),
         })
     }

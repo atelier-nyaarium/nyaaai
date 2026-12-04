@@ -1,0 +1,125 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "run-an-answer-schema-that-cannot-be-checked-starts-nothing",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": []
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true
+				},
+				{
+					"name": "write",
+					"description": "Writes a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": []
+		},
+		"steps": [
+			{
+				"kind": "send",
+				"message": {
+					"text": "Judge it."
+				},
+				"answer": {
+					"name": "pair",
+					"schema": {
+						"type": "array",
+						"prefixItems": [
+							{
+								"type": "string"
+							}
+						]
+					}
+				}
+			}
+		],
+		"hooks": []
+	},
+	"expected": {
+		"trace": [],
+		"results": [
+			{
+				"action": "send",
+				"threw": "other"
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 0,
+			"runs": [],
+			"entries": []
+		}
+	}
+}

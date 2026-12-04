@@ -42,10 +42,11 @@ const stepChars = (step: HistoryStep, elided: ReadonlySet<string>): number =>
 
 const leads = (part: HistoryMessages): boolean => part.after === undefined && part.last !== true;
 
+/** The last message a person sent. */
 function lastMessageOf(runs: readonly HistoryRun[]): { runId: string; id: string } | undefined {
 	for (const run of runs.toReversed()) {
-		const id = run.messages.at(-1)?.messages.at(-1)?.id;
-		if (id !== undefined) return { runId: run.runId, id };
+		const said = run.messages.flatMap((part) => part.messages).findLast((message) => message.engine !== true);
+		if (said !== undefined) return { runId: run.runId, id: said.id };
 	}
 	return undefined;
 }

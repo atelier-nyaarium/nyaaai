@@ -477,6 +477,7 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
                     id: event.id,
                     at: event.at,
                     run_id: None,
+                    engine: event.engine,
                     text: event.text,
                     files: event.files,
                     note: event.note,

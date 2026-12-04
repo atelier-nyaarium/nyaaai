@@ -316,6 +316,7 @@ impl Shape for ThreadEvent {
 pub struct ThreadEventMessage {
     pub id: String,
     pub at: f64,
+    pub engine: Option<()>,
     pub text: String,
     pub files: Option<String>,
     pub note: Option<String>,
@@ -330,6 +331,9 @@ impl Shape for ThreadEventMessage {
         })?;
         let id = shape::required(object, "id", at, shape::text)?;
         let at_field = shape::required(object, "at", at, shape::number)?;
+        let engine = shape::optional(object, "engine", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let text = shape::required(object, "text", at, shape::text)?;
         let files = shape::optional(object, "files", at, shape::text)?;
         let note = shape::optional(object, "note", at, shape::text)?;
@@ -337,6 +341,7 @@ impl Shape for ThreadEventMessage {
         Ok(Self {
             id,
             at: at_field,
+            engine,
             text,
             files,
             note,
@@ -349,6 +354,9 @@ impl Shape for ThreadEventMessage {
         object.insert("kind", Value::from("message"));
         object.insert("id", Value::from(self.id.as_str()));
         object.insert("at", Value::Number(self.at));
+        if self.engine.is_some() {
+            object.insert("engine", Value::Bool(true));
+        }
         object.insert("text", Value::from(self.text.as_str()));
         if let Some(held) = &self.files {
             object.insert("files", Value::from(held.as_str()));

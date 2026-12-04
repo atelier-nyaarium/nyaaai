@@ -332,15 +332,11 @@ fn choice_of(choice: &[String], name: &str) -> Option<Value> {
 }
 
 /// Explicit prompt caching.
-fn body_of(
-    facts: Option<&CodecFacts>,
-    request: &CanonicalRequest,
-    mode: Mode,
-) -> Result<Value, String> {
+fn body_of(facts: Option<&CodecFacts>, request: &CanonicalRequest, mode: Mode) -> Value {
     let api = facts.map(|facts| &facts.api);
     let efforts = facts.map_or(&[][..], |facts| &facts.efforts);
     let enforced = match &request.schema {
-        Some(schema) if api.is_some_and(|api| api.structured) => Some(strict_schema(&schema.json)?),
+        Some(schema) if api.is_some_and(|api| api.structured) => strict_schema(&schema.json),
         _ => None,
     };
     let prompted = request
@@ -443,7 +439,7 @@ fn body_of(
         body.insert("output_config", object_of(output));
     }
     body.insert("stream", Value::Bool(mode == Mode::Stream));
-    Ok(Value::Object(body))
+    Value::Object(body)
 }
 
 /// Input includes cache.
@@ -824,7 +820,7 @@ impl<H: Host> Codec for MessagesCodec<H> {
         }
         Ok(Encoded {
             path: format!("{}{PATH}", self.host.prefix()),
-            body: body_of(self.facts.as_ref(), request, mode)?,
+            body: body_of(self.facts.as_ref(), request, mode),
             headers: Some(headers),
         })
     }

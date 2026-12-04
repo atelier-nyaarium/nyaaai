@@ -16,7 +16,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": null,
-		"refusal": "A strict json_schema cannot carry an optional field `only`; make it `.nullable()`, which is what strict mode sends."
+		"output": null
 	}
 }

@@ -43,7 +43,6 @@
 		"value": "text"
 	},
 	"expected": {
-		"output": "text",
-		"refusal": null
+		"output": "text"
 	}
 }

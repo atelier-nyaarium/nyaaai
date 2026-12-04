@@ -26,6 +26,7 @@ import { asciiLower, trimText, Utf8Decoder } from "@nyaaai/contract/text";
 import { parseRetryAfter, type Scheduler } from "@nyaaai/contract/time";
 import type { Codec } from "./codec";
 import { failed, ProviderError } from "./failure";
+import { raced } from "./models/view";
 import { keyMayTravel } from "./provider/host";
 import { SseDecoder } from "./sse";
 
@@ -105,7 +106,7 @@ export class Transport {
 		this.checkHeaders(encoded);
 		const clock = span(this.d.scheduler, this.budgets.stream, signal);
 		try {
-			const key = await this.requestKey();
+			const key = await raced(this.requestKey(), signal);
 			if (signal.aborted) throw signal.reason;
 			const seen: Seen = {};
 			try {
@@ -146,7 +147,7 @@ export class Transport {
 		this.checkHeaders(encoded);
 		const clock = span(this.d.scheduler, this.budgets.reply, signal);
 		try {
-			const key = await this.requestKey();
+			const key = await raced(this.requestKey(), signal);
 			if (signal.aborted) throw signal.reason;
 			const seen: Seen = {};
 			let result: StepResult;

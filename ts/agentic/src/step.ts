@@ -28,6 +28,14 @@ export function replyText(result: StepResult): string {
 	return result.parts.flatMap((part) => (part.kind === "text" ? [part.text] : [])).join("");
 }
 
+/** The final answer's text: its own phase when the reply marks one, else all of it. */
+export function finalText(result: StepResult): string {
+	const final = result.parts.flatMap((part) =>
+		part.kind === "text" && part.phase === "final_answer" ? [part.text] : [],
+	);
+	return final.length > 0 ? final.join("") : replyText(result);
+}
+
 /** By index. */
 export function replyCalls(result: StepResult): ReplyCall[] {
 	return result.parts

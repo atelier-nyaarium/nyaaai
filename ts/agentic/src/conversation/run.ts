@@ -1,7 +1,8 @@
 // One run of a conversation: request, step, calls, until an answer with nothing left to do.
 
 import type { Ids } from "@nyaaai/contract/id";
-import type { ConversationOptions, LiveFrame, ToolAnswer } from "@nyaaai/contract/shapes/conversation";
+import { stringifyJson } from "@nyaaai/contract/json";
+import type { AnswerSpec, ConversationOptions, LiveFrame, ToolAnswer } from "@nyaaai/contract/shapes/conversation";
 import type { Notice } from "@nyaaai/contract/shapes/health";
 import type { Unresolved } from "@nyaaai/contract/shapes/model";
 import type {
@@ -13,20 +14,37 @@ import type {
 	StepResult,
 	Turn,
 } from "@nyaaai/contract/shapes/step";
-import type { StepPart, StepProducer, StepTokens, Thread, TurnOutcome } from "@nyaaai/contract/shapes/thread";
+import type {
+	StepPart,
+	StepProducer,
+	StepTokens,
+	Thread,
+	TurnEndEntry,
+	TurnOutcome,
+} from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import { trimText } from "@nyaaai/contract/text";
 import { EFFORTS } from "../effort";
 import { failed, failureOf } from "../failure";
 import { type Attempt, type Ended, meteredOf, notice, type RunRoute } from "../lifecycle/lifecycle";
 import { runEffort } from "../models/view";
-import { historySummary, promptSection, stateNote, systemProse, systemTools } from "../prompts";
+import {
+	answerCorrection,
+	historySummary,
+	notRun,
+	parkedResult,
+	promptSection,
+	stateNote,
+	systemProse,
+	systemTools,
+} from "../prompts";
 import type { Resolved, Routes } from "../provider/resolver";
-import { type ReplyCall, replyCalls, replyText, StepAssembler } from "../step";
+import { finalText, type ReplyCall, replyCalls, replyText, StepAssembler } from "../step";
 import { visibleFilesOf } from "../thread/effects";
 import { callKey, knownEntries } from "../thread/entries";
 import { historyOf, readTurns, turnsOf } from "../thread/fold";
 import { stepCost, wantsLongCache } from "../usage/cost";
+import { checkedAnswer } from "./answer";
 import type { ConversationEngine, ConversationHost } from "./conversation";
 import { checkedInput, type Tool, toolSpecs, toolsOf } from "./tools";
 
@@ -56,6 +74,10 @@ export interface RunPort {
 	waiting(): number;
 	/** The joined messages that wait, taken now; `land` records them after that step. */
 	take(after: string): { taken: readonly string[]; land(): Promise<void> };
+	/** What the final answer must hold. */
+	answer: AnswerSpec | undefined;
+	/** Adds an engine's message the step after that one sees. */
+	correct(text: string, after: string): Promise<void>;
 	/** The step cap ended the run. */
 	capped(): void;
 	/** The run takes no more messages. */
@@ -75,19 +97,27 @@ interface Watched<T> {
 	came(): Came<T> | undefined;
 }
 
-/** One call of a group: asked of the host, or refused by the engine. */
+/** One call of a group: asked of the host, or answered by the engine. */
 interface Member {
 	index: number;
 	/** The call's id, when the host was asked. */
 	id?: string;
 	asked?: Watched<ToolAnswer>;
-	refused?: ToolAnswer;
+	/** The engine's answer: a refusal, or a parking call's. */
+	own?: ToolAnswer;
+	/** What a parking call asks. */
+	question?: string;
 }
 
+/** How a step's calls ended. */
+type CallsEnded = { kind: "ran" | "stopped" } | { kind: "parked"; question: string };
+
 export interface RunEnded {
-	outcome: Extract<TurnOutcome, "done" | "stopped" | "failed">;
+	outcome: TurnOutcome;
 	/** The last step's finish. */
 	finish?: string;
+	/** What the turn's end holds beside its outcome. */
+	held?: Pick<TurnEndEntry, "answer" | "question" | "issues" | "last">;
 }
 
 ////////////////////////////////
@@ -96,6 +126,13 @@ export interface RunEnded {
 const STOPPED: RunEnded = { outcome: "stopped" };
 
 const FAILED: RunEnded = { outcome: "failed" };
+
+const PARKED: ToolAnswer = { status: "ok", result: { text: parkedResult, isError: false } };
+
+const NOT_RUN: ToolAnswer = { status: "cancelled", result: { text: notRun, isError: true } };
+
+/** Corrections a run may spend on its answer. */
+const MAX_CORRECTIONS = 2;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -304,6 +341,12 @@ async function asked<T>(p: RunPort, request: () => Promise<T>): Promise<{ value:
 	});
 }
 
+/** A parking call's question: its input's own, or the whole input. */
+function questionOf(input: unknown): string {
+	const asked = (input as { question?: unknown } | null)?.question;
+	return typeof asked === "string" ? asked : stringifyJson(input);
+}
+
 /** Asks now and keeps what comes. Never rejects. */
 function watched<T>(request: () => Promise<T>): Watched<T> {
 	let came: Came<T> | undefined;
@@ -340,21 +383,27 @@ function orStop(signal: AbortSignal, work: Promise<unknown>): Promise<void> {
 /**
  * Runs a step's calls. Neighbours that run concurrently are asked together, in index order; any other call runs
  * alone. The group waits for every member or the stop, then is judged once at rest: each answer that is there
- * lands in index order, and a member the stop cut off is cancelled. False once stopped.
+ * lands in index order, and a member the stop cut off is cancelled. A parking call is the engine's to answer; the calls
+ * after it are not asked.
  */
 async function runCalls(
 	p: RunPort,
 	stepId: string,
 	calls: readonly ReplyCall[],
 	tools: ReadonlyMap<string, Tool>,
-): Promise<boolean> {
+): Promise<CallsEnded> {
 	const { runId, signal } = p;
-	const together = (call: ReplyCall | undefined) =>
-		call !== undefined && tools.get(call.name)?.listing.concurrent === true;
-	/** Asks the host now, or holds the engine's refusal. */
+	const together = (call: ReplyCall | undefined) => {
+		const listing = call === undefined ? undefined : tools.get(call.name)?.listing;
+		return listing?.concurrent === true && listing.parks !== true;
+	};
+	/** Asks the host now, or holds the engine's answer. */
 	const one = (call: ReplyCall): Member => {
-		const checked = checkedInput(tools.get(call.name), call.name, call.argumentsText);
-		if (!checked.ok) return { index: call.index, refused: checked.answer };
+		const tool = tools.get(call.name);
+		const checked = checkedInput(tool, call.name, call.argumentsText);
+		if (!checked.ok) return { index: call.index, own: checked.answer };
+		if (tool?.listing.parks === true)
+			return { index: call.index, own: PARKED, question: questionOf(checked.input) };
 		const id = callKey(stepId, call.index);
 		const asked = watched(() =>
 			p.host.call({ id, runId, stepId, index: call.index, tool: call.name, input: checked.input }, signal),
@@ -373,7 +422,7 @@ async function runCalls(
 			}
 			return members;
 		});
-		if (group.length === 0) return false;
+		if (group.length === 0) return { kind: "stopped" };
 		await orStop(signal, Promise.all(group.map((member) => member.asked?.done)));
 		const judged = await p.quiet(() => ({
 			live: !signal.aborted,
@@ -382,7 +431,7 @@ async function runCalls(
 		let failure: { error: unknown } | undefined;
 		for (const [offset, member] of group.entries()) {
 			const came = judged.came[offset];
-			const answer = member.refused ?? (came !== undefined && "value" in came ? came.value : undefined);
+			const answer = member.own ?? (came !== undefined && "value" in came ? came.value : undefined);
 			if (answer !== undefined)
 				await p.land({ kind: "toolResult", runId, stepId, index: member.index, ...answer });
 			// A failure after the stop is the host letting go.
@@ -390,9 +439,15 @@ async function runCalls(
 			else if (member.id !== undefined) await p.tell({ kind: "toolCancelled", id: member.id });
 		}
 		if (failure !== undefined) throw failure.error;
-		if (!judged.live) return false;
+		if (!judged.live) return { kind: "stopped" };
+		const question = group.at(-1)?.question;
+		if (question !== undefined) {
+			for (const { index } of calls.slice(at))
+				await p.land({ kind: "toolResult", runId, stepId, index, ...NOT_RUN });
+			return { kind: "parked", question };
+		}
 	}
-	return true;
+	return { kind: "ran" };
 }
 
 async function endedAs(p: RunPort, ended: Ended): Promise<RunEnded> {
@@ -414,6 +469,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 	const run = p.engine.lifecycle.begin();
 	let steps = await p.quiet(() => stepsOf(p.thread(), runId));
 	let taken = 0;
+	let corrections = 0;
 	let thoughts = true;
 
 	if (model === undefined) return endedAs(p, notice("noModel"));
@@ -440,6 +496,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 			history: turns,
 			...(state === null ? {} : { state: stateNote({ state }) }),
 			...(tools.length > 0 ? { tools } : {}),
+			...(p.answer === undefined ? {} : { schema: { name: p.answer.name, json: p.answer.schema } }),
 		};
 		const requestOf = (route: Resolved): CanonicalRequest => {
 			const { view } = route;
@@ -489,21 +546,36 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		if (result.finish === "length") return endedAs(p, notice("outputCut"));
 		if (result.finish === "content_filter") return endedAs(p, notice("refused", undefined, route));
 		const calls = replyCalls(result);
-		if (!(await runCalls(p, stepId, calls, listed))) return STOPPED;
-		const next = await p.quiet(() => {
+		const ended = await runCalls(p, stepId, calls, listed);
+		if (ended.kind === "stopped") return STOPPED;
+		if (ended.kind === "parked") {
+			await p.quiet(() => p.closing());
+			return { outcome: "parked", held: { question: ended.question } };
+		}
+		const last = finalText(result);
+		const checked = calls.length === 0 && p.answer !== undefined ? checkedAnswer(p.answer, last) : undefined;
+		const issues = checked?.ok === false ? checked.issues : undefined;
+		const next = await p.quiet((): RunEnded | (() => Promise<void>) => {
+			if (p.signal.aborted) return STOPPED;
+			const corrects = issues !== undefined && corrections < MAX_CORRECTIONS;
 			// A message the cap leaves untaken trails the run.
-			const more = calls.length > 0 || p.waiting() > 0;
+			const more = calls.length > 0 || p.waiting() > 0 || corrects;
 			if (more && options.stepCap !== undefined && taken >= options.stepCap) {
 				p.capped();
-				return "capped";
+				return STOPPED;
 			}
 			const joined = p.take(stepId);
-			if (calls.length > 0 || joined.taken.length > 0) return joined;
+			if (calls.length > 0 || joined.taken.length > 0) return joined.land;
+			if (corrects) {
+				corrections++;
+				return () => p.correct(answerCorrection({ issues: issues.join("\n") }), stepId);
+			}
 			p.closing();
-			return "done";
+			if (issues !== undefined) return { outcome: "schemaFailed", held: { issues, last } };
+			const held = checked?.ok === true ? { held: { answer: checked.answer } } : {};
+			return { outcome: "done", finish: result.finish, ...held };
 		});
-		if (next === "capped") return STOPPED;
-		if (next === "done") return { outcome: "done", finish: result.finish };
-		await next.land();
+		if (typeof next !== "function") return next;
+		await next();
 	}
 }

@@ -39,7 +39,6 @@
 				],
 				"additionalProperties": false
 			}
-		},
-		"refusal": null
+		}
 	}
 }

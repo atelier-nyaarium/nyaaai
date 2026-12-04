@@ -23,6 +23,24 @@ pub fn reply_text(result: &StepResult) -> String {
         .collect()
 }
 
+/// The final answer's text: its own phase when the reply marks one, else all of it.
+pub fn final_text(result: &StepResult) -> String {
+    let mut marked = result
+        .parts
+        .iter()
+        .filter_map(|part| match part {
+            ReplyPart::Text(text) if text.phase.as_deref() == Some("final_answer") => {
+                Some(text.text.as_str())
+            }
+            _ => None,
+        })
+        .peekable();
+    if marked.peek().is_none() {
+        return reply_text(result);
+    }
+    marked.collect()
+}
+
 /// By index.
 pub fn reply_calls(result: &StepResult) -> Vec<ReplyPartCall> {
     let mut calls: Vec<ReplyPartCall> = result

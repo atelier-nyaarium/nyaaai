@@ -19,18 +19,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": {
-			"type": "object",
-			"properties": {
-				"a": {
-					"type": "object"
-				}
-			},
-			"required": [
-				"a"
-			],
-			"additionalProperties": false
-		},
-		"refusal": null
+		"output": null
 	}
 }

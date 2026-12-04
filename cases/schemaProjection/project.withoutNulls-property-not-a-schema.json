@@ -22,7 +22,6 @@
 	"expected": {
 		"output": {
 			"a": null
-		},
-		"refusal": null
+		}
 	}
 }

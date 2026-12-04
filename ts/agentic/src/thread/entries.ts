@@ -51,6 +51,12 @@ export const NO_COVER: Coverage = { runs: [], steps: [], messages: [], affectedR
 export const isKnown = (entry: Entry): entry is KnownEntry =>
 	typeof entry.kind === "string" && KNOWN_KINDS.has(entry.kind);
 
+/** A record with nothing in it. */
+export function emptyThread(of: { id: string; at: number; model?: string; effort?: string }): Thread {
+	const { at, ...named } = of;
+	return { version: 1, title: "", createdAt: at, lastActivity: at, ...named, runs: [], entries: [] };
+}
+
 export function knownEntries(thread: Thread): KnownEntry[] {
 	return thread.entries.filter(isKnown);
 }

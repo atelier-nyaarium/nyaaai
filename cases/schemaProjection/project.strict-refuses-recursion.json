@@ -46,7 +46,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": null,
-		"refusal": "A strict json_schema cannot carry `$defs`; reshape the answer without it."
+		"output": null
 	}
 }

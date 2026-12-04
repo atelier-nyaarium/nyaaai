@@ -9,7 +9,6 @@
 		"value": null
 	},
 	"expected": {
-		"output": {},
-		"refusal": null
+		"output": {}
 	}
 }

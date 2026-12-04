@@ -48,7 +48,7 @@ const budget = (poolTokens: number, keepTokens: number) => ({ poolTokens, keepTo
 
 const said = (id: string, chars: number) => ({ id, text: id.padEnd(chars, ".") });
 const leading = (...messages: { id: string; text: string }[]): HistoryMessages => ({ messages });
-const after = (step: string, ...messages: { id: string; text: string }[]): HistoryMessages => ({
+const after = (step: string, ...messages: HistoryMessages["messages"]): HistoryMessages => ({
 	after: step,
 	messages,
 });
@@ -174,6 +174,17 @@ export const rotationCases: CaseSource[] = [
 			run(
 				"r1",
 				[leading(said("m1", 40)), after("r1.1", said("m2", 40))],
+				[step("r1.1", text(100)), step("r1.2", text(100))],
+			),
+		],
+		budget: budget(200, 1),
+		current: "r1",
+	}),
+	plan("a-correction-is-not-the-last-message", {
+		runs: [
+			run(
+				"r1",
+				[leading(said("m1", 40)), after("r1.1", { ...said("m2", 40), engine: true })],
 				[step("r1.1", text(100)), step("r1.2", text(100))],
 			),
 		],

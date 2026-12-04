@@ -849,6 +849,7 @@ pub struct MessageEntry {
     pub id: String,
     pub at: f64,
     pub run_id: Option<String>,
+    pub engine: Option<()>,
     pub text: String,
     pub files: Option<String>,
     pub note: Option<String>,
@@ -866,6 +867,9 @@ impl Shape for MessageEntry {
         let id = shape::required(object, "id", at, shape::text)?;
         let at_field = shape::required(object, "at", at, shape::number)?;
         let run_id = shape::optional(object, "runId", at, shape::text)?;
+        let engine = shape::optional(object, "engine", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let text = shape::required(object, "text", at, shape::text)?;
         let files = shape::optional(object, "files", at, shape::text)?;
         let note = shape::optional(object, "note", at, shape::text)?;
@@ -876,6 +880,7 @@ impl Shape for MessageEntry {
             id,
             at: at_field,
             run_id,
+            engine,
             text,
             files,
             note,
@@ -892,6 +897,9 @@ impl Shape for MessageEntry {
         object.insert("at", Value::Number(self.at));
         if let Some(held) = &self.run_id {
             object.insert("runId", Value::from(held.as_str()));
+        }
+        if self.engine.is_some() {
+            object.insert("engine", Value::Bool(true));
         }
         object.insert("text", Value::from(self.text.as_str()));
         if let Some(held) = &self.files {

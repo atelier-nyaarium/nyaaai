@@ -5610,17 +5610,10 @@
 		"SchemaProjectionProjectResult": {
 			"type": "object",
 			"properties": {
-				"output": {},
-				"refusal": {
-					"type": [
-						"string",
-						"null"
-					]
-				}
+				"output": {}
 			},
 			"required": [
-				"output",
-				"refusal"
+				"output"
 			],
 			"additionalProperties": false
 		},
@@ -25852,6 +25845,9 @@
 							"type": "integer",
 							"minimum": 0,
 							"maximum": 9007199254740991
+						},
+						"answer": {
+							"$ref": "conversation.output.json#/$defs/AnswerSpec"
 						}
 					},
 					"required": [
@@ -26432,6 +26428,180 @@
 			"required": [
 				"trace",
 				"results",
+				"thread"
+			],
+			"additionalProperties": false
+		},
+		"ConversationAskInput": {
+			"type": "object",
+			"properties": {
+				"startMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "provider.output.json#/$defs/ProviderEntry"
+					}
+				},
+				"keys": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "key"
+									},
+									"key": {
+										"type": "string"
+									},
+									"boundTo": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"kind",
+									"key"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "none"
+									}
+								},
+								"required": [
+									"kind"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "refused"
+									}
+								},
+								"required": [
+									"kind"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "unready"
+									}
+								},
+								"required": [
+									"kind"
+								],
+								"additionalProperties": false
+							}
+						],
+						"x-tag": "kind"
+					}
+				},
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"exchanges": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationReply"
+					}
+				},
+				"idPrefix": {
+					"type": "string"
+				},
+				"question": {
+					"type": "object",
+					"properties": {
+						"model": {
+							"type": "string"
+						},
+						"effort": {
+							"$ref": "step.output.json#/$defs/Effort"
+						},
+						"use": {
+							"$ref": "model.output.json#/$defs/ModelUse"
+						},
+						"tag": {
+							"$ref": "usage.output.json#/$defs/CallTag"
+						},
+						"system": {
+							"type": "array",
+							"items": {
+								"$ref": "conversation.output.json#/$defs/PromptSection"
+							}
+						},
+						"text": {
+							"type": "string"
+						},
+						"answer": {
+							"$ref": "conversation.output.json#/$defs/AnswerSpec"
+						},
+						"deadlineMs": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"model",
+						"use",
+						"tag",
+						"system",
+						"text"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"startMs",
+				"entries",
+				"keys",
+				"rows",
+				"exchanges",
+				"idPrefix",
+				"question"
+			],
+			"additionalProperties": false
+		},
+		"ConversationAskResult": {
+			"type": "object",
+			"properties": {
+				"requests": {
+					"type": "array",
+					"items": {}
+				},
+				"result": {
+					"$ref": "conversation.output.json#/$defs/TurnResult"
+				},
+				"thread": {
+					"$ref": "thread.output.json#/$defs/Thread"
+				}
+			},
+			"required": [
+				"requests",
+				"result",
 				"thread"
 			],
 			"additionalProperties": false

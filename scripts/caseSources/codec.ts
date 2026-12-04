@@ -302,10 +302,7 @@ const forcedAndSchemas: CaseSource[] = [
 	encodes("openrouter-forced-tool-only", OPENROUTER, { tools: [FINISH_TOOL], toolChoice: { name: "finish" } }),
 	encodes("openrouter-forced-name-without-the-tool", OPENROUTER, { toolChoice: { name: "finish" } }),
 	encodes("openrouter-schema-only", OPENROUTER, { schema: TITLE_SCHEMA }),
-	encodes("openrouter-schema-refused-by-ref", OPENROUTER, {
-		schema: { name: "tree", json: { $ref: "#/$defs/node", $defs: { node: { type: "object" } } } },
-	}),
-	encodes("openrouter-schema-refused-optional-field", OPENROUTER, {
+	encodes("openrouter-schema-beyond-strict-in-prompt", OPENROUTER, {
 		schema: { name: "pick", json: { type: "object", properties: { a: { type: "string" } } } },
 	}),
 	// OpenCode follows the catalog's facts.
@@ -318,10 +315,7 @@ const forcedAndSchemas: CaseSource[] = [
 		tools: [FINISH_TOOL],
 		toolChoice: { name: "finish" },
 	}),
-	encodes("opencode-schema-refused-when-enforced", opencode(), {
-		schema: { name: "pick", json: { type: "object", properties: { a: { type: "string" } } } },
-	}),
-	encodes("opencode-schema-not-refused-when-prompted", opencode({ api: { structured: false } }), {
+	encodes("opencode-schema-beyond-strict-in-prompt", opencode(), {
 		schema: { name: "pick", json: { type: "object", properties: { a: { type: "string" } } } },
 	}),
 	// A URL server never sends tool_choice: the forced tool becomes the answer.

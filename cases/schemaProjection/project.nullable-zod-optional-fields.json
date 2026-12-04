@@ -57,7 +57,6 @@
 				"ok"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

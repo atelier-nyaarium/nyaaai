@@ -390,10 +390,7 @@ impl Transport {
             self.budgets.get(BudgetName::Reply),
             Some(cancel),
         );
-        let key = self.request_key().await?;
-        if cancel.is_cancelled() {
-            return Err(TransportError::Cancelled);
-        }
+        let key = self.request_key(cancel).await?;
         let mut seen = Seen::default();
         let run = async {
             let mut response = self
@@ -526,8 +523,13 @@ impl Transport {
         }
     }
 
-    async fn request_key(&self) -> Result<Option<String>, ProviderError> {
-        self.key_for(&KeyAuth::Stored).await
+    /// The read ends at the caller's stop.
+    async fn request_key(&self, cancel: &CancelToken) -> Result<Option<String>, TransportError> {
+        let read = cancel.run_until(self.key_for(&KeyAuth::Stored)).await;
+        match read {
+            Some(key) if !cancel.is_cancelled() => Ok(key?),
+            _ => Err(TransportError::Cancelled),
+        }
     }
 
     /// Any key, stored or explicit, only where it may travel.
@@ -677,10 +679,7 @@ impl Transport {
             self.budgets.get(BudgetName::Stream),
             Some(cancel),
         );
-        let key = self.request_key().await?;
-        if cancel.is_cancelled() {
-            return Err(TransportError::Cancelled);
-        }
+        let key = self.request_key(cancel).await?;
         let posted = self
             .post(
                 codec,

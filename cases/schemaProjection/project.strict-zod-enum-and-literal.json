@@ -50,7 +50,6 @@
 				"tag"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

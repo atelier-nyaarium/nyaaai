@@ -60,7 +60,6 @@
 				"tags"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

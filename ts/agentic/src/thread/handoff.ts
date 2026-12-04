@@ -25,10 +25,13 @@ export const HANDOFF_CLI = "nyaaai";
 ////////////////////////////////
 //  Functions & Helpers
 
-/** A run in sent order: messages, text and calls. No thoughts. */
+/** A run in sent order: a person's messages, text and calls. No thoughts. */
 function runEntries(run: HistoryRun, elided: ReadonlySet<string>): HandoffEntry[] {
 	return runOrder(run).flatMap((item): HandoffEntry[] => {
-		if (!("parts" in item)) return item.messages.map((message) => ({ kind: "message", text: message.text }));
+		if (!("parts" in item))
+			return item.messages.flatMap((message): HandoffEntry[] =>
+				message.engine === true ? [] : [{ kind: "message", text: message.text }],
+			);
 		return item.parts.flatMap((part): HandoffEntry[] => {
 			if (part.kind === "thought") return [];
 			if (part.kind === "text") return part.text.length === 0 ? [] : [{ kind: "answer", text: part.text }];

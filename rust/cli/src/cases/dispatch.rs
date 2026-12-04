@@ -936,6 +936,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::conversation::run,
         ),
+        "conversation.ask" => run::<shapes::ConversationAskInput, shapes::ConversationAskResult>(
+            input,
+            super::conversation::ask,
+        ),
         "rotation.window" => run::<shapes::RotationWindowInput, shapes::RotationWindowResult>(
             input,
             super::rotation::window,

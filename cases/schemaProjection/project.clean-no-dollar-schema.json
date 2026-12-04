@@ -24,7 +24,6 @@
 				}
 			},
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }

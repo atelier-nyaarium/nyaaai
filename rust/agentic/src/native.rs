@@ -52,7 +52,7 @@ pub fn number_of(value: &Value) -> Option<f64> {
 
 pub fn schema_prompt(json: &Object) -> String {
     format!(
-        "Answer with one JSON object matching this JSON Schema, and nothing else:\n{}",
+        "The final answer is one JSON value matching this JSON Schema, and nothing else:\n{}",
         stringify_json(&Value::Object(json.clone()))
     )
 }

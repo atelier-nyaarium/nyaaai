@@ -1,3 +1,4 @@
+import { ask } from "@nyaaai/agentic/conversation/ask";
 import { type Conversation, open, type Sent } from "@nyaaai/agentic/conversation/conversation";
 import { composeEngine } from "@nyaaai/agentic/engine";
 import { applyEvents } from "@nyaaai/agentic/thread/apply";
@@ -6,21 +7,25 @@ import { countedIds, type Ids } from "@nyaaai/contract/id";
 import { parseJson } from "@nyaaai/contract/json";
 import { z } from "@nyaaai/contract/shape";
 import {
+	AnswerSpec,
 	ConversationOptions,
 	ConversationRefusal,
 	LiveFrame,
 	MessageInput,
+	PromptSection,
 	ToolAnswer,
 	ToolCall,
 	TurnResult,
 } from "@nyaaai/contract/shapes/conversation";
 import { VisibleFile } from "@nyaaai/contract/shapes/history";
+import { ModelUse } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
-import { HeaderList } from "@nyaaai/contract/shapes/step";
+import { Effort, HeaderList } from "@nyaaai/contract/shapes/step";
 import { Thread } from "@nyaaai/contract/shapes/thread";
 import { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
+import { CallTag } from "@nyaaai/contract/shapes/usage";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
-import { fakeScheduler, TimerWheel } from "@nyaaai/testkit/scheduler";
+import { type FakeScheduler, fakeScheduler, TimerWheel } from "@nyaaai/testkit/scheduler";
 import { type ScriptedExchange, scriptedFetch } from "@nyaaai/testkit/scriptedFetch";
 import {
 	scriptedEntryKeys,
@@ -39,6 +44,19 @@ import { plantedAll, storedKey } from "./keyKit";
 /** One request's reply. */
 const ConversationReply = z.object({ status: z.int(), headers: HeaderList, chunks: z.array(z.string()) });
 
+/** What the engine runs on. */
+const SCRIPTED = {
+	startMs: z.int(),
+	entries: z.array(ProviderEntry),
+	/** The store's answers by entry id. */
+	keys: z.record(z.string(), storedKey()),
+	/** The registry's rows, by key. */
+	rows: z.array(z.string()),
+	/** What the network answers, in order. */
+	exchanges: z.array(ConversationReply),
+};
+const Scripted = z.object(SCRIPTED);
+
 /** The nth crossing of one thing, counted from 1. */
 const ConversationWhen = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("store"), event: z.string(), nth: z.int().min(1) }),
@@ -50,7 +68,12 @@ const ConversationWhen = z.discriminatedUnion("kind", [
 
 /** What the host does: a step from outside, awaited, or a hook's from inside a callback, never awaited there. */
 const ConversationAction = z.discriminatedUnion("kind", [
-	z.object({ kind: z.literal("send"), message: MessageInput, deadlineMs: z.int().min(0).exactOptional() }),
+	z.object({
+		kind: z.literal("send"),
+		message: MessageInput,
+		deadlineMs: z.int().min(0).exactOptional(),
+		answer: AnswerSpec.exactOptional(),
+	}),
 	z.object({ kind: z.literal("interrupt"), reason: z.enum(["person", "deadline"]) }),
 	z.object({ kind: z.literal("steer"), message: MessageInput }),
 	/** The last steered message. */
@@ -151,6 +174,42 @@ function exchangeOf(held: z.infer<typeof ConversationReply>): ScriptedExchange {
 	};
 }
 
+/** The real engine over the scripted parts. `sent` is told each request; `close` ends it. */
+function scriptedEngine(
+	held: z.infer<typeof Scripted>,
+	scheduler: FakeScheduler,
+	sent: (url: string, body: unknown) => void,
+) {
+	const played = scriptedFetch(held.exchanges.map(exchangeOf), scheduler);
+	const fetch: Fetch = (request, signal) => {
+		sent(request.url, request.body === undefined ? null : (parseJson(request.body) ?? request.body));
+		return played.fetch(request, signal);
+	};
+	const registry = scriptedModelRegistry(held.rows.map(rowFor));
+	const engine = composeEngine({
+		list: scriptedProviderList(held.entries),
+		keys: scriptedEntryKeys(plantedAll(held.keys, held.entries)),
+		registry,
+		usage: scriptedUsageSink(),
+		scheduler,
+		// The engine's scheduler replaces this one.
+		kindDeps: () => ({
+			fetch,
+			scheduler: fakeScheduler(new TimerWheel(0)),
+			log: () => {},
+			userAgent: "cases/1.0",
+		}),
+		zdrOnly: () => true,
+		ids: countedIds("gate-"),
+		kinds: stubbedKinds(registry.rows, () => ({ kind: "ok" })),
+	});
+	const close = () => {
+		engine.dispose();
+		if (played.waited() > 0) throw new Error("two requests reached the network at once");
+	};
+	return { engine, close };
+}
+
 const threwOf = (error: unknown): NonNullable<Answer["threw"]> => (error instanceof HostFault ? error.at : "other");
 
 function sentOf(sent: Sent): Answer {
@@ -207,14 +266,7 @@ export const conversation = caseGroup("conversation", {
 		/** A conversation on scripted ports and the wheel; everything that crossed its edge, in order. */
 		run: kind(
 			z.object({
-				startMs: z.int(),
-				entries: z.array(ProviderEntry),
-				/** The store's answers by entry id. */
-				keys: z.record(z.string(), storedKey()),
-				/** The registry's rows, by key. */
-				rows: z.array(z.string()),
-				/** What the network answers, in order. */
-				exchanges: z.array(ConversationReply),
+				...SCRIPTED,
 				/** Replayed onto an empty record. */
 				thread: z.object({
 					id: z.string(),
@@ -244,32 +296,9 @@ export const conversation = caseGroup("conversation", {
 				const wheel = new TimerWheel(input.startMs);
 				const scheduler = fakeScheduler(wheel);
 				const trace: Crossing[] = [];
-				const played = scriptedFetch(input.exchanges.map(exchangeOf), scheduler);
-				const fetch: Fetch = (request, signal) => {
-					const body = request.body === undefined ? null : (parseJson(request.body) ?? request.body);
-					trace.push({ kind: "request", url: request.url, body });
-					return played.fetch(request, signal);
-				};
-
-				const list = scriptedProviderList(input.entries);
-				const registry = scriptedModelRegistry(input.rows.map(rowFor));
-				const engine = composeEngine({
-					list,
-					keys: scriptedEntryKeys(plantedAll(input.keys, input.entries)),
-					registry,
-					usage: scriptedUsageSink(),
-					scheduler,
-					// The engine's scheduler replaces this one.
-					kindDeps: () => ({
-						fetch,
-						scheduler: fakeScheduler(new TimerWheel(0)),
-						log: () => {},
-						userAgent: "cases/1.0",
-					}),
-					zdrOnly: () => true,
-					ids: countedIds("gate-"),
-					kinds: stubbedKinds(registry.rows, () => ({ kind: "ok" })),
-				});
+				const { engine, close } = scriptedEngine(input, scheduler, (url, body) =>
+					trace.push({ kind: "request", url, body }),
+				);
 
 				const counted = countedIds(input.idPrefix);
 				let minted = 0;
@@ -318,10 +347,10 @@ export const conversation = caseGroup("conversation", {
 						switch (action.kind) {
 							case "send":
 								made = talk()
-									.send(
-										action.message,
-										action.deadlineMs === undefined ? {} : { deadlineMs: action.deadlineMs },
-									)
+									.send(action.message, {
+										...(action.deadlineMs === undefined ? {} : { deadlineMs: action.deadlineMs }),
+										...(action.answer === undefined ? {} : { answer: action.answer }),
+									})
 									.then(sentOf);
 								break;
 							case "steer": {
@@ -449,8 +478,7 @@ export const conversation = caseGroup("conversation", {
 
 				for (const step of input.steps) await begin(step);
 				for (let done = 0; done < pending.length; done++) await pending[done];
-				engine.dispose();
-				if (played.waited() > 0) throw new Error("two requests reached the network at once");
+				close();
 				return {
 					trace,
 					results: results.map((answer) => {
@@ -459,6 +487,37 @@ export const conversation = caseGroup("conversation", {
 					}),
 					thread: talk().current(),
 				};
+			},
+		),
+		/** One question to a model. */
+		ask: kind(
+			z.object({
+				...SCRIPTED,
+				idPrefix: z.string(),
+				question: z.object({
+					model: z.string(),
+					effort: Effort.exactOptional(),
+					use: ModelUse,
+					tag: CallTag,
+					system: z.array(PromptSection),
+					text: z.string(),
+					answer: AnswerSpec.exactOptional(),
+					deadlineMs: z.int().min(0).exactOptional(),
+				}),
+			}),
+			z.object({
+				/** The JSON bodies sent, in order. */
+				requests: z.array(z.unknown()),
+				result: TurnResult,
+				thread: Thread,
+			}),
+			async (input) => {
+				const scheduler = fakeScheduler(new TimerWheel(input.startMs));
+				const requests: unknown[] = [];
+				const { engine, close } = scriptedEngine(input, scheduler, (_url, body) => requests.push(body));
+				const asked = await ask({ engine, scheduler, ids: countedIds(input.idPrefix) }, input.question);
+				close();
+				return { requests, ...asked };
 			},
 		),
 	},

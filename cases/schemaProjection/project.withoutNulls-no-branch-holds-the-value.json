@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "schemaProjection.project",
+	"name": "withoutNulls-no-branch-holds-the-value",
+	"input": {
+		"projection": "withoutNulls",
+		"schema": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"a": {
+							"type": "string"
+						},
+						"b": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"a"
+					]
+				},
+				{
+					"type": "string"
+				}
+			]
+		},
+		"value": {
+			"a": 1,
+			"b": null
+		}
+	},
+	"expected": {
+		"output": {
+			"a": 1,
+			"b": null
+		}
+	}
+}

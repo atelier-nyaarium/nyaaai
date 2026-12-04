@@ -150,8 +150,8 @@ impl ChatDialect for LocalChatDialect {
     }
 
     // Grammar ignores `strict` and descriptions.
-    fn schema(&self, json: &Object) -> Result<Option<Object>, String> {
-        Ok(Some(json.clone()))
+    fn schema(&self, json: &Object) -> Option<Object> {
+        Some(json.clone())
     }
 
     fn prompt_schema(&self) -> bool {

@@ -1,0 +1,171 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "schemaProjection.project",
+	"name": "withoutNulls-past-the-depth-limit-stays",
+	"input": {
+		"projection": "withoutNulls",
+		"schema": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/r0"
+			},
+			"$defs": {
+				"r0": {
+					"$ref": "#/$defs/r1"
+				},
+				"r1": {
+					"$ref": "#/$defs/r2"
+				},
+				"r2": {
+					"$ref": "#/$defs/r3"
+				},
+				"r3": {
+					"$ref": "#/$defs/r4"
+				},
+				"r4": {
+					"$ref": "#/$defs/r5"
+				},
+				"r5": {
+					"$ref": "#/$defs/r6"
+				},
+				"r6": {
+					"$ref": "#/$defs/r7"
+				},
+				"r7": {
+					"$ref": "#/$defs/r8"
+				},
+				"r8": {
+					"$ref": "#/$defs/r9"
+				},
+				"r9": {
+					"$ref": "#/$defs/r10"
+				},
+				"r10": {
+					"$ref": "#/$defs/r11"
+				},
+				"r11": {
+					"$ref": "#/$defs/r12"
+				},
+				"r12": {
+					"$ref": "#/$defs/r13"
+				},
+				"r13": {
+					"$ref": "#/$defs/r14"
+				},
+				"r14": {
+					"$ref": "#/$defs/r15"
+				},
+				"r15": {
+					"$ref": "#/$defs/r16"
+				},
+				"r16": {
+					"$ref": "#/$defs/r17"
+				},
+				"r17": {
+					"$ref": "#/$defs/r18"
+				},
+				"r18": {
+					"$ref": "#/$defs/r19"
+				},
+				"r19": {
+					"$ref": "#/$defs/r20"
+				},
+				"r20": {
+					"$ref": "#/$defs/r21"
+				},
+				"r21": {
+					"$ref": "#/$defs/r22"
+				},
+				"r22": {
+					"$ref": "#/$defs/r23"
+				},
+				"r23": {
+					"$ref": "#/$defs/r24"
+				},
+				"r24": {
+					"$ref": "#/$defs/r25"
+				},
+				"r25": {
+					"$ref": "#/$defs/r26"
+				},
+				"r26": {
+					"$ref": "#/$defs/r27"
+				},
+				"r27": {
+					"$ref": "#/$defs/r28"
+				},
+				"r28": {
+					"$ref": "#/$defs/r29"
+				},
+				"r29": {
+					"$ref": "#/$defs/r30"
+				},
+				"r30": {
+					"type": "object",
+					"properties": {
+						"note": {
+							"type": "string"
+						},
+						"leaf": {
+							"type": "object",
+							"properties": {
+								"note": {
+									"type": "string"
+								}
+							}
+						},
+						"next": {
+							"$ref": "#/$defs/r0"
+						}
+					}
+				}
+			}
+		},
+		"value": [
+			{
+				"next": {
+					"next": {
+						"next": {
+							"next": {
+								"next": {
+									"next": {
+										"next": {
+											"note": null,
+											"leaf": {
+												"note": null
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		]
+	},
+	"expected": {
+		"output": [
+			{
+				"next": {
+					"next": {
+						"next": {
+							"next": {
+								"next": {
+									"next": {
+										"next": {
+											"leaf": {
+												"note": null
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		]
+	}
+}

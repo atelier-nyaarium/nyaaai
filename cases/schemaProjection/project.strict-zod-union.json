@@ -82,7 +82,6 @@
 				"pick"
 			],
 			"additionalProperties": false
-		},
-		"refusal": null
+		}
 	}
 }
