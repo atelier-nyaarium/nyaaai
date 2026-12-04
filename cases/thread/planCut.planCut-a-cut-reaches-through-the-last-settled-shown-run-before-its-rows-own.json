@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "thread.planCut",
-	"name": "planCut-a-cut-reaches-through-the-last-settled-shown-run-at-or-above-its-row",
+	"name": "planCut-a-cut-reaches-through-the-last-settled-shown-run-before-its-rows-own",
 	"input": {
 		"events": [
 			{
@@ -187,12 +187,11 @@
 				"row": "m1"
 			},
 			{
-				"row": "s2",
-				"through": "r2"
+				"row": "s2"
 			},
 			{
 				"row": "m3",
-				"through": "r3"
+				"through": "r2"
 			},
 			{
 				"row": "m4",

@@ -24,6 +24,13 @@ import { StatsQueue } from "./usage/stats";
 ////////////////////////////////
 //  Exports
 
+export {
+	Conversation,
+	type ConversationDeps,
+	type ConversationEngine,
+	type ConversationHost,
+	open,
+} from "./conversation/conversation";
 export { EFFORTS, resolveEffort } from "./effort";
 export { failed, failureOf } from "./failure";
 export { platformFetch } from "./fetch";

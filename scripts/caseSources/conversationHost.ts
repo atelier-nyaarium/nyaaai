@@ -92,7 +92,7 @@ export const hostCases: CaseSource[] = [
 		thread: { id: "t1", model: LUNA, events: ran(1, START - 1000) },
 		host: { answers: {}, states: [], compactor: { model: LUNA } },
 		steps: [apply(titled, ...opened(2, START))],
-		hooks: [hook(onStore("titled"), { kind: "compactAbove", row: "s1" })],
+		hooks: [hook(onStore("titled"), { kind: "compactAbove", row: "m2" })],
 	}),
 	run("run-a-send-under-a-known-run-id-lands-nothing", {
 		thread: { id: "t1", model: LUNA, events: ran(1, START - 1000) },
@@ -113,9 +113,9 @@ export const hostCases: CaseSource[] = [
 	}),
 	run("run-a-compaction-its-host-throws-in-lets-a-send-start", {
 		exchanges: [says("Hi again.")],
-		thread: { id: "t1", model: LUNA, events: ran(1, START - 1000) },
+		thread: { id: "t1", model: LUNA, events: [...ran(1, START - 1000), ...ran(2, START - 500)] },
 		host: { answers: {}, states: [], compactor: { model: LUNA } },
-		steps: [{ kind: "compactAbove", row: "s1" }, send("Go on.")],
+		steps: [{ kind: "compactAbove", row: "m2" }, send("Go on.")],
 		faults: [fault({ kind: "compactor", nth: 1 }, "reject")],
 	}),
 	run("run-a-cut-behind-a-failed-store-throws-it", {

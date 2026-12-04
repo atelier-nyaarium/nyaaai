@@ -388,7 +388,7 @@ export const threadCases: CaseSource[] = [
 	]),
 	{
 		kind: "thread.planCut",
-		name: "planCut-a-cut-reaches-through-the-last-settled-shown-run-at-or-above-its-row",
+		name: "planCut-a-cut-reaches-through-the-last-settled-shown-run-before-its-rows-own",
 		input: {
 			events: [
 				...ran(1, 1),

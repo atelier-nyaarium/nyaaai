@@ -104,8 +104,12 @@ impl Error for SharedError {
 
 /// What a conversation asks of its host. A future's work before its first await runs at the call.
 pub trait ConversationHost: Send + Sync {
-    /// Ends once the event is stored.
-    fn store(&self, event: &ThreadEvent) -> BoxFuture<'static, Result<(), ConversationError>>;
+    /// Ends once the event is stored. `thread` holds it already.
+    fn store(
+        &self,
+        event: &ThreadEvent,
+        thread: &Thread,
+    ) -> BoxFuture<'static, Result<(), ConversationError>>;
 
     /// The state note for the next step, or none.
     fn state(&self, run_id: &str) -> BoxFuture<'static, Result<Option<String>, ConversationError>>;
@@ -367,7 +371,8 @@ struct Inner {
     /// The next run's.
     options: Mutex<Arc<ConversationOptions>>,
     ready: Option<Ready>,
-    thread: Mutex<Thread>,
+    /// Shared, so a host's call holds no lock.
+    thread: Mutex<Arc<Thread>>,
     /// Characters per token, from the steps so far.
     estimator: Mutex<TokenEstimator>,
     /// Let go inside the item that ends it, as `compacting` is.
@@ -480,7 +485,7 @@ fn landing(events: Vec<ThreadEvent>) -> Item {
 }
 
 impl Inner {
-    fn thread(&self) -> MutexGuard<'_, Thread> {
+    fn thread(&self) -> MutexGuard<'_, Arc<Thread>> {
         locked(&self.thread)
     }
 
@@ -554,7 +559,7 @@ impl Inner {
         if events.len() < 2 {
             return Ok(());
         }
-        let mut thread = self.thread().clone();
+        let mut thread = Thread::clone(&self.thread());
         for event in events {
             apply_event(&mut thread, event.clone())
                 .map_err(|refusal| RecordRefused::of(events, refusal))?;
@@ -737,14 +742,15 @@ impl Inner {
                 },
                 Move::Apply(event) => {
                     let event = *event;
-                    let applied = apply_event(&mut self.thread(), event.clone());
+                    let applied = apply_event(Arc::make_mut(&mut self.thread()), event.clone());
                     if let Err(refusal) = applied {
                         let error = RecordRefused::of(std::slice::from_ref(&event), refusal);
                         self.end_front(Err(error.into()));
                         moved = true;
                         continue;
                     }
-                    let flight = self.host.store(&event);
+                    let thread = Arc::clone(&self.thread());
+                    let flight = self.host.store(&event, &thread);
                     self.outbox().flight = Some(flight);
                 }
             }
@@ -925,7 +931,7 @@ impl RunPort {
     }
 
     /// The working copy; never held across an await.
-    pub fn thread(&self) -> MutexGuard<'_, Thread> {
+    pub fn thread(&self) -> MutexGuard<'_, Arc<Thread>> {
         self.inner.thread()
     }
 
@@ -1092,7 +1098,7 @@ pub fn open(deps: ConversationDeps) -> Conversation {
             ids: deps.ids,
             options: Mutex::new(Arc::new(deps.options)),
             ready: deps.ready,
-            thread: Mutex::new(deps.thread),
+            thread: Mutex::new(Arc::new(deps.thread)),
             estimator: Mutex::default(),
             working: Mutex::new(None),
             compacting: Mutex::new(None),
@@ -1105,7 +1111,7 @@ pub fn open(deps: ConversationDeps) -> Conversation {
 impl Conversation {
     /// The record as the events so far leave it.
     pub fn current(&self) -> Thread {
-        self.inner.thread().clone()
+        Thread::clone(&self.inner.thread())
     }
 
     /// The next run's options.
@@ -1434,7 +1440,7 @@ impl Conversation {
         Box::pin(async move {
             let _held = held;
             poll_fn(|cx| inner.rest(cx).map_or(Poll::Pending, Poll::Ready)).await?;
-            let thread = inner.thread().clone();
+            let thread = Arc::clone(&inner.thread());
             if working_run(&thread).is_some() {
                 return Ok(Err(ConversationRefusal::Busy.into()));
             }

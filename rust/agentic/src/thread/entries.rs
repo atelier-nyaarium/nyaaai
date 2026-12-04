@@ -271,25 +271,27 @@ pub fn redoable(thread: &Thread) -> Option<&str> {
         })
 }
 
-/// The run a cut at this row reaches through: the last shown, settled run at or above it.
+/// The run a cut above this row reaches through: the last shown, settled run before the row's own.
 pub fn plan_cut(thread: &Thread, row: &str) -> Option<String> {
+    let entries = placed_entries(thread);
+    let at = entries
+        .iter()
+        .position(|entry| entry_id(entry) == Some(row))?;
+    let own = entry_run(entries[at]);
     let rewound = rewound_runs(thread);
     let Standing { cut, .. } = standing_of(thread);
     let working = working_run(thread).map(|run| run.id.as_str());
-    let mut through: Option<&str> = None;
-    for entry in placed_entries(thread) {
-        if let Some(run) = entry_run(entry)
-            && Some(run) != working
-            && !rewound.contains(run)
-            && !cut.contains(run)
-        {
-            through = Some(run);
-        }
-        if entry_id(entry) == Some(row) {
-            return through.map(str::to_owned);
-        }
-    }
-    None
+    entries[..at]
+        .iter()
+        .rev()
+        .filter_map(|entry| entry_run(entry))
+        .find(|run| {
+            Some(*run) != own
+                && Some(*run) != working
+                && !rewound.contains(*run)
+                && !cut.contains(*run)
+        })
+        .map(str::to_owned)
 }
 
 /// What a model's title must still find when it lands.

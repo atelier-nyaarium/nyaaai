@@ -194,11 +194,11 @@ export const compactionCases: CaseSource[] = [
 
 	compacts("run-compact-above-then-a-send-carries-its-summary", {
 		exchanges: [says('{"summary":"Read a."}'), says("Done.")],
-		steps: [compactAbove("s1"), send("Go on.")],
+		steps: [compactAbove("m2"), send("Go on.")],
 	}),
-	compacts("run-compact-above-then-uncut-brings-the-runs-back", {
-		exchanges: [says('{"summary":"Read both."}')],
-		steps: [compactAbove("s2"), uncut],
+	compacts("run-compact-above-then-uncut-brings-the-run-back", {
+		exchanges: [says('{"summary":"Read a."}')],
+		steps: [compactAbove("m2"), uncut],
 	}),
 	compacts("run-compact-above-under-a-later-summary-covers-only-its-rows", {
 		exchanges: [says('{"summary":"Read a."}')],
@@ -207,16 +207,16 @@ export const compactionCases: CaseSource[] = [
 			past(2, ["read", path("b"), "two"]),
 			summedIn(3, { text: "Read a and b.", covers: runs("r1", "r2") }),
 		),
-		steps: [compactAbove("s1")],
+		steps: [compactAbove("m2")],
 	}),
 	compacts("run-compact-above-without-a-row-or-a-model", {
 		host: { answers: {}, states: [] },
-		steps: [compactAbove("s9"), compactAbove("s1")],
+		steps: [compactAbove("s9"), compactAbove("m2")],
 	}),
-	compacts("run-compact-above-fails-with-its-notice", { exchanges: [refuses], steps: [compactAbove("s1")] }),
+	compacts("run-compact-above-fails-with-its-notice", { exchanges: [refuses], steps: [compactAbove("m2")] }),
 	compacts("run-compact-above-is-busy-until-an-interrupt-stops-it", {
 		exchanges: [says('{"summary":"Read a."}')],
-		steps: [compactAbove("s1")],
+		steps: [compactAbove("m2")],
 		hooks: [hook(onCompactor, send("Hello.")), hook(onRequest(), interrupt)],
 	}),
 ];

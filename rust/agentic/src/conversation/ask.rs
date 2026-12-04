@@ -66,7 +66,11 @@ struct NoHost {
 }
 
 impl ConversationHost for NoHost {
-    fn store(&self, _event: &ThreadEvent) -> BoxFuture<'static, Result<(), ConversationError>> {
+    fn store(
+        &self,
+        _event: &ThreadEvent,
+        _thread: &Thread,
+    ) -> BoxFuture<'static, Result<(), ConversationError>> {
         Box::pin(async { Ok(()) })
     }
 

@@ -34,8 +34,8 @@ import { workRun } from "./run";
 
 /** What a conversation asks of its host. Each call waits for its answer. */
 export interface ConversationHost {
-	/** Resolves once the event is stored. */
-	store(event: ThreadEvent): Promise<void>;
+	/** Resolves once the event is stored. `thread` holds it already. */
+	store(event: ThreadEvent, thread: Thread): Promise<void>;
 	/** The state note for the next step, or null. */
 	state(runId: string): Promise<string | null>;
 	/** Runs one call. The signal ends at a stop. */
@@ -524,7 +524,7 @@ export class Conversation {
 			if (typeof next === "string") throw new Error(`The record refused ${event.kind}: ${next}.`);
 			this.thread = next;
 			try {
-				await this.d.host.store(event);
+				await this.d.host.store(event, next);
 			} catch (error) {
 				this.broken = { error };
 				// The run can record nothing more.

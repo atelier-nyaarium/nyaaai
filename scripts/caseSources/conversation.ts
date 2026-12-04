@@ -302,11 +302,11 @@ export const conversationCases: CaseSource[] = [
 	}),
 	run("run-clear-above-then-a-send-leaves-the-cleared-run-out", {
 		exchanges: [says("One."), says("Two."), says("Three.")],
-		steps: [send("First."), send("Second."), clearAbove("x3"), send("Third.")],
+		steps: [send("First."), send("Second."), clearAbove("x5"), send("Third.")],
 	}),
 	run("run-clear-above-then-uncut-brings-the-run-back", {
 		exchanges: [says("One."), says("Two.")],
-		steps: [send("First."), send("Second."), clearAbove("x3"), uncut],
+		steps: [send("First."), send("Second."), clearAbove("x5"), uncut],
 	}),
 	run("run-a-branch-after-two-runs-holds-the-rows-above", {
 		exchanges: [says("One."), says("Two.")],

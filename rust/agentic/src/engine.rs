@@ -28,6 +28,9 @@ use crate::transport::KeyAuth;
 use crate::usage::meter::{MeterDeps, provider_meter};
 use crate::usage::stats::{ReadStats, StatsQueueDeps};
 
+pub use crate::conversation::conversation::{
+    Conversation, ConversationDeps, ConversationEngine, ConversationHost, open,
+};
 pub use crate::failure::{FailureExtra, failed};
 #[cfg(feature = "http")]
 pub use crate::fetch::ReqwestFetch;

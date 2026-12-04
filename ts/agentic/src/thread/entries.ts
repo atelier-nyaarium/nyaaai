@@ -147,18 +147,21 @@ export function redoable(thread: Thread): string | null {
 	return knownEntries(thread).findLast((entry) => entry.kind === "rewind")?.id ?? null;
 }
 
-/** The run a cut at this row reaches through: the last shown, settled run at or above it. */
+/** The run a cut above this row reaches through: the last shown, settled run before the row's own. */
 export function planCut(thread: Thread, row: string): string | null {
+	const entries = placedEntries(thread);
+	const at = entries.findIndex((entry) => entryId(entry) === row);
+	const pressed = entries[at];
+	if (pressed === undefined) return null;
+	const own = entryRun(pressed);
 	const rewound = rewoundRuns(thread);
 	const { cut } = standingOf(thread);
 	const working = workingRun(thread)?.id;
-	let through: string | null = null;
-	for (const entry of placedEntries(thread)) {
-		const run = entryRun(entry);
-		if (run !== undefined && run !== working && !rewound.has(run) && !cut.has(run)) through = run;
-		if (entryId(entry) === row) return through;
-	}
-	return null;
+	const runs = entries.slice(0, at).map(entryRun);
+	const reached = runs.findLast(
+		(run) => run !== undefined && run !== own && run !== working && !rewound.has(run) && !cut.has(run),
+	);
+	return reached ?? null;
 }
 
 /** What a model's title must still find when it lands. */

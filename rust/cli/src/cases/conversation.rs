@@ -25,6 +25,7 @@ use nyaaai_contract::shapes::conversation::{
 };
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::provider::ProviderEntry;
+use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::ThreadEvent;
 use nyaaai_contract::time::{Clock, Scheduler};
 use nyaaai_testkit::cases::{Outcome, block_on, runtime};
@@ -473,7 +474,11 @@ impl Harness {
 }
 
 impl ConversationHost for Host {
-    fn store(&self, event: &ThreadEvent) -> BoxFuture<'static, Result<(), ConversationError>> {
+    fn store(
+        &self,
+        event: &ThreadEvent,
+        _thread: &Thread,
+    ) -> BoxFuture<'static, Result<(), ConversationError>> {
         let fault = self
             .0
             .cross(ConversationCrossing::Store(ConversationCrossingStore {
