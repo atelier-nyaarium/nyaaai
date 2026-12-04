@@ -58,6 +58,8 @@ export const AnswerSpec = z.object({
 export type AnswerSpec = z.infer<typeof AnswerSpec>;
 
 export const MessageInput = z.object({
+	/** Named by the host; made when absent. */
+	id: z.string().exactOptional(),
 	text: z.string(),
 	/** Rendered attachments. */
 	files: z.string().exactOptional(),

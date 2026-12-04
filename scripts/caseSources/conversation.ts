@@ -40,7 +40,7 @@ export const OPTIONS = {
 	tools: [READ, WRITE],
 };
 
-const PATH_A = '{"path":"a"}';
+export const PATH_A = '{"path":"a"}';
 
 const ASK = {
 	name: "ask",
@@ -76,7 +76,7 @@ const BAD = '{"good":"yes"}';
 export const says = (content: string): Json => sse([frame(text(content)), frame(finish("stop", USAGE)), DONE_TEXT]);
 
 /** One step asking for these calls, by tool and arguments. */
-const calls = (...each: Array<[string, string]>): Json =>
+export const calls = (...each: Array<[string, string]>): Json =>
 	sse([
 		...each.map(([name, args], index) => frame(call(index, { id: `call_${index}`, name, args }))),
 		frame(finish("tool_calls", USAGE)),
@@ -95,16 +95,16 @@ export const send = (message: string, deadlineMs?: number): Json => ({
 
 const judge: Json = { kind: "send", message: { text: "Judge it." }, answer: VERDICT };
 
-const onStore = (event: string, nth = 1) => ({ kind: "store", event, nth });
+export const onStore = (event: string, nth = 1) => ({ kind: "store", event, nth });
 export const onTool = (tool: string, nth = 1) => ({ kind: "tool", tool, nth });
 const onState = (nth = 1) => ({ kind: "state", nth });
 const onSeen = (nth = 1) => ({ kind: "seen", nth });
 export const onLive = (frameKind: string, nth = 1) => ({ kind: "live", frame: frameKind, nth });
 
 export const hook = (when: Json, does: Json): Json => ({ when, do: does });
-const fault = (when: Json, does: "throw" | "reject" | "hang"): Json => ({ when, fault: does });
+export const fault = (when: Json, does: "throw" | "reject" | "hang"): Json => ({ when, fault: does });
 export const interrupt = { kind: "interrupt", reason: "person" };
-const steer = (message: string): Json => ({ kind: "steer", message: { text: message } });
+export const steer = (message: string): Json => ({ kind: "steer", message: { text: message } });
 const withdraw = { kind: "withdraw" };
 export const advance = (ms: number): Json => ({ kind: "advance", ms });
 const sendFrom = (message: string): Json => ({ kind: "send", message: { text: message } });

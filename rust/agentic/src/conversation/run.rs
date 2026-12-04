@@ -23,7 +23,8 @@ use nyaaai_contract::shapes::step::{
     ReplyPartCall, StepResult, ToolSpec, Turn, TurnPart,
 };
 use nyaaai_contract::shapes::thread::{
-    CallStatus, KnownEntry, StepPart, StepProducer, StepTokens, StoredCall, Thread, TurnOutcome,
+    CallStatus, KnownEntry, StepPart, StepProducer, StepTokens, StoredCall, Thread, ThreadRun,
+    TurnOutcome,
 };
 use nyaaai_contract::shapes::thread_event::{
     ThreadEvent, ThreadEventSkipped, ThreadEventStepEnded, ThreadEventToolResult,
@@ -51,7 +52,7 @@ use crate::prompts::{
 use crate::provider::resolver::{Planned, Resolved, Routes};
 use crate::step::{StepAssembler, final_text, reply_calls, reply_text};
 use crate::thread::effects::visible_files_of;
-use crate::thread::entries::{call_key, known_entries};
+use crate::thread::entries::{call_key, known_entries, run_of};
 use crate::thread::fold::{read_turns, turns_of};
 use crate::transport::{EventStream, TransportError};
 use crate::usage::cost::{step_cost, wants_long_cache};
@@ -156,8 +157,8 @@ fn carries_thoughts(history: &[Turn]) -> bool {
     })
 }
 
-fn effort_of(thread: &Thread) -> Option<Effort> {
-    thread.effort.as_deref().and_then(Effort::parse)
+fn effort_of(run: &ThreadRun) -> Option<Effort> {
+    run.effort.as_deref().and_then(Effort::parse)
 }
 
 fn system_of(options: &ConversationOptions) -> Vec<String> {
@@ -731,7 +732,9 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                 .branched_from
                 .as_ref()
                 .map_or_else(|| thread.id.clone(), |held| held.root.clone());
-            (thread.model.clone(), session, effort_of(&thread))
+            let own = run_of(&thread, &run_id);
+            let model = own.and_then(|run| run.model.clone());
+            (model, session, own.and_then(effort_of))
         })
         .await?;
     let fixed_chars = prompt_chars(PromptParts {

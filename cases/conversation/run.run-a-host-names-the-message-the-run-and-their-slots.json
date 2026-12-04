@@ -1,0 +1,461 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "run-a-host-names-the-message-the-run-and-their-slots",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Hi there.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": []
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true
+				},
+				{
+					"name": "write",
+					"description": "Writes a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": []
+		},
+		"steps": [
+			{
+				"kind": "send",
+				"message": {
+					"id": "m1",
+					"text": "Hello.",
+					"slots": {
+						"host": {
+							"from": "phone"
+						}
+					}
+				},
+				"runId": "r1",
+				"slots": {
+					"host": {
+						"review": 1
+					}
+				}
+			},
+			{
+				"kind": "rewind",
+				"message": "m1",
+				"slots": {
+					"host": {
+						"receipt": "a"
+					}
+				}
+			}
+		],
+		"hooks": []
+	},
+	"expected": {
+		"trace": [
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052800000,
+					"text": "Hello.",
+					"slots": {
+						"host": {
+							"from": "phone"
+						}
+					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runStarted",
+					"id": "r1",
+					"at": 1794052800000,
+					"model": "openai/gpt-6-luna",
+					"slots": {
+						"host": {
+							"review": 1
+						}
+					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "m1",
+					"runId": "r1",
+					"startsRun": true
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runLive",
+					"runId": "r1",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "seen",
+				"runId": "r1",
+				"files": []
+			},
+			{
+				"kind": "state",
+				"runId": "r1"
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepStarted",
+					"runId": "r1",
+					"stepId": "r1.1",
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "request",
+				"url": "https://openrouter.ai/api/v1/chat/completions",
+				"body": {
+					"model": "openai/gpt-6-luna",
+					"messages": [
+						{
+							"role": "system",
+							"content": "# Response Prose\n\n- Short replies. Lead with the answer or outcome.\n- Between tool calls, write no text.\n- Write text only to ask the owner something, or as the final reply.\n- No filler or closing offers.\n- Name files and symbols as the tools report them.\n- Regular quotes, never smart quotes."
+						},
+						{
+							"role": "system",
+							"content": "# Tool Use\n\n**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\n\n**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\n\n**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged."
+						},
+						{
+							"role": "user",
+							"content": "Hello."
+						}
+					],
+					"stream": true,
+					"session_id": "t1",
+					"provider": {
+						"zdr": true,
+						"data_collection": "deny",
+						"require_parameters": true
+					},
+					"tools": [
+						{
+							"type": "function",
+							"function": {
+								"name": "read",
+								"description": "Reads a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						{
+							"type": "function",
+							"function": {
+								"name": "write",
+								"description": "Writes a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										},
+										"text": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path",
+										"text"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "r1",
+					"stepId": "r1.1",
+					"attempt": 1,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Hi there."
+						}
+					]
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "stepEnded",
+					"id": "r1.1",
+					"runId": "r1",
+					"at": 1794052800000,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Hi there."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "turnEnd",
+					"id": "x1",
+					"runId": "r1",
+					"at": 1794052800000,
+					"outcome": "done"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runSettled",
+					"runId": "r1",
+					"at": 1794052800000,
+					"end": "done"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "rewind",
+					"id": "x2",
+					"at": 1794052800000,
+					"entry": "m1",
+					"runs": [
+						"r1"
+					],
+					"slots": {
+						"host": {
+							"receipt": "a"
+						}
+					}
+				}
+			}
+		],
+		"results": [
+			{
+				"action": "send",
+				"result": {
+					"runId": "r1",
+					"outcome": "done",
+					"finish": "stop"
+				}
+			},
+			{
+				"action": "rewind",
+				"id": "x2"
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "r1",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done",
+					"slots": {
+						"host": {
+							"review": 1
+						}
+					}
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052800000,
+					"runId": "r1",
+					"text": "Hello.",
+					"startsRun": true,
+					"slots": {
+						"host": {
+							"from": "phone"
+						}
+					}
+				},
+				{
+					"kind": "step",
+					"id": "r1.1",
+					"at": 1794052800000,
+					"runId": "r1",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Hi there."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x1",
+					"at": 1794052800000,
+					"runId": "r1",
+					"outcome": "done"
+				},
+				{
+					"kind": "rewind",
+					"id": "x2",
+					"at": 1794052800000,
+					"entry": "m1",
+					"runs": [
+						"r1"
+					],
+					"slots": {
+						"host": {
+							"receipt": "a"
+						}
+					}
+				}
+			]
+		}
+	}
+}

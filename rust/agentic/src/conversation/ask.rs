@@ -137,6 +137,7 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
     }
     let sending = talk.send(
         MessageInput {
+            id: None,
             text: question.text,
             files: None,
             note: None,
@@ -145,6 +146,8 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
         SendOptions {
             deadline_ms: question.deadline_ms,
             answer: question.answer,
+            run_id: None,
+            slots: None,
         },
     );
     if question.signal.is_some_and(|signal| signal.is_cancelled()) {

@@ -1,0 +1,277 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "run-compact-above-while-a-run-elsewhere-lands-is-busy",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": [
+				{
+					"kind": "runStarted",
+					"id": "r1",
+					"at": 1794052799000
+				},
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052799000,
+					"text": "m1"
+				},
+				{
+					"kind": "messageBound",
+					"message": "m1",
+					"runId": "r1",
+					"startsRun": true
+				},
+				{
+					"kind": "stepEnded",
+					"id": "s1",
+					"runId": "r1",
+					"at": 1794052799001,
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				},
+				{
+					"kind": "runSettled",
+					"runId": "r1",
+					"at": 1794052799002,
+					"end": "done"
+				}
+			]
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true
+				},
+				{
+					"name": "write",
+					"description": "Writes a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": [],
+			"compactor": {
+				"model": "openai/gpt-6-luna"
+			}
+		},
+		"steps": [
+			{
+				"kind": "apply",
+				"events": [
+					{
+						"kind": "titled",
+						"title": "Files",
+						"by": "person"
+					},
+					{
+						"kind": "runStarted",
+						"id": "r2",
+						"at": 1794052800000
+					},
+					{
+						"kind": "message",
+						"id": "m2",
+						"at": 1794052800000,
+						"text": "m2"
+					},
+					{
+						"kind": "messageBound",
+						"message": "m2",
+						"runId": "r2",
+						"startsRun": true
+					}
+				]
+			}
+		],
+		"hooks": [
+			{
+				"when": {
+					"kind": "store",
+					"event": "titled",
+					"nth": 1
+				},
+				"do": {
+					"kind": "compactAbove",
+					"row": "s1"
+				}
+			}
+		]
+	},
+	"expected": {
+		"trace": [
+			{
+				"kind": "store",
+				"event": {
+					"kind": "titled",
+					"title": "Files",
+					"by": "person"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runStarted",
+					"id": "r2",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "m2",
+					"at": 1794052800000,
+					"text": "m2"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "m2",
+					"runId": "r2",
+					"startsRun": true
+				}
+			}
+		],
+		"results": [
+			{
+				"action": "apply"
+			},
+			{
+				"action": "compactAbove",
+				"refusal": "busy"
+			}
+		],
+		"thread": {
+			"version": 1,
+			"id": "t1",
+			"title": "Files",
+			"titledBy": "person",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1794052799000,
+					"settledAt": 1794052799002,
+					"end": "done"
+				},
+				{
+					"id": "r2",
+					"startedAt": 1794052800000
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1794052799000,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "s1",
+					"at": 1794052799001,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "s1"
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "m2",
+					"at": 1794052800000,
+					"runId": "r2",
+					"text": "m2",
+					"startsRun": true
+				}
+			]
+		}
+	}
+}

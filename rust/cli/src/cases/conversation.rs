@@ -10,7 +10,7 @@ use std::task::Poll;
 use nyaaai_agentic::conversation::ask::{AskDeps, Question, ask as ask_model};
 use nyaaai_agentic::conversation::conversation::{
     Answered, Conversation, ConversationDeps, ConversationEngine, ConversationError,
-    ConversationHost, SendOptions, SharedError, open,
+    ConversationHost, HostRefusal, SendOptions, SharedError, open,
 };
 use nyaaai_agentic::engine::{Engine, EngineDeps, KindDeps, compose_engine};
 use nyaaai_agentic::thread::apply::apply_events;
@@ -21,7 +21,7 @@ use nyaaai_contract::id::{CountedIds, Ids};
 use nyaaai_contract::json::{Record, Value, parse_json};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::conversation::{
-    CompactionModel, LiveFrame, StopReason, ToolAnswer, ToolCall,
+    CompactionModel, ConversationRefusal, LiveFrame, StopReason, ToolAnswer, ToolCall,
 };
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::provider::ProviderEntry;
@@ -213,6 +213,8 @@ fn threw_of(error: &ConversationError) -> ConversationAnswerThrew {
 fn action_of(action: &ConversationAction) -> ConversationAnswerAction {
     match action {
         ConversationAction::Send(_) => ConversationAnswerAction::Send,
+        ConversationAction::Apply(_) => ConversationAnswerAction::Apply,
+        ConversationAction::Use(_) => ConversationAnswerAction::Use,
         ConversationAction::Interrupt(_) => ConversationAnswerAction::Interrupt,
         ConversationAction::Steer(_) => ConversationAnswerAction::Steer,
         ConversationAction::Withdraw(_) => ConversationAnswerAction::Withdraw,
@@ -234,6 +236,7 @@ fn answer(action: ConversationAnswerAction) -> ConversationAnswer {
         id: None,
         branch: None,
         refusal: None,
+        record_refusal: None,
         notice: None,
         now_ms: None,
         threw: None,
@@ -301,6 +304,8 @@ impl Harness {
                     SendOptions {
                         deadline_ms: held.deadline_ms.map(|ms| ms as i64),
                         answer: held.answer,
+                        run_id: held.run_id,
+                        slots: held.slots,
                     },
                 ),
                 |result, done| ConversationAnswer {
@@ -308,6 +313,27 @@ impl Harness {
                     ..done
                 },
             ),
+            ConversationAction::Apply(held) => {
+                let out = talk.apply(held.events);
+                Box::pin(async move {
+                    match out.await {
+                        Ok(Ok(())) => Ok(answer(kind)),
+                        Ok(Err(HostRefusal::Busy)) => Ok(ConversationAnswer {
+                            refusal: Some(ConversationRefusal::Busy),
+                            ..answer(kind)
+                        }),
+                        Ok(Err(HostRefusal::Record(refusal))) => Ok(ConversationAnswer {
+                            record_refusal: Some(refusal),
+                            ..answer(kind)
+                        }),
+                        Err(error) => Err(threw_of(&error)),
+                    }
+                })
+            }
+            ConversationAction::Use(held) => {
+                talk.use_options(held.options);
+                ready(answer(kind))
+            }
             ConversationAction::Steer(held) => {
                 let before = locked(&self.ids.state).0;
                 let steer = talk.steer(held.message);
@@ -339,7 +365,7 @@ impl Harness {
                 })
             }
             ConversationAction::Rewind(held) => {
-                settled(kind, talk.rewind(&held.message), |id, done| {
+                settled(kind, talk.rewind(&held.message, held.slots), |id, done| {
                     ConversationAnswer {
                         id: Some(id),
                         ..done

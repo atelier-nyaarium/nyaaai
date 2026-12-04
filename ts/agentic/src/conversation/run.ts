@@ -11,7 +11,7 @@ import type {
 	StepResult,
 	Turn,
 } from "@nyaaai/contract/shapes/step";
-import type { StepPart, StepProducer, StepTokens, Thread } from "@nyaaai/contract/shapes/thread";
+import type { StepPart, StepProducer, StepTokens, Thread, ThreadRun } from "@nyaaai/contract/shapes/thread";
 import { trimText } from "@nyaaai/contract/text";
 import { EFFORTS } from "../effort";
 import { failed, failureOf } from "../failure";
@@ -30,7 +30,7 @@ import {
 import type { Resolved, Routes } from "../provider/resolver";
 import { finalText, type ReplyCall, replyCalls, replyText, StepAssembler } from "../step";
 import { visibleFilesOf } from "../thread/effects";
-import { callKey, knownEntries } from "../thread/entries";
+import { callKey, knownEntries, runOf } from "../thread/entries";
 import { readTurns, turnsOf } from "../thread/fold";
 import { stepCost, wantsLongCache } from "../usage/cost";
 import { checkedAnswer } from "./answer";
@@ -120,8 +120,8 @@ function carriesThoughts(history: readonly Turn[]): boolean {
 	return history.some((turn) => turn.role === "step" && turn.parts.some((part) => part.kind === "thought"));
 }
 
-function effortOf(thread: Thread): Effort | undefined {
-	return EFFORTS.find((each) => each === thread.effort);
+function effortOf(run: ThreadRun | undefined): Effort | undefined {
+	return EFFORTS.find((each) => each === run?.effort);
 }
 
 function systemOf(options: ConversationOptions): string[] {
@@ -364,7 +364,8 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 	const system = systemOf(options);
 	const { model, session, effort } = await p.quiet(() => {
 		const thread = p.thread();
-		return { model: thread.model, session: thread.branchedFrom?.root ?? thread.id, effort: effortOf(thread) };
+		const own = runOf(thread, runId);
+		return { model: own?.model, session: thread.branchedFrom?.root ?? thread.id, effort: effortOf(own) };
 	});
 	const fixedChars = promptChars({ system, history: [], tools });
 	const run = p.engine.lifecycle.begin();

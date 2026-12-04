@@ -196,6 +196,7 @@ impl Shape for AnswerSpec {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct MessageInput {
+    pub id: Option<String>,
     pub text: String,
     pub files: Option<String>,
     pub note: Option<String>,
@@ -205,11 +206,13 @@ pub struct MessageInput {
 impl Shape for MessageInput {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
+        let id = shape::optional(object, "id", at, shape::text)?;
         let text = shape::required(object, "text", at, shape::text)?;
         let files = shape::optional(object, "files", at, shape::text)?;
         let note = shape::optional(object, "note", at, shape::text)?;
         let slots = shape::optional(object, "slots", at, crate::shapes::thread::decode_slots)?;
         Ok(Self {
+            id,
             text,
             files,
             note,
@@ -219,6 +222,9 @@ impl Shape for MessageInput {
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
+        if let Some(held) = &self.id {
+            object.insert("id", Value::from(held.as_str()));
+        }
         object.insert("text", Value::from(self.text.as_str()));
         if let Some(held) = &self.files {
             object.insert("files", Value::from(held.as_str()));

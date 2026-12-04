@@ -22,8 +22,8 @@ import { VisibleFile } from "@nyaaai/contract/shapes/history";
 import { ModelUse } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
 import { Effort, HeaderList } from "@nyaaai/contract/shapes/step";
-import { Thread } from "@nyaaai/contract/shapes/thread";
-import { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
+import { Slots, Thread } from "@nyaaai/contract/shapes/thread";
+import { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { CallTag } from "@nyaaai/contract/shapes/usage";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { type FakeScheduler, fakeScheduler, TimerWheel } from "@nyaaai/testkit/scheduler";
@@ -36,6 +36,7 @@ import {
 } from "@nyaaai/testkit/scriptedPorts";
 import { conversationCases } from "../caseSources/conversation";
 import { compactionCases } from "../caseSources/conversationCompaction";
+import { hostCases } from "../caseSources/conversationHost";
 import { EMPTY } from "../caseSources/threadKit";
 import { rowFor, stubbedKinds } from "./engineKit";
 import { plantedAll, storedKey } from "./keyKit";
@@ -79,13 +80,17 @@ const ConversationAction = z.discriminatedUnion("kind", [
 		message: MessageInput,
 		deadlineMs: z.int().min(0).exactOptional(),
 		answer: AnswerSpec.exactOptional(),
+		runId: z.string().exactOptional(),
+		slots: Slots.exactOptional(),
 	}),
+	z.object({ kind: z.literal("apply"), events: z.array(ThreadEvent) }),
+	z.object({ kind: z.literal("use"), options: ConversationOptions }),
 	z.object({ kind: z.literal("interrupt"), reason: z.enum(["person", "deadline"]) }),
 	z.object({ kind: z.literal("steer"), message: MessageInput }),
 	/** The last steered message. */
 	z.object({ kind: z.literal("withdraw") }),
 	z.object({ kind: z.literal("advance"), ms: z.int().min(0) }),
-	z.object({ kind: z.literal("rewind"), message: z.string() }),
+	z.object({ kind: z.literal("rewind"), message: z.string(), slots: Slots.exactOptional() }),
 	z.object({ kind: z.literal("redo") }),
 	z.object({ kind: z.literal("clearAbove"), row: z.string() }),
 	z.object({ kind: z.literal("compactAbove"), row: z.string() }),
@@ -120,6 +125,8 @@ type FaultAt = z.infer<typeof FaultAt>;
 const ConversationAnswer = z.object({
 	action: z.enum([
 		"send",
+		"apply",
+		"use",
 		"interrupt",
 		"steer",
 		"withdraw",
@@ -138,6 +145,8 @@ const ConversationAnswer = z.object({
 	id: z.string().exactOptional(),
 	branch: Thread.exactOptional(),
 	refusal: ConversationRefusal.exactOptional(),
+	/** What the record refused of an apply. */
+	recordRefusal: ThreadRefusal.exactOptional(),
 	/** The refusal's notice, by kind. */
 	notice: z.string().exactOptional(),
 	/** The wheel after an advance. */
@@ -362,8 +371,24 @@ export const conversation = caseGroup("conversation", {
 									.send(action.message, {
 										...(action.deadlineMs === undefined ? {} : { deadlineMs: action.deadlineMs }),
 										...(action.answer === undefined ? {} : { answer: action.answer }),
+										...(action.runId === undefined ? {} : { runId: action.runId }),
+										...(action.slots === undefined ? {} : { slots: action.slots }),
 									})
 									.then(sentOf);
+								break;
+							case "apply":
+								made = talk()
+									.apply(...action.events)
+									.then((out) => {
+										if (out.ok) return { action: "apply" };
+										return out.refusal === "busy"
+											? { action: "apply", refusal: out.refusal }
+											: { action: "apply", recordRefusal: out.refusal };
+									});
+								break;
+							case "use":
+								talk().use(action.options);
+								made = Promise.resolve({ action: "use" });
 								break;
 							case "steer": {
 								const before = minted;
@@ -394,7 +419,7 @@ export const conversation = caseGroup("conversation", {
 								break;
 							case "rewind":
 								made = talk()
-									.rewind(action.message)
+									.rewind(action.message, action.slots)
 									.then((out) =>
 										out.ok
 											? { action: "rewind", id: out.rewind }
@@ -553,5 +578,5 @@ export const conversation = caseGroup("conversation", {
 			},
 		),
 	},
-	sources: casesFor("conversation", conversationCases, compactionCases),
+	sources: casesFor("conversation", conversationCases, compactionCases, hostCases),
 });

@@ -25886,11 +25886,54 @@
 						},
 						"answer": {
 							"$ref": "conversation.output.json#/$defs/AnswerSpec"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
 						}
 					},
 					"required": [
 						"kind",
 						"message"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "apply"
+						},
+						"events": {
+							"type": "array",
+							"items": {
+								"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+							}
+						}
+					},
+					"required": [
+						"kind",
+						"events"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "use"
+						},
+						"options": {
+							"$ref": "conversation.output.json#/$defs/ConversationOptions"
+						}
+					},
+					"required": [
+						"kind",
+						"options"
 					],
 					"additionalProperties": false
 				},
@@ -25973,6 +26016,9 @@
 						},
 						"message": {
 							"type": "string"
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
 						}
 					},
 					"required": [
@@ -26234,6 +26280,8 @@
 					"type": "string",
 					"enum": [
 						"send",
+						"apply",
+						"use",
 						"interrupt",
 						"steer",
 						"withdraw",
@@ -26260,6 +26308,9 @@
 				},
 				"refusal": {
 					"$ref": "conversation.output.json#/$defs/ConversationRefusal"
+				},
+				"recordRefusal": {
+					"$ref": "threadEvent.output.json#/$defs/ThreadRefusal"
 				},
 				"notice": {
 					"type": "string"

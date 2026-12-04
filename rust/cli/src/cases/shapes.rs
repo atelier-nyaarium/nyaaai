@@ -48060,6 +48060,8 @@ impl Shape for ConversationWhenRequest {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ConversationAction {
     Send(ConversationActionSend),
+    Apply(ConversationActionApply),
+    Use(ConversationActionUse),
     Interrupt(ConversationActionInterrupt),
     Steer(ConversationActionSteer),
     Withdraw(ConversationActionWithdraw),
@@ -48077,6 +48079,8 @@ impl Shape for ConversationAction {
         let object = shape::object(value, at)?;
         match shape::tag(object, "kind", at)? {
             "send" => ConversationActionSend::decode_at(value, at).map(Self::Send),
+            "apply" => ConversationActionApply::decode_at(value, at).map(Self::Apply),
+            "use" => ConversationActionUse::decode_at(value, at).map(Self::Use),
             "interrupt" => ConversationActionInterrupt::decode_at(value, at).map(Self::Interrupt),
             "steer" => ConversationActionSteer::decode_at(value, at).map(Self::Steer),
             "withdraw" => ConversationActionWithdraw::decode_at(value, at).map(Self::Withdraw),
@@ -48098,6 +48102,8 @@ impl Shape for ConversationAction {
     fn encode(&self) -> Value {
         match self {
             Self::Send(held) => held.encode(),
+            Self::Apply(held) => held.encode(),
+            Self::Use(held) => held.encode(),
             Self::Interrupt(held) => held.encode(),
             Self::Steer(held) => held.encode(),
             Self::Withdraw(held) => held.encode(),
@@ -48117,6 +48123,8 @@ pub struct ConversationActionSend {
     pub message: nyaaai_contract::shapes::conversation::MessageInput,
     pub deadline_ms: Option<u64>,
     pub answer: Option<nyaaai_contract::shapes::conversation::AnswerSpec>,
+    pub run_id: Option<String>,
+    pub slots: Option<nyaaai_contract::shapes::thread::Slots>,
 }
 
 impl Shape for ConversationActionSend {
@@ -48138,10 +48146,19 @@ impl Shape for ConversationActionSend {
             at,
             nyaaai_contract::shapes::conversation::AnswerSpec::decode_at,
         )?;
+        let run_id = shape::optional(object, "runId", at, shape::text)?;
+        let slots = shape::optional(
+            object,
+            "slots",
+            at,
+            nyaaai_contract::shapes::thread::decode_slots,
+        )?;
         Ok(Self {
             message,
             deadline_ms,
             answer,
+            run_id,
+            slots,
         })
     }
 
@@ -48155,6 +48172,72 @@ impl Shape for ConversationActionSend {
         if let Some(held) = &self.answer {
             object.insert("answer", held.encode());
         }
+        if let Some(held) = &self.run_id {
+            object.insert("runId", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.slots {
+            object.insert("slots", nyaaai_contract::shapes::thread::encode_slots(held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionApply {
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+}
+
+impl Shape for ConversationActionApply {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "apply")
+        })?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        Ok(Self { events })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("apply"));
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionUse {
+    pub options: nyaaai_contract::shapes::conversation::ConversationOptions,
+}
+
+impl Shape for ConversationActionUse {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "use")
+        })?;
+        let options = shape::required(
+            object,
+            "options",
+            at,
+            nyaaai_contract::shapes::conversation::ConversationOptions::decode_at,
+        )?;
+        Ok(Self { options })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("use"));
+        object.insert("options", self.options.encode());
         Value::Object(object)
     }
 }
@@ -48260,6 +48343,7 @@ impl Shape for ConversationActionAdvance {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConversationActionRewind {
     pub message: String,
+    pub slots: Option<nyaaai_contract::shapes::thread::Slots>,
 }
 
 impl Shape for ConversationActionRewind {
@@ -48269,13 +48353,22 @@ impl Shape for ConversationActionRewind {
             shape::is_text(value, at, "rewind")
         })?;
         let message = shape::required(object, "message", at, shape::text)?;
-        Ok(Self { message })
+        let slots = shape::optional(
+            object,
+            "slots",
+            at,
+            nyaaai_contract::shapes::thread::decode_slots,
+        )?;
+        Ok(Self { message, slots })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("kind", Value::from("rewind"));
         object.insert("message", Value::from(self.message.as_str()));
+        if let Some(held) = &self.slots {
+            object.insert("slots", nyaaai_contract::shapes::thread::encode_slots(held));
+        }
         Value::Object(object)
     }
 }
@@ -48735,6 +48828,7 @@ pub struct ConversationAnswer {
     pub id: Option<String>,
     pub branch: Option<nyaaai_contract::shapes::thread::Thread>,
     pub refusal: Option<nyaaai_contract::shapes::conversation::ConversationRefusal>,
+    pub record_refusal: Option<nyaaai_contract::shapes::thread_event::ThreadRefusal>,
     pub notice: Option<String>,
     pub now_ms: Option<i64>,
     pub threw: Option<ConversationAnswerThrew>,
@@ -48764,6 +48858,12 @@ impl Shape for ConversationAnswer {
             at,
             nyaaai_contract::shapes::conversation::ConversationRefusal::decode_at,
         )?;
+        let record_refusal = shape::optional(
+            object,
+            "recordRefusal",
+            at,
+            nyaaai_contract::shapes::thread_event::ThreadRefusal::decode_at,
+        )?;
         let notice = shape::optional(object, "notice", at, shape::text)?;
         let now_ms = shape::optional(object, "nowMs", at, shape::integer)?;
         let threw = shape::optional(object, "threw", at, ConversationAnswerThrew::decode_at)?;
@@ -48774,6 +48874,7 @@ impl Shape for ConversationAnswer {
             id,
             branch,
             refusal,
+            record_refusal,
             notice,
             now_ms,
             threw,
@@ -48798,6 +48899,9 @@ impl Shape for ConversationAnswer {
         if let Some(held) = &self.refusal {
             object.insert("refusal", held.encode());
         }
+        if let Some(held) = &self.record_refusal {
+            object.insert("recordRefusal", held.encode());
+        }
         if let Some(held) = &self.notice {
             object.insert("notice", Value::from(held.as_str()));
         }
@@ -48814,6 +48918,8 @@ impl Shape for ConversationAnswer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ConversationAnswerAction {
     Send,
+    Apply,
+    Use,
     Interrupt,
     Steer,
     Withdraw,
@@ -48827,8 +48933,10 @@ pub enum ConversationAnswerAction {
 }
 
 impl ConversationAnswerAction {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::Send,
+        Self::Apply,
+        Self::Use,
         Self::Interrupt,
         Self::Steer,
         Self::Withdraw,
@@ -48844,6 +48952,8 @@ impl ConversationAnswerAction {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Send => "send",
+            Self::Apply => "apply",
+            Self::Use => "use",
             Self::Interrupt => "interrupt",
             Self::Steer => "steer",
             Self::Withdraw => "withdraw",
