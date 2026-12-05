@@ -106,7 +106,8 @@
 								"functionCall": {
 									"name": "read",
 									"args": {}
-								}
+								},
+								"thoughtSignature": "skip_thought_signature_validator"
 							}
 						]
 					},

@@ -62,7 +62,7 @@ pub fn branch_of(source: &Thread, through: &str, init: BranchInit) -> Option<Thr
         let keep = match entry {
             Entry::RawEntry(_) => is_above(entry),
             Entry::KnownEntry(known) => match known {
-                KnownEntry::Rewind(_) => false,
+                KnownEntry::Rewind(_) | KnownEntry::FrontSent(_) => false,
                 KnownEntry::RestoredRead(read) => summaries.contains(read.summary.as_str()),
                 KnownEntry::Summary(summary)
                     if summary.run_id.is_none() && !summary.covers.runs.is_empty() =>

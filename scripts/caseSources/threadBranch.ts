@@ -29,6 +29,17 @@ const branch = (name: string, events: ThreadEvent[], rows: string[], thread?: Th
 
 const SPEND = { tokens: { input: 1, output: 2 }, cost: { usd: 0.5, estimated: false } };
 
+const SENT_FRONT: ThreadEvent = {
+	kind: "frontSent",
+	id: "f1",
+	runId: "r1",
+	at: 1,
+	front: "front-a",
+	fixed: "fixed-a",
+	history: "history-a",
+	lifetimeMs: 300_000,
+};
+
 const SUMMARIZED: ThreadEvent[] = [
 	...ran(1, 1),
 	...opened(2, 5),
@@ -68,6 +79,11 @@ export const branchCases: CaseSource[] = [
 		"rewound-runs-stay-behind",
 		[...ran(1, 1), ...ran(2, 5), ...ran(3, 10), rewind("w1", 20, "m2", "r2", "r3")],
 		["s1", "s3"],
+	),
+	branch(
+		"a-sent-front-stays-behind",
+		[...opened(1, 1), SENT_FRONT, step("r1", "s1", 2), settled("r1", 3), ...ran(2, 5)],
+		["s2"],
 	),
 	branch("the-working-run-stays-behind", [...ran(1, 1), ...opened(2, 5), step("r2", "s2", 6)], ["s1", "s2"]),
 	branch("a-summary-brings-its-reads", SUMMARIZED, ["x1", "s2"]),

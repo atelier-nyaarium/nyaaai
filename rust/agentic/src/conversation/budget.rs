@@ -72,6 +72,9 @@ const RESERVE_SHARE: f64 = 0.25;
 const SUMMARY_SHARE: f64 = 0.1;
 const RESTORE_SHARE: f64 = 0.1;
 const KEEP_SHARE: f64 = 0.1;
+/// Floating reminders per request.
+const FLOATING_TOKENS: f64 = 1000.0;
+const FLOATING_SHARE: f64 = 0.05;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -109,6 +112,11 @@ pub fn window_of(view: Option<&SizedView>) -> Window {
 /// What the pool leaves for rules and tools.
 pub fn fixed_tokens_of(view: Option<&SizedView>) -> f64 {
     reserved(FIXED_TOKENS, window_tokens_of(view))
+}
+
+/// Floating reminders use a capped pool share.
+pub fn floating_tokens_of(budget: &Budget) -> f64 {
+    FLOATING_TOKENS.min((budget.pool_tokens * FLOATING_SHARE).floor())
 }
 
 pub fn budget_of(view: Option<&SizedView>) -> Budget {

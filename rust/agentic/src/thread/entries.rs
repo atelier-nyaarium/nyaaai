@@ -91,6 +91,7 @@ pub fn known_id(entry: &KnownEntry) -> Option<&str> {
         KnownEntry::Rotation(held) => &held.id,
         KnownEntry::RestoredRead(held) => &held.id,
         KnownEntry::Rewind(held) => &held.id,
+        KnownEntry::FrontSent(held) => &held.id,
         KnownEntry::Custom(held) => &held.id,
         KnownEntry::Damaged(_) => return None,
     })
@@ -109,6 +110,7 @@ pub fn known_run(entry: &KnownEntry) -> Option<&str> {
         KnownEntry::Rotation(held) => held.run_id.as_deref(),
         KnownEntry::RestoredRead(held) => held.run_id.as_deref(),
         KnownEntry::Rewind(_) => None,
+        KnownEntry::FrontSent(held) => Some(&held.run_id),
         KnownEntry::Custom(held) => held.run_id.as_deref(),
         KnownEntry::Damaged(_) => None,
     }
@@ -387,6 +389,9 @@ pub fn shown_entries(thread: &Thread) -> Vec<&Entry> {
     let mut rest = placed_entries(thread);
     rest.retain(|entry| {
         if entry_run(entry).is_some_and(|run| rewound.contains(run)) {
+            return false;
+        }
+        if matches!(is_known(entry), Some(KnownEntry::FrontSent(_))) {
             return false;
         }
         let Some(KnownEntry::Summary(held)) = is_known(entry) else {

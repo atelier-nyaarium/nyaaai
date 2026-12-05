@@ -3,7 +3,7 @@
 use nyaaai_contract::json::{Object, Value, parse_json, stringify_json};
 use nyaaai_contract::shapes::step::{
     CanonicalRequest, Failure, FailureBilled, FailureCategory, FinishReason, HeaderList,
-    NormalizedUsage, Serving, SseItem, StepEvent, StepEventServing, StepResult, Turn,
+    NormalizedUsage, Serving, SseItem, StepEvent, StepEventServing, StepResult,
 };
 
 use crate::codec::StreamDecoder;
@@ -158,14 +158,6 @@ pub fn arguments_of(arguments_text: &str) -> Json {
         Some(Value::Object(parsed)) => parsed,
         _ => Json::new(),
     }
-}
-
-/// Index after latest user.
-pub fn current_turn_from(history: &[Turn]) -> usize {
-    history
-        .iter()
-        .rposition(|turn| matches!(turn, Turn::User(_)))
-        .map_or(0, |at| at + 1)
 }
 
 pub fn parsed_chunk(data: &str) -> Result<Json, ProviderError> {

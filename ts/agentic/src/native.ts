@@ -9,7 +9,6 @@ import type {
 	Serving,
 	StepEvent,
 	StepResult,
-	Turn,
 } from "@nyaaai/contract/shapes/step";
 import { failed, messageOf, ProviderError, type WireError } from "./failure";
 import { StepAssembler } from "./step";
@@ -62,11 +61,6 @@ export function systemTexts(request: CanonicalRequest, prompted: string | undefi
 export function argumentsOf(argumentsText: string): Json {
 	const parsed = parseJson(argumentsText);
 	return isJson(parsed) ? parsed : {};
-}
-
-/** Index after latest user. */
-export function currentTurnFrom(history: readonly Turn[]): number {
-	return history.findLastIndex((turn) => turn.role === "user") + 1;
 }
 
 export function parsedChunk(data: string): Json {

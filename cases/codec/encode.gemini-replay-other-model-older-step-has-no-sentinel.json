@@ -122,7 +122,8 @@
 									"args": {
 										"file": "a"
 									}
-								}
+								},
+								"thoughtSignature": "skip_thought_signature_validator"
 							},
 							{
 								"functionCall": {

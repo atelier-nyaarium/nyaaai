@@ -86,7 +86,7 @@
 			"finish": "stop"
 		},
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "x1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -110,6 +110,16 @@
 					"runId": "x2",
 					"text": "Is it good?",
 					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x2",
+					"front": "6fd2b46cc1bd1f6f",
+					"fixed": "5c41c53a4f5a6f4f",
+					"history": "1f4ab69024a92fff",
+					"lifetimeMs": 3600000
 				},
 				{
 					"kind": "step",
@@ -142,7 +152,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x4",
+					"id": "x5",
 					"at": 1794052800000,
 					"runId": "x2",
 					"outcome": "done"

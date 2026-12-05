@@ -10,10 +10,11 @@ use std::task::{Context, Poll};
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::{Value, stringify_json};
+use nyaaai_contract::reminder::capped_reminder_blocks;
 use nyaaai_contract::shapes::conversation::{
-    ConversationOptions, LiveFrame, LiveFrameAttemptReset, LiveFrameHeld, LiveFrameReleased,
-    LiveFrameRetry, LiveFrameStepSnapshot, LiveFrameStepStarted, LiveFrameToolCancelled,
-    ToolAnswer, ToolAnswerResult, ToolCall,
+    LiveFrame, LiveFrameAttemptReset, LiveFrameHeld, LiveFrameReleased, LiveFrameRetry,
+    LiveFrameStepSnapshot, LiveFrameStepStarted, LiveFrameToolCancelled, ToolAnswer,
+    ToolAnswerResult, ToolCall,
 };
 use nyaaai_contract::shapes::health::{ErrorStatus, GateWaiting};
 use nyaaai_contract::shapes::provider::{NoticeKind, Skip};
@@ -27,9 +28,9 @@ use nyaaai_contract::shapes::thread::{
     TurnOutcome,
 };
 use nyaaai_contract::shapes::thread_event::{
-    ThreadEvent, ThreadEventSkipped, ThreadEventStepEnded, ThreadEventToolResult,
-    ThreadEventToolResultError, ThreadEventToolResultResult, ThreadEventUsage,
-    ThreadEventUsagePurpose,
+    ThreadEvent, ThreadEventFrontSent, ThreadEventSkipped, ThreadEventStepEnded,
+    ThreadEventToolResult, ThreadEventToolResultError, ThreadEventToolResultResult,
+    ThreadEventUsage, ThreadEventUsagePurpose,
 };
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::text::trim_text;
@@ -38,17 +39,18 @@ use super::answer::checked_answer;
 use super::budget::{PromptParts, prompt_chars};
 use super::compaction::{Fitted, fitted_history};
 use super::conversation::{ConversationError, RunPort, Waiter};
+use super::front::{
+    ColdInput, ColdReason, Front, cache_lifetime_ms, cold_reason, fixed_fingerprint,
+    front_fingerprint, front_record, history_shape,
+};
 use super::port::{Held, NOTHING, RunEnded, STOPPED, asked, ended_as, refused};
-use super::tools::{CheckedInput, Tool, checked_input, tool_specs, tools_of};
+use super::tools::{CheckedInput, Tool, checked_input};
 use crate::failure::{FailureExtra, failed, failure_of};
 use crate::lifecycle::lifecycle::{
     Attempt, Call, CallEnd, Ended, Metered, Observer, RunRoute, SendError, metered_of, notice,
 };
 use crate::models::view::run_effort;
-use crate::prompts::{
-    NOT_RUN, PARKED_RESULT, SYSTEM_PROSE, SYSTEM_TOOLS, answer_correction, history_summary,
-    prompt_section, state_note,
-};
+use crate::prompts::{NOT_RUN, PARKED_RESULT, answer_correction, history_summary};
 use crate::provider::resolver::{Planned, Resolved, Routes};
 use crate::step::{StepAssembler, final_text, reply_calls, reply_text};
 use crate::thread::effects::visible_files_of;
@@ -161,33 +163,108 @@ fn effort_of(run: &ThreadRun) -> Option<Effort> {
     run.effort.as_deref().and_then(Effort::parse)
 }
 
-fn system_of(options: &ConversationOptions) -> Vec<String> {
-    let own = match &options.sections {
-        None => vec![SYSTEM_PROSE.to_owned(), SYSTEM_TOOLS.to_owned()],
-        Some(sections) => sections
-            .iter()
-            .map(|section| prompt_section(&section.title, &section.body))
-            .collect(),
-    };
-    own.into_iter()
-        .chain(
-            options
-                .rules
-                .iter()
-                .map(|rule| prompt_section(&rule.title, &rule.body)),
-        )
-        .collect()
-}
-
 fn long_cache(tag: &CallTag, route: &Resolved) -> bool {
     wants_long_cache(tag, route.view.cache_write1h.is_some())
+}
+
+fn cache_of(p: &RunPort, route: &Resolved) -> CanonicalRequestCache {
+    let view = &route.view;
+    let cached = p.options().uncached.is_none();
+    let cache = view.cache.unwrap_or(view.row.cache);
+    CanonicalRequestCache {
+        kind: CanonicalRequestCacheKind::parse(cache.as_str())
+            .filter(|_| cached)
+            .unwrap_or(CanonicalRequestCacheKind::None),
+        ttl: (cached && long_cache(&p.options().tag, route)).then_some(()),
+    }
+}
+
+/// Model, route, cache, and answer schema.
+struct Fixed {
+    fingerprint: String,
+    lifetime_ms: u64,
+}
+
+/// A fitted rotation starts a cold point.
+async fn fronted_history(
+    p: &RunPort,
+    run: &RunRoute,
+    candidates: &[Resolved],
+    fixed: &Fixed,
+    schema: Option<&CanonicalRequestSchema>,
+) -> Result<(Arc<Front>, Fitted), ConversationError> {
+    let chars_of = |front: &Front| {
+        prompt_chars(PromptParts {
+            system: &front.system,
+            summary: None,
+            history: &[],
+            state: None,
+            tools: Some(&front.tools),
+            schema: schema.map(|held| &held.json),
+        })
+    };
+    let (record, shape) = p
+        .quiet(|| {
+            let thread = p.thread();
+            (front_record(&thread), history_shape(&thread, None))
+        })
+        .await?;
+    let held = p.held_front();
+    let live = p.live_front();
+    let held_hash = held
+        .as_ref()
+        .map(|front| front_fingerprint(front, &fixed.fingerprint));
+    let live_hash = front_fingerprint(&live, &fixed.fingerprint);
+    let reloaded = p.reloading();
+    let mut cold = cold_reason(ColdInput {
+        standing: record.standing.as_ref(),
+        rewritten: record.rewritten,
+        last_step_at: record.last_step_at,
+        now: p.now() as u64,
+        fixed: &fixed.fingerprint,
+        held: held_hash.as_deref(),
+        live: &live_hash,
+        reload: reloaded,
+    });
+    let standing = record.standing.as_ref().map(|front| front.hash.as_str());
+    let mut front = match held {
+        Some(held) if cold.is_none() && held_hash.as_deref() == standing => held,
+        _ => Arc::clone(&live),
+    };
+    let shed = cold.is_some();
+    let mut fitted =
+        fitted_history(p, run, candidates, &front.listed, chars_of(&front), shed).await?;
+    if matches!(fitted, Fitted::Ended(_)) {
+        return Ok((front, fitted));
+    }
+    if cold.is_none() && p.quiet(|| history_shape(&p.thread(), None)).await? != shape {
+        cold = Some(ColdReason::Rewritten);
+        front = live;
+        fitted = fitted_history(p, run, candidates, &front.listed, chars_of(&front), true).await?;
+        if matches!(fitted, Fitted::Ended(_)) {
+            return Ok((front, fitted));
+        }
+    }
+    p.hold_front(Arc::clone(&front), reloaded);
+    if cold.is_some() {
+        let history = p.quiet(|| history_shape(&p.thread(), None)).await?;
+        p.land(ThreadEvent::FrontSent(ThreadEventFrontSent {
+            id: p.new_id(),
+            run_id: p.run_id().to_owned(),
+            at: p.now(),
+            front: front_fingerprint(&front, &fixed.fingerprint),
+            fixed: fixed.fingerprint.clone(),
+            history,
+            lifetime_ms: fixed.lifetime_ms as f64,
+        }))
+        .await?;
+    }
+    Ok((front, fitted))
 }
 
 fn request_of(p: &RunPort, shared: &Shared, route: &Resolved) -> CanonicalRequest {
     let view = &route.view;
     let effort = run_effort(Some(view), shared.effort);
-    let cached = p.options().uncached.is_none();
-    let cache = view.cache.unwrap_or(view.row.cache);
     CanonicalRequest {
         model: route.binding.id.clone(),
         system: shared.system.clone(),
@@ -198,12 +275,7 @@ fn request_of(p: &RunPort, shared: &Shared, route: &Resolved) -> CanonicalReques
         tool_choice: None,
         schema: shared.schema.clone(),
         effort,
-        cache: CanonicalRequestCache {
-            kind: CanonicalRequestCacheKind::parse(cache.as_str())
-                .filter(|_| cached)
-                .unwrap_or(CanonicalRequestCacheKind::None),
-            ttl: (cached && long_cache(&p.options().tag, route)).then_some(()),
-        },
+        cache: cache_of(p, route),
         max_tokens: None,
         session: shared.session.clone(),
         zdr_only: route.zdr_only(),
@@ -722,9 +794,6 @@ async fn run_calls(
 pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
     let options = p.options();
     let run_id = p.run_id().to_owned();
-    let listed = tools_of(&options.tools);
-    let tools = tool_specs(&options.tools);
-    let system = system_of(options);
     let (model, session, effort) = p
         .quiet(|| {
             let thread = p.thread();
@@ -737,13 +806,9 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             (model, session, own.and_then(effort_of))
         })
         .await?;
-    let fixed_chars = prompt_chars(PromptParts {
-        system: &system,
-        summary: None,
-        history: &[],
-        state: None,
-        tools: Some(&tools),
-        schema: p.answer().map(|answer| &answer.schema),
+    let schema = p.answer().map(|answer| CanonicalRequestSchema {
+        name: answer.name.clone(),
+        json: answer.schema.clone(),
     });
     let run = p.engine().begin();
     let mut steps = p.quiet(|| steps_of(&p.thread(), &run_id)).await?;
@@ -767,9 +832,26 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             }
         };
 
-        let fitted = fitted_history(p, &run, &routes.candidates, &listed, fixed_chars).await?;
-        let history = match fitted {
-            Fitted::History(history) => *history,
+        let primary = &routes.candidates[0];
+        let cache = cache_of(p, primary);
+        let lifetime_ms = cache_lifetime_ms(&cache, None);
+        let fixed = Fixed {
+            fingerprint: fixed_fingerprint(
+                &primary.binding.id,
+                &cache,
+                schema.as_ref(),
+                &primary.key,
+                lifetime_ms,
+            ),
+            lifetime_ms,
+        };
+        let candidates = &routes.candidates;
+        let (front, fitted) = fronted_history(p, &run, candidates, &fixed, schema.as_ref()).await?;
+        let (history, floating_chars) = match fitted {
+            Fitted::History {
+                history,
+                floating_chars,
+            } => (*history, floating_chars),
             Fitted::Ended(ended) => return Ok(ended),
         };
         let mut runs = history.runs.clone();
@@ -792,19 +874,18 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         };
 
         let shared = Shared {
-            system: system.clone(),
+            system: front.system.clone(),
             summary: history
                 .summary
                 .as_ref()
                 .filter(|held| !held.text.is_empty())
                 .map(|held| history_summary(&held.text)),
             history: turns,
-            state: state.map(|held| state_note(&held)),
-            tools: (!tools.is_empty()).then(|| tools.clone()),
-            schema: p.answer().map(|answer| CanonicalRequestSchema {
-                name: answer.name.clone(),
-                json: answer.schema.clone(),
-            }),
+            state: Some(capped_reminder_blocks(&state, floating_chars))
+                .filter(|held| !held.is_empty())
+                .map(|held| held.as_str().to_owned()),
+            tools: (!front.tools.is_empty()).then(|| front.tools.clone()),
+            schema: schema.clone(),
             session: session.clone(),
             effort,
         };
@@ -871,7 +952,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             return ended_as(p, notice(NoticeKind::Refused, None, Some(route))).await;
         }
         let calls = reply_calls(&result);
-        match run_calls(p, &step_id, &calls, &listed).await? {
+        match run_calls(p, &step_id, &calls, &front.listed).await? {
             CallsEnded::Ran => {}
             CallsEnded::Stopped => return Ok(STOPPED),
             CallsEnded::Parked(question) => {

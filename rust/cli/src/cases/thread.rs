@@ -138,7 +138,7 @@ pub fn branch(input: ThreadBranchInput) -> Outcome<ThreadBranchResult> {
 
 pub fn effects(input: ThreadEffectsInput) -> Outcome<ThreadEffectsResult> {
     let (thread, _) = applied(input.thread, input.events);
-    let history = history_of(&thread);
+    let history = history_of(&thread, false);
     let targets = history
         .runs
         .iter()
@@ -182,7 +182,7 @@ pub fn handoff(input: ThreadHandoffInput) -> Outcome<ThreadHandoffResult> {
 
 pub fn fold(input: ThreadFoldInput) -> Outcome<ThreadFoldResult> {
     let (thread, refused) = applied(input.thread, input.events);
-    let history = history_of(&thread);
+    let history = history_of(&thread, false);
     let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
     let reads = read_turns(&history.restored);
     let turns = turns_of(&history.runs, &elided);

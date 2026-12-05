@@ -1,0 +1,87 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "reminder.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"Reminder": {
+			"type": "object",
+			"properties": {
+				"key": {
+					"type": "string"
+				},
+				"act": {
+					"type": "boolean",
+					"const": true
+				},
+				"next": {
+					"type": "string"
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"lines"
+			],
+			"additionalProperties": false
+		},
+		"StoredLifetime": {
+			"type": "string",
+			"enum": [
+				"passing",
+				"lasting"
+			]
+		},
+		"StoredReminder": {
+			"type": "object",
+			"properties": {
+				"key": {
+					"type": "string"
+				},
+				"act": {
+					"type": "boolean",
+					"const": true
+				},
+				"next": {
+					"type": "string"
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"lifetime": {
+					"$ref": "#/$defs/StoredLifetime"
+				}
+			},
+			"required": [
+				"lines",
+				"lifetime"
+			],
+			"additionalProperties": false
+		},
+		"PinnedItem": {
+			"type": "object",
+			"properties": {
+				"key": {
+					"type": "string"
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"key",
+				"lines"
+			],
+			"additionalProperties": false
+		}
+	}
+}

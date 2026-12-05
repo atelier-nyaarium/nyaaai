@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.capped",
+	"name": "none",
+	"input": {
+		"reminders": [],
+		"caps": [
+			0,
+			10
+		]
+	},
+	"expected": {
+		"blocks": [
+			"",
+			""
+		]
+	}
+}

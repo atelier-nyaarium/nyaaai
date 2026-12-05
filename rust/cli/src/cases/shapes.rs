@@ -8723,6 +8723,629 @@ impl Shape for NoticeTextTextsResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ReminderLinesInput {
+    pub texts: Vec<String>,
+}
+
+impl Shape for ReminderLinesInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let texts = shape::required(object, "texts", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { texts })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "texts",
+            Value::Array(
+                self.texts
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderLinesResult {
+    pub neutral: Vec<String>,
+    pub collapsed: Vec<String>,
+}
+
+impl Shape for ReminderLinesResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let neutral = shape::required(object, "neutral", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let collapsed = shape::required(object, "collapsed", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { neutral, collapsed })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "neutral",
+            Value::Array(
+                self.neutral
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "collapsed",
+            Value::Array(
+                self.collapsed
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderBlocksInput {
+    pub reminders: Vec<nyaaai_contract::shapes::reminder::Reminder>,
+}
+
+impl Shape for ReminderBlocksInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let reminders = shape::required(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::reminder::Reminder::decode_at,
+            )
+        })?;
+        Ok(Self { reminders })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "reminders",
+            Value::Array(self.reminders.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderBlocksResult {
+    pub each: Vec<String>,
+    pub joined: String,
+}
+
+impl Shape for ReminderBlocksResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let each = shape::required(object, "each", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let joined = shape::required(object, "joined", at, shape::text)?;
+        Ok(Self { each, joined })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "each",
+            Value::Array(
+                self.each
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("joined", Value::from(self.joined.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderCappedInput {
+    pub reminders: Vec<nyaaai_contract::shapes::reminder::Reminder>,
+    pub caps: Vec<u64>,
+}
+
+impl Shape for ReminderCappedInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let reminders = shape::required(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::reminder::Reminder::decode_at,
+            )
+        })?;
+        let caps = shape::required(object, "caps", at, |value, at| {
+            shape::list(value, at, shape::natural)
+        })?;
+        Ok(Self { reminders, caps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "reminders",
+            Value::Array(self.reminders.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "caps",
+            Value::Array(
+                self.caps
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderCappedResult {
+    pub blocks: Vec<String>,
+}
+
+impl Shape for ReminderCappedResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let blocks = shape::required(object, "blocks", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { blocks })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "blocks",
+            Value::Array(
+                self.blocks
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderComposeInput {
+    pub files: Option<String>,
+    pub reminders: Vec<nyaaai_contract::shapes::reminder::Reminder>,
+    pub body: Option<String>,
+}
+
+impl Shape for ReminderComposeInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::nullable(value, at, shape::text)
+        })?;
+        let reminders = shape::required(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::reminder::Reminder::decode_at,
+            )
+        })?;
+        let body = shape::required(object, "body", at, |value, at| {
+            shape::nullable(value, at, shape::text)
+        })?;
+        Ok(Self {
+            files,
+            reminders,
+            body,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "files",
+            self.files
+                .as_ref()
+                .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        object.insert(
+            "reminders",
+            Value::Array(self.reminders.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "body",
+            self.body
+                .as_ref()
+                .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderComposeResult {
+    pub message: String,
+}
+
+impl Shape for ReminderComposeResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderFingerprintsInput {
+    pub parts: Vec<Vec<String>>,
+}
+
+impl Shape for ReminderFingerprintsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let parts = shape::required(object, "parts", at, |value, at| {
+            shape::list(value, at, |value, at| shape::list(value, at, shape::text))
+        })?;
+        Ok(Self { parts })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "parts",
+            Value::Array(
+                self.parts
+                    .iter()
+                    .map(|held| {
+                        Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect())
+                    })
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderFingerprintsResult {
+    pub hashes: Vec<String>,
+}
+
+impl Shape for ReminderFingerprintsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let hashes = shape::required(object, "hashes", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { hashes })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "hashes",
+            Value::Array(
+                self.hashes
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderColdInput {
+    pub rows: Vec<ReminderColdInputRowsItem>,
+}
+
+impl Shape for ReminderColdInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, ReminderColdInputRowsItem::decode_at)
+        })?;
+        Ok(Self { rows })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "rows",
+            Value::Array(self.rows.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderColdInputRowsItem {
+    pub standing: Option<ReminderColdInputRowsItemStanding>,
+    pub rewritten: bool,
+    pub last_step_at: Option<u64>,
+    pub now: u64,
+    pub fixed: String,
+    pub held: Option<String>,
+    pub live: String,
+    pub reload: bool,
+}
+
+impl Shape for ReminderColdInputRowsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let standing = shape::required(object, "standing", at, |value, at| {
+            shape::nullable(value, at, ReminderColdInputRowsItemStanding::decode_at)
+        })?;
+        let rewritten = shape::required(object, "rewritten", at, shape::flag)?;
+        let last_step_at = shape::required(object, "lastStepAt", at, |value, at| {
+            shape::nullable(value, at, shape::natural)
+        })?;
+        let now = shape::required(object, "now", at, shape::natural)?;
+        let fixed = shape::required(object, "fixed", at, shape::text)?;
+        let held_field = shape::required(object, "held", at, |value, at| {
+            shape::nullable(value, at, shape::text)
+        })?;
+        let live = shape::required(object, "live", at, shape::text)?;
+        let reload = shape::required(object, "reload", at, shape::flag)?;
+        Ok(Self {
+            standing,
+            rewritten,
+            last_step_at,
+            now,
+            fixed,
+            held: held_field,
+            live,
+            reload,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "standing",
+            self.standing
+                .as_ref()
+                .map_or(Value::Null, |held| held.encode()),
+        );
+        object.insert("rewritten", Value::Bool(self.rewritten));
+        object.insert(
+            "lastStepAt",
+            self.last_step_at
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held as f64)),
+        );
+        object.insert("now", Value::Number(self.now as f64));
+        object.insert("fixed", Value::from(self.fixed.as_str()));
+        object.insert(
+            "held",
+            self.held
+                .as_ref()
+                .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        object.insert("live", Value::from(self.live.as_str()));
+        object.insert("reload", Value::Bool(self.reload));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderColdInputRowsItemStanding {
+    pub hash: String,
+    pub fixed: String,
+    pub lifetime_ms: u64,
+    pub at: u64,
+}
+
+impl Shape for ReminderColdInputRowsItemStanding {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        let fixed = shape::required(object, "fixed", at, shape::text)?;
+        let lifetime_ms = shape::required(object, "lifetimeMs", at, shape::natural)?;
+        let at_field = shape::required(object, "at", at, shape::natural)?;
+        Ok(Self {
+            hash,
+            fixed,
+            lifetime_ms,
+            at: at_field,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("hash", Value::from(self.hash.as_str()));
+        object.insert("fixed", Value::from(self.fixed.as_str()));
+        object.insert("lifetimeMs", Value::Number(self.lifetime_ms as f64));
+        object.insert("at", Value::Number(self.at as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderColdResult {
+    pub reasons: Vec<Option<String>>,
+}
+
+impl Shape for ReminderColdResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let reasons = shape::required(object, "reasons", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, shape::text)
+            })
+        })?;
+        Ok(Self { reasons })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "reasons",
+            Value::Array(
+                self.reasons
+                    .iter()
+                    .map(|held| {
+                        held.as_ref()
+                            .map_or(Value::Null, |held| Value::from(held.as_str()))
+                    })
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderLifetimesInput {
+    pub rows: Vec<ReminderLifetimesInputRowsItem>,
+}
+
+impl Shape for ReminderLifetimesInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, ReminderLifetimesInputRowsItem::decode_at)
+        })?;
+        Ok(Self { rows })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "rows",
+            Value::Array(self.rows.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderLifetimesInputRowsItem {
+    pub kind: ReminderLifetimesInputRowsItemKind,
+    pub long: bool,
+    pub found_ms: Option<u64>,
+}
+
+impl Shape for ReminderLifetimesInputRowsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let kind = shape::required(
+            object,
+            "kind",
+            at,
+            ReminderLifetimesInputRowsItemKind::decode_at,
+        )?;
+        let long = shape::required(object, "long", at, shape::flag)?;
+        let found_ms = shape::required(object, "foundMs", at, |value, at| {
+            shape::nullable(value, at, shape::natural)
+        })?;
+        Ok(Self {
+            kind,
+            long,
+            found_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", self.kind.encode());
+        object.insert("long", Value::Bool(self.long));
+        object.insert(
+            "foundMs",
+            self.found_ms
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held as f64)),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ReminderLifetimesInputRowsItemKind {
+    None,
+    Implicit,
+    Explicit,
+}
+
+impl ReminderLifetimesInputRowsItemKind {
+    pub const ALL: [Self; 3] = [Self::None, Self::Implicit, Self::Explicit];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Implicit => "implicit",
+            Self::Explicit => "explicit",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ReminderLifetimesInputRowsItemKind {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReminderLifetimesResult {
+    pub ms: Vec<i64>,
+}
+
+impl Shape for ReminderLifetimesResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let ms = shape::required(object, "ms", at, |value, at| {
+            shape::list(value, at, shape::integer)
+        })?;
+        Ok(Self { ms })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "ms",
+            Value::Array(
+                self.ms
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct EffortLadderInput {}
 
 impl Shape for EffortLadderInput {
@@ -10009,66 +10632,6 @@ impl Shape for NativeArgumentsResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct NativeCurrentTurnInput {
-    pub histories: Vec<Vec<nyaaai_contract::shapes::step::Turn>>,
-}
-
-impl Shape for NativeCurrentTurnInput {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let histories = shape::required(object, "histories", at, |value, at| {
-            shape::list(value, at, |value, at| {
-                shape::list(value, at, nyaaai_contract::shapes::step::Turn::decode_at)
-            })
-        })?;
-        Ok(Self { histories })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert(
-            "histories",
-            Value::Array(
-                self.histories
-                    .iter()
-                    .map(|held| Value::Array(held.iter().map(|held| held.encode()).collect()))
-                    .collect(),
-            ),
-        );
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct NativeCurrentTurnResult {
-    pub indexes: Vec<i64>,
-}
-
-impl Shape for NativeCurrentTurnResult {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let indexes = shape::required(object, "indexes", at, |value, at| {
-            shape::list(value, at, shape::integer)
-        })?;
-        Ok(Self { indexes })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert(
-            "indexes",
-            Value::Array(
-                self.indexes
-                    .iter()
-                    .map(|held| Value::Number(*held as f64))
-                    .collect(),
-            ),
-        );
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub struct NativeChunkInput {
     pub texts: Vec<String>,
 }
@@ -10756,6 +11319,74 @@ impl Shape for CodecEncodeResult {
             self.refusal
                 .as_ref()
                 .map_or(Value::Null, |held| Value::from(held.as_str())),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodecAppendedInput {
+    pub codec: CodecName,
+    pub request: nyaaai_contract::shapes::step::CanonicalRequest,
+    pub appended: Vec<nyaaai_contract::shapes::step::Turn>,
+}
+
+impl Shape for CodecAppendedInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let codec = shape::required(object, "codec", at, CodecName::decode_at)?;
+        let request = shape::required(
+            object,
+            "request",
+            at,
+            nyaaai_contract::shapes::step::CanonicalRequest::decode_at,
+        )?;
+        let appended = shape::required(object, "appended", at, |value, at| {
+            shape::list(value, at, nyaaai_contract::shapes::step::Turn::decode_at)
+        })?;
+        Ok(Self {
+            codec,
+            request,
+            appended,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("codec", self.codec.encode());
+        object.insert("request", self.request.encode());
+        object.insert(
+            "appended",
+            Value::Array(self.appended.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodecAppendedResult {
+    pub changed: Vec<i64>,
+}
+
+impl Shape for CodecAppendedResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let changed = shape::required(object, "changed", at, |value, at| {
+            shape::list(value, at, shape::integer)
+        })?;
+        Ok(Self { changed })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "changed",
+            Value::Array(
+                self.changed
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
         );
         Value::Object(object)
     }
@@ -48205,6 +48836,8 @@ pub enum ConversationAction {
     Send(ConversationActionSend),
     Apply(ConversationActionApply),
     Use(ConversationActionUse),
+    Reload(ConversationActionReload),
+    Reopen(ConversationActionReopen),
     Interrupt(ConversationActionInterrupt),
     Steer(ConversationActionSteer),
     Withdraw(ConversationActionWithdraw),
@@ -48224,6 +48857,8 @@ impl Shape for ConversationAction {
             "send" => ConversationActionSend::decode_at(value, at).map(Self::Send),
             "apply" => ConversationActionApply::decode_at(value, at).map(Self::Apply),
             "use" => ConversationActionUse::decode_at(value, at).map(Self::Use),
+            "reload" => ConversationActionReload::decode_at(value, at).map(Self::Reload),
+            "reopen" => ConversationActionReopen::decode_at(value, at).map(Self::Reopen),
             "interrupt" => ConversationActionInterrupt::decode_at(value, at).map(Self::Interrupt),
             "steer" => ConversationActionSteer::decode_at(value, at).map(Self::Steer),
             "withdraw" => ConversationActionWithdraw::decode_at(value, at).map(Self::Withdraw),
@@ -48247,6 +48882,8 @@ impl Shape for ConversationAction {
             Self::Send(held) => held.encode(),
             Self::Apply(held) => held.encode(),
             Self::Use(held) => held.encode(),
+            Self::Reload(held) => held.encode(),
+            Self::Reopen(held) => held.encode(),
             Self::Interrupt(held) => held.encode(),
             Self::Steer(held) => held.encode(),
             Self::Withdraw(held) => held.encode(),
@@ -48380,6 +49017,53 @@ impl Shape for ConversationActionUse {
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("kind", Value::from("use"));
+        object.insert("options", self.options.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionReload {}
+
+impl Shape for ConversationActionReload {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "reload")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("reload"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationActionReopen {
+    pub options: nyaaai_contract::shapes::conversation::ConversationOptions,
+}
+
+impl Shape for ConversationActionReopen {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "reopen")
+        })?;
+        let options = shape::required(
+            object,
+            "options",
+            at,
+            nyaaai_contract::shapes::conversation::ConversationOptions::decode_at,
+        )?;
+        Ok(Self { options })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("reopen"));
         object.insert("options", self.options.encode());
         Value::Object(object)
     }
@@ -49059,6 +49743,8 @@ pub enum ConversationAnswerAction {
     Send,
     Apply,
     Use,
+    Reload,
+    Reopen,
     Interrupt,
     Steer,
     Withdraw,
@@ -49072,10 +49758,12 @@ pub enum ConversationAnswerAction {
 }
 
 impl ConversationAnswerAction {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 15] = [
         Self::Send,
         Self::Apply,
         Self::Use,
+        Self::Reload,
+        Self::Reopen,
         Self::Interrupt,
         Self::Steer,
         Self::Withdraw,
@@ -49093,6 +49781,8 @@ impl ConversationAnswerAction {
             Self::Send => "send",
             Self::Apply => "apply",
             Self::Use => "use",
+            Self::Reload => "reload",
+            Self::Reopen => "reopen",
             Self::Interrupt => "interrupt",
             Self::Steer => "steer",
             Self::Withdraw => "withdraw",
@@ -49383,7 +50073,7 @@ impl Shape for ConversationRunInputThread {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConversationRunInputHost {
     pub answers: Record<Vec<nyaaai_contract::shapes::conversation::ToolAnswer>>,
-    pub states: Vec<Option<String>>,
+    pub states: Vec<Vec<nyaaai_contract::shapes::reminder::Reminder>>,
     pub compactor: Option<Option<nyaaai_contract::shapes::conversation::CompactionModel>>,
 }
 
@@ -49401,7 +50091,11 @@ impl Shape for ConversationRunInputHost {
         })?;
         let states = shape::required(object, "states", at, |value, at| {
             shape::list(value, at, |value, at| {
-                shape::nullable(value, at, shape::text)
+                shape::list(
+                    value,
+                    at,
+                    nyaaai_contract::shapes::reminder::Reminder::decode_at,
+                )
             })
         })?;
         let compactor = shape::optional(object, "compactor", at, |value, at| {
@@ -49431,10 +50125,7 @@ impl Shape for ConversationRunInputHost {
             Value::Array(
                 self.states
                     .iter()
-                    .map(|held| {
-                        held.as_ref()
-                            .map_or(Value::Null, |held| Value::from(held.as_str()))
-                    })
+                    .map(|held| Value::Array(held.iter().map(|held| held.encode()).collect()))
                     .collect(),
             ),
         );
@@ -50045,6 +50736,7 @@ pub struct RotationWindowResultWindowsItem {
     pub prompt_tokens: f64,
     pub output_tokens: f64,
     pub budget: RotationWindowResultWindowsItemBudget,
+    pub floating_tokens: f64,
 }
 
 impl Shape for RotationWindowResultWindowsItem {
@@ -50058,10 +50750,12 @@ impl Shape for RotationWindowResultWindowsItem {
             at,
             RotationWindowResultWindowsItemBudget::decode_at,
         )?;
+        let floating_tokens = shape::required(object, "floatingTokens", at, shape::number)?;
         Ok(Self {
             prompt_tokens,
             output_tokens,
             budget,
+            floating_tokens,
         })
     }
 
@@ -50070,6 +50764,7 @@ impl Shape for RotationWindowResultWindowsItem {
         object.insert("promptTokens", Value::Number(self.prompt_tokens));
         object.insert("outputTokens", Value::Number(self.output_tokens));
         object.insert("budget", self.budget.encode());
+        object.insert("floatingTokens", Value::Number(self.floating_tokens));
         Value::Object(object)
     }
 }

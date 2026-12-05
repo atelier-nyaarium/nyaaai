@@ -345,9 +345,9 @@
 			{
 				"kind": "tool",
 				"call": {
-					"id": "x7/0",
+					"id": "x8/0",
 					"runId": "x1",
-					"stepId": "x7",
+					"stepId": "x8",
 					"index": 0,
 					"tool": "read",
 					"input": {
@@ -359,9 +359,9 @@
 			{
 				"kind": "tool",
 				"call": {
-					"id": "x7/1",
+					"id": "x8/1",
 					"runId": "x1",
-					"stepId": "x7",
+					"stepId": "x8",
 					"index": 1,
 					"tool": "read",
 					"input": {
@@ -382,14 +382,14 @@
 				"kind": "live",
 				"frame": {
 					"kind": "toolCancelled",
-					"id": "x7/1"
+					"id": "x8/1"
 				}
 			},
 			{
 				"kind": "store",
 				"event": {
 					"kind": "summary",
-					"id": "x7",
+					"id": "x8",
 					"runId": "x1",
 					"at": 1794052800000,
 					"text": "Short.\n\nNot restored: read {\"path\":\"b\"}",
@@ -417,8 +417,8 @@
 					},
 					"restored": [
 						{
-							"id": "x7/0",
-							"callId": "x7/0",
+							"id": "x8/0",
+							"callId": "x8/0",
 							"tool": "read",
 							"arguments": "{\"path\":\"a\"}",
 							"text": "one",
@@ -431,8 +431,21 @@
 			{
 				"kind": "store",
 				"event": {
+					"kind": "frontSent",
+					"id": "x9",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "73c6fba5d849538b",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "02d4ce1835d9d616",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
 					"kind": "turnEnd",
-					"id": "x8",
+					"id": "x10",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "stopped"
@@ -462,7 +475,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -568,7 +581,7 @@
 				},
 				{
 					"kind": "summary",
-					"id": "x7",
+					"id": "x8",
 					"at": 1794052800000,
 					"runId": "x1",
 					"text": "Short.\n\nNot restored: read {\"path\":\"b\"}",
@@ -597,19 +610,29 @@
 				},
 				{
 					"kind": "restoredRead",
-					"id": "x7/0",
+					"id": "x8/0",
 					"at": 1794052800000,
 					"runId": "x1",
-					"summary": "x7",
-					"callId": "x7/0",
+					"summary": "x8",
+					"callId": "x8/0",
 					"tool": "read",
 					"arguments": "{\"path\":\"a\"}",
 					"text": "one",
 					"isError": false
 				},
 				{
+					"kind": "frontSent",
+					"id": "x9",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "73c6fba5d849538b",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "02d4ce1835d9d616",
+					"lifetimeMs": 3600000
+				},
+				{
 					"kind": "turnEnd",
-					"id": "x8",
+					"id": "x10",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "stopped"

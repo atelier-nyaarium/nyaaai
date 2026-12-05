@@ -253,6 +253,10 @@ pub enum TurnPart {
     Result(TurnPartResult),
 }
 
+impl TurnPart {
+    pub const TAGS: &[&str] = &["text", "thought", "call", "result"];
+}
+
 impl Shape for TurnPart {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -349,6 +353,10 @@ impl Shape for TurnPartResult {
 pub enum Turn {
     User(TurnUser),
     Step(TurnStep),
+}
+
+impl Turn {
+    pub const TAGS: &[&str] = &["user", "step"];
 }
 
 impl Shape for Turn {
@@ -701,6 +709,10 @@ pub enum StepEvent {
     Finish(StepEventFinish),
 }
 
+impl StepEvent {
+    pub const TAGS: &[&str] = &["text", "thought", "call", "serving", "usage", "finish"];
+}
+
 impl Shape for StepEvent {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -899,6 +911,10 @@ pub enum ReplyPart {
     Text(TextPart),
     Thought(ThoughtPart),
     Call(ReplyPartCall),
+}
+
+impl ReplyPart {
+    pub const TAGS: &[&str] = &["text", "thought", "call"];
 }
 
 impl Shape for ReplyPart {
@@ -1535,6 +1551,10 @@ pub enum SseItem {
     Comment(SseItemComment),
     Data(SseItemData),
     Done(SseItemDone),
+}
+
+impl SseItem {
+    pub const TAGS: &[&str] = &["comment", "data", "done"];
 }
 
 impl Shape for SseItem {

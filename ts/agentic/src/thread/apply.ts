@@ -124,11 +124,11 @@ function prepared(thread: Thread, event: EventOf<"messagePrepared">): Applied {
 	const held = messageAt(thread, event.message);
 	if (held === undefined) return "unknownMessage";
 	if (held.message.runId !== undefined) return "boundMessage";
-	const { files: _files, note: _note, ...rest } = held.message;
+	const { files: _files, reminders: _reminders, ...rest } = held.message;
 	return replaced(thread, held.at, {
 		...rest,
 		...(event.files === undefined ? {} : { files: event.files }),
-		...(event.note === undefined ? {} : { note: event.note }),
+		...(event.reminders === undefined ? {} : { reminders: event.reminders }),
 	});
 }
 
@@ -342,6 +342,7 @@ function landed(thread: Thread, event: ThreadEvent): Applied {
 			return unplanned(thread, event.after) ? "stale" : runEntry(thread, event);
 		case "skipped":
 		case "turnEnd":
+		case "frontSent":
 			return runEntry(thread, event);
 		case "thoughtsRetired":
 			return retired(thread, event.steps);

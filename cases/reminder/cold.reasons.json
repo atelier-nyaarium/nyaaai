@@ -1,0 +1,324 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.cold",
+	"name": "reasons",
+	"input": {
+		"rows": [
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": null,
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": null,
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": true
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": true
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": true,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": true
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": true,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": true,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-b",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-b",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 900000,
+				"fixed": "fixed-b",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 302001,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 302000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": null,
+				"now": 301000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": null,
+				"now": 301001,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 500,
+				"now": 301001,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-a",
+				"live": "front-b",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": null,
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-b",
+				"live": "front-a",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": null,
+				"live": "front-b",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 3000,
+				"fixed": "fixed-a",
+				"held": "front-b",
+				"live": "front-c",
+				"reload": false
+			},
+			{
+				"standing": {
+					"hash": "front-a",
+					"fixed": "fixed-a",
+					"lifetimeMs": 300000,
+					"at": 1000
+				},
+				"rewritten": false,
+				"lastStepAt": 2000,
+				"now": 400000,
+				"fixed": "fixed-a",
+				"held": null,
+				"live": "front-b",
+				"reload": false
+			}
+		]
+	},
+	"expected": {
+		"reasons": [
+			null,
+			"first",
+			"first",
+			"reload",
+			"reload",
+			"rewritten",
+			"rewritten",
+			"fixed",
+			"fixed",
+			"expired",
+			null,
+			null,
+			"expired",
+			"expired",
+			null,
+			null,
+			null,
+			"unmatched",
+			"unmatched",
+			"expired"
+		]
+	}
+}

@@ -154,8 +154,11 @@
 						"files": {
 							"type": "string"
 						},
-						"note": {
-							"type": "string"
+						"reminders": {
+							"type": "array",
+							"items": {
+								"$ref": "reminder.output.json#/$defs/StoredReminder"
+							}
 						},
 						"slots": {
 							"$ref": "thread.output.json#/$defs/Slots"
@@ -182,8 +185,11 @@
 						"files": {
 							"type": "string"
 						},
-						"note": {
-							"type": "string"
+						"reminders": {
+							"type": "array",
+							"items": {
+								"$ref": "reminder.output.json#/$defs/StoredReminder"
+							}
 						}
 					},
 					"required": [
@@ -560,6 +566,47 @@
 						"runId",
 						"at",
 						"covers"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "frontSent"
+						},
+						"id": {
+							"type": "string"
+						},
+						"runId": {
+							"type": "string"
+						},
+						"at": {
+							"type": "number"
+						},
+						"front": {
+							"type": "string"
+						},
+						"fixed": {
+							"type": "string"
+						},
+						"history": {
+							"type": "string"
+						},
+						"lifetimeMs": {
+							"type": "number"
+						}
+					},
+					"required": [
+						"kind",
+						"id",
+						"runId",
+						"at",
+						"front",
+						"fixed",
+						"history",
+						"lifetimeMs"
 					],
 					"additionalProperties": false
 				},

@@ -20,7 +20,8 @@
 					"keepTokens": 1638,
 					"summaryTokens": 1638,
 					"restoreTokens": 1638
-				}
+				},
+				"floatingTokens": 819
 			}
 		],
 		"tightest": 0

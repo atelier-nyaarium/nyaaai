@@ -11,7 +11,8 @@ use nyaaai_contract::shapes::conversation::{
 };
 use nyaaai_contract::shapes::health::Notice;
 use nyaaai_contract::shapes::history::{
-    History, HistoryPart, HistoryRead, HistoryRun, HistoryStep, VisibleFile,
+    History, HistoryMessagesMessagesItem, HistoryPart, HistoryRead, HistoryRun, HistoryStep,
+    VisibleFile,
 };
 use nyaaai_contract::shapes::model::ModelUse;
 use nyaaai_contract::shapes::provider::NoticeKind;
@@ -29,8 +30,8 @@ use nyaaai_contract::text::{head_of, text_length, trim_text};
 use super::answer::unfenced;
 use super::ask::{AskDeps, Live, Question, ask};
 use super::budget::{
-    Budget, SizedView, TokenEstimator, budget_of, fixed_tokens_of, history_chars, tightest,
-    window_of,
+    Budget, SizedView, TokenEstimator, budget_of, fixed_tokens_of, floating_tokens_of,
+    history_chars, tightest, window_of,
 };
 use super::conversation::{ConversationError, ConversationHost, Ready, Refused, RunPort};
 use super::port::{RunEnded, STOPPED, asked, ended, ended_as, refused};
@@ -50,7 +51,7 @@ use crate::thread::effects::{calls_of, file_key, visible_files_of};
 use crate::thread::entries::{
     call_key, entry_id, entry_run, is_known, known_entries, placed_entries, runs_above, step_calls,
 };
-use crate::thread::fold::{RunItem, history_of, read_turns, run_order};
+use crate::thread::fold::{RunItem, history_of, lasting_of, lasting_text, read_turns, run_order};
 use crate::thread::prune::added;
 use crate::usage::meter::on_behalf_of;
 
@@ -135,7 +136,10 @@ struct Restored<'a> {
 
 /// History a step may send, or how the run ended instead.
 pub enum Fitted {
-    History(Box<History>),
+    History {
+        history: Box<History>,
+        floating_chars: usize,
+    },
     Ended(RunEnded),
 }
 
@@ -227,7 +231,18 @@ fn step_text(step: &HistoryStep, elided: &HashSet<String>) -> Vec<String> {
     lines
 }
 
-/// Turns as the summarizer reads them. No thoughts, and no engine's message.
+/// Includes user text and engine messages with lasting reminders.
+fn message_line(message: &HistoryMessagesMessagesItem) -> Option<String> {
+    if message.engine.is_none() {
+        return Some(format!("USER: {}", lasting_text(message)));
+    }
+    lasting_of(message)
+        .next()
+        .is_some()
+        .then(|| lasting_text(message))
+}
+
+/// Summarizer turns omit thoughts.
 fn turns_text(runs: &[HistoryRun], elided: &HashSet<String>) -> String {
     runs.iter()
         .map(|run| {
@@ -235,12 +250,9 @@ fn turns_text(runs: &[HistoryRun], elided: &HashSet<String>) -> String {
                 .into_iter()
                 .flat_map(|item| match item {
                     RunItem::Step(step) => step_text(step, elided),
-                    RunItem::Messages(part) => part
-                        .messages
-                        .iter()
-                        .filter(|message| message.engine.is_none())
-                        .map(|message| format!("USER: {}", message.text))
-                        .collect(),
+                    RunItem::Messages(part) => {
+                        part.messages.iter().filter_map(message_line).collect()
+                    }
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -823,18 +835,23 @@ pub async fn fitted_history(
     tools: &HashMap<String, Tool>,
     // Characters of the system prompt and the tool list.
     fixed_chars: usize,
+    // Apply cold-point reminder shedding.
+    cold: bool,
 ) -> Result<Fitted, ConversationError> {
     let estimator = p.estimator();
-    let history = p.quiet(|| history_of(&p.thread())).await?;
+    let history = p.quiet(|| history_of(&p.thread(), cold)).await?;
     let view = tightest_of(run, candidates);
     let budget = budget_of(view.as_ref());
+    let floating_chars = estimator.chars_of(floating_tokens_of(&budget));
     let fixed = fixed_chars as f64 - estimator.chars_of(fixed_tokens_of(view.as_ref()));
     let summary = history
         .summary
         .as_ref()
         .map_or(0, |held| text_length(&held.text));
-    let carried =
-        (summary + history_chars(&read_turns(&history.restored))) as f64 + 0f64.max(fixed);
+    let carried = (summary + history_chars(&read_turns(&history.restored))) as f64
+        + 0f64.max(fixed)
+        + floating_chars;
+    let floating_chars = floating_chars as usize;
     let plan = plan_rotation(
         &history.runs,
         &budget,
@@ -850,15 +867,21 @@ pub async fn fitted_history(
         p.run_id(),
     );
     if same_coverage(&history.covers, &next) {
-        return Ok(Fitted::History(Box::new(history)));
+        return Ok(Fitted::History {
+            history: Box::new(history),
+            floating_chars,
+        });
     }
     if plan.summarize.is_empty() {
         p.land(rotation(p, next, history.head.as_ref())).await?;
     } else if let Some(over) = compact(p, &history, &plan, next, &budget, tools).await? {
         return Ok(Fitted::Ended(over));
     }
-    let history = p.quiet(|| history_of(&p.thread())).await?;
-    Ok(Fitted::History(Box::new(history)))
+    let history = p.quiet(|| history_of(&p.thread(), cold)).await?;
+    Ok(Fitted::History {
+        history: Box::new(history),
+        floating_chars,
+    })
 }
 
 /// What a model was sent up to the end of this run: the summary standing then, and the runs since.
@@ -874,7 +897,7 @@ fn history_through(thread: &Thread, through: &str) -> Result<History, Conversati
         };
         branch_of(thread, entry_id(last).unwrap_or_default(), init)
     })
-    .map(|above| history_of(&above))
+    .map(|above| history_of(&above, false))
     .ok_or_else(|| format!("The record holds no row of run {through}.").into())
 }
 

@@ -14,6 +14,7 @@ import "@nyaaai/contract/shapes/history";
 import "@nyaaai/contract/shapes/lifecycle";
 import "@nyaaai/contract/shapes/model";
 import "@nyaaai/contract/shapes/provider";
+import "@nyaaai/contract/shapes/reminder";
 import "@nyaaai/contract/shapes/sessionCut";
 import "@nyaaai/contract/shapes/sessions";
 import "@nyaaai/contract/shapes/settings";
@@ -59,6 +60,7 @@ import { paths } from "./scripts/caseGroups/paths";
 import { pattern } from "./scripts/caseGroups/pattern";
 import { pool } from "./scripts/caseGroups/pool";
 import { registry } from "./scripts/caseGroups/registry";
+import { reminder } from "./scripts/caseGroups/reminder";
 import { resolver } from "./scripts/caseGroups/resolver";
 import { retention } from "./scripts/caseGroups/retention";
 import { retry } from "./scripts/caseGroups/retry";
@@ -227,6 +229,11 @@ export default project({
 			file: "rust/contract/src/shapes/settings.rs",
 		},
 		health: { crate: "nyaaai_contract", module: "shapes::health", file: "rust/contract/src/shapes/health.rs" },
+		reminder: {
+			crate: "nyaaai_contract",
+			module: "shapes::reminder",
+			file: "rust/contract/src/shapes/reminder.rs",
+		},
 		lifecycle: {
 			crate: "nyaaai_contract",
 			module: "shapes::lifecycle",
@@ -261,6 +268,7 @@ export default project({
 		claude,
 		testkit,
 		noticeText,
+		reminder,
 		effort,
 		sse,
 		step,

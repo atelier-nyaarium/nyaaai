@@ -5,7 +5,7 @@ import type { Coverage, CoveredMessage, CoveredStep } from "@nyaaai/contract/sha
 import { cutAfter, cutBefore, headOf, isSpace, trimText } from "@nyaaai/contract/text";
 import { callsOf, staleReads } from "../thread/effects";
 import { callKey } from "../thread/entries";
-import { stepTurn, turnsOf } from "../thread/fold";
+import { messageText, stepTurn, turnsOf } from "../thread/fold";
 import { type Budget, historyChars, type TokenEstimator } from "./budget";
 
 ////////////////////////////////
@@ -129,11 +129,11 @@ export function planRotation(
 			chars -= stepChars(step, elided);
 			for (const part of run.messages)
 				if (part.after === step.id || (at === 0 && leads(part)))
-					for (const message of part.messages) removeMessage(run, message.id, message.text);
+					for (const message of part.messages) removeMessage(run, message.id, messageText(message));
 		}
 		if (fits(chars)) continue;
 		for (const part of run.messages)
-			for (const message of part.messages) removeMessage(run, message.id, message.text);
+			for (const message of part.messages) removeMessage(run, message.id, messageText(message));
 	}
 
 	for (const run of runs) {

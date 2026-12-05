@@ -270,7 +270,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "summary",
-					"id": "x5",
+					"id": "x6",
 					"at": 1794052800000,
 					"text": "Read a.",
 					"covers": {
@@ -300,14 +300,14 @@
 				"kind": "store",
 				"event": {
 					"kind": "uncompact",
-					"summary": "x5"
+					"summary": "x6"
 				}
 			}
 		],
 		"results": [
 			{
 				"action": "compactAbove",
-				"id": "x5"
+				"id": "x6"
 			},
 			{
 				"action": "uncompact"
@@ -318,7 +318,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",

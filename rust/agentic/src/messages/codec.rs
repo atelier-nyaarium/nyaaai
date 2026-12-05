@@ -86,7 +86,7 @@ fn clean_id(wire_id: &str) -> String {
     if id.is_empty() { "call".to_owned() } else { id }
 }
 
-/// A block id for each wire id; ids needing no change keep theirs.
+/// First occurrence fixes each wire id's block id.
 fn block_ids(history: &[Turn]) -> HashMap<String, String> {
     let wire_ids: Vec<&str> = history
         .iter()
@@ -104,12 +104,6 @@ fn block_ids(history: &[Turn]) -> HashMap<String, String> {
         .collect();
     let mut mapped: HashMap<String, String> = HashMap::new();
     let mut taken: HashSet<String> = HashSet::new();
-    for wire_id in &wire_ids {
-        if !wire_id.is_empty() && clean_id(wire_id) == *wire_id && !mapped.contains_key(*wire_id) {
-            mapped.insert((*wire_id).to_owned(), (*wire_id).to_owned());
-            taken.insert((*wire_id).to_owned());
-        }
-    }
     for wire_id in &wire_ids {
         if mapped.contains_key(*wire_id) {
             continue;

@@ -21,7 +21,8 @@
 					"keepTokens": 1638,
 					"summaryTokens": 1638,
 					"restoreTokens": 1638
-				}
+				},
+				"floatingTokens": 819
 			},
 			{
 				"promptTokens": 96000,
@@ -31,7 +32,8 @@
 					"keepTokens": 6400,
 					"summaryTokens": 6400,
 					"restoreTokens": 6400
-				}
+				},
+				"floatingTokens": 1000
 			}
 		],
 		"tightest": null

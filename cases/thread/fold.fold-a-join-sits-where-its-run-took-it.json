@@ -130,7 +130,23 @@
 				"kind": "messagePrepared",
 				"message": "m2",
 				"files": "<files/>",
-				"note": "note"
+				"reminders": [
+					{
+						"lifetime": "lasting",
+						"lines": [
+							"note"
+						]
+					},
+					{
+						"lifetime": "passing",
+						"key": "agent",
+						"act": true,
+						"next": "agent_collect a",
+						"lines": [
+							"agent a finished"
+						]
+					}
+				]
 			},
 			{
 				"kind": "messageBound",
@@ -253,7 +269,25 @@
 							"messages": [
 								{
 									"id": "m2",
-									"text": "<files/>\n\n<system-reminder>\nnote\n</system-reminder>\n\nm2"
+									"text": "m2",
+									"files": "<files/>",
+									"reminders": [
+										{
+											"lines": [
+												"note"
+											],
+											"lifetime": "lasting"
+										},
+										{
+											"key": "agent",
+											"act": true,
+											"next": "agent_collect a",
+											"lines": [
+												"agent a finished"
+											],
+											"lifetime": "passing"
+										}
+									]
 								},
 								{
 									"id": "j4",
@@ -327,7 +361,7 @@
 			},
 			{
 				"role": "user",
-				"text": "<files/>\n\n<system-reminder>\nnote\n</system-reminder>\n\nm2\n\nj4"
+				"text": "<files/>\n\n<system-reminder>\nnote\n</system-reminder>\n\n<system-reminder>\nact: now\nagent a finished\nnext: agent_collect a\n</system-reminder>\n\nm2\n\nj4"
 			},
 			{
 				"role": "step",

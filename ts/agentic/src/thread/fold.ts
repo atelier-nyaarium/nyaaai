@@ -1,16 +1,19 @@
 // What a conversation record sends to a model.
 
+import { composeModelMessage, reminderBlocks } from "@nyaaai/contract/reminder";
 import type {
 	History,
+	HistoryMessage,
 	HistoryMessages,
 	HistoryPart,
 	HistoryRead,
 	HistoryRun,
 	HistoryStep,
 } from "@nyaaai/contract/shapes/history";
+import type { StoredReminder } from "@nyaaai/contract/shapes/reminder";
 import type { Turn, TurnPart } from "@nyaaai/contract/shapes/step";
-import type { MessageEntry, StepEntry, Thread } from "@nyaaai/contract/shapes/thread";
-import { resultElided, resultUnknown, stateNote } from "../prompts";
+import type { KnownEntry, MessageEntry, StepEntry, Thread } from "@nyaaai/contract/shapes/thread";
+import { resultElided, resultUnknown } from "../prompts";
 import { callKey, knownEntries, rewoundRuns, standingOf, workingRun } from "./entries";
 
 ////////////////////////////////
@@ -27,13 +30,92 @@ function byRun<T extends { runId: string }>(pairs: readonly T[], id: (pair: T) =
 	return (runId: string, entry: string): boolean => held.get(runId)?.has(entry) === true;
 }
 
-/** Files, the state note, then the person's text. */
-function messageText(entry: MessageEntry): string {
-	const blocks: string[] = [];
-	if (entry.files !== undefined && entry.files.length > 0) blocks.push(entry.files);
-	if (entry.note !== undefined) blocks.push(stateNote({ state: entry.note }));
-	blocks.push(entry.text);
-	return blocks.join("\n\n");
+function composed(message: HistoryMessage, reminders: readonly StoredReminder[]): string {
+	return composeModelMessage({
+		...(message.files === undefined ? {} : { files: message.files }),
+		reminders: reminderBlocks(reminders),
+		body: message.text,
+	});
+}
+
+export function messageText(message: HistoryMessage): string {
+	return composed(message, message.reminders ?? []);
+}
+
+export const lastingOf = (message: HistoryMessage): StoredReminder[] =>
+	(message.reminders ?? []).filter((reminder) => reminder.lifetime === "lasting");
+
+/** Includes only lasting reminders. */
+export function lastingText(message: HistoryMessage): string {
+	return composed(message, lastingOf(message));
+}
+
+function historyMessage(entry: MessageEntry, reminders: readonly StoredReminder[]): HistoryMessage {
+	const { id, engine, text, files } = entry;
+	return {
+		id,
+		...(engine === undefined ? {} : { engine }),
+		text,
+		...(files === undefined || files.length === 0 ? {} : { files }),
+		...(reminders.length === 0 ? {} : { reminders: [...reminders] }),
+	};
+}
+
+interface PlacedStep {
+	runId: string;
+	id: string;
+	at: number;
+}
+
+/** An untaken join maps to a later run's step. */
+function answeredAt(
+	entry: MessageEntry,
+	at: number,
+	own: readonly PlacedStep[],
+	steps: readonly PlacedStep[],
+): number | undefined {
+	const after = entry.taken?.after;
+	if (entry.startsRun === true || (entry.taken !== undefined && after === undefined)) return own[0]?.at;
+	if (after === undefined) return steps.find((step) => step.runId !== entry.runId && step.at > at)?.at;
+	const placed = own.findIndex((step) => step.id === after);
+	return placed < 0 ? undefined : own[placed + 1]?.at;
+}
+
+/** Messages answered before the latest live `frontSent` lose passing reminders, and newer keyed reminders replace older ones. */
+function shedReminders(
+	entries: readonly KnownEntry[],
+	rewound: ReadonlySet<string>,
+	coldNow: boolean,
+): (entry: MessageEntry) => readonly StoredReminder[] {
+	const live = (runId: string | undefined) => runId !== undefined && !rewound.has(runId);
+	const front = coldNow
+		? entries.length
+		: entries.findLastIndex((entry) => entry.kind === "frontSent" && live(entry.runId));
+	if (front < 0) return (entry) => entry.reminders ?? [];
+	const steps: PlacedStep[] = [];
+	const own = new Map<string, PlacedStep[]>();
+	for (const [at, entry] of entries.entries()) {
+		if (entry.kind !== "step" || !live(entry.runId)) continue;
+		const step = { runId: entry.runId, id: entry.id, at };
+		steps.push(step);
+		own.set(step.runId, [...(own.get(step.runId) ?? []), step]);
+	}
+	const sent = new Set<MessageEntry>();
+	const newest = new Map<string, number>();
+	for (const [at, entry] of entries.entries()) {
+		if (entry.kind !== "message" || !live(entry.runId)) continue;
+		const answered = answeredAt(entry, at, own.get(entry.runId ?? "") ?? [], steps);
+		if (answered === undefined || answered >= front) continue;
+		sent.add(entry);
+		for (const { key } of entry.reminders ?? []) if (key !== undefined) newest.set(key, at);
+	}
+	const placeOfEntry = new Map(entries.map((entry, at) => [entry, at]));
+	return (entry) =>
+		(entry.reminders ?? []).filter(({ key, lifetime }) => {
+			if (lifetime === "passing" && sent.has(entry)) return false;
+			const replaced = key === undefined ? undefined : newest.get(key);
+			return replaced === undefined || replaced <= (placeOfEntry.get(entry) ?? -1);
+		});
 }
 
 /** Null leaves the message out. */
@@ -69,8 +151,8 @@ function historyStep(entry: StepEntry): HistoryStep {
 	};
 }
 
-/** Rewound runs and covered history stay out. A join the working run has not taken waits. */
-export function historyOf(thread: Thread): History {
+/** Rewound or covered entries stay out, untaken working-run joins wait, and `coldNow` sheds reminders as at a cold point. */
+export function historyOf(thread: Thread, coldNow = false): History {
 	const rewound = rewoundRuns(thread);
 	const entries = knownEntries(thread);
 	const standing = standingOf(thread);
@@ -80,6 +162,7 @@ export function historyOf(thread: Thread): History {
 	const coveredMessage = byRun(covers.messages, (message) => message.messageId);
 	const hidden = (runId: string) => rewound.has(runId) || coveredRuns.has(runId);
 	const working = workingRun(thread)?.id;
+	const remindersOf = shedReminders(entries, rewound, coldNow);
 	const runs = new Map<string, HistoryRun>();
 	const runOf = (runId: string): HistoryRun => {
 		const known = runs.get(runId);
@@ -97,8 +180,7 @@ export function historyOf(thread: Thread): History {
 			if (place === null || hidden(runId) || coveredMessage(runId, entry.id)) continue;
 			const { messages } = runOf(runId);
 			const last = messages.at(-1);
-			const { id, engine } = entry;
-			const said = { id, ...(engine === undefined ? {} : { engine }), text: messageText(entry) };
+			const said = historyMessage(entry, remindersOf(entry));
 			if (last !== undefined && last.after === place.after && last.last === place.last) last.messages.push(said);
 			else messages.push({ ...place, messages: [said] });
 		}
@@ -131,7 +213,7 @@ export function historyOf(thread: Thread): History {
 
 const userTurn = (part: HistoryMessages): Turn => ({
 	role: "user",
-	text: part.messages.map((message) => message.text).join("\n\n"),
+	text: part.messages.map(messageText).join("\n\n"),
 });
 
 /** A run in sent order. Messages follow the step that took them. One whose step is gone trails its run. */

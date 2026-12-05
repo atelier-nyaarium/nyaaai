@@ -20,7 +20,7 @@ import {
 	uncompact,
 } from "./conversation";
 import { LUNA, OPUS, START } from "./lifecycleKit";
-import { opened, result, runs, settled, step, summary } from "./threadKit";
+import { bound, opened, result, runs, settled, step, summary } from "./threadKit";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -83,6 +83,44 @@ const record = (...events: ThreadEvent[][]): Json => ({ id: "t1", model: LUNA, e
 
 const TWO_LONG = record(past(1, ["read", path("a"), LONG]), past(2, ["read", path("b"), LONG]));
 
+/** Run 1 with a passing and a lasting reminder, and a reminder message after its step. */
+const REMINDED = past(1, ["read", path("a"), LONG]).flatMap((event): ThreadEvent[] => {
+	if (event.kind === "message")
+		return [
+			{
+				...event,
+				reminders: [
+					{ lifetime: "lasting", lines: ["cwd: /work"] },
+					{ lifetime: "passing", lines: ["board reordered"] },
+				],
+			},
+		];
+	if (event.kind !== "runSettled") return [event];
+	return [
+		{
+			kind: "message",
+			id: "e1",
+			at: event.at,
+			engine: true,
+			text: "",
+			reminders: [{ lifetime: "lasting", act: true, lines: ["agent a finished"] }],
+		},
+		bound("e1", "r1", false),
+		{ kind: "messageTaken", message: "e1", after: "s1" },
+		{
+			kind: "message",
+			id: "e2",
+			at: event.at,
+			engine: true,
+			text: "",
+			reminders: [{ lifetime: "passing", lines: ["job 4 ended"] }],
+		},
+		bound("e2", "r1", false),
+		{ kind: "messageTaken", message: "e2", after: "s1" },
+		event,
+	];
+});
+
 const summed = (text: string, ...restore: number[]): Json => says(JSON.stringify({ summary: text, restore }));
 
 const host = (answers: Json = {}, over: Json = {}): Json => ({
@@ -103,6 +141,7 @@ const refuses: Json = {
 const onRequest = (nth = 1) => ({ kind: "request", nth });
 const onCompactor = { kind: "compactor", nth: 1 };
 const compactAbove = (row: string): Json => ({ kind: "compactAbove", row });
+const reload: Json = { kind: "reload" };
 
 const compacts = (name: string, held: Json): CaseSource =>
 	run(name, {
@@ -149,6 +188,10 @@ export const compactionCases: CaseSource[] = [
 		promptLimits: { [LUNA]: SMALL, [OPUS]: SMALL },
 		exchanges: [says('{"summary":"First."}'), summed("First, then second."), says("Done.")],
 		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
+	}),
+	compacts("run-the-summarizer-reads-lasting-reminders-alone", {
+		exchanges: [summed("Short."), says("Done.")],
+		thread: record(REMINDED, past(2, ["read", path("b"), LONG])),
 	}),
 	compacts("run-a-pick-over-the-budget-is-named-with-the-rest", {
 		exchanges: [summed("Short.", 1, 2), says("Done.")],
@@ -203,6 +246,20 @@ export const compactionCases: CaseSource[] = [
 	compacts("run-compact-above-then-a-send-carries-its-summary", {
 		exchanges: [says('{"summary":"Read a."}'), says("Done.")],
 		steps: [compactAbove("m2"), send("Go on.")],
+	}),
+	compacts("front-a-compaction-after-a-sent-front-is-a-cold-point", {
+		exchanges: [
+			says('{"summary":"Read a."}'),
+			says("Done."),
+			says('{"summary":"Read a and b."}'),
+			says("Done again."),
+		],
+		steps: [compactAbove("m2"), send("Go on."), compactAbove("x8"), send("Again.")],
+	}),
+	compacts("front-a-reload-during-a-compaction-waits-for-the-next-request", {
+		exchanges: [summed("Short."), says("Done."), says("Done again.")],
+		steps: [send("Go on."), send("Again.")],
+		hooks: [hook(onCompactor, reload)],
 	}),
 	compacts("run-compact-above-then-its-undo-brings-the-run-back", {
 		exchanges: [says('{"summary":"Read a."}')],

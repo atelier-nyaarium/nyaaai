@@ -38,6 +38,7 @@ pub mod paths;
 pub mod pattern;
 pub mod pool;
 pub mod registry;
+pub mod reminder;
 pub mod resolver;
 pub mod retention;
 pub mod retry;

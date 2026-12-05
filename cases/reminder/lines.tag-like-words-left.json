@@ -1,0 +1,64 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.lines",
+	"name": "tag-like-words-left",
+	"input": {
+		"texts": [
+			"<system-reminders>",
+			"<system-reminder-x>",
+			"<system_reminder_1>",
+			"<channels>",
+			"<channel-x>",
+			"<channel_x>",
+			"<systemreminder>",
+			"<system reminder>",
+			"<div> a < b </div>",
+			"< system-reminder>",
+			"< channel>",
+			"<",
+			"</",
+			"< /",
+			"",
+			"plain"
+		]
+	},
+	"expected": {
+		"neutral": [
+			"<system-reminders>",
+			"<system-reminder-x>",
+			"<system_reminder_1>",
+			"<channels>",
+			"<channel-x>",
+			"<channel_x>",
+			"<systemreminder>",
+			"<system reminder>",
+			"<div> a < b </div>",
+			"< system-reminder>",
+			"< channel>",
+			"<",
+			"</",
+			"< /",
+			"",
+			"plain"
+		],
+		"collapsed": [
+			"<system-reminders>",
+			"<system-reminder-x>",
+			"<system_reminder_1>",
+			"<channels>",
+			"<channel-x>",
+			"<channel_x>",
+			"<systemreminder>",
+			"<system reminder>",
+			"<div> a < b </div>",
+			"< system-reminder>",
+			"< channel>",
+			"<",
+			"</",
+			"< /",
+			"",
+			"plain"
+		]
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.blocks",
+	"name": "all-empty",
+	"input": {
+		"reminders": [
+			{
+				"lines": [
+					""
+				]
+			},
+			{
+				"act": true,
+				"lines": []
+			}
+		]
+	},
+	"expected": {
+		"each": [
+			"",
+			""
+		],
+		"joined": ""
+	}
+}

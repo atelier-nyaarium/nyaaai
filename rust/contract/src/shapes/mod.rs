@@ -9,6 +9,7 @@ pub mod lifecycle;
 pub mod model;
 pub mod model_hooks;
 pub mod provider;
+pub mod reminder;
 pub mod session_cut;
 pub mod sessions;
 pub mod settings;

@@ -1,0 +1,80 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "codec.appended",
+	"name": "appended-chat-completions",
+	"input": {
+		"codec": {
+			"family": "chat-completions",
+			"dialect": "openrouter"
+		},
+		"request": {
+			"model": "openai/gpt-6-luna",
+			"system": [
+				"Rules."
+			],
+			"history": [
+				{
+					"role": "user",
+					"text": "Hi"
+				},
+				{
+					"role": "step",
+					"producer": {
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"wireId": "call:a",
+							"name": "read",
+							"arguments": "{}"
+						},
+						{
+							"kind": "result",
+							"index": 0,
+							"output": "one",
+							"isError": false
+						}
+					]
+				}
+			],
+			"cache": {
+				"kind": "implicit"
+			},
+			"session": "root-1",
+			"zdrOnly": true
+		},
+		"appended": [
+			{
+				"role": "user",
+				"text": "Again"
+			},
+			{
+				"role": "step",
+				"producer": {
+					"model": "openai/gpt-6-luna"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"wireId": "call_a",
+						"name": "read",
+						"arguments": "{}"
+					},
+					{
+						"kind": "result",
+						"index": 0,
+						"output": "two",
+						"isError": false
+					}
+				]
+			}
+		]
+	},
+	"expected": {
+		"changed": []
+	}
+}

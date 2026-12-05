@@ -234,7 +234,16 @@ export const conversationCases: CaseSource[] = [
 	}),
 	run("run-the-state-note-and-the-system-prompt", {
 		exchanges: [calls(["read", PATH_A]), says("Done.")],
-		host: { answers: { read: [ok("one")] }, states: ["The cursor is on line 3.", null] },
+		host: {
+			answers: { read: [ok("one")] },
+			states: [
+				[
+					{ lines: ["The cursor is on line 3."] },
+					{ act: true, next: "read b.md", lines: ["b.md changed outside the conversation."] },
+				],
+				[],
+			],
+		},
 		options: {
 			...OPTIONS,
 			sections: [{ title: "Role", body: "You edit files." }],

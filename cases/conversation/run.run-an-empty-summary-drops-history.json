@@ -326,7 +326,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "usage",
-					"id": "x7",
+					"id": "x8",
 					"runId": "x1",
 					"at": 1794052800000,
 					"tokens": {
@@ -345,7 +345,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "rotation",
-					"id": "x8",
+					"id": "x9",
 					"runId": "x1",
 					"at": 1794052800000,
 					"covers": {
@@ -368,12 +368,25 @@
 				"kind": "store",
 				"event": {
 					"kind": "notice",
-					"id": "x9",
+					"id": "x10",
 					"runId": "x1",
 					"at": 1794052800000,
 					"notice": {
 						"kind": "historyDropped"
 					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x11",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "73c6fba5d849538b",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "f85e84fd5975bed4",
+					"lifetimeMs": 3600000
 				}
 			},
 			{
@@ -513,7 +526,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x10",
+					"id": "x12",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "done"
@@ -540,7 +553,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -645,7 +658,7 @@
 				},
 				{
 					"kind": "usage",
-					"id": "x7",
+					"id": "x8",
 					"at": 1794052800000,
 					"runId": "x1",
 					"tokens": {
@@ -661,7 +674,7 @@
 				},
 				{
 					"kind": "rotation",
-					"id": "x8",
+					"id": "x9",
 					"at": 1794052800000,
 					"runId": "x1",
 					"covers": {
@@ -681,12 +694,22 @@
 				},
 				{
 					"kind": "notice",
-					"id": "x9",
+					"id": "x10",
 					"at": 1794052800000,
 					"runId": "x1",
 					"notice": {
 						"kind": "historyDropped"
 					}
+				},
+				{
+					"kind": "frontSent",
+					"id": "x11",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "73c6fba5d849538b",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "f85e84fd5975bed4",
+					"lifetimeMs": 3600000
 				},
 				{
 					"kind": "step",
@@ -719,7 +742,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x10",
+					"id": "x12",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "done"

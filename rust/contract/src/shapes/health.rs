@@ -58,6 +58,10 @@ pub enum Admission {
     Retired(AdmissionRetired),
 }
 
+impl Admission {
+    pub const TAGS: &[&str] = &["go", "gaveUp", "stopped", "retired"];
+}
+
 impl Shape for Admission {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -282,6 +286,10 @@ pub enum PoolState {
     Balance(PoolStateBalance),
 }
 
+impl PoolState {
+    pub const TAGS: &[&str] = &["clear", "paused", "reset", "balance"];
+}
+
 impl Shape for PoolState {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -474,6 +482,10 @@ pub enum PoolEvent {
     ExtraUsage(PoolEventExtraUsage),
     Admitted(PoolEventAdmitted),
     Settled(PoolEventSettled),
+}
+
+impl PoolEvent {
+    pub const TAGS: &[&str] = &["billed", "refused", "extraUsage", "admitted", "settled"];
 }
 
 impl Shape for PoolEvent {
@@ -714,6 +726,10 @@ pub enum Blocked {
     KeyRejected(BlockedKeyRejected),
     KeyMissing(BlockedKeyMissing),
     SpendLimit(BlockedSpendLimit),
+}
+
+impl Blocked {
+    pub const TAGS: &[&str] = &["keyRejected", "keyMissing", "spendLimit"];
 }
 
 impl Shape for Blocked {

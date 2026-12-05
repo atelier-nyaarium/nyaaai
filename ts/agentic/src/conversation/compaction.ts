@@ -11,7 +11,14 @@ import type {
 	ToolAnswer,
 } from "@nyaaai/contract/shapes/conversation";
 import type { Notice } from "@nyaaai/contract/shapes/health";
-import type { History, HistoryRead, HistoryRun, HistoryStep, VisibleFile } from "@nyaaai/contract/shapes/history";
+import type {
+	History,
+	HistoryMessage,
+	HistoryRead,
+	HistoryRun,
+	HistoryStep,
+	VisibleFile,
+} from "@nyaaai/contract/shapes/history";
 import type { ModelUse } from "@nyaaai/contract/shapes/model";
 import type {
 	CallEffect,
@@ -33,12 +40,21 @@ import type { Candidates } from "../provider/resolver";
 import { branchOf } from "../thread/branch";
 import { callsOf, fileKey, visibleFilesOf } from "../thread/effects";
 import { callKey, entryId, entryRun, isKnown, knownEntries, placedEntries, runsAbove } from "../thread/entries";
-import { historyOf, readTurns, runOrder } from "../thread/fold";
+import { historyOf, lastingOf, lastingText, readTurns, runOrder } from "../thread/fold";
 import { added } from "../thread/prune";
 import { onBehalfOf } from "../usage/meter";
 import { unfenced } from "./answer";
 import { ask } from "./ask";
-import { type Budget, budgetOf, fixedTokensOf, historyChars, type TokenEstimator, tightest, windowOf } from "./budget";
+import {
+	type Budget,
+	budgetOf,
+	fixedTokensOf,
+	floatingTokensOf,
+	historyChars,
+	type TokenEstimator,
+	tightest,
+	windowOf,
+} from "./budget";
 import type { ConversationEngine } from "./conversation";
 import { asked, ended, endedAs, type RunEnded, type RunPort, refused, STOPPED } from "./port";
 import {
@@ -103,7 +119,7 @@ interface Read {
 }
 
 /** History a step may send, or how the run ended instead. */
-export type Fitted = { history: History } | { ended: RunEnded };
+export type Fitted = { history: History; floatingChars: number } | { ended: RunEnded };
 
 ////////////////////////////////
 //  Constants
@@ -152,18 +168,18 @@ function stepText(step: HistoryStep, elided: ReadonlySet<string>): string[] {
 	];
 }
 
-/** Turns as the summarizer reads them. No thoughts, and no engine's message. */
+/** Keeps user text and lasting engine reminders, omitting passing ones. */
+function messageLines(message: HistoryMessage): string[] {
+	if (message.engine !== true) return [`USER: ${lastingText(message)}`];
+	return lastingOf(message).length === 0 ? [] : [lastingText(message)];
+}
+
+/** Summarizer input keeps lasting reminders and omits thoughts. */
 function turnsText(runs: readonly HistoryRun[], elided: ReadonlySet<string>): string {
 	return runs
 		.map((run) =>
 			runOrder(run)
-				.flatMap((item) =>
-					"parts" in item
-						? stepText(item, elided)
-						: item.messages.flatMap((message) =>
-								message.engine === true ? [] : [`USER: ${message.text}`],
-							),
-				)
+				.flatMap((item) => ("parts" in item ? stepText(item, elided) : item.messages.flatMap(messageLines)))
 				.join("\n"),
 		)
 		.filter((text) => text !== "")
@@ -501,19 +517,23 @@ export async function fittedHistory(
 	tools: ReadonlyMap<string, Tool>,
 	/** Characters of the system prompt and the tool list. */
 	fixedChars: number,
+	/** Whether to shed passing reminders at a cold point. */
+	cold: boolean,
 ): Promise<Fitted> {
 	const { runId, estimator } = p;
-	const { thread, history } = await p.quiet(() => ({ thread: p.thread(), history: historyOf(p.thread()) }));
+	const { thread, history } = await p.quiet(() => ({ thread: p.thread(), history: historyOf(p.thread(), cold) }));
 	const { runs, covers, restored, summary } = history;
 	const view = tightest(run.sizing(candidates));
 	const budget = budgetOf(view);
+	const floatingChars = estimator.charsOf(floatingTokensOf(budget));
 	const carried =
 		(summary?.text.length ?? 0) +
 		historyChars(readTurns(restored)) +
-		Math.max(0, fixedChars - estimator.charsOf(fixedTokensOf(view)));
+		Math.max(0, fixedChars - estimator.charsOf(fixedTokensOf(view))) +
+		floatingChars;
 	const plan = planRotation(runs, budget, estimator, runId, covers.elided, carried);
 	const next = mergeCoverage(covers, plan, runs, runId);
-	if (sameCoverage(covers, next)) return { history };
+	if (sameCoverage(covers, next)) return { history, floatingChars };
 	if (plan.summarize.length > 0) {
 		const over = await compact(p, thread, history, plan, next, budget, tools);
 		if (over !== undefined) return { ended: over };
@@ -528,7 +548,7 @@ export async function fittedHistory(
 			...(head === undefined ? {} : { after: head }),
 		});
 	}
-	return { history: await p.quiet(() => historyOf(p.thread())) };
+	return { history: await p.quiet(() => historyOf(p.thread(), cold)), floatingChars };
 }
 
 /** What a model was sent up to the end of this run: the summary standing then, and the runs since. */

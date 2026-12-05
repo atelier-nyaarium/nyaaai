@@ -22,7 +22,6 @@ import { amountAt } from "../hosts/opencode";
 import {
 	argumentsOf,
 	assembled,
-	currentTurnFrom,
 	type Host,
 	isJson,
 	type Json,
@@ -101,8 +100,8 @@ function thoughtPart(part: ThoughtPart): Part[] {
 	return [{ text, thought: true, ...(part.opaque === undefined ? {} : { thoughtSignature: part.opaque }) }];
 }
 
-/** First unsigned current call gets sentinel. */
-function stepContents(step: StepTurn, request: CanonicalRequest, current: boolean): Content[] {
+/** Each step's first unsigned call gets the sentinel. */
+function stepContents(step: StepTurn, request: CanonicalRequest): Content[] {
 	const sent = readable(step, request);
 	const signatures = new Map(
 		step.parts.flatMap((part) =>
@@ -126,7 +125,7 @@ function stepContents(step: StepTurn, request: CanonicalRequest, current: boolea
 	});
 	const first = parts.findIndex((part) => "functionCall" in part);
 	const call = parts[first];
-	if (current && call !== undefined && "functionCall" in call && call.thoughtSignature === undefined)
+	if (call !== undefined && "functionCall" in call && call.thoughtSignature === undefined)
 		parts[first] = { ...call, thoughtSignature: SKIP_SIGNATURE };
 	const responses = step.parts.flatMap((part): Part[] => {
 		const name = part.kind === "result" ? names.get(part.index) : undefined;
@@ -142,12 +141,9 @@ function stepContents(step: StepTurn, request: CanonicalRequest, current: boolea
 }
 
 function contentsOf(request: CanonicalRequest): Content[] {
-	const current = currentTurnFrom(request.history);
 	return [
-		...request.history.flatMap((turn, at): Content[] =>
-			turn.role === "user"
-				? [{ role: "user", parts: [{ text: turn.text }] }]
-				: stepContents(turn, request, at >= current),
+		...request.history.flatMap((turn): Content[] =>
+			turn.role === "user" ? [{ role: "user", parts: [{ text: turn.text }] }] : stepContents(turn, request),
 		),
 		...(request.state === undefined ? [] : [{ role: "user" as const, parts: [{ text: request.state }] }]),
 	];

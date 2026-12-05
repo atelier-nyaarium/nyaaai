@@ -22,7 +22,14 @@
 			{
 				"kind": "messagePrepared",
 				"message": "q1",
-				"note": "late"
+				"reminders": [
+					{
+						"lifetime": "lasting",
+						"lines": [
+							"late"
+						]
+					}
+				]
 			},
 			{
 				"kind": "runStarted",
@@ -89,7 +96,7 @@
 	},
 	"expected": {
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"createdAt": 0,

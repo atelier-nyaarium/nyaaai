@@ -1,4 +1,4 @@
-import { budgetOf, TokenEstimator, tightest, windowOf } from "@nyaaai/agentic/conversation/budget";
+import { budgetOf, floatingTokensOf, TokenEstimator, tightest, windowOf } from "@nyaaai/agentic/conversation/budget";
 import {
 	capSummaryToBudget,
 	chunksOf,
@@ -45,15 +45,20 @@ export const rotation = caseGroup("rotation", {
 			z.object({ views: z.array(SizedView.nullable()).min(1) }),
 			z.object({
 				windows: z.array(
-					z.object({ promptTokens: z.number(), outputTokens: z.number(), budget: RotationBudget }),
+					z.object({
+						promptTokens: z.number(),
+						outputTokens: z.number(),
+						budget: RotationBudget,
+						floatingTokens: z.number(),
+					}),
 				),
 				tightest: z.int().min(0).nullable(),
 			}),
 			({ views }) => {
-				const windows = views.map((view) => ({
-					...windowOf(view ?? undefined),
-					budget: budgetOf(view ?? undefined),
-				}));
+				const windows = views.map((view) => {
+					const budget = budgetOf(view ?? undefined);
+					return { ...windowOf(view ?? undefined), budget, floatingTokens: floatingTokensOf(budget) };
+				});
 				const sized = views.flatMap((view) => (view === null ? [] : [{ view }]));
 				const [first, ...rest] = sized;
 				return {

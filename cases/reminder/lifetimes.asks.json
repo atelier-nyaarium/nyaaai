@@ -1,0 +1,62 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.lifetimes",
+	"name": "asks",
+	"input": {
+		"rows": [
+			{
+				"kind": "explicit",
+				"long": false,
+				"foundMs": null
+			},
+			{
+				"kind": "explicit",
+				"long": true,
+				"foundMs": null
+			},
+			{
+				"kind": "explicit",
+				"long": false,
+				"foundMs": 600000
+			},
+			{
+				"kind": "implicit",
+				"long": false,
+				"foundMs": null
+			},
+			{
+				"kind": "implicit",
+				"long": false,
+				"foundMs": 600000
+			},
+			{
+				"kind": "implicit",
+				"long": true,
+				"foundMs": 0
+			},
+			{
+				"kind": "none",
+				"long": false,
+				"foundMs": null
+			},
+			{
+				"kind": "none",
+				"long": false,
+				"foundMs": 120000
+			}
+		]
+	},
+	"expected": {
+		"ms": [
+			300000,
+			3600000,
+			300000,
+			3600000,
+			600000,
+			0,
+			3600000,
+			120000
+		]
+	}
+}

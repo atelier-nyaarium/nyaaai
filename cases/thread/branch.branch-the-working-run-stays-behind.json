@@ -92,7 +92,7 @@
 			{
 				"row": "s1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "",
 					"createdAt": 99,
@@ -144,7 +144,7 @@
 			{
 				"row": "s2",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "",
 					"createdAt": 99,

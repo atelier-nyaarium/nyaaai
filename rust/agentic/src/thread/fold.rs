@@ -2,10 +2,12 @@
 
 use std::collections::{HashMap, HashSet};
 
+use nyaaai_contract::reminder::{ModelMessageParts, compose_model_message, reminder_blocks};
 use nyaaai_contract::shapes::history::{
     History, HistoryCall, HistoryMessages, HistoryMessagesMessagesItem, HistoryPart, HistoryRead,
     HistoryRun, HistoryStep, HistoryStepProducer, HistorySummary,
 };
+use nyaaai_contract::shapes::reminder::{Reminder, StoredLifetime, StoredReminder};
 use nyaaai_contract::shapes::step::{
     Turn, TurnPart, TurnPartCall, TurnPartResult, TurnStep, TurnStepProducer, TurnUser,
 };
@@ -14,7 +16,7 @@ use nyaaai_contract::shapes::thread::{
 };
 
 use super::entries::{call_key, known_entries, rewound_runs, standing_of, working_run};
-use crate::prompts::{RESULT_ELIDED, RESULT_UNKNOWN, state_note};
+use crate::prompts::{RESULT_ELIDED, RESULT_UNKNOWN};
 
 /// Where messages sit in their run.
 struct Place {
@@ -39,19 +41,155 @@ fn holds(held: &HashMap<&str, HashSet<&str>>, run_id: &str, entry: &str) -> bool
     held.get(run_id).is_some_and(|ids| ids.contains(entry))
 }
 
-/// Files, the state note, then the person's text.
-fn message_text(entry: &MessageEntry) -> String {
-    let mut blocks: Vec<String> = Vec::new();
-    if let Some(files) = &entry.files
-        && !files.is_empty()
-    {
-        blocks.push(files.clone());
+fn composed<'a>(
+    message: &HistoryMessagesMessagesItem,
+    reminders: impl Iterator<Item = &'a StoredReminder>,
+) -> String {
+    let held: Vec<Reminder> = reminders.map(Reminder::from).collect();
+    let reminders = reminder_blocks(&held);
+    compose_model_message(ModelMessageParts {
+        files: message.files.as_deref(),
+        reminders: Some(&reminders),
+        body: Some(&message.text),
+    })
+}
+
+/// Composed model text with the message's reminders.
+pub fn message_text(message: &HistoryMessagesMessagesItem) -> String {
+    composed(message, message.reminders.iter().flatten())
+}
+
+pub fn lasting_of(message: &HistoryMessagesMessagesItem) -> impl Iterator<Item = &StoredReminder> {
+    message
+        .reminders
+        .iter()
+        .flatten()
+        .filter(|reminder| reminder.lifetime == StoredLifetime::Lasting)
+}
+
+/// Message text with lasting reminders only.
+pub fn lasting_text(message: &HistoryMessagesMessagesItem) -> String {
+    composed(message, lasting_of(message))
+}
+
+fn history_message(
+    entry: &MessageEntry,
+    reminders: Vec<StoredReminder>,
+) -> HistoryMessagesMessagesItem {
+    HistoryMessagesMessagesItem {
+        id: entry.id.clone(),
+        engine: entry.engine,
+        text: entry.text.clone(),
+        files: entry.files.clone().filter(|held| !held.is_empty()),
+        reminders: Some(reminders).filter(|held| !held.is_empty()),
     }
-    if let Some(note) = &entry.note {
-        blocks.push(state_note(note));
+}
+
+struct PlacedStep<'a> {
+    run_id: &'a str,
+    id: &'a str,
+    at: usize,
+}
+
+/// Locates the answering step; untaken messages follow a later run.
+fn answered_at(
+    entry: &MessageEntry,
+    at: usize,
+    own: &[&PlacedStep],
+    steps: &[PlacedStep],
+) -> Option<usize> {
+    let after = entry
+        .taken
+        .as_ref()
+        .and_then(|taken| taken.after.as_deref());
+    if entry.starts_run == Some(true) || (entry.taken.is_some() && after.is_none()) {
+        return own.first().map(|step| step.at);
     }
-    blocks.push(entry.text.clone());
-    blocks.join("\n\n")
+    let Some(after) = after else {
+        let run = entry.run_id.as_deref();
+        let later = steps
+            .iter()
+            .find(|step| Some(step.run_id) != run && step.at > at);
+        return later.map(|step| step.at);
+    };
+    let placed = own.iter().position(|step| step.id == after)?;
+    own.get(placed + 1).map(|step| step.at)
+}
+
+/// Messages answered before the last `frontSent` shed passing reminders; newer keyed reminders replace older ones.
+#[derive(Default)]
+struct Shed<'a> {
+    sent: HashSet<&'a str>,
+    /// Latest sent position for each key.
+    newest: HashMap<&'a str, usize>,
+    placed: HashMap<&'a str, usize>,
+}
+
+impl<'a> Shed<'a> {
+    fn of(entries: &[&'a KnownEntry], rewound: &HashSet<&str>, cold_now: bool) -> Self {
+        let live = |run: &str| !rewound.contains(run);
+        let front = if cold_now {
+            Some(entries.len())
+        } else {
+            entries.iter().rposition(
+                |entry| matches!(entry, KnownEntry::FrontSent(sent) if live(&sent.run_id)),
+            )
+        };
+        let mut shed = Self::default();
+        let Some(front) = front else {
+            return shed;
+        };
+        let steps: Vec<PlacedStep<'a>> = entries
+            .iter()
+            .enumerate()
+            .filter_map(|(at, entry)| match entry {
+                KnownEntry::Step(step) if live(&step.run_id) => Some(PlacedStep {
+                    run_id: &step.run_id,
+                    id: &step.id,
+                    at,
+                }),
+                _ => None,
+            })
+            .collect();
+        for (at, entry) in entries.iter().enumerate() {
+            let KnownEntry::Message(message) = entry else {
+                continue;
+            };
+            let Some(run_id) = message.run_id.as_deref().filter(|run| live(run)) else {
+                continue;
+            };
+            shed.placed.insert(&message.id, at);
+            let own: Vec<&PlacedStep> = steps.iter().filter(|step| step.run_id == run_id).collect();
+            if !answered_at(message, at, &own, &steps).is_some_and(|step| step < front) {
+                continue;
+            }
+            shed.sent.insert(&message.id);
+            let keys = message.reminders.iter().flatten();
+            for key in keys.filter_map(|reminder| reminder.key.as_deref()) {
+                shed.newest.insert(key, at);
+            }
+        }
+        shed
+    }
+
+    fn reminders_of(&self, message: &MessageEntry) -> Vec<StoredReminder> {
+        let sent = self.sent.contains(message.id.as_str());
+        let placed = self.placed.get(message.id.as_str()).copied();
+        let kept = |reminder: &&StoredReminder| {
+            if sent && reminder.lifetime == StoredLifetime::Passing {
+                return false;
+            }
+            let newer = reminder.key.as_deref().and_then(|key| self.newest.get(key));
+            newer.is_none_or(|newer| placed.is_some_and(|own| *newer <= own))
+        };
+        message
+            .reminders
+            .iter()
+            .flatten()
+            .filter(kept)
+            .cloned()
+            .collect()
+    }
 }
 
 /// None leaves the message out.
@@ -136,9 +274,11 @@ impl Runs {
 }
 
 /// Rewound runs and covered history stay out. A join the working run has not taken waits.
-pub fn history_of(thread: &Thread) -> History {
+/// `cold_now` treats history as a cold point.
+pub fn history_of(thread: &Thread, cold_now: bool) -> History {
     let rewound = rewound_runs(thread);
     let entries: Vec<&KnownEntry> = known_entries(thread).collect();
+    let shed = Shed::of(&entries, &rewound, cold_now);
     let standing = standing_of(thread);
     let covers = &standing.covers;
     let covered_runs: HashSet<&str> = covers.runs.iter().map(String::as_str).collect();
@@ -165,11 +305,7 @@ pub fn history_of(thread: &Thread) -> History {
                 if hidden(run_id) || holds(&covered_message, run_id, &message.id) {
                     continue;
                 }
-                let said = HistoryMessagesMessagesItem {
-                    id: message.id.clone(),
-                    engine: message.engine,
-                    text: message_text(message),
-                };
+                let said = history_message(message, shed.reminders_of(message));
                 let messages = &mut runs.of(run_id).messages;
                 match messages.last_mut() {
                     Some(last) if last.after == place.after && last.last == place.last => {
@@ -225,11 +361,7 @@ pub fn history_of(thread: &Thread) -> History {
 }
 
 fn user_turn(part: &HistoryMessages) -> Turn {
-    let texts: Vec<&str> = part
-        .messages
-        .iter()
-        .map(|message| message.text.as_str())
-        .collect();
+    let texts: Vec<String> = part.messages.iter().map(message_text).collect();
     Turn::User(TurnUser {
         text: texts.join("\n\n"),
     })

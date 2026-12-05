@@ -386,7 +386,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "usage",
-					"id": "x9",
+					"id": "x10",
 					"runId": "x1",
 					"at": 1794052800000,
 					"tokens": {
@@ -405,7 +405,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "notice",
-					"id": "x10",
+					"id": "x11",
 					"runId": "x1",
 					"at": 1794052800000,
 					"notice": {
@@ -420,7 +420,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x11",
+					"id": "x12",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "failed"
@@ -446,7 +446,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -551,7 +551,7 @@
 				},
 				{
 					"kind": "usage",
-					"id": "x9",
+					"id": "x10",
 					"at": 1794052800000,
 					"runId": "x1",
 					"tokens": {
@@ -567,7 +567,7 @@
 				},
 				{
 					"kind": "notice",
-					"id": "x10",
+					"id": "x11",
 					"at": 1794052800000,
 					"runId": "x1",
 					"notice": {
@@ -579,7 +579,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x11",
+					"id": "x12",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "failed"

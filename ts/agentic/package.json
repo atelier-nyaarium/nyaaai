@@ -14,6 +14,7 @@
 		"./conversation/ask": "./src/conversation/ask.ts",
 		"./conversation/budget": "./src/conversation/budget.ts",
 		"./conversation/conversation": "./src/conversation/conversation.ts",
+		"./conversation/front": "./src/conversation/front.ts",
 		"./conversation/rotation": "./src/conversation/rotation.ts",
 		"./conversation/run": "./src/conversation/run.ts",
 		"./conversation/tools": "./src/conversation/tools.ts",

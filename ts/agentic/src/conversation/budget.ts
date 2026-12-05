@@ -41,6 +41,9 @@ const RESERVE_SHARE = 0.25;
 const SUMMARY_SHARE = 0.1;
 const RESTORE_SHARE = 0.1;
 const KEEP_SHARE = 0.1;
+/** Per-request reminder token cap. */
+const FLOATING_TOKENS = 1000;
+const FLOATING_SHARE = 0.05;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -74,6 +77,10 @@ export function budgetOf(view: SizedView | undefined): Budget {
 		restoreTokens: Math.floor(poolTokens * RESTORE_SHARE),
 	};
 }
+
+/** Reminders use at most 5% of the pool. */
+export const floatingTokensOf = (budget: Pick<Budget, "poolTokens">): number =>
+	Math.min(FLOATING_TOKENS, Math.floor(budget.poolTokens * FLOATING_SHARE));
 
 /** The candidate with the smallest pool; the first on a tie. */
 export function tightest<V extends SizedView>(candidates: readonly [{ view: V }, ...{ view: V }[]]): V {

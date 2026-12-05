@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.compose",
+	"name": "empty-parts",
+	"input": {
+		"files": "",
+		"reminders": [
+			{
+				"lines": [
+					""
+				]
+			}
+		],
+		"body": ""
+	},
+	"expected": {
+		"message": ""
+	}
+}

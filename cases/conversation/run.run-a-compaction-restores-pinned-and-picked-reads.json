@@ -424,9 +424,9 @@
 			{
 				"kind": "tool",
 				"call": {
-					"id": "x7/0",
+					"id": "x8/0",
 					"runId": "x1",
-					"stepId": "x7",
+					"stepId": "x8",
 					"index": 0,
 					"tool": "notes",
 					"input": {},
@@ -436,9 +436,9 @@
 			{
 				"kind": "tool",
 				"call": {
-					"id": "x7/1",
+					"id": "x8/1",
 					"runId": "x1",
-					"stepId": "x7",
+					"stepId": "x8",
 					"index": 1,
 					"tool": "read",
 					"input": {
@@ -451,7 +451,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "summary",
-					"id": "x7",
+					"id": "x8",
 					"runId": "x1",
 					"at": 1794052800000,
 					"text": "## Goal\nShip it.",
@@ -479,16 +479,16 @@
 					},
 					"restored": [
 						{
-							"id": "x7/0",
-							"callId": "x7/0",
+							"id": "x8/0",
+							"callId": "x8/0",
 							"tool": "notes",
 							"arguments": "{}",
 							"text": "Use spaces.",
 							"isError": false
 						},
 						{
-							"id": "x7/1",
-							"callId": "x7/1",
+							"id": "x8/1",
+							"callId": "x8/1",
 							"tool": "read",
 							"arguments": "{\"path\":\"b\"}",
 							"text": "two",
@@ -508,6 +508,19 @@
 							"stepId": "s3"
 						}
 					]
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x9",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "73c6fba5d849538b",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "2c8c17bdc0696dad",
+					"lifetimeMs": 3600000
 				}
 			},
 			{
@@ -556,7 +569,7 @@
 							"content": null,
 							"tool_calls": [
 								{
-									"id": "x7/0",
+									"id": "x8/0",
 									"type": "function",
 									"function": {
 										"name": "notes",
@@ -567,7 +580,7 @@
 						},
 						{
 							"role": "tool",
-							"tool_call_id": "x7/0",
+							"tool_call_id": "x8/0",
 							"content": "Use spaces."
 						},
 						{
@@ -575,7 +588,7 @@
 							"content": null,
 							"tool_calls": [
 								{
-									"id": "x7/1",
+									"id": "x8/1",
 									"type": "function",
 									"function": {
 										"name": "read",
@@ -586,7 +599,7 @@
 						},
 						{
 							"role": "tool",
-							"tool_call_id": "x7/1",
+							"tool_call_id": "x8/1",
 							"content": "two"
 						},
 						{
@@ -702,7 +715,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x8",
+					"id": "x10",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "done"
@@ -729,7 +742,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -888,7 +901,7 @@
 				},
 				{
 					"kind": "summary",
-					"id": "x7",
+					"id": "x8",
 					"at": 1794052800000,
 					"runId": "x1",
 					"text": "## Goal\nShip it.",
@@ -917,11 +930,11 @@
 				},
 				{
 					"kind": "restoredRead",
-					"id": "x7/0",
+					"id": "x8/0",
 					"at": 1794052800000,
 					"runId": "x1",
-					"summary": "x7",
-					"callId": "x7/0",
+					"summary": "x8",
+					"callId": "x8/0",
 					"tool": "notes",
 					"arguments": "{}",
 					"text": "Use spaces.",
@@ -929,11 +942,11 @@
 				},
 				{
 					"kind": "restoredRead",
-					"id": "x7/1",
+					"id": "x8/1",
 					"at": 1794052800000,
 					"runId": "x1",
-					"summary": "x7",
-					"callId": "x7/1",
+					"summary": "x8",
+					"callId": "x8/1",
 					"tool": "read",
 					"arguments": "{\"path\":\"b\"}",
 					"text": "two",
@@ -945,6 +958,16 @@
 						"to": 1,
 						"whole": true
 					}
+				},
+				{
+					"kind": "frontSent",
+					"id": "x9",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "73c6fba5d849538b",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "2c8c17bdc0696dad",
+					"lifetimeMs": 3600000
 				},
 				{
 					"kind": "step",
@@ -977,7 +1000,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x8",
+					"id": "x10",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "done"

@@ -331,7 +331,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x7",
+					"id": "x8",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "stopped"
@@ -361,7 +361,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -467,7 +467,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x7",
+					"id": "x8",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "stopped"

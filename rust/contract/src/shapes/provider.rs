@@ -194,6 +194,19 @@ pub enum KeyState {
     Insecure(KeyStateInsecure),
 }
 
+impl KeyState {
+    pub const TAGS: &[&str] = &[
+        "none",
+        "checking",
+        "ok",
+        "rejected",
+        "unreachable",
+        "invalid",
+        "foreign",
+        "insecure",
+    ];
+}
+
 impl Shape for KeyState {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -851,6 +864,10 @@ pub enum Disposition {
     Retry(DispositionRetry),
     FallThrough(DispositionFallThrough),
     Stop(DispositionStop),
+}
+
+impl Disposition {
+    pub const TAGS: &[&str] = &["retry", "fallThrough", "stop"];
 }
 
 impl Shape for Disposition {

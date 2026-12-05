@@ -1,6 +1,7 @@
 // What a conversation record folds to.
 
 import { shapeSet, z } from "../shape";
+import { StoredReminder } from "./reminder";
 import { TextPart, ThoughtPart } from "./step";
 import { CallEffect, Coverage } from "./thread";
 
@@ -47,10 +48,14 @@ export const HistoryMessages = z.object({
 			/** Made by the engine, not a person. */
 			engine: z.literal(true).exactOptional(),
 			text: z.string(),
+			/** Rendered attachments. */
+			files: z.string().exactOptional(),
+			reminders: z.array(StoredReminder).exactOptional(),
 		}),
 	),
 });
 export type HistoryMessages = z.infer<typeof HistoryMessages>;
+export type HistoryMessage = HistoryMessages["messages"][number];
 
 export const HistoryRun = z.object({
 	runId: z.string(),

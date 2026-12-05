@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.compose",
+	"name": "body-only",
+	"input": {
+		"files": null,
+		"reminders": [],
+		"body": "hi"
+	},
+	"expected": {
+		"message": "hi"
+	}
+}

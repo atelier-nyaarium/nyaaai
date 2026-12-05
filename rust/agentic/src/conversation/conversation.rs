@@ -25,6 +25,7 @@ use nyaaai_contract::shapes::conversation::{
 use nyaaai_contract::shapes::health::Notice;
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
+use nyaaai_contract::shapes::reminder::Reminder;
 use nyaaai_contract::shapes::thread::{Coverage, RunEnd, Slots, Thread, TurnOutcome};
 use nyaaai_contract::shapes::thread_event::{
     ThreadEvent, ThreadEventClear, ThreadEventMessage, ThreadEventMessageBound,
@@ -39,6 +40,7 @@ use super::answer::answer_problems;
 use super::ask::AskDeps;
 use super::budget::TokenEstimator;
 use super::compaction::{SummaryDeps, Through, ThroughEnd, ThroughWork, summary_through};
+use super::front::{Front, front_of};
 use super::port::Held;
 use super::run::work_run;
 use crate::engine::Engine;
@@ -113,8 +115,8 @@ pub trait ConversationHost: Send + Sync {
         thread: &Thread,
     ) -> BoxFuture<'static, Result<(), ConversationError>>;
 
-    /// The state note for the next step, or none.
-    fn state(&self, run_id: &str) -> BoxFuture<'static, Result<Option<String>, ConversationError>>;
+    /// Floating reminders for each request.
+    fn state(&self, run_id: &str) -> BoxFuture<'static, Result<Vec<Reminder>, ConversationError>>;
 
     /// Runs one call. The token ends at a stop.
     fn call(
@@ -391,6 +393,9 @@ struct Inner {
     activity: Mutex<Option<Activity>>,
     outbox: Mutex<Outbox>,
     waiters: Arc<Waiters>,
+    /// Frozen at the last cold point.
+    front: Mutex<Option<Arc<Front>>>,
+    reload_asked: AtomicBool,
 }
 
 ////////////////////////////////
@@ -418,7 +423,7 @@ fn message_event(id: &str, at: f64, input: MessageInput) -> ThreadEvent {
         engine: None,
         text: input.text,
         files: input.files,
-        note: input.note,
+        reminders: input.reminders,
         slots: input.slots,
     })
 }
@@ -911,6 +916,28 @@ impl RunPort {
         &self.run.options
     }
 
+    pub fn held_front(&self) -> Option<Arc<Front>> {
+        locked(&self.inner.front).clone()
+    }
+
+    /// Front from current host options.
+    pub fn live_front(&self) -> Arc<Front> {
+        Arc::new(front_of(&locked(&self.inner.options)))
+    }
+
+    /// Later reloads stay pending.
+    pub fn hold_front(&self, front: Arc<Front>, reloaded: bool) {
+        *locked(&self.inner.front) = Some(front);
+        if reloaded {
+            self.inner.reload_asked.store(false, Ordering::SeqCst);
+        }
+    }
+
+    /// Pending until a hold takes it.
+    pub fn reloading(&self) -> bool {
+        self.inner.reload_asked.load(Ordering::SeqCst)
+    }
+
     pub fn new_id(&self) -> String {
         self.inner.ids.new_id()
     }
@@ -1058,7 +1085,7 @@ impl RunPort {
                 engine: Some(()),
                 text,
                 files: None,
-                note: None,
+                reminders: None,
                 slots: None,
             }),
             bound(&message, &self.run.id, false),
@@ -1135,6 +1162,8 @@ pub fn open(deps: ConversationDeps) -> Conversation {
             activity: Mutex::new(None),
             outbox: Mutex::new(Outbox::default()),
             waiters: Arc::new(Waiters::default()),
+            front: Mutex::new(None),
+            reload_asked: AtomicBool::new(false),
         }),
     }
 }
@@ -1145,9 +1174,14 @@ impl Conversation {
         Thread::clone(&self.inner.thread())
     }
 
-    /// The next run's options.
+    /// Rules, pinned items and tools wait for a cold point.
     pub fn use_options(&self, options: ConversationOptions) {
         *locked(&self.inner.options) = Arc::new(options);
+    }
+
+    /// Reload rebuilds the prefix from host options.
+    pub fn reload(&self) {
+        self.inner.reload_asked.store(true, Ordering::SeqCst);
     }
 
     /// Lands a host's own events, all or none. Between the engine's runs it takes whatever the

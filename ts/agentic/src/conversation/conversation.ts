@@ -15,6 +15,7 @@ import type {
 } from "@nyaaai/contract/shapes/conversation";
 import type { Notice } from "@nyaaai/contract/shapes/health";
 import type { VisibleFile } from "@nyaaai/contract/shapes/history";
+import type { Reminder } from "@nyaaai/contract/shapes/reminder";
 import type { Slots, Thread, TurnOutcome } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { deadline, type Scheduler } from "@nyaaai/contract/time";
@@ -26,6 +27,7 @@ import { clearable, NO_COVER, redoable, rewindable, uncompactable, workingRun } 
 import { answerProblems } from "./answer";
 import { TokenEstimator } from "./budget";
 import { summaryThrough } from "./compaction";
+import { type Front, frontOf } from "./front";
 import type { RunEnded, RunPort } from "./port";
 import { workRun } from "./run";
 
@@ -36,8 +38,8 @@ import { workRun } from "./run";
 export interface ConversationHost {
 	/** Resolves once the event is stored. `thread` holds it already. */
 	store(event: ThreadEvent, thread: Thread): Promise<void>;
-	/** The state note for the next step, or null. */
-	state(runId: string): Promise<string | null>;
+	/** Floating reminders for the next step. */
+	state(runId: string): Promise<readonly Reminder[]>;
 	/** Runs one call. The signal ends at a stop. */
 	call(call: ToolCall, signal: AbortSignal): Promise<ToolAnswer>;
 	/** The files the next request has in view. */
@@ -128,6 +130,9 @@ export class Conversation {
 	private runSide: Promise<void> = Promise.resolve();
 	/** A store failed: the working copy is ahead of the host's record. */
 	private broken: { error: unknown } | undefined;
+	/** Frozen at the last cold point. */
+	private front: Front | undefined;
+	private reloadAsked = false;
 
 	constructor(private readonly d: ConversationDeps) {
 		this.thread = d.thread;
@@ -139,9 +144,14 @@ export class Conversation {
 		return this.thread;
 	}
 
-	/** The next run's options. */
+	/** Rules, pinned items and tools wait for a cold point. */
 	use(options: ConversationOptions): void {
 		this.options = options;
+	}
+
+	/** Forces a new prefix on the next request. */
+	reload(): void {
+		this.reloadAsked = true;
 	}
 
 	/**
@@ -412,6 +422,15 @@ export class Conversation {
 			engine,
 			host,
 			options: run.options,
+			fronts: {
+				held: () => this.front,
+				live: () => frontOf(this.options),
+				hold: (front, reloaded) => {
+					this.front = front;
+					if (reloaded) this.reloadAsked = false;
+				},
+				reloading: () => this.reloadAsked,
+			},
 			ids,
 			scheduler,
 			estimator: this.estimator,

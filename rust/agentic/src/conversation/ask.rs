@@ -11,6 +11,7 @@ use nyaaai_contract::shapes::conversation::{
 };
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
+use nyaaai_contract::shapes::reminder::Reminder;
 use nyaaai_contract::shapes::step::Effort;
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::ThreadEvent;
@@ -74,11 +75,8 @@ impl ConversationHost for NoHost {
         Box::pin(async { Ok(()) })
     }
 
-    fn state(
-        &self,
-        _run_id: &str,
-    ) -> BoxFuture<'static, Result<Option<String>, ConversationError>> {
-        Box::pin(async { Ok(None) })
+    fn state(&self, _run_id: &str) -> BoxFuture<'static, Result<Vec<Reminder>, ConversationError>> {
+        Box::pin(async { Ok(Vec::new()) })
     }
 
     fn call(
@@ -128,6 +126,8 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
             tag: question.tag,
             sections: Some(Vec::new()),
             rules: question.system,
+            pinned: None,
+            reminders: None,
             tools: Vec::new(),
             step_cap: None,
             uncached: Some(()),
@@ -144,7 +144,7 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
             id: None,
             text: question.text,
             files: None,
-            note: None,
+            reminders: None,
             slots: None,
         },
         SendOptions {

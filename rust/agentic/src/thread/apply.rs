@@ -7,10 +7,10 @@ use std::collections::HashSet;
 use nyaaai_contract::json::{Record, Value};
 use nyaaai_contract::shape::{PathPart, Shape};
 use nyaaai_contract::shapes::thread::{
-    CoveredStep, CustomEntry, Entry, KnownEntry, MessageEntry, MessageEntryTaken, NoticeEntry,
-    RestoredReadEntry, RewindEntry, RotationEntry, SkippedEntry, Slots, StepEntry, StepPart,
-    StoredCall, StoredCallError, StoredCallResult, SummaryEntry, Thread, ThreadRun, ThreadTitledBy,
-    TurnEndEntry, UsageEntry, UsageEntryPurpose,
+    CoveredStep, CustomEntry, Entry, FrontSentEntry, KnownEntry, MessageEntry, MessageEntryTaken,
+    NoticeEntry, RestoredReadEntry, RewindEntry, RotationEntry, SkippedEntry, Slots, StepEntry,
+    StepPart, StoredCall, StoredCallError, StoredCallResult, SummaryEntry, Thread, ThreadRun,
+    ThreadTitledBy, TurnEndEntry, UsageEntry, UsageEntryPurpose,
 };
 use nyaaai_contract::shapes::thread_event::{
     ReplaySkip, ReplaySkipWhy, Replayed, SlotHolder, ThreadEvent, ThreadEventCustom,
@@ -180,7 +180,7 @@ fn prepared(thread: &mut Thread, event: ThreadEventMessagePrepared) -> Applied {
     }
     let message = message_mut(thread, at)?;
     message.files = event.files;
-    message.note = event.note;
+    message.reminders = event.reminders;
     Ok(())
 }
 
@@ -466,7 +466,7 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
                     engine: event.engine,
                     text: event.text,
                     files: event.files,
-                    note: event.note,
+                    reminders: event.reminders,
                     starts_run: None,
                     taken: None,
                     slots: event.slots,
@@ -557,6 +557,19 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
                 last: event.last,
             };
             run_entry(thread, &run_id, &id, KnownEntry::TurnEnd(end))
+        }
+        ThreadEvent::FrontSent(event) => {
+            let (run_id, id) = (event.run_id.clone(), event.id.clone());
+            let sent = FrontSentEntry {
+                id: event.id,
+                at: event.at,
+                run_id: event.run_id,
+                front: event.front,
+                fixed: event.fixed,
+                history: event.history,
+                lifetime_ms: event.lifetime_ms,
+            };
+            run_entry(thread, &run_id, &id, KnownEntry::FrontSent(sent))
         }
         ThreadEvent::ThoughtsRetired(event) => {
             retired(thread, &event.steps);

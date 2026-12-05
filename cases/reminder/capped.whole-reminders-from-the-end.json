@@ -1,0 +1,64 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.capped",
+	"name": "whole-reminders-from-the-end",
+	"input": {
+		"reminders": [
+			{
+				"lines": [
+					"one"
+				]
+			},
+			{
+				"key": "k",
+				"lines": [
+					"old"
+				]
+			},
+			{
+				"act": true,
+				"lines": [
+					"two"
+				]
+			},
+			{
+				"lines": [
+					""
+				]
+			},
+			{
+				"key": "k",
+				"lines": [
+					"new"
+				]
+			},
+			{
+				"next": "read c.md",
+				"lines": [
+					"three"
+				]
+			}
+		],
+		"caps": [
+			0,
+			40,
+			60,
+			90,
+			130,
+			170,
+			4000
+		]
+	},
+	"expected": {
+		"blocks": [
+			"",
+			"",
+			"<system-reminder>\n[4 reminders left out]\n</system-reminder>",
+			"<system-reminder>\none\n[3 reminders left out]\n</system-reminder>",
+			"<system-reminder>\none\nnew\n[1 reminders left out]\n</system-reminder>\n\n<system-reminder>\nact: now\ntwo\n</system-reminder>",
+			"<system-reminder>\none\nnew\n</system-reminder>\n\n<system-reminder>\nact: now\ntwo\n</system-reminder>\n\n<system-reminder>\nthree\nnext: read c.md\n</system-reminder>",
+			"<system-reminder>\none\nnew\n</system-reminder>\n\n<system-reminder>\nact: now\ntwo\n</system-reminder>\n\n<system-reminder>\nthree\nnext: read c.md\n</system-reminder>"
+		]
+	}
+}

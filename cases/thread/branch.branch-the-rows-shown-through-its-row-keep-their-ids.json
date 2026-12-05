@@ -213,7 +213,7 @@
 			{
 				"row": "m1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "Mine",
 					"titledBy": "person",
@@ -258,7 +258,7 @@
 			{
 				"row": "a1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "Mine",
 					"titledBy": "person",
@@ -329,7 +329,7 @@
 			{
 				"row": "j1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "Mine",
 					"titledBy": "person",
@@ -411,7 +411,7 @@
 			{
 				"row": "a2",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "Mine",
 					"titledBy": "person",
@@ -511,7 +511,7 @@
 			{
 				"row": "c1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "Mine",
 					"titledBy": "person",
@@ -620,7 +620,7 @@
 			{
 				"row": "q1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "Mine",
 					"titledBy": "person",
@@ -729,7 +729,7 @@
 			{
 				"row": "s2",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "Mine",
 					"titledBy": "person",

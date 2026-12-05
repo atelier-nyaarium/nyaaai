@@ -262,6 +262,17 @@ pub enum HostFrame {
     ReplyFailed(ReplyFailed),
 }
 
+impl HostFrame {
+    pub const TAGS: &[&str] = &[
+        "hello",
+        "start",
+        "steer",
+        "interrupt",
+        "reply",
+        "reply-failed",
+    ];
+}
+
 impl Shape for HostFrame {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -650,6 +661,12 @@ pub enum AdapterFrame {
     Done(Done),
     Failed(Failed),
     Fault(Fault),
+}
+
+impl AdapterFrame {
+    pub const TAGS: &[&str] = &[
+        "welcome", "reject", "event", "request", "done", "failed", "fault",
+    ];
 }
 
 impl Shape for AdapterFrame {

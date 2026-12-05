@@ -12,7 +12,7 @@ type EventOf<K extends ThreadEvent["kind"]> = Extract<ThreadEvent, { kind: K }>;
 //  Constants
 
 export const EMPTY: Thread = {
-	version: 1,
+	version: 2,
 	id: "t1",
 	title: "",
 	createdAt: 0,
@@ -26,7 +26,7 @@ export const PRODUCER = { entry: "main", label: "Main", kind: "openrouter", mode
 export const NO_COVER = { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] };
 
 export const DAMAGED_STEP: Thread = {
-	version: 1,
+	version: 2,
 	id: "t1",
 	title: "",
 	createdAt: 0,

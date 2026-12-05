@@ -42,7 +42,7 @@ export interface Question {
 const NO_HOST: ConversationHost = {
 	store: async () => {},
 	seen: async () => {},
-	state: async () => null,
+	state: async () => [],
 	call: async () => {
 		throw new Error("A question has no tools.");
 	},

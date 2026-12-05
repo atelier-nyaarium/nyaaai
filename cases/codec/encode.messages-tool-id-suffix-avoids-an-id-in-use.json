@@ -127,13 +127,13 @@
 							},
 							{
 								"type": "tool_use",
-								"id": "call_1_3",
+								"id": "call_1_2",
 								"name": "read",
 								"input": {}
 							},
 							{
 								"type": "tool_use",
-								"id": "call_1_2",
+								"id": "call_1_2_2",
 								"name": "read",
 								"input": {}
 							}
@@ -149,12 +149,12 @@
 							},
 							{
 								"type": "tool_result",
-								"tool_use_id": "call_1_3",
+								"tool_use_id": "call_1_2",
 								"content": "out call:1"
 							},
 							{
 								"type": "tool_result",
-								"tool_use_id": "call_1_2",
+								"tool_use_id": "call_1_2_2",
 								"content": "out call_1_2"
 							}
 						]

@@ -352,6 +352,34 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::notice_text::texts,
         ),
+        "reminder.lines" => run::<shapes::ReminderLinesInput, shapes::ReminderLinesResult>(
+            input,
+            super::reminder::lines,
+        ),
+        "reminder.blocks" => run::<shapes::ReminderBlocksInput, shapes::ReminderBlocksResult>(
+            input,
+            super::reminder::blocks,
+        ),
+        "reminder.capped" => run::<shapes::ReminderCappedInput, shapes::ReminderCappedResult>(
+            input,
+            super::reminder::capped,
+        ),
+        "reminder.compose" => run::<shapes::ReminderComposeInput, shapes::ReminderComposeResult>(
+            input,
+            super::reminder::compose,
+        ),
+        "reminder.fingerprints" => run::<
+            shapes::ReminderFingerprintsInput,
+            shapes::ReminderFingerprintsResult,
+        >(input, super::reminder::fingerprints),
+        "reminder.cold" => run::<shapes::ReminderColdInput, shapes::ReminderColdResult>(
+            input,
+            super::reminder::cold,
+        ),
+        "reminder.lifetimes" => run::<
+            shapes::ReminderLifetimesInput,
+            shapes::ReminderLifetimesResult,
+        >(input, super::reminder::lifetimes),
         "effort.ladder" => run::<shapes::EffortLadderInput, shapes::EffortLadderResult>(
             input,
             super::effort::ladder,
@@ -396,10 +424,6 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::native::arguments,
         ),
-        "native.currentTurn" => run::<
-            shapes::NativeCurrentTurnInput,
-            shapes::NativeCurrentTurnResult,
-        >(input, super::native::current_turn),
         "native.chunk" => {
             run::<shapes::NativeChunkInput, shapes::NativeChunkResult>(input, super::native::chunk)
         }
@@ -426,6 +450,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "codec.encode" => {
             run::<shapes::CodecEncodeInput, shapes::CodecEncodeResult>(input, super::codec::encode)
         }
+        "codec.appended" => run::<shapes::CodecAppendedInput, shapes::CodecAppendedResult>(
+            input,
+            super::codec::appended,
+        ),
         "codec.stream" => {
             run::<shapes::CodecStreamInput, shapes::CodecStreamResult>(input, super::codec::stream)
         }

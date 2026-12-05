@@ -68,8 +68,13 @@ const COVERED: ThreadEvent[] = [
 export const threadCases: CaseSource[] = [
 	apply("a-message-waits-is-prepared-then-bound-once", [
 		said("m1", 5),
-		{ kind: "messagePrepared", message: "m1", files: "<files/>", note: "note" },
-		{ kind: "messagePrepared", message: "m1", note: "later" },
+		{
+			kind: "messagePrepared",
+			message: "m1",
+			files: "<files/>",
+			reminders: [{ lifetime: "lasting", lines: ["note"] }],
+		},
+		{ kind: "messagePrepared", message: "m1", reminders: [{ lifetime: "passing", lines: ["later"] }] },
 		started("r1", 6),
 		bound("m1", "r1"),
 		bound("m1", "r1"),
@@ -119,7 +124,7 @@ export const threadCases: CaseSource[] = [
 		said("q1", 1),
 		{ kind: "messageWithdrawn", message: "q1" },
 		{ kind: "messageWithdrawn", message: "q1" },
-		{ kind: "messagePrepared", message: "q1", note: "late" },
+		{ kind: "messagePrepared", message: "q1", reminders: [{ lifetime: "lasting", lines: ["late"] }] },
 		...opened(1, 2),
 		{ kind: "messageWithdrawn", message: "m1" },
 		...joined("j1", "r1", 3),

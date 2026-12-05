@@ -28,15 +28,6 @@ const argumentsFor = (name: string, ...texts: string[]): CaseSource => ({
 	input: { texts },
 });
 
-const user = (text: string) => ({ role: "user", text });
-const stepTurn = { role: "step", parts: [{ kind: "text", text: "a" }] };
-
-const turns = (name: string, ...histories: object[][]): CaseSource => ({
-	kind: "native.currentTurn",
-	name,
-	input: { histories },
-});
-
 const chunks = (name: string, ...texts: string[]): CaseSource => ({ kind: "native.chunk", name, input: { texts } });
 
 const wires = (name: string, ...rows: Array<[status: number, body: string]>): CaseSource => ({
@@ -148,16 +139,6 @@ export const nativeCases: CaseSource[] = [
 		'{"a":"\\ud83d\\ude00"}',
 	),
 	argumentsFor("arguments-deep-nesting", objectsDeep(1100), `{"a":1}`),
-
-	// Current turn.
-	turns("turn-empty", []),
-	turns("turn-user-only", [user("a")]),
-	turns("turn-step-only", [stepTurn]),
-	turns("turn-user-then-step", [user("a"), stepTurn]),
-	turns("turn-step-then-user", [stepTurn, user("a")]),
-	turns("turn-latest-user", [user("a"), stepTurn, user("b"), stepTurn, stepTurn]),
-	turns("turn-many-users", [user("a"), user("b"), user("c")]),
-	turns("turn-several-histories", [], [user("a")], [stepTurn, stepTurn], [user("a"), stepTurn, user("b")]),
 
 	// Chunks.
 	chunks("chunk-objects", '{"a":1}', "{}", '  {"a":1}\n', '{"b":1,"a":2}', '{"2":1,"1":2}', '{"a":{"b":[1]}}'),

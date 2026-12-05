@@ -5,6 +5,7 @@ import { shapeSet } from "../shape";
 import { ErrorStatus, GateWaiting } from "./health";
 import { VisibleFile } from "./history";
 import { ModelUse } from "./model";
+import { PinnedItem, StoredReminder } from "./reminder";
 import { Effort } from "./step";
 import { CallEffect, CallStatus, Slots, StepPart, StepProducer, TurnOutcome } from "./thread";
 import { ThreadEvent } from "./threadEvent";
@@ -41,6 +42,10 @@ export const ConversationOptions = z.object({
 	sections: z.array(PromptSection).exactOptional(),
 	/** The consumer's, after the sections. */
 	rules: z.array(PromptSection),
+	/** Pinned after rules. */
+	pinned: z.array(PinnedItem).exactOptional(),
+	/** Engine pins the legend for host reminders. */
+	reminders: z.literal(true).exactOptional(),
 	tools: z.array(ToolListing),
 	/** Steps a run may take; none when absent. */
 	stepCap: z.int().min(1).exactOptional(),
@@ -63,8 +68,7 @@ export const MessageInput = z.object({
 	text: z.string(),
 	/** Rendered attachments. */
 	files: z.string().exactOptional(),
-	/** The consumer's state note. */
-	note: z.string().exactOptional(),
+	reminders: z.array(StoredReminder).exactOptional(),
 	slots: Slots.exactOptional(),
 });
 export type MessageInput = z.infer<typeof MessageInput>;

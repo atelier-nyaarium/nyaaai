@@ -4477,6 +4477,352 @@
 				"unavailable"
 			]
 		},
+		"ReminderLinesInput": {
+			"type": "object",
+			"properties": {
+				"texts": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"texts"
+			]
+		},
+		"ReminderLinesResult": {
+			"type": "object",
+			"properties": {
+				"neutral": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"collapsed": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"neutral",
+				"collapsed"
+			]
+		},
+		"ReminderBlocksInput": {
+			"type": "object",
+			"properties": {
+				"reminders": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.input.json#/$defs/Reminder"
+					}
+				}
+			},
+			"required": [
+				"reminders"
+			]
+		},
+		"ReminderBlocksResult": {
+			"type": "object",
+			"properties": {
+				"each": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"joined": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"each",
+				"joined"
+			]
+		},
+		"ReminderCappedInput": {
+			"type": "object",
+			"properties": {
+				"reminders": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.input.json#/$defs/Reminder"
+					}
+				},
+				"caps": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				}
+			},
+			"required": [
+				"reminders",
+				"caps"
+			]
+		},
+		"ReminderCappedResult": {
+			"type": "object",
+			"properties": {
+				"blocks": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"blocks"
+			]
+		},
+		"ReminderComposeInput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"reminders": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.input.json#/$defs/Reminder"
+					}
+				},
+				"body": {
+					"type": [
+						"string",
+						"null"
+					]
+				}
+			},
+			"required": [
+				"files",
+				"reminders",
+				"body"
+			]
+		},
+		"ReminderComposeResult": {
+			"type": "object",
+			"properties": {
+				"message": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"message"
+			]
+		},
+		"ReminderFingerprintsInput": {
+			"type": "object",
+			"properties": {
+				"parts": {
+					"type": "array",
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"required": [
+				"parts"
+			]
+		},
+		"ReminderFingerprintsResult": {
+			"type": "object",
+			"properties": {
+				"hashes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"hashes"
+			]
+		},
+		"ReminderColdInput": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"standing": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"hash": {
+												"type": "string"
+											},
+											"fixed": {
+												"type": "string"
+											},
+											"lifetimeMs": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											},
+											"at": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											}
+										},
+										"required": [
+											"hash",
+											"fixed",
+											"lifetimeMs",
+											"at"
+										]
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"rewritten": {
+								"type": "boolean"
+							},
+							"lastStepAt": {
+								"anyOf": [
+									{
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 9007199254740991
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"now": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"fixed": {
+								"type": "string"
+							},
+							"held": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"live": {
+								"type": "string"
+							},
+							"reload": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"standing",
+							"rewritten",
+							"lastStepAt",
+							"now",
+							"fixed",
+							"held",
+							"live",
+							"reload"
+						]
+					}
+				}
+			},
+			"required": [
+				"rows"
+			]
+		},
+		"ReminderColdResult": {
+			"type": "object",
+			"properties": {
+				"reasons": {
+					"type": "array",
+					"items": {
+						"type": [
+							"string",
+							"null"
+						]
+					}
+				}
+			},
+			"required": [
+				"reasons"
+			]
+		},
+		"ReminderLifetimesInput": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"kind": {
+								"type": "string",
+								"enum": [
+									"none",
+									"implicit",
+									"explicit"
+								]
+							},
+							"long": {
+								"type": "boolean"
+							},
+							"foundMs": {
+								"anyOf": [
+									{
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 9007199254740991
+									},
+									{
+										"type": "null"
+									}
+								]
+							}
+						},
+						"required": [
+							"kind",
+							"long",
+							"foundMs"
+						]
+					}
+				}
+			},
+			"required": [
+				"rows"
+			]
+		},
+		"ReminderLifetimesResult": {
+			"type": "object",
+			"properties": {
+				"ms": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				}
+			},
+			"required": [
+				"ms"
+			]
+		},
 		"EffortLadderInput": {
 			"type": "object",
 			"properties": {}
@@ -5138,39 +5484,6 @@
 				"values"
 			]
 		},
-		"NativeCurrentTurnInput": {
-			"type": "object",
-			"properties": {
-				"histories": {
-					"type": "array",
-					"items": {
-						"type": "array",
-						"items": {
-							"$ref": "step.input.json#/$defs/Turn"
-						}
-					}
-				}
-			},
-			"required": [
-				"histories"
-			]
-		},
-		"NativeCurrentTurnResult": {
-			"type": "object",
-			"properties": {
-				"indexes": {
-					"type": "array",
-					"items": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991
-					}
-				}
-			},
-			"required": [
-				"indexes"
-			]
-		},
 		"NativeChunkInput": {
 			"type": "object",
 			"properties": {
@@ -5519,6 +5832,44 @@
 			"required": [
 				"encoded",
 				"refusal"
+			]
+		},
+		"CodecAppendedInput": {
+			"type": "object",
+			"properties": {
+				"codec": {
+					"$ref": "#/$defs/CodecName"
+				},
+				"request": {
+					"$ref": "step.input.json#/$defs/CanonicalRequest"
+				},
+				"appended": {
+					"type": "array",
+					"items": {
+						"$ref": "step.input.json#/$defs/Turn"
+					}
+				}
+			},
+			"required": [
+				"codec",
+				"request",
+				"appended"
+			]
+		},
+		"CodecAppendedResult": {
+			"type": "object",
+			"properties": {
+				"changed": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				}
+			},
+			"required": [
+				"changed"
 			]
 		},
 		"CodecStreamInput": {
@@ -24860,6 +25211,34 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"const": "reload"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "reopen"
+						},
+						"options": {
+							"$ref": "conversation.input.json#/$defs/ConversationOptions"
+						}
+					},
+					"required": [
+						"kind",
+						"options"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
 							"const": "interrupt"
 						},
 						"reason": {
@@ -25177,6 +25556,8 @@
 						"send",
 						"apply",
 						"use",
+						"reload",
+						"reopen",
 						"interrupt",
 						"steer",
 						"withdraw",
@@ -25382,10 +25763,10 @@
 						"states": {
 							"type": "array",
 							"items": {
-								"type": [
-									"string",
-									"null"
-								]
+								"type": "array",
+								"items": {
+									"$ref": "reminder.input.json#/$defs/Reminder"
+								}
 							}
 						},
 						"compactor": {
@@ -25718,12 +26099,16 @@
 									"keepTokens",
 									"summaryTokens"
 								]
+							},
+							"floatingTokens": {
+								"type": "number"
 							}
 						},
 						"required": [
 							"promptTokens",
 							"outputTokens",
-							"budget"
+							"budget",
+							"floatingTokens"
 						]
 					}
 				},

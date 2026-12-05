@@ -65,7 +65,7 @@ const custom = { kind: "custom", ...head, owner: "o", payload: { a: 1 } };
 const damaged = { kind: "damaged", value: message };
 const unknown = { kind: "voiceNote", clip: "a.ogg" };
 
-const emptyThread = { version: 1, id: "t1", title: "T", createdAt: 1, lastActivity: 1, runs: [], entries: [] };
+const emptyThread = { version: 2, id: "t1", title: "T", createdAt: 1, lastActivity: 1, runs: [], entries: [] };
 
 const filledThread = {
 	...emptyThread,
@@ -210,13 +210,18 @@ export const threadShapeCases: CaseSource[] = [
 			...message,
 			runId: "r1",
 			files: "a.ts",
-			note: "n",
+			reminders: [
+				{ lifetime: "lasting", lines: ["n"] },
+				{ lifetime: "passing", key: "k", act: true, next: "read a.ts", lines: [] },
+			],
 			startsRun: true,
 			taken: { after: "s1" },
 			slots,
 		},
 		{ ...message, extra: 1 },
 		{ kind: "message", id: "m1", at: 1 },
+		{ ...message, reminders: [{ lifetime: "floating", lines: ["x"] }] },
+		{ ...message, note: "n" },
 	]),
 	thread("StepEntry", [
 		step,
@@ -343,7 +348,8 @@ export const threadShapeCases: CaseSource[] = [
 		emptyThread,
 		filledThread,
 		{ ...emptyThread, extra: 1 },
-		{ ...emptyThread, version: 2 },
+		{ ...emptyThread, version: 1 },
+		{ ...emptyThread, version: 3 },
 		{ ...emptyThread, entries: ["oops"] },
 	]),
 	threadEvent("RestoredRead", [

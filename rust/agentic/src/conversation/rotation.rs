@@ -14,7 +14,7 @@ use nyaaai_contract::text::{
 use super::budget::{Budget, TokenEstimator, history_chars};
 use crate::thread::effects::stale_reads;
 use crate::thread::entries::call_key;
-use crate::thread::fold::{step_turn, turns_of};
+use crate::thread::fold::{message_text, step_turn, turns_of};
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -273,7 +273,7 @@ pub fn plan_rotation(
             for part in &run.messages {
                 if part.after.as_deref() == Some(step.id.as_str()) || (at == 0 && leads(part)) {
                     for message in &part.messages {
-                        taken.remove_message(place, run, &message.id, &message.text);
+                        taken.remove_message(place, run, &message.id, &message_text(message));
                     }
                 }
             }
@@ -283,7 +283,7 @@ pub fn plan_rotation(
         }
         for part in &run.messages {
             for message in &part.messages {
-                taken.remove_message(place, run, &message.id, &message.text);
+                taken.remove_message(place, run, &message.id, &message_text(message));
             }
         }
     }

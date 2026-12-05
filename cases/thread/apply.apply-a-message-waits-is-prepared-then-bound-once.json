@@ -15,12 +15,26 @@
 				"kind": "messagePrepared",
 				"message": "m1",
 				"files": "<files/>",
-				"note": "note"
+				"reminders": [
+					{
+						"lifetime": "lasting",
+						"lines": [
+							"note"
+						]
+					}
+				]
 			},
 			{
 				"kind": "messagePrepared",
 				"message": "m1",
-				"note": "later"
+				"reminders": [
+					{
+						"lifetime": "passing",
+						"lines": [
+							"later"
+						]
+					}
+				]
 			},
 			{
 				"kind": "runStarted",
@@ -64,7 +78,7 @@
 	},
 	"expected": {
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"createdAt": 0,
@@ -82,7 +96,14 @@
 					"at": 5,
 					"runId": "r1",
 					"text": "m1",
-					"note": "later",
+					"reminders": [
+						{
+							"lines": [
+								"later"
+							],
+							"lifetime": "passing"
+						}
+					],
 					"startsRun": true
 				}
 			]

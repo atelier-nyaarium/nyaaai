@@ -10,15 +10,29 @@ import type { Scheduler } from "@nyaaai/contract/time";
 import type { Ended } from "../lifecycle/lifecycle";
 import type { TokenEstimator } from "./budget";
 import type { ConversationEngine, ConversationHost } from "./conversation";
+import type { Front } from "./front";
 
 ////////////////////////////////
 //  Interfaces & Types
+
+/** Front held between cold points. */
+export interface Fronts {
+	/** Undefined until a cold point. */
+	held(): Front | undefined;
+	/** From current conversation options. */
+	live(): Front;
+	/** Later reloads stay pending. */
+	hold(front: Front, reloaded: boolean): void;
+	/** Pending until a hold takes it. */
+	reloading(): boolean;
+}
 
 /** What a run reads and does through its conversation. */
 export interface RunPort {
 	engine: ConversationEngine;
 	host: ConversationHost;
 	options: ConversationOptions;
+	fronts: Fronts;
 	ids: Ids;
 	/** Stamps events. */
 	scheduler: Scheduler;

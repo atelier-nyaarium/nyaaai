@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.blocks",
+	"name": "joined-by-key",
+	"input": {
+		"reminders": [
+			{
+				"key": "board",
+				"lines": [
+					"board reordered"
+				]
+			},
+			{
+				"act": true,
+				"next": "agent_collect scout",
+				"lines": [
+					"agent scout finished"
+				]
+			},
+			{
+				"lines": [
+					"3 files unsaved"
+				]
+			},
+			{
+				"key": "board",
+				"lines": [
+					"board reordered again"
+				]
+			},
+			{
+				"key": "agent",
+				"act": true,
+				"lines": [
+					"agent a finished"
+				]
+			},
+			{
+				"key": "agent",
+				"lines": [
+					"agent a collected"
+				]
+			},
+			{
+				"next": "job_read 4",
+				"lines": [
+					"job 4 ended"
+				]
+			}
+		]
+	},
+	"expected": {
+		"each": [
+			"<system-reminder>\nboard reordered\n</system-reminder>",
+			"<system-reminder>\nact: now\nagent scout finished\nnext: agent_collect scout\n</system-reminder>",
+			"<system-reminder>\n3 files unsaved\n</system-reminder>",
+			"<system-reminder>\nboard reordered again\n</system-reminder>",
+			"<system-reminder>\nact: now\nagent a finished\n</system-reminder>",
+			"<system-reminder>\nagent a collected\n</system-reminder>",
+			"<system-reminder>\njob 4 ended\nnext: job_read 4\n</system-reminder>"
+		],
+		"joined": "<system-reminder>\n3 files unsaved\nboard reordered again\nagent a collected\n</system-reminder>\n\n<system-reminder>\nact: now\nagent scout finished\nnext: agent_collect scout\n</system-reminder>\n\n<system-reminder>\njob 4 ended\nnext: job_read 4\n</system-reminder>"
+	}
+}

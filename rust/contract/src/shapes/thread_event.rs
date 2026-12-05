@@ -88,6 +88,10 @@ pub enum SlotHolder {
     Call(SlotHolderCall),
 }
 
+impl SlotHolder {
+    pub const TAGS: &[&str] = &["thread", "run", "entry", "call"];
+}
+
 impl Shape for SlotHolder {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -223,6 +227,7 @@ pub enum ThreadEvent {
     ToolResult(ThreadEventToolResult),
     Summary(ThreadEventSummary),
     Rotation(ThreadEventRotation),
+    FrontSent(ThreadEventFrontSent),
     ThoughtsRetired(ThreadEventThoughtsRetired),
     Usage(ThreadEventUsage),
     Notice(ThreadEventNotice),
@@ -236,6 +241,38 @@ pub enum ThreadEvent {
     Configured(ThreadEventConfigured),
     Custom(ThreadEventCustom),
     Slots(ThreadEventSlots),
+}
+
+impl ThreadEvent {
+    pub const TAGS: &[&str] = &[
+        "message",
+        "messagePrepared",
+        "messageBound",
+        "messageTaken",
+        "messageWithdrawn",
+        "runStarted",
+        "runLive",
+        "stopRequested",
+        "runSettled",
+        "stepEnded",
+        "toolResult",
+        "summary",
+        "rotation",
+        "frontSent",
+        "thoughtsRetired",
+        "usage",
+        "notice",
+        "skipped",
+        "turnEnd",
+        "rewind",
+        "redo",
+        "uncompact",
+        "clear",
+        "titled",
+        "configured",
+        "custom",
+        "slots",
+    ];
 }
 
 impl Shape for ThreadEvent {
@@ -261,6 +298,7 @@ impl Shape for ThreadEvent {
             "toolResult" => ThreadEventToolResult::decode_at(value, at).map(Self::ToolResult),
             "summary" => ThreadEventSummary::decode_at(value, at).map(Self::Summary),
             "rotation" => ThreadEventRotation::decode_at(value, at).map(Self::Rotation),
+            "frontSent" => ThreadEventFrontSent::decode_at(value, at).map(Self::FrontSent),
             "thoughtsRetired" => {
                 ThreadEventThoughtsRetired::decode_at(value, at).map(Self::ThoughtsRetired)
             }
@@ -295,6 +333,7 @@ impl Shape for ThreadEvent {
             Self::ToolResult(held) => held.encode(),
             Self::Summary(held) => held.encode(),
             Self::Rotation(held) => held.encode(),
+            Self::FrontSent(held) => held.encode(),
             Self::ThoughtsRetired(held) => held.encode(),
             Self::Usage(held) => held.encode(),
             Self::Notice(held) => held.encode(),
@@ -319,7 +358,7 @@ pub struct ThreadEventMessage {
     pub engine: Option<()>,
     pub text: String,
     pub files: Option<String>,
-    pub note: Option<String>,
+    pub reminders: Option<Vec<crate::shapes::reminder::StoredReminder>>,
     pub slots: Option<crate::shapes::thread::Slots>,
 }
 
@@ -336,7 +375,13 @@ impl Shape for ThreadEventMessage {
         })?;
         let text = shape::required(object, "text", at, shape::text)?;
         let files = shape::optional(object, "files", at, shape::text)?;
-        let note = shape::optional(object, "note", at, shape::text)?;
+        let reminders = shape::optional(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                crate::shapes::reminder::StoredReminder::decode_at,
+            )
+        })?;
         let slots = shape::optional(object, "slots", at, crate::shapes::thread::decode_slots)?;
         Ok(Self {
             id,
@@ -344,7 +389,7 @@ impl Shape for ThreadEventMessage {
             engine,
             text,
             files,
-            note,
+            reminders,
             slots,
         })
     }
@@ -361,8 +406,11 @@ impl Shape for ThreadEventMessage {
         if let Some(held) = &self.files {
             object.insert("files", Value::from(held.as_str()));
         }
-        if let Some(held) = &self.note {
-            object.insert("note", Value::from(held.as_str()));
+        if let Some(held) = &self.reminders {
+            object.insert(
+                "reminders",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
         }
         if let Some(held) = &self.slots {
             object.insert("slots", crate::shapes::thread::encode_slots(held));
@@ -375,7 +423,7 @@ impl Shape for ThreadEventMessage {
 pub struct ThreadEventMessagePrepared {
     pub message: String,
     pub files: Option<String>,
-    pub note: Option<String>,
+    pub reminders: Option<Vec<crate::shapes::reminder::StoredReminder>>,
 }
 
 impl Shape for ThreadEventMessagePrepared {
@@ -386,11 +434,17 @@ impl Shape for ThreadEventMessagePrepared {
         })?;
         let message = shape::required(object, "message", at, shape::text)?;
         let files = shape::optional(object, "files", at, shape::text)?;
-        let note = shape::optional(object, "note", at, shape::text)?;
+        let reminders = shape::optional(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                crate::shapes::reminder::StoredReminder::decode_at,
+            )
+        })?;
         Ok(Self {
             message,
             files,
-            note,
+            reminders,
         })
     }
 
@@ -401,8 +455,11 @@ impl Shape for ThreadEventMessagePrepared {
         if let Some(held) = &self.files {
             object.insert("files", Value::from(held.as_str()));
         }
-        if let Some(held) = &self.note {
-            object.insert("note", Value::from(held.as_str()));
+        if let Some(held) = &self.reminders {
+            object.insert(
+                "reminders",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
         }
         Value::Object(object)
     }
@@ -923,6 +980,55 @@ impl Shape for ThreadEventRotation {
         if let Some(held) = &self.after {
             object.insert("after", Value::from(held.as_str()));
         }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreadEventFrontSent {
+    pub id: String,
+    pub run_id: String,
+    pub at: f64,
+    pub front: String,
+    pub fixed: String,
+    pub history: String,
+    pub lifetime_ms: f64,
+}
+
+impl Shape for ThreadEventFrontSent {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "frontSent")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let run_id = shape::required(object, "runId", at, shape::text)?;
+        let at_field = shape::required(object, "at", at, shape::number)?;
+        let front = shape::required(object, "front", at, shape::text)?;
+        let fixed = shape::required(object, "fixed", at, shape::text)?;
+        let history = shape::required(object, "history", at, shape::text)?;
+        let lifetime_ms = shape::required(object, "lifetimeMs", at, shape::number)?;
+        Ok(Self {
+            id,
+            run_id,
+            at: at_field,
+            front,
+            fixed,
+            history,
+            lifetime_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("frontSent"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("runId", Value::from(self.run_id.as_str()));
+        object.insert("at", Value::Number(self.at));
+        object.insert("front", Value::from(self.front.as_str()));
+        object.insert("fixed", Value::from(self.fixed.as_str()));
+        object.insert("history", Value::from(self.history.as_str()));
+        object.insert("lifetimeMs", Value::Number(self.lifetime_ms));
         Value::Object(object)
     }
 }

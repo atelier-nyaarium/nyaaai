@@ -1,0 +1,27 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.capped",
+	"name": "utf16-length",
+	"input": {
+		"reminders": [
+			{
+				"lines": [
+					"😀😀"
+				]
+			}
+		],
+		"caps": [
+			40,
+			41,
+			44
+		]
+	},
+	"expected": {
+		"blocks": [
+			"",
+			"<system-reminder>\n😀😀\n</system-reminder>",
+			"<system-reminder>\n😀😀\n</system-reminder>"
+		]
+	}
+}

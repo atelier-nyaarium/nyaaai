@@ -82,6 +82,10 @@ pub enum HistoryPart {
     Call(HistoryCall),
 }
 
+impl HistoryPart {
+    pub const TAGS: &[&str] = &["text", "thought", "call"];
+}
+
 impl Shape for HistoryPart {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -213,6 +217,8 @@ pub struct HistoryMessagesMessagesItem {
     pub id: String,
     pub engine: Option<()>,
     pub text: String,
+    pub files: Option<String>,
+    pub reminders: Option<Vec<crate::shapes::reminder::StoredReminder>>,
 }
 
 impl Shape for HistoryMessagesMessagesItem {
@@ -223,7 +229,21 @@ impl Shape for HistoryMessagesMessagesItem {
             shape::is_flag(value, at, true)
         })?;
         let text = shape::required(object, "text", at, shape::text)?;
-        Ok(Self { id, engine, text })
+        let files = shape::optional(object, "files", at, shape::text)?;
+        let reminders = shape::optional(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                crate::shapes::reminder::StoredReminder::decode_at,
+            )
+        })?;
+        Ok(Self {
+            id,
+            engine,
+            text,
+            files,
+            reminders,
+        })
     }
 
     fn encode(&self) -> Value {
@@ -233,6 +253,15 @@ impl Shape for HistoryMessagesMessagesItem {
             object.insert("engine", Value::Bool(true));
         }
         object.insert("text", Value::from(self.text.as_str()));
+        if let Some(held) = &self.files {
+            object.insert("files", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.reminders {
+            object.insert(
+                "reminders",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
         Value::Object(object)
     }
 }

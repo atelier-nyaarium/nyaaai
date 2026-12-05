@@ -2,7 +2,6 @@ import { failureOf } from "@nyaaai/agentic/failure";
 import {
 	argumentsOf,
 	assembled,
-	currentTurnFrom,
 	type Host,
 	isJson,
 	numberOf,
@@ -23,7 +22,6 @@ import {
 	Serving,
 	StepEvent,
 	StepResult,
-	Turn,
 } from "@nyaaai/contract/shapes/step";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { nativeCases } from "../caseSources/native";
@@ -103,12 +101,6 @@ export const native = caseGroup("native", {
 		arguments: kind(z.object({ texts: z.array(z.string()) }), z.object({ values: z.array(record()) }), (input) => ({
 			values: input.texts.map(argumentsOf),
 		})),
-		/** The index after each history's latest user turn. */
-		currentTurn: kind(
-			z.object({ histories: z.array(z.array(Turn)) }),
-			z.object({ indexes: z.array(z.int()) }),
-			(input) => ({ indexes: input.histories.map(currentTurnFrom) }),
-		),
 		chunk: kind(
 			z.object({ texts: z.array(z.string()) }),
 			z.object({ rows: z.array(z.object({ chunk: record().nullable(), failure: Failure.nullable() })) }),

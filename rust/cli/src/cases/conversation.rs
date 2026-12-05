@@ -21,10 +21,12 @@ use nyaaai_contract::id::{CountedIds, Ids};
 use nyaaai_contract::json::{Record, Value, parse_json};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::conversation::{
-    CompactionModel, ConversationRefusal, LiveFrame, StopReason, ToolAnswer, ToolCall,
+    CompactionModel, ConversationOptions, ConversationRefusal, LiveFrame, StopReason, ToolAnswer,
+    ToolCall,
 };
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::provider::ProviderEntry;
+use nyaaai_contract::shapes::reminder::Reminder;
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::ThreadEvent;
 use nyaaai_contract::time::{Clock, Scheduler};
@@ -84,9 +86,10 @@ struct Harness {
     ids: Arc<Minted>,
     /// Keeps the host alive.
     talk: Mutex<Option<Conversation>>,
+    opener: Mutex<Option<Opener>>,
     wheel: Arc<TimerWheel>,
     answers: Mutex<HashMap<String, VecDeque<ToolAnswer>>>,
-    states: Mutex<VecDeque<Option<String>>>,
+    states: Mutex<VecDeque<Vec<Reminder>>>,
     /// None omits the host method.
     compactor: Option<Option<CompactionModel>>,
 }
@@ -94,6 +97,8 @@ struct Harness {
 struct Host(Arc<Harness>);
 
 type Sent = Box<dyn Fn(&str, Value) + Send + Sync>;
+
+type Opener = Box<dyn Fn(Thread, ConversationOptions) -> Conversation + Send + Sync>;
 
 struct Watched {
     played: Arc<ScriptedFetch>,
@@ -202,6 +207,8 @@ fn action_of(action: &ConversationAction) -> ConversationAnswerAction {
         ConversationAction::Send(_) => ConversationAnswerAction::Send,
         ConversationAction::Apply(_) => ConversationAnswerAction::Apply,
         ConversationAction::Use(_) => ConversationAnswerAction::Use,
+        ConversationAction::Reload(_) => ConversationAnswerAction::Reload,
+        ConversationAction::Reopen(_) => ConversationAnswerAction::Reopen,
         ConversationAction::Interrupt(_) => ConversationAnswerAction::Interrupt,
         ConversationAction::Steer(_) => ConversationAnswerAction::Steer,
         ConversationAction::Withdraw(_) => ConversationAnswerAction::Withdraw,
@@ -317,6 +324,17 @@ impl Harness {
             }
             ConversationAction::Use(held) => {
                 talk.use_options(held.options);
+                ready(answer(kind))
+            }
+            ConversationAction::Reload(_) => {
+                talk.reload();
+                ready(answer(kind))
+            }
+            ConversationAction::Reopen(held) => {
+                let opened = locked(&self.opener)
+                    .as_ref()
+                    .map(|open| open(talk.current(), held.options));
+                *locked(&self.talk) = opened;
                 ready(answer(kind))
             }
             ConversationAction::Steer(held) => {
@@ -460,14 +478,14 @@ impl ConversationHost for Host {
         answered(ConversationAnswerThrew::Store, fault, || Ok(()))
     }
 
-    fn state(&self, run_id: &str) -> BoxFuture<'static, Result<Option<String>, ConversationError>> {
+    fn state(&self, run_id: &str) -> BoxFuture<'static, Result<Vec<Reminder>, ConversationError>> {
         let fault = self
             .0
             .cross(ConversationCrossing::State(ConversationCrossingState {
                 run_id: run_id.to_owned(),
             }));
         answered(ConversationAnswerThrew::State, fault, || {
-            Ok(locked(&self.0.states).pop_front().flatten())
+            Ok(locked(&self.0.states).pop_front().unwrap_or_default())
         })
     }
 
@@ -689,6 +707,7 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
             state: Mutex::default(),
         }),
         talk: Mutex::default(),
+        opener: Mutex::default(),
         wheel: Arc::clone(&wheel),
         answers: Mutex::new(
             input
@@ -718,23 +737,33 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         }),
     )?;
 
-    let talk = open(ConversationDeps {
-        engine: Arc::clone(&scripted.engine) as Arc<dyn ConversationEngine>,
-        host: Arc::new(Host(Arc::clone(&harness))),
-        scheduler: scheduler as Arc<dyn Scheduler>,
-        ids: Arc::clone(&harness.ids) as Arc<dyn Ids + Send + Sync>,
-        thread: start,
-        options: input.options.clone(),
-        ready: None,
-    });
-    *locked(&harness.talk) = Some(talk.clone());
+    let opener: Opener = {
+        let engine = Arc::clone(&scripted.engine);
+        let harness = Arc::clone(&harness);
+        Box::new(move |thread, options| {
+            open(ConversationDeps {
+                engine: Arc::clone(&engine) as Arc<dyn ConversationEngine>,
+                host: Arc::new(Host(Arc::clone(&harness))),
+                scheduler: Arc::clone(&scheduler) as Arc<dyn Scheduler>,
+                ids: Arc::clone(&harness.ids) as Arc<dyn Ids + Send + Sync>,
+                thread,
+                options,
+                ready: None,
+            })
+        })
+    };
+    *locked(&harness.talk) = Some(opener(start, input.options.clone()));
+    *locked(&harness.opener) = Some(opener);
 
     for step in &input.steps {
         let place = harness.begin(step.clone());
         harness.settle(Some(place)).await;
     }
     harness.settle(None).await;
-    *locked(&harness.talk) = None;
+    let talk = locked(&harness.talk)
+        .take()
+        .ok_or_else(|| "No conversation at the end.".to_owned())?;
+    *locked(&harness.opener) = None;
     scripted.close()?;
     let trace = std::mem::take(&mut *locked(&harness.trace));
     let results = std::mem::take(&mut *locked(&harness.results))

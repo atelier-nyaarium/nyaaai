@@ -1,0 +1,135 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.handoff",
+	"name": "handoff-passing-reminders-and-reminder-messages-are-not-handed-over",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "Go on.",
+				"reminders": [
+					{
+						"lifetime": "lasting",
+						"lines": [
+							"cwd: /work"
+						]
+					},
+					{
+						"lifetime": "passing",
+						"act": true,
+						"lines": [
+							"board reordered"
+						]
+					}
+				]
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "Done."
+					}
+				]
+			},
+			{
+				"kind": "message",
+				"id": "e1",
+				"at": 3,
+				"engine": true,
+				"text": "",
+				"reminders": [
+					{
+						"lifetime": "lasting",
+						"lines": [
+							"agent a finished"
+						]
+					}
+				]
+			},
+			{
+				"kind": "messageBound",
+				"message": "e1",
+				"runId": "r1",
+				"startsRun": false
+			},
+			{
+				"kind": "messageTaken",
+				"message": "e1",
+				"after": "s1"
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s2",
+				"runId": "r1",
+				"at": 4,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "text",
+						"text": "Collected."
+					}
+				]
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 5,
+				"end": "done"
+			}
+		]
+	},
+	"expected": {
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"entries": [
+				{
+					"kind": "message",
+					"text": "<system-reminder>\ncwd: /work\n</system-reminder>\n\nGo on."
+				},
+				{
+					"kind": "answer",
+					"text": "Done."
+				},
+				{
+					"kind": "answer",
+					"text": "Collected."
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	}
+}

@@ -165,6 +165,19 @@
 				}
 			},
 			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x3",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "fac0d23166a2984f",
+					"fixed": "a6bcb5630e70a2f6",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
 				"kind": "seen",
 				"runId": "x1",
 				"files": []
@@ -334,7 +347,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "stopped"
@@ -361,7 +374,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -385,6 +398,16 @@
 					"runId": "x1",
 					"text": "Judge it.",
 					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "fac0d23166a2984f",
+					"fixed": "a6bcb5630e70a2f6",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
 				},
 				{
 					"kind": "step",
@@ -417,7 +440,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "stopped"

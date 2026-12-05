@@ -300,6 +300,10 @@ pub enum RowIdentity {
     Local(RowIdentityLocal),
 }
 
+impl RowIdentity {
+    pub const TAGS: &[&str] = &["curated", "hosted", "local"];
+}
+
 impl Shape for RowIdentity {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;

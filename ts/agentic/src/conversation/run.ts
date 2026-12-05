@@ -1,7 +1,8 @@
 // One run of a conversation: request, step, calls, until an answer with nothing left to do.
 
 import { stringifyJson } from "@nyaaai/contract/json";
-import type { ConversationOptions, ToolAnswer } from "@nyaaai/contract/shapes/conversation";
+import { cappedReminderBlocks } from "@nyaaai/contract/reminder";
+import type { ToolAnswer } from "@nyaaai/contract/shapes/conversation";
 import type {
 	CanonicalRequest,
 	Effort,
@@ -17,17 +18,8 @@ import { EFFORTS } from "../effort";
 import { failed, failureOf } from "../failure";
 import { type Attempt, meteredOf, notice, type RunRoute } from "../lifecycle/lifecycle";
 import { runEffort } from "../models/view";
-import {
-	answerCorrection,
-	historySummary,
-	notRun,
-	parkedResult,
-	promptSection,
-	stateNote,
-	systemProse,
-	systemTools,
-} from "../prompts";
-import type { Resolved, Routes } from "../provider/resolver";
+import { answerCorrection, historySummary, notRun, parkedResult } from "../prompts";
+import type { Candidates, Resolved, Routes } from "../provider/resolver";
 import { finalText, type ReplyCall, replyCalls, replyText, StepAssembler } from "../step";
 import { visibleFilesOf } from "../thread/effects";
 import { callKey, knownEntries, runOf } from "../thread/entries";
@@ -35,9 +27,18 @@ import { readTurns, turnsOf } from "../thread/fold";
 import { stepCost, wantsLongCache } from "../usage/cost";
 import { checkedAnswer } from "./answer";
 import { promptChars } from "./budget";
-import { fittedHistory } from "./compaction";
+import { type Fitted, fittedHistory } from "./compaction";
+import {
+	cacheLifetimeMs,
+	coldReason,
+	type Front,
+	fixedFingerprint,
+	frontFingerprint,
+	frontRecord,
+	historyShape,
+} from "./front";
 import { asked, endedAs, type RunEnded, type RunPort, refused, STOPPED } from "./port";
-import { checkedInput, type Tool, toolSpecs, toolsOf } from "./tools";
+import { checkedInput, type Tool } from "./tools";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -122,11 +123,6 @@ function carriesThoughts(history: readonly Turn[]): boolean {
 
 function effortOf(run: ThreadRun | undefined): Effort | undefined {
 	return EFFORTS.find((each) => each === run?.effort);
-}
-
-function systemOf(options: ConversationOptions): string[] {
-	const own = options.sections === undefined ? [systemProse, systemTools] : options.sections.map(promptSection);
-	return [...own, ...options.rules.map(promptSection)];
 }
 
 /** A billed request that failed, as a usage row. */
@@ -356,19 +352,72 @@ async function runCalls(
 	return { kind: "ran" };
 }
 
+/** A fitted rotation also forces a cold point. */
+async function frontedHistory(
+	p: RunPort,
+	run: RunRoute,
+	candidates: Candidates,
+	fixed: { fingerprint: string; lifetimeMs: number },
+	schema: Pick<CanonicalRequest, "schema">,
+): Promise<{ front: Front; fitted: Fitted }> {
+	const charsOf = (front: Front) =>
+		promptChars({ system: [...front.system], history: [], tools: [...front.tools], ...schema });
+	const { record, shape } = await p.quiet(() => ({
+		record: frontRecord(p.thread()),
+		shape: historyShape(p.thread()),
+	}));
+	const held = p.fronts.held();
+	const live = p.fronts.live();
+	const heldHash = held === undefined ? undefined : frontFingerprint(held, fixed.fingerprint);
+	const reloaded = p.fronts.reloading();
+	let cold = coldReason({
+		...record,
+		now: p.scheduler.nowMs(),
+		fixed: fixed.fingerprint,
+		held: heldHash,
+		live: frontFingerprint(live, fixed.fingerprint),
+		reload: reloaded,
+	});
+	let front = cold === undefined && held !== undefined && heldHash === record.standing?.hash ? held : live;
+	let fitted = await fittedHistory(p, run, candidates, front.listed, charsOf(front), cold !== undefined);
+	if ("ended" in fitted) return { front, fitted };
+	if (cold === undefined && (await p.quiet(() => historyShape(p.thread()))) !== shape) {
+		cold = "rewritten";
+		front = live;
+		fitted = await fittedHistory(p, run, candidates, front.listed, charsOf(front), true);
+		if ("ended" in fitted) return { front, fitted };
+	}
+	p.fronts.hold(front, reloaded);
+	if (cold !== undefined)
+		await p.land({
+			kind: "frontSent",
+			id: p.ids.newId(),
+			runId: p.runId,
+			at: p.scheduler.nowMs(),
+			front: frontFingerprint(front, fixed.fingerprint),
+			fixed: fixed.fingerprint,
+			history: await p.quiet(() => historyShape(p.thread())),
+			lifetimeMs: fixed.lifetimeMs,
+		});
+	return { front, fitted };
+}
+
 /** Works a started run to its end. The caller records how it ended. */
 export async function workRun(p: RunPort): Promise<RunEnded> {
 	const { options, runId } = p;
-	const listed = toolsOf(options.tools);
-	const tools = toolSpecs(options.tools);
-	const system = systemOf(options);
 	const { model, session, effort } = await p.quiet(() => {
 		const thread = p.thread();
 		const own = runOf(thread, runId);
 		return { model: own?.model, session: thread.branchedFrom?.root ?? thread.id, effort: effortOf(own) };
 	});
 	const schema = p.answer === undefined ? {} : { schema: { name: p.answer.name, json: p.answer.schema } };
-	const fixedChars = promptChars({ system, history: [], tools, ...schema });
+	const cacheOf = (view: Resolved["view"]): CanonicalRequest["cache"] =>
+		options.uncached === true
+			? { kind: "none" }
+			: {
+					kind: view.cache ?? view.row.cache,
+					...(wantsLongCache(options.tag, view) ? { ttl: "1h" as const } : {}),
+				};
 	const run = p.engine.lifecycle.begin();
 	let steps = await p.quiet(() => stepsOf(p.thread(), runId));
 	let taken = 0;
@@ -383,9 +432,17 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		const routes = resolved.value;
 		if (!routes.ok) return endedAs(p, { kind: "notice", notice: refused(routes) });
 
-		const fitted = await fittedHistory(p, run, routes.candidates, listed, fixedChars);
+		const [primary] = routes.candidates;
+		const cache = cacheOf(primary.view);
+		const lifetimeMs = cacheLifetimeMs(cache);
+		const fixed = {
+			fingerprint: fixedFingerprint({ model: primary.binding.id, cache, ...schema }, primary.key, lifetimeMs),
+			lifetimeMs,
+		};
+		const { front, fitted } = await frontedHistory(p, run, routes.candidates, fixed, schema);
 		if ("ended" in fitted) return fitted.ended;
-		const { history } = fitted;
+		const { history, floatingChars } = fitted;
+		const { system, tools, listed } = front;
 		const elided = new Set(history.covers.elided);
 		const runs = history.runs.map((each) => ({
 			...each,
@@ -396,16 +453,16 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		if (seen === undefined) return STOPPED;
 		const noted = await asked(p, () => p.host.state(runId));
 		if (noted === undefined) return STOPPED;
-		const state = noted.value;
+		const state = cappedReminderBlocks(noted.value, floatingChars);
 
 		const shared = {
-			system,
+			system: [...system],
 			...(history.summary === undefined || history.summary.text.length === 0
 				? {}
 				: { summary: historySummary({ summary: history.summary.text }) }),
 			history: turns,
-			...(state === null ? {} : { state: stateNote({ state }) }),
-			...(tools.length > 0 ? { tools } : {}),
+			...(state === "" ? {} : { state }),
+			...(tools.length > 0 ? { tools: [...tools] } : {}),
 			...schema,
 		};
 		const requestOf = (route: Resolved): CanonicalRequest => {
@@ -415,13 +472,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 				model: route.binding.id,
 				...shared,
 				...(served === undefined ? {} : { effort: served }),
-				cache:
-					options.uncached === true
-						? { kind: "none" }
-						: {
-								kind: view.cache ?? view.row.cache,
-								...(wantsLongCache(options.tag, view) ? { ttl: "1h" as const } : {}),
-							},
+				cache: cacheOf(view),
 				session,
 				zdrOnly: route.zdrOnly,
 			};

@@ -21,6 +21,7 @@ import {
 import { VisibleFile } from "@nyaaai/contract/shapes/history";
 import { ModelUse } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
+import { Reminder } from "@nyaaai/contract/shapes/reminder";
 import { Effort, HeaderList } from "@nyaaai/contract/shapes/step";
 import { Slots, Thread } from "@nyaaai/contract/shapes/thread";
 import { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
@@ -36,6 +37,7 @@ import {
 } from "@nyaaai/testkit/scriptedPorts";
 import { conversationCases } from "../caseSources/conversation";
 import { compactionCases } from "../caseSources/conversationCompaction";
+import { frontCases } from "../caseSources/conversationFront";
 import { hostCases } from "../caseSources/conversationHost";
 import { EMPTY } from "../caseSources/threadKit";
 import { rowFor, stubbedKinds } from "./engineKit";
@@ -82,6 +84,9 @@ const ConversationAction = z.discriminatedUnion("kind", [
 	}),
 	z.object({ kind: z.literal("apply"), events: z.array(ThreadEvent) }),
 	z.object({ kind: z.literal("use"), options: ConversationOptions }),
+	z.object({ kind: z.literal("reload") }),
+	/** Reopens the current record. */
+	z.object({ kind: z.literal("reopen"), options: ConversationOptions }),
 	z.object({ kind: z.literal("interrupt"), reason: z.enum(["person", "deadline"]) }),
 	z.object({ kind: z.literal("steer"), message: MessageInput }),
 	/** Last steered message. */
@@ -121,6 +126,8 @@ const ConversationAnswer = z.object({
 		"send",
 		"apply",
 		"use",
+		"reload",
+		"reopen",
 		"interrupt",
 		"steer",
 		"withdraw",
@@ -288,8 +295,8 @@ export const conversation = caseGroup("conversation", {
 				host: z.object({
 					/** Tool answers in order. */
 					answers: z.record(z.string(), z.array(ToolAnswer)),
-					/** Null after exhaustion. */
-					states: z.array(z.string().nullable()),
+					/** Empty after exhaustion. */
+					states: z.array(z.array(Reminder)),
 					/** Omitted means no method. */
 					compactor: CompactionModel.nullable().exactOptional(),
 				}),
@@ -378,6 +385,14 @@ export const conversation = caseGroup("conversation", {
 							case "use":
 								talk().use(action.options);
 								made = Promise.resolve({ action: "use" });
+								break;
+							case "reload":
+								talk().reload();
+								made = Promise.resolve({ action: "reload" });
+								break;
+							case "reopen":
+								held = opened(talk().current(), action.options);
+								made = Promise.resolve({ action: "reopen" });
 								break;
 							case "steer": {
 								const before = minted;
@@ -491,37 +506,39 @@ export const conversation = caseGroup("conversation", {
 				const answers = new Map(Object.entries(input.host.answers).map(([name, each]) => [name, [...each]]));
 				const states = [...input.host.states];
 				const { compactor } = input.host;
-				held = open({
-					engine,
-					scheduler,
-					ids,
-					thread: start,
-					options: input.options,
-					host: {
-						store: (event) => answered("store", cross({ kind: "store", event }), async () => {}),
-						state: (runId) =>
-							answered("state", cross({ kind: "state", runId }), async () => states.shift() ?? null),
-						call: (call, signal) =>
-							answered("tool", cross({ kind: "tool", call }), async () => {
-								// Stopped hosts answer nothing.
-								if (signal.aborted) throw new Error("The call was stopped.");
-								const answer = answers.get(call.tool)?.shift();
-								if (answer === undefined) throw new Error(`The host holds no answer for ${call.tool}.`);
-								return answer;
-							}),
-						seen: (runId, files) =>
-							answered("seen", cross({ kind: "seen", runId, files: [...files] }), async () => {}),
-						...(compactor === undefined
-							? {}
-							: {
-									compactor: () =>
-										answered("compactor", cross({ kind: "compactor" }), async () => compactor),
+				const opened = (thread: Thread, options: ConversationOptions): Conversation =>
+					open({
+						engine,
+						scheduler,
+						ids,
+						thread,
+						options,
+						host: {
+							store: (event) => answered("store", cross({ kind: "store", event }), async () => {}),
+							state: (runId) =>
+								answered("state", cross({ kind: "state", runId }), async () => states.shift() ?? []),
+							call: (call, signal) =>
+								answered("tool", cross({ kind: "tool", call }), async () => {
+									if (signal.aborted) throw new Error("The call was stopped.");
+									const answer = answers.get(call.tool)?.shift();
+									if (answer === undefined)
+										throw new Error(`The host holds no answer for ${call.tool}.`);
+									return answer;
 								}),
-						live: (frame) => {
-							cross({ kind: "live", frame });
+							seen: (runId, files) =>
+								answered("seen", cross({ kind: "seen", runId, files: [...files] }), async () => {}),
+							...(compactor === undefined
+								? {}
+								: {
+										compactor: () =>
+											answered("compactor", cross({ kind: "compactor" }), async () => compactor),
+									}),
+							live: (frame) => {
+								cross({ kind: "live", frame });
+							},
 						},
-					},
-				});
+					});
+				held = opened(start, input.options);
 
 				for (const step of input.steps) await begin(step);
 				for (let done = 0; done < pending.length; done++) await pending[done];
@@ -566,5 +583,5 @@ export const conversation = caseGroup("conversation", {
 			},
 		),
 	},
-	sources: casesFor("conversation", conversationCases, compactionCases, hostCases),
+	sources: casesFor("conversation", conversationCases, compactionCases, hostCases, frontCases),
 });

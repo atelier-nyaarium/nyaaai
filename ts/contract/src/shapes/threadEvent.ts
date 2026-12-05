@@ -4,6 +4,7 @@ import { shapeSet, z } from "../shape";
 import { HandoffSource } from "./handoff";
 import { Notice } from "./health";
 import { SkipReason } from "./provider";
+import { StoredReminder } from "./reminder";
 import {
 	CallEffect,
 	CallStatus,
@@ -59,14 +60,14 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		engine: z.literal(true).exactOptional(),
 		text: z.string(),
 		files: z.string().exactOptional(),
-		note: z.string().exactOptional(),
+		reminders: z.array(StoredReminder).exactOptional(),
 		slots: Slots.exactOptional(),
 	}),
 	z.object({
 		kind: z.literal("messagePrepared"),
 		message: z.string(),
 		files: z.string().exactOptional(),
-		note: z.string().exactOptional(),
+		reminders: z.array(StoredReminder).exactOptional(),
 	}),
 	/** Once. */
 	z.object({ kind: z.literal("messageBound"), message: z.string(), runId: z.string(), startsRun: z.boolean() }),
@@ -133,6 +134,17 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		at: z.number(),
 		covers: Coverage,
 		after: z.string().exactOptional(),
+	}),
+	/** Recorded before its request. */
+	z.object({
+		kind: z.literal("frontSent"),
+		id: z.string(),
+		runId: z.string(),
+		at: z.number(),
+		front: z.string(),
+		fixed: z.string(),
+		history: z.string(),
+		lifetimeMs: z.number(),
 	}),
 	z.object({ kind: z.literal("thoughtsRetired"), runId: z.string(), steps: z.array(CoveredStep) }),
 	z.object({

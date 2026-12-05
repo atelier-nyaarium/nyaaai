@@ -20,6 +20,7 @@ import {
 	reasoned,
 	reasoning,
 	reasoningContent,
+	request,
 	stepOf,
 	text,
 } from "./codecFixtures";
@@ -28,7 +29,7 @@ import { hostCases } from "./codecHost";
 import { completes, encodes, fails, streams } from "./codecKit";
 import { messagesCases } from "./codecMessages";
 import { nativeFixCases } from "./codecNativeFixes";
-import { ALL_FIXTURES } from "./codecNativeFixtures";
+import { ALL_FIXTURES, gemini, messages, responses } from "./codecNativeFixtures";
 import { responsesCases } from "./codecResponses";
 
 ////////////////////////////////
@@ -2212,6 +2213,43 @@ const segmentOrder: CaseSource[] = [
 	}),
 ];
 
+////////////////////////////////
+//  Append stability: an appended turn changes no earlier wire content
+
+/** Unsigned, and its id cleans to the one a later call carries. */
+const EARLIER: Json = {
+	role: "step",
+	producer: { model: LUNA },
+	parts: [
+		{ kind: "call", index: 0, wireId: "call:a", name: "read", arguments: "{}" },
+		{ kind: "result", index: 0, output: "one", isError: false },
+	],
+};
+
+const LATER: Json = {
+	role: "step",
+	producer: { model: LUNA },
+	parts: [
+		{ kind: "call", index: 0, wireId: "call_a", name: "read", arguments: "{}" },
+		{ kind: "result", index: 0, output: "two", isError: false },
+	],
+};
+
+const appendCases: CaseSource[] = [
+	["chat-completions", OPENROUTER],
+	["responses", responses()],
+	["messages", messages()],
+	["generate-content", gemini()],
+].map(([name, codec]) => ({
+	kind: "codec.appended",
+	name: `appended-${name}`,
+	input: {
+		codec,
+		request: request({ history: [{ role: "user", text: "Hi" }, EARLIER] }),
+		appended: [{ role: "user", text: "Again" }, LATER],
+	},
+}));
+
 export const codecCases: CaseSource[] = [
 	...conformance,
 	...everyDialect,
@@ -2233,4 +2271,5 @@ export const codecCases: CaseSource[] = [
 	...geminiCases,
 	...hostCases,
 	...nativeFixCases,
+	...appendCases,
 ];

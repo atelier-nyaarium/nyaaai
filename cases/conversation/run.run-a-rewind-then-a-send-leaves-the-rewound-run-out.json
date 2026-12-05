@@ -189,6 +189,19 @@
 				}
 			},
 			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x3",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
 				"kind": "seen",
 				"runId": "x1",
 				"files": []
@@ -335,7 +348,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "done"
@@ -354,7 +367,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "message",
-					"id": "x5",
+					"id": "x6",
 					"at": 1794052800000,
 					"text": "Second."
 				}
@@ -363,7 +376,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "runStarted",
-					"id": "x4",
+					"id": "x5",
 					"at": 1794052800000,
 					"model": "openai/gpt-6-luna"
 				}
@@ -372,8 +385,8 @@
 				"kind": "store",
 				"event": {
 					"kind": "messageBound",
-					"message": "x5",
-					"runId": "x4",
+					"message": "x6",
+					"runId": "x5",
 					"startsRun": true
 				}
 			},
@@ -381,25 +394,25 @@
 				"kind": "store",
 				"event": {
 					"kind": "runLive",
-					"runId": "x4",
+					"runId": "x5",
 					"at": 1794052800000
 				}
 			},
 			{
 				"kind": "seen",
-				"runId": "x4",
+				"runId": "x5",
 				"files": []
 			},
 			{
 				"kind": "state",
-				"runId": "x4"
+				"runId": "x5"
 			},
 			{
 				"kind": "live",
 				"frame": {
 					"kind": "stepStarted",
-					"runId": "x4",
-					"stepId": "x4.1",
+					"runId": "x5",
+					"stepId": "x5.1",
 					"model": "openai/gpt-6-luna"
 				}
 			},
@@ -487,8 +500,8 @@
 				"kind": "live",
 				"frame": {
 					"kind": "stepSnapshot",
-					"runId": "x4",
-					"stepId": "x4.1",
+					"runId": "x5",
+					"stepId": "x5.1",
 					"attempt": 1,
 					"producer": {
 						"entry": "a",
@@ -508,8 +521,8 @@
 				"kind": "store",
 				"event": {
 					"kind": "stepEnded",
-					"id": "x4.1",
-					"runId": "x4",
+					"id": "x5.1",
+					"runId": "x5",
 					"at": 1794052800000,
 					"producer": {
 						"entry": "a",
@@ -540,8 +553,8 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x6",
-					"runId": "x4",
+					"id": "x7",
+					"runId": "x5",
 					"at": 1794052800000,
 					"outcome": "done"
 				}
@@ -550,7 +563,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "runSettled",
-					"runId": "x4",
+					"runId": "x5",
 					"at": 1794052800000,
 					"end": "done"
 				}
@@ -558,20 +571,8 @@
 			{
 				"kind": "store",
 				"event": {
-					"kind": "rewind",
-					"id": "x7",
-					"at": 1794052800000,
-					"entry": "x5",
-					"runs": [
-						"x4"
-					]
-				}
-			},
-			{
-				"kind": "store",
-				"event": {
 					"kind": "message",
-					"id": "x9",
+					"id": "x10",
 					"at": 1794052800000,
 					"text": "Third."
 				}
@@ -580,7 +581,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "runStarted",
-					"id": "x8",
+					"id": "x9",
 					"at": 1794052800000,
 					"model": "openai/gpt-6-luna"
 				}
@@ -589,8 +590,8 @@
 				"kind": "store",
 				"event": {
 					"kind": "messageBound",
-					"message": "x9",
-					"runId": "x8",
+					"message": "x10",
+					"runId": "x9",
 					"startsRun": true
 				}
 			},
@@ -598,25 +599,25 @@
 				"kind": "store",
 				"event": {
 					"kind": "runLive",
-					"runId": "x8",
+					"runId": "x9",
 					"at": 1794052800000
 				}
 			},
 			{
 				"kind": "seen",
-				"runId": "x8",
+				"runId": "x9",
 				"files": []
 			},
 			{
 				"kind": "state",
-				"runId": "x8"
+				"runId": "x9"
 			},
 			{
 				"kind": "live",
 				"frame": {
 					"kind": "stepStarted",
-					"runId": "x8",
-					"stepId": "x8.1",
+					"runId": "x9",
+					"stepId": "x9.1",
 					"model": "openai/gpt-6-luna"
 				}
 			},
@@ -641,6 +642,14 @@
 						{
 							"role": "assistant",
 							"content": "One."
+						},
+						{
+							"role": "user",
+							"content": "Second."
+						},
+						{
+							"role": "assistant",
+							"content": "Two."
 						},
 						{
 							"role": "user",
@@ -704,8 +713,8 @@
 				"kind": "live",
 				"frame": {
 					"kind": "stepSnapshot",
-					"runId": "x8",
-					"stepId": "x8.1",
+					"runId": "x9",
+					"stepId": "x9.1",
 					"attempt": 1,
 					"producer": {
 						"entry": "a",
@@ -725,8 +734,8 @@
 				"kind": "store",
 				"event": {
 					"kind": "stepEnded",
-					"id": "x8.1",
-					"runId": "x8",
+					"id": "x9.1",
+					"runId": "x9",
 					"at": 1794052800000,
 					"producer": {
 						"entry": "a",
@@ -757,8 +766,8 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x10",
-					"runId": "x8",
+					"id": "x11",
+					"runId": "x9",
 					"at": 1794052800000,
 					"outcome": "done"
 				}
@@ -767,7 +776,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "runSettled",
-					"runId": "x8",
+					"runId": "x9",
 					"at": 1794052800000,
 					"end": "done"
 				}
@@ -785,26 +794,26 @@
 			{
 				"action": "send",
 				"result": {
-					"runId": "x4",
+					"runId": "x5",
 					"outcome": "done",
 					"finish": "stop"
 				}
 			},
 			{
 				"action": "rewind",
-				"id": "x7"
+				"refusal": "nothing"
 			},
 			{
 				"action": "send",
 				"result": {
-					"runId": "x8",
+					"runId": "x9",
 					"outcome": "done",
 					"finish": "stop"
 				}
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -820,7 +829,15 @@
 					"end": "done"
 				},
 				{
-					"id": "x8",
+					"id": "x5",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				},
+				{
+					"id": "x9",
 					"model": "openai/gpt-6-luna",
 					"startedAt": 1794052800000,
 					"liveAt": 1794052800000,
@@ -836,6 +853,16 @@
 					"runId": "x1",
 					"text": "First.",
 					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
 				},
 				{
 					"kind": "step",
@@ -868,24 +895,68 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "done"
 				},
 				{
 					"kind": "message",
-					"id": "x9",
+					"id": "x6",
 					"at": 1794052800000,
-					"runId": "x8",
+					"runId": "x5",
+					"text": "Second.",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "x5.1",
+					"at": 1794052800000,
+					"runId": "x5",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Two."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x7",
+					"at": 1794052800000,
+					"runId": "x5",
+					"outcome": "done"
+				},
+				{
+					"kind": "message",
+					"id": "x10",
+					"at": 1794052800000,
+					"runId": "x9",
 					"text": "Third.",
 					"startsRun": true
 				},
 				{
 					"kind": "step",
-					"id": "x8.1",
+					"id": "x9.1",
 					"at": 1794052800000,
-					"runId": "x8",
+					"runId": "x9",
 					"producer": {
 						"entry": "a",
 						"label": "Alpha",
@@ -912,22 +983,12 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x10",
+					"id": "x11",
 					"at": 1794052800000,
-					"runId": "x8",
+					"runId": "x9",
 					"outcome": "done"
 				}
-			],
-			"pruned": {
-				"tokens": {
-					"input": 100,
-					"output": 10
-				},
-				"cost": {
-					"usd": 0.001,
-					"estimated": false
-				}
-			}
+			]
 		}
 	}
 }

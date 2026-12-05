@@ -2,10 +2,9 @@
 
 use nyaaai_agentic::failure::{NumberOrText, WireError as Wire};
 use nyaaai_agentic::native::{
-    Host, HostStatus, arguments_of, assembled as assemble_events, current_turn_from, is_json,
-    number_of, parsed_chunk, schema_prompt as prompt_of, serving_events,
-    stream_failure as failure_of, string_of, system_texts as system_of,
-    wire_error as wire_error_of,
+    Host, HostStatus, arguments_of, assembled as assemble_events, is_json, number_of, parsed_chunk,
+    schema_prompt as prompt_of, serving_events, stream_failure as failure_of, string_of,
+    system_texts as system_of, wire_error as wire_error_of,
 };
 use nyaaai_contract::json::{Object, Value, parse_json};
 use nyaaai_contract::shapes::step::{
@@ -150,16 +149,6 @@ pub fn system_texts(input: NativeSystemTextsInput) -> Outcome<NativeSystemTextsR
 pub fn arguments(input: NativeArgumentsInput) -> Outcome<NativeArgumentsResult> {
     Ok(NativeArgumentsResult {
         values: input.texts.iter().map(|text| arguments_of(text)).collect(),
-    })
-}
-
-pub fn current_turn(input: NativeCurrentTurnInput) -> Outcome<NativeCurrentTurnResult> {
-    Ok(NativeCurrentTurnResult {
-        indexes: input
-            .histories
-            .iter()
-            .map(|history| current_turn_from(history) as i64)
-            .collect(),
     })
 }
 

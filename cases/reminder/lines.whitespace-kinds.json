@@ -1,0 +1,55 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.lines",
+	"name": "whitespace-kinds",
+	"input": {
+		"texts": [
+			"  a  b  ",
+			"a\tb",
+			"a\nb",
+			"a\u000bb",
+			"a\fb",
+			"a\rb",
+			"a\r\n\r\nb",
+			" \t\n\u000b\f\r ",
+			"a b",
+			"a b",
+			"a　b",
+			"ab",
+			"😀 x 😀"
+		]
+	},
+	"expected": {
+		"neutral": [
+			"  a  b  ",
+			"a\tb",
+			"a\nb",
+			"a\u000bb",
+			"a\fb",
+			"a\rb",
+			"a\r\n\r\nb",
+			" \t\n\u000b\f\r ",
+			"a b",
+			"a b",
+			"a　b",
+			"ab",
+			"😀 x 😀"
+		],
+		"collapsed": [
+			"a b",
+			"a b",
+			"a b",
+			"a b",
+			"a b",
+			"a b",
+			"a b",
+			"",
+			"a b",
+			"a b",
+			"a　b",
+			"ab",
+			"😀 x 😀"
+		]
+	}
+}

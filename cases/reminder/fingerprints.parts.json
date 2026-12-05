@@ -1,0 +1,58 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.fingerprints",
+	"name": "parts",
+	"input": {
+		"parts": [
+			[],
+			[
+				""
+			],
+			[
+				"a"
+			],
+			[
+				"ab",
+				"c"
+			],
+			[
+				"a",
+				"bc"
+			],
+			[
+				"",
+				""
+			],
+			[
+				"é"
+			],
+			[
+				"😀"
+			],
+			[
+				"system text",
+				"{\"name\":\"read\"}",
+				"model-a",
+				"route-b"
+			],
+			[
+				"1:a"
+			]
+		]
+	},
+	"expected": {
+		"hashes": [
+			"cbf29ce484222325",
+			"07fc0e07b4bd112f",
+			"45540418180aba49",
+			"3258ba264f69a13e",
+			"55669b0488b5662e",
+			"6c0dc1f9bab41595",
+			"6c1ccb0b64450a09",
+			"5c34c4b35cee2e42",
+			"27db37f4ce61b6d1",
+			"8f3716095fe42976"
+		]
+	}
+}

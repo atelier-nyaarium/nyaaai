@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.compose",
+	"name": "reminders-only",
+	"input": {
+		"files": null,
+		"reminders": [
+			{
+				"act": true,
+				"lines": [
+					"agent done"
+				]
+			}
+		],
+		"body": null
+	},
+	"expected": {
+		"message": "<system-reminder>\nact: now\nagent done\n</system-reminder>"
+	}
+}

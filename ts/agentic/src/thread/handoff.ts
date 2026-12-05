@@ -5,7 +5,7 @@ import type { Handoff, HandoffEntry, HandoffMade, HandoffRefused } from "@nyaaai
 import type { HistoryRun } from "@nyaaai/contract/shapes/history";
 import type { Thread } from "@nyaaai/contract/shapes/thread";
 import { callKey, knownEntries, runOf } from "./entries";
-import { historyOf, runOrder } from "./fold";
+import { historyOf, lastingText, runOrder } from "./fold";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -30,7 +30,7 @@ function runEntries(run: HistoryRun, elided: ReadonlySet<string>): HandoffEntry[
 	return runOrder(run).flatMap((item): HandoffEntry[] => {
 		if (!("parts" in item))
 			return item.messages.flatMap((message): HandoffEntry[] =>
-				message.engine === true ? [] : [{ kind: "message", text: message.text }],
+				message.engine === true ? [] : [{ kind: "message", text: lastingText(message) }],
 			);
 		return item.parts.flatMap((part): HandoffEntry[] => {
 			if (part.kind === "thought") return [];

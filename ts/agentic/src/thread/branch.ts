@@ -34,7 +34,7 @@ export function branchOf(source: Thread, through: string, init: { id: string; no
 	const summaries = new Set<string>();
 	const entries = source.entries.filter((entry) => {
 		if (!isKnown(entry)) return above.has(entry);
-		if (entry.kind === "rewind") return false;
+		if (entry.kind === "rewind" || entry.kind === "frontSent") return false;
 		if (entry.kind === "restoredRead") return summaries.has(entry.summary);
 		if (entry.kind === "summary" && entry.runId === undefined && entry.covers.runs.length > 0) {
 			if (entry.id !== through && entry.covers.affectedRuns.some((run) => runAt(run) >= reach)) return false;

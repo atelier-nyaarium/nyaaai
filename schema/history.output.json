@@ -125,6 +125,15 @@
 							},
 							"text": {
 								"type": "string"
+							},
+							"files": {
+								"type": "string"
+							},
+							"reminders": {
+								"type": "array",
+								"items": {
+									"$ref": "reminder.output.json#/$defs/StoredReminder"
+								}
 							}
 						},
 						"required": [

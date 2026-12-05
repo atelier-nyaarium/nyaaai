@@ -1,5 +1,5 @@
 use nyaaai_agentic::conversation::budget::{
-    Budget, SizedView, TokenEstimator, budget_of, tightest, window_of,
+    Budget, SizedView, TokenEstimator, budget_of, floating_tokens_of, tightest, window_of,
 };
 use nyaaai_agentic::conversation::rotation::{
     cap_summary_to_budget, chunks_of, merge_coverage, plan_rotation, same_coverage,
@@ -35,6 +35,7 @@ pub fn window(input: RotationWindowInput) -> Outcome<RotationWindowResult> {
             RotationWindowResultWindowsItem {
                 prompt_tokens: held.prompt_tokens,
                 output_tokens: held.output_tokens,
+                floating_tokens: floating_tokens_of(&budget),
                 budget: RotationWindowResultWindowsItemBudget {
                     pool_tokens: budget.pool_tokens,
                     keep_tokens: budget.keep_tokens,

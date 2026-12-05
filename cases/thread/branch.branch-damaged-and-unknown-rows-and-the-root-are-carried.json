@@ -10,7 +10,7 @@
 			"m1"
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"createdAt": 0,
@@ -84,7 +84,7 @@
 			{
 				"row": "v1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "",
 					"createdAt": 99,
@@ -142,7 +142,7 @@
 			{
 				"row": "m1",
 				"thread": {
-					"version": 1,
+					"version": 2,
 					"id": "b1",
 					"title": "",
 					"createdAt": 99,

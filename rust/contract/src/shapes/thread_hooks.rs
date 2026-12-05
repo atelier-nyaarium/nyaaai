@@ -6,22 +6,6 @@ use crate::shape::Shape;
 
 pub const DAMAGED: &str = "damaged";
 
-pub const KNOWN_KINDS: [&str; 13] = [
-    "message",
-    "step",
-    "usage",
-    "turnEnd",
-    "notice",
-    "skipped",
-    "summary",
-    "rotation",
-    "restoredRead",
-    "rewind",
-    "cut",
-    "custom",
-    DAMAGED,
-];
-
 fn kind_of(value: &Value) -> Option<&str> {
     value.as_object()?.get("kind")?.as_str()
 }
@@ -35,7 +19,7 @@ pub fn entry_form(raw: &Value) -> Value {
     let Some(kind) = kind_of(raw) else {
         return raw.clone();
     };
-    if !KNOWN_KINDS.contains(&kind) {
+    if !KnownEntry::TAGS.contains(&kind) {
         return raw.clone();
     }
     if kind == DAMAGED

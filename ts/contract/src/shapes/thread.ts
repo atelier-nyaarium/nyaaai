@@ -4,6 +4,7 @@ import { type Decoded, decode, preprocessed, shapeSet, z } from "../shape";
 import { HandoffSource } from "./handoff";
 import { Notice } from "./health";
 import { ProviderKindName, ProviderPlan, SkipReason } from "./provider";
+import { StoredReminder } from "./reminder";
 import { TextPart, ThoughtPart } from "./step";
 import { Cost } from "./usage";
 
@@ -145,8 +146,7 @@ export const MessageEntry = z.object({
 	text: z.string(),
 	/** Rendered attachments. */
 	files: z.string().exactOptional(),
-	/** The consumer's state note. */
-	note: z.string().exactOptional(),
+	reminders: z.array(StoredReminder).exactOptional(),
 	/** Set when bound to its run; false joins a run in flight. */
 	startsRun: z.boolean().exactOptional(),
 	/** A joined message the run took; `after` is the last step before it. */
@@ -260,6 +260,20 @@ export const RewindEntry = z.object({
 });
 export type RewindEntry = z.infer<typeof RewindEntry>;
 
+/** Records fingerprints for the first request after a cold point. */
+export const FrontSentEntry = z.object({
+	kind: z.literal("frontSent"),
+	...inRun,
+	/** Fingerprint of the complete prefix. */
+	front: z.string(),
+	/** Fingerprint of model, route, cache, and answer schema. */
+	fixed: z.string(),
+	/** Fingerprint of history when sent. */
+	history: z.string(),
+	lifetimeMs: z.number(),
+});
+export type FrontSentEntry = z.infer<typeof FrontSentEntry>;
+
 /** A consumer's own entry. */
 export const CustomEntry = z.object({
 	kind: z.literal("custom"),
@@ -287,6 +301,7 @@ export const KnownEntry = z.discriminatedUnion("kind", [
 	RotationEntry,
 	RestoredReadEntry,
 	RewindEntry,
+	FrontSentEntry,
 	CustomEntry,
 	DamagedEntry,
 ]);
@@ -327,7 +342,7 @@ export const Entry = preprocessed("entryForm", entryForm, z.union([KnownEntry, R
 export type Entry = z.infer<typeof Entry>;
 
 export const Thread = z.object({
-	version: z.literal(1),
+	version: z.literal(2),
 	id: z.string(),
 	title: z.string(),
 	/** A person's title is never replaced by a model's. */
@@ -371,6 +386,7 @@ export const threadSet = shapeSet("thread", {
 	RotationEntry,
 	RestoredReadEntry,
 	RewindEntry,
+	FrontSentEntry,
 	CustomEntry,
 	DamagedEntry,
 	KnownEntry,

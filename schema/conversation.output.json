@@ -80,6 +80,16 @@
 						"$ref": "#/$defs/PromptSection"
 					}
 				},
+				"pinned": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.output.json#/$defs/PinnedItem"
+					}
+				},
+				"reminders": {
+					"type": "boolean",
+					"const": true
+				},
 				"tools": {
 					"type": "array",
 					"items": {
@@ -136,8 +146,11 @@
 				"files": {
 					"type": "string"
 				},
-				"note": {
-					"type": "string"
+				"reminders": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.output.json#/$defs/StoredReminder"
+					}
 				},
 				"slots": {
 					"$ref": "thread.output.json#/$defs/Slots"

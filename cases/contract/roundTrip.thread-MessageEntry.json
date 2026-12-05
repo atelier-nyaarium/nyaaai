@@ -8,9 +8,11 @@
 		"shape": "MessageEntry",
 		"texts": [
 			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}",
-			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"runId\":\"r1\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"slots\":{\"note\":{\"any\":[1]}}}",
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"runId\":\"r1\",\"files\":\"a.ts\",\"reminders\":[{\"lifetime\":\"lasting\",\"lines\":[\"n\"]},{\"lifetime\":\"passing\",\"key\":\"k\",\"act\":true,\"next\":\"read a.ts\",\"lines\":[]}],\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"slots\":{\"note\":{\"any\":[1]}}}",
 			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"extra\":1}",
-			"{\"kind\":\"message\",\"id\":\"m1\",\"at\":1}"
+			"{\"kind\":\"message\",\"id\":\"m1\",\"at\":1}",
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"reminders\":[{\"lifetime\":\"floating\",\"lines\":[\"x\"]}]}",
+			"{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\",\"note\":\"n\"}"
 		]
 	},
 	"expected": {
@@ -21,7 +23,7 @@
 			},
 			{
 				"ok": true,
-				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"text\":\"hi\",\"files\":\"a.ts\",\"note\":\"n\",\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"slots\":{\"note\":{\"any\":[1]}}}"
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"runId\":\"r1\",\"text\":\"hi\",\"files\":\"a.ts\",\"reminders\":[{\"lines\":[\"n\"],\"lifetime\":\"lasting\"},{\"key\":\"k\",\"act\":true,\"next\":\"read a.ts\",\"lines\":[],\"lifetime\":\"passing\"}],\"startsRun\":true,\"taken\":{\"after\":\"s1\"},\"slots\":{\"note\":{\"any\":[1]}}}"
 			},
 			{
 				"ok": true,
@@ -32,6 +34,18 @@
 				"path": [
 					"text"
 				]
+			},
+			{
+				"ok": false,
+				"path": [
+					"reminders",
+					0,
+					"lifetime"
+				]
+			},
+			{
+				"ok": true,
+				"text": "{\"kind\":\"message\",\"id\":\"e1\",\"at\":1,\"text\":\"hi\"}"
 			}
 		]
 	}

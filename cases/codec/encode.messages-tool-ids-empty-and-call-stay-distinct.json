@@ -108,13 +108,13 @@
 						"content": [
 							{
 								"type": "tool_use",
-								"id": "call_2",
+								"id": "call",
 								"name": "read",
 								"input": {}
 							},
 							{
 								"type": "tool_use",
-								"id": "call",
+								"id": "call_2",
 								"name": "read",
 								"input": {}
 							}
@@ -125,12 +125,12 @@
 						"content": [
 							{
 								"type": "tool_result",
-								"tool_use_id": "call_2",
+								"tool_use_id": "call",
 								"content": "out "
 							},
 							{
 								"type": "tool_result",
-								"tool_use_id": "call",
+								"tool_use_id": "call_2",
 								"content": "out call"
 							}
 						]

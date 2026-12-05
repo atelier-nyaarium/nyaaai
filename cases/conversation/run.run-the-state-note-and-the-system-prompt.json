@@ -131,8 +131,21 @@
 				]
 			},
 			"states": [
-				"The cursor is on line 3.",
-				null
+				[
+					{
+						"lines": [
+							"The cursor is on line 3."
+						]
+					},
+					{
+						"act": true,
+						"next": "read b.md",
+						"lines": [
+							"b.md changed outside the conversation."
+						]
+					}
+				],
+				[]
 			]
 		},
 		"steps": [
@@ -183,6 +196,19 @@
 				}
 			},
 			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x3",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "ef3bd84e0be4b968",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
 				"kind": "seen",
 				"runId": "x1",
 				"files": []
@@ -220,7 +246,7 @@
 						},
 						{
 							"role": "system",
-							"content": "<system-reminder>\nThe cursor is on line 3.\n</system-reminder>"
+							"content": "<system-reminder>\nThe cursor is on line 3.\n</system-reminder>\n\n<system-reminder>\nact: now\nb.md changed outside the conversation.\nnext: read b.md\n</system-reminder>"
 						}
 					],
 					"stream": true,
@@ -528,7 +554,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "done"
@@ -555,7 +581,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -579,6 +605,16 @@
 					"runId": "x1",
 					"text": "Hello.",
 					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "ef3bd84e0be4b968",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
 				},
 				{
 					"kind": "step",
@@ -648,7 +684,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "done"

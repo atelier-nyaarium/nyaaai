@@ -493,6 +493,10 @@ pub enum TestVerdict {
     Failed(TestVerdictFailed),
 }
 
+impl TestVerdict {
+    pub const TAGS: &[&str] = &["passed", "failed"];
+}
+
 impl Shape for TestVerdict {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -692,6 +696,10 @@ pub enum TestOutcome {
     Unavailable(TestOutcomeUnavailable),
     Refused(TestOutcomeRefused),
     Error(TestOutcomeError),
+}
+
+impl TestOutcome {
+    pub const TAGS: &[&str] = &["tested", "cancelled", "unavailable", "refused", "error"];
 }
 
 impl Shape for TestOutcome {
@@ -1084,6 +1092,34 @@ pub enum PageMessage {
     RemoveModel(PageMessageRemoveModel),
     ShowModel(PageMessageShowModel),
     ZdrOnly(PageMessageZdrOnly),
+}
+
+impl PageMessage {
+    pub const TAGS: &[&str] = &[
+        "hello",
+        "cancel",
+        "addProvider",
+        "editUrl",
+        "editKey",
+        "extraUsage",
+        "removeProvider",
+        "reorderProviders",
+        "balance",
+        "exportProviders",
+        "importProviders",
+        "browse",
+        "detail",
+        "test",
+        "cancelTest",
+        "clearTest",
+        "usage",
+        "pick",
+        "effort",
+        "addModel",
+        "removeModel",
+        "showModel",
+        "zdrOnly",
+    ];
 }
 
 impl Shape for PageMessage {
@@ -1834,6 +1870,20 @@ pub enum HostMessage {
     Browse(HostMessageBrowse),
     Detail(HostMessageDetail),
     Usage(HostMessageUsage),
+}
+
+impl HostMessage {
+    pub const TAGS: &[&str] = &[
+        "hello",
+        "snapshot",
+        "done",
+        "refused",
+        "failed",
+        "exportProviders",
+        "browse",
+        "detail",
+        "usage",
+    ];
 }
 
 impl Shape for HostMessage {

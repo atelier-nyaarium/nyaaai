@@ -3,7 +3,7 @@ import type { Thread } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import { applyEvents } from "../thread/apply";
 
-const EMPTY: Thread = { version: 1, id: "t1", title: "", createdAt: 0, lastActivity: 0, runs: [], entries: [] };
+const EMPTY: Thread = { version: 2, id: "t1", title: "", createdAt: 0, lastActivity: 0, runs: [], entries: [] };
 
 describe("applyEvent", () => {
 	test("a field outside an event's shape never reaches the record", () => {

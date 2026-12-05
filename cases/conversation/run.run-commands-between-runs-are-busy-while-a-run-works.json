@@ -193,6 +193,19 @@
 				}
 			},
 			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x3",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
 				"kind": "seen",
 				"runId": "x1",
 				"files": []
@@ -339,7 +352,7 @@
 				"kind": "store",
 				"event": {
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"runId": "x1",
 					"at": 1794052800000,
 					"outcome": "done"
@@ -386,7 +399,7 @@
 			}
 		],
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"model": "openai/gpt-6-luna",
@@ -410,6 +423,16 @@
 					"runId": "x1",
 					"text": "Hello.",
 					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
 				},
 				{
 					"kind": "step",
@@ -442,7 +465,7 @@
 				},
 				{
 					"kind": "turnEnd",
-					"id": "x3",
+					"id": "x4",
 					"at": 1794052800000,
 					"runId": "x1",
 					"outcome": "done"

@@ -60,11 +60,6 @@ pub const RESULT_ELIDED: &str =
 /// prompts/agentic/result-unknown.md
 pub const RESULT_UNKNOWN: &str = "Result unknown: the run stopped before this call finished.";
 
-/// prompts/agentic/state-note.md
-pub fn state_note(state: &str) -> String {
-    ["<system-reminder>\u{a}", state, "\u{a}</system-reminder>"].concat()
-}
-
 /// prompts/agentic/summary-input.md
 pub fn summary_input(summary: &str, turns: &str, candidates: &str) -> String {
     [

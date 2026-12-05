@@ -701,6 +701,15 @@ class Emitter {
 			...branches.map((branch) => `${branch.rust}(${this.typeOf(branch.node, branch.hint)}),`),
 			"}",
 			"",
+			// The cases binary would warn on an unread constant.
+			...(this.target(this.ir.set).crate === "nyaaai_contract"
+				? [
+						`impl ${name} {`,
+						`pub const TAGS: &[&str] = &[${branches.map((branch) => quote(branch.value)).join(", ")}];`,
+						"}",
+						"",
+					]
+				: []),
 			this.implShape(
 				name,
 				node.hooks,

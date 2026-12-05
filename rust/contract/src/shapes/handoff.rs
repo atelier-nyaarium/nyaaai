@@ -55,6 +55,10 @@ pub enum HandoffEntry {
     Call(HandoffEntryCall),
 }
 
+impl HandoffEntry {
+    pub const TAGS: &[&str] = &["message", "answer", "call"];
+}
+
 impl Shape for HandoffEntry {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;

@@ -11,7 +11,7 @@ use nyaaai_contract::shapes::history::{HistoryPart, HistoryRun};
 use nyaaai_contract::shapes::thread::{CallEffect, KnownEntry, RunEnd, Thread, TurnOutcome};
 
 use super::entries::{call_key, known_entries, run_of};
-use super::fold::{RunItem, history_of, run_order};
+use super::fold::{RunItem, history_of, lasting_text, run_order};
 
 pub const HANDOFF_CLI: &str = "nyaaai";
 
@@ -33,7 +33,7 @@ fn run_entries(run: &HistoryRun, elided: &HashSet<String>) -> Vec<HandoffEntry> 
                 let said = part.messages.iter().filter(|held| held.engine.is_none());
                 entries.extend(said.map(|message| {
                     HandoffEntry::Message(HandoffEntryMessage {
-                        text: message.text.clone(),
+                        text: lasting_text(message),
                         time: None,
                         origin: None,
                     })
@@ -101,7 +101,7 @@ fn written_files(runs: &[HistoryRun]) -> Vec<String> {
 /// A parked run's question closes it. A message no run has taken is not in it.
 /// Refused when the record holds nothing to hand over.
 pub fn handoff_of(thread: &Thread, options: HandoffOptions) -> Result<HandoffMade, HandoffRefused> {
-    let history = history_of(thread);
+    let history = history_of(thread, false);
     let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
     let last = history.runs.last().map(|run| run.run_id.as_str());
     let mut entries: Vec<HandoffEntry> = history

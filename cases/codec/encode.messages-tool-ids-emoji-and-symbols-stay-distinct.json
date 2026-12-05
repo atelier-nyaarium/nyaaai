@@ -121,13 +121,13 @@
 						"content": [
 							{
 								"type": "tool_use",
-								"id": "___2",
+								"id": "__",
 								"name": "read",
 								"input": {}
 							},
 							{
 								"type": "tool_use",
-								"id": "__",
+								"id": "___2",
 								"name": "read",
 								"input": {}
 							},
@@ -144,12 +144,12 @@
 						"content": [
 							{
 								"type": "tool_result",
-								"tool_use_id": "___2",
+								"tool_use_id": "__",
 								"content": "out 😀"
 							},
 							{
 								"type": "tool_result",
-								"tool_use_id": "__",
+								"tool_use_id": "___2",
 								"content": "out __"
 							},
 							{

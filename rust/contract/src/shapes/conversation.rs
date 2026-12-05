@@ -103,6 +103,8 @@ pub struct ConversationOptions {
     pub tag: crate::shapes::usage::CallTag,
     pub sections: Option<Vec<PromptSection>>,
     pub rules: Vec<PromptSection>,
+    pub pinned: Option<Vec<crate::shapes::reminder::PinnedItem>>,
+    pub reminders: Option<()>,
     pub tools: Vec<ToolListing>,
     pub step_cap: Option<u64>,
     pub uncached: Option<()>,
@@ -119,6 +121,12 @@ impl Shape for ConversationOptions {
         let rules = shape::required(object, "rules", at, |value, at| {
             shape::list(value, at, PromptSection::decode_at)
         })?;
+        let pinned = shape::optional(object, "pinned", at, |value, at| {
+            shape::list(value, at, crate::shapes::reminder::PinnedItem::decode_at)
+        })?;
+        let reminders = shape::optional(object, "reminders", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let tools = shape::required(object, "tools", at, |value, at| {
             shape::list(value, at, ToolListing::decode_at)
         })?;
@@ -133,6 +141,8 @@ impl Shape for ConversationOptions {
             tag,
             sections,
             rules,
+            pinned,
+            reminders,
             tools,
             step_cap,
             uncached,
@@ -153,6 +163,15 @@ impl Shape for ConversationOptions {
             "rules",
             Value::Array(self.rules.iter().map(|held| held.encode()).collect()),
         );
+        if let Some(held) = &self.pinned {
+            object.insert(
+                "pinned",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if self.reminders.is_some() {
+            object.insert("reminders", Value::Bool(true));
+        }
         object.insert(
             "tools",
             Value::Array(self.tools.iter().map(|held| held.encode()).collect()),
@@ -199,7 +218,7 @@ pub struct MessageInput {
     pub id: Option<String>,
     pub text: String,
     pub files: Option<String>,
-    pub note: Option<String>,
+    pub reminders: Option<Vec<crate::shapes::reminder::StoredReminder>>,
     pub slots: Option<crate::shapes::thread::Slots>,
 }
 
@@ -209,13 +228,19 @@ impl Shape for MessageInput {
         let id = shape::optional(object, "id", at, shape::text)?;
         let text = shape::required(object, "text", at, shape::text)?;
         let files = shape::optional(object, "files", at, shape::text)?;
-        let note = shape::optional(object, "note", at, shape::text)?;
+        let reminders = shape::optional(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                crate::shapes::reminder::StoredReminder::decode_at,
+            )
+        })?;
         let slots = shape::optional(object, "slots", at, crate::shapes::thread::decode_slots)?;
         Ok(Self {
             id,
             text,
             files,
-            note,
+            reminders,
             slots,
         })
     }
@@ -229,8 +254,11 @@ impl Shape for MessageInput {
         if let Some(held) = &self.files {
             object.insert("files", Value::from(held.as_str()));
         }
-        if let Some(held) = &self.note {
-            object.insert("note", Value::from(held.as_str()));
+        if let Some(held) = &self.reminders {
+            object.insert(
+                "reminders",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
         }
         if let Some(held) = &self.slots {
             object.insert("slots", crate::shapes::thread::encode_slots(held));
@@ -421,6 +449,10 @@ pub enum HostRequest {
     Compactor(HostRequestCompactor),
 }
 
+impl HostRequest {
+    pub const TAGS: &[&str] = &["event", "state", "tool", "seen", "compactor"];
+}
+
 impl Shape for HostRequest {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
@@ -578,6 +610,18 @@ pub enum LiveFrame {
     Held(LiveFrameHeld),
     Released(LiveFrameReleased),
     ToolCancelled(LiveFrameToolCancelled),
+}
+
+impl LiveFrame {
+    pub const TAGS: &[&str] = &[
+        "stepStarted",
+        "stepSnapshot",
+        "attemptReset",
+        "retry",
+        "held",
+        "released",
+        "toolCancelled",
+    ];
 }
 
 impl Shape for LiveFrame {

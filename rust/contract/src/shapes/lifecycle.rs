@@ -30,6 +30,28 @@ pub enum TraceEntry {
     Notice(TraceEntryNotice),
 }
 
+impl TraceEntry {
+    pub const TAGS: &[&str] = &[
+        "skip",
+        "held",
+        "released",
+        "admitted",
+        "kept",
+        "attempt",
+        "metered",
+        "billing",
+        "failure",
+        "settled",
+        "gateFailed",
+        "retry",
+        "limits",
+        "threw",
+        "served",
+        "stopped",
+        "notice",
+    ];
+}
+
 impl Shape for TraceEntry {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;

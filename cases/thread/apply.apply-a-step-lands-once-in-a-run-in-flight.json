@@ -111,7 +111,7 @@
 	},
 	"expected": {
 		"thread": {
-			"version": 1,
+			"version": 2,
 			"id": "t1",
 			"title": "",
 			"createdAt": 0,

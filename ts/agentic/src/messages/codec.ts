@@ -95,19 +95,13 @@ function cleanId(wireId: string): string {
 	return id.length === 0 ? "call" : id;
 }
 
-/** A block id per wire id; ids needing no change keep theirs. */
+/** First occurrence fixes each wire id's block id. */
 function blockIds(history: readonly Turn[]): Map<string, string> {
 	const wireIds = history.flatMap((turn) =>
 		turn.role === "step" ? turn.parts.flatMap((part) => (part.kind === "call" ? [part.wireId] : [])) : [],
 	);
 	const mapped = new Map<string, string>();
 	const taken = new Set<string>();
-	for (const wireId of wireIds) {
-		if (wireId.length > 0 && cleanId(wireId) === wireId && !mapped.has(wireId)) {
-			mapped.set(wireId, wireId);
-			taken.add(wireId);
-		}
-	}
 	for (const wireId of wireIds) {
 		if (mapped.has(wireId)) continue;
 		const base = cleanId(wireId);

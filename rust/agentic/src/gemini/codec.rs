@@ -15,8 +15,8 @@ use crate::loose::{
     amount_at, error_body, errored, items_at, number_at, object_at, object_of, text_at, text_or,
 };
 use crate::native::{
-    ChunkReader, Host, HostStatus, Json, ReplyStream, arguments_of, assembled, current_turn_from,
-    schema_prompt, serving_events, stream_failure, system_texts, wire_error,
+    ChunkReader, Host, HostStatus, Json, ReplyStream, arguments_of, assembled, schema_prompt,
+    serving_events, stream_failure, system_texts, wire_error,
 };
 use crate::schema_projection::strict_schema;
 
@@ -105,8 +105,8 @@ fn text_part(text: &str) -> Value {
     object_of(vec![("text", Value::from(text))])
 }
 
-/// First unsigned current call gets sentinel.
-fn step_contents(step: &TurnStep, request: &CanonicalRequest, current: bool) -> Vec<Value> {
+/// Each step's first unsigned call gets the sentinel.
+fn step_contents(step: &TurnStep, request: &CanonicalRequest) -> Vec<Value> {
     let sent = readable(step, request);
     let signature_of = |anchor: &str| -> Option<&str> {
         if !sent {
@@ -153,7 +153,6 @@ fn step_contents(step: &TurnStep, request: &CanonicalRequest, current: bool) -> 
         .iter()
         .position(|part| part.get("functionCall").is_some());
     if let Some(first) = first
-        && current
         && let Value::Object(call) = &mut parts[first]
         && call.get("thoughtSignature").is_none()
     {
@@ -190,12 +189,11 @@ fn step_contents(step: &TurnStep, request: &CanonicalRequest, current: bool) -> 
 }
 
 fn contents_of(request: &CanonicalRequest) -> Vec<Value> {
-    let current = current_turn_from(&request.history);
     let mut out = Vec::new();
-    for (at, turn) in request.history.iter().enumerate() {
+    for turn in &request.history {
         match turn {
             Turn::User(user) => out.push(content("user", vec![text_part(&user.text)])),
-            Turn::Step(step) => out.extend(step_contents(step, request, at >= current)),
+            Turn::Step(step) => out.extend(step_contents(step, request)),
         }
     }
     if let Some(state) = &request.state {

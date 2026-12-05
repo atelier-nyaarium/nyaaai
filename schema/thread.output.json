@@ -464,8 +464,11 @@
 				"files": {
 					"type": "string"
 				},
-				"note": {
-					"type": "string"
+				"reminders": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.output.json#/$defs/StoredReminder"
+					}
 				},
 				"startsRun": {
 					"type": "boolean"
@@ -862,6 +865,47 @@
 			],
 			"additionalProperties": false
 		},
+		"FrontSentEntry": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "frontSent"
+				},
+				"id": {
+					"type": "string"
+				},
+				"at": {
+					"type": "number"
+				},
+				"runId": {
+					"type": "string"
+				},
+				"front": {
+					"type": "string"
+				},
+				"fixed": {
+					"type": "string"
+				},
+				"history": {
+					"type": "string"
+				},
+				"lifetimeMs": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"at",
+				"runId",
+				"front",
+				"fixed",
+				"history",
+				"lifetimeMs"
+			],
+			"additionalProperties": false
+		},
 		"CustomEntry": {
 			"type": "object",
 			"properties": {
@@ -946,6 +990,9 @@
 					"$ref": "#/$defs/RewindEntry"
 				},
 				{
+					"$ref": "#/$defs/FrontSentEntry"
+				},
+				{
 					"$ref": "#/$defs/CustomEntry"
 				},
 				{
@@ -982,7 +1029,7 @@
 			"properties": {
 				"version": {
 					"type": "number",
-					"const": 1
+					"const": 2
 				},
 				"id": {
 					"type": "string"
