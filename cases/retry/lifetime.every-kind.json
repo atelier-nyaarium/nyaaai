@@ -65,6 +65,10 @@
 			{
 				"notice": "historyDropped",
 				"lifetime": "midTurn"
+			},
+			{
+				"notice": "contextLength",
+				"lifetime": "outcome"
 			}
 		]
 	}

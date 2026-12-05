@@ -1,0 +1,174 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.branch",
+	"name": "kind-frontSent",
+	"input": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "frontSent",
+					"id": "k",
+					"at": 5,
+					"runId": "r1",
+					"front": "front-a",
+					"fixed": "fixed-a",
+					"history": "history-a",
+					"lifetimeMs": 300000
+				}
+			]
+		},
+		"events": [],
+		"rows": [
+			"st1",
+			"k"
+		]
+	},
+	"expected": {
+		"branches": [
+			{
+				"row": "st1",
+				"thread": {
+					"version": 2,
+					"id": "b1",
+					"title": "",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "st1",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 4,
+							"end": "done",
+							"from": "t1"
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "st1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "st1"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"row": "k",
+				"thread": {
+					"version": 2,
+					"id": "b1",
+					"title": "",
+					"createdAt": 99,
+					"lastActivity": 99,
+					"branchedFrom": {
+						"thread": "t1",
+						"entry": "k",
+						"root": "t1"
+					},
+					"runs": [
+						{
+							"id": "r1",
+							"startedAt": 1,
+							"settledAt": 4,
+							"end": "done",
+							"from": "t1"
+						}
+					],
+					"entries": [
+						{
+							"kind": "message",
+							"id": "m1",
+							"at": 1,
+							"runId": "r1",
+							"text": "m1",
+							"startsRun": true
+						},
+						{
+							"kind": "step",
+							"id": "st1",
+							"at": 2,
+							"runId": "r1",
+							"producer": {
+								"entry": "main",
+								"label": "Main",
+								"kind": "openrouter",
+								"model": "m/one"
+							},
+							"parts": [
+								{
+									"kind": "text",
+									"text": "st1"
+								}
+							]
+						}
+					]
+				}
+			}
+		]
+	}
+}

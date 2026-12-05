@@ -1,0 +1,427 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "a-landed-write-outlives-what-comes-after-it",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "write",
+							"description": "The write tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": [
+							{
+								"kind": "value",
+								"value": "one",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"a"
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": "two",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"b"
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": "three",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"c"
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": "four"
+							},
+							{
+								"kind": "value",
+								"value": "five",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"e"
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": "six",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"f"
+									]
+								}
+							}
+						]
+					}
+				],
+				"answered": []
+			}
+		],
+		"calls": [
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "replace",
+						"outcome": {
+							"status": "refused",
+							"error": {
+								"code": "undone",
+								"message": "Refused: undone.",
+								"fix": "Ask the person."
+							}
+						}
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"settled": {
+						"kind": "answer",
+						"outcome": {
+							"status": "refused",
+							"error": {
+								"code": "late",
+								"message": "Refused: late.",
+								"fix": "Ask the person."
+							}
+						}
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"settled": {
+						"kind": "throw",
+						"message": "The ledger broke."
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"settled": {
+						"kind": "note",
+						"note": "Saved to the ledger."
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "wipe"
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"settled": {
+						"kind": "wipe"
+					}
+				}
+			}
+		]
+	},
+	"expected": {
+		"mounts": [
+			[]
+		],
+		"descriptors": [
+			{
+				"name": "write",
+				"description": "The write tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"source": "case",
+				"outputSchema": {}
+			}
+		],
+		"listings": [
+			{
+				"name": "write",
+				"description": "The write tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				}
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "undone",
+						"message": "Refused: undone.",
+						"fix": "Ask the person."
+					},
+					"effect": {
+						"kind": "written",
+						"files": [
+							"a"
+						]
+					}
+				},
+				"rendered": {
+					"text": "Refused: undone. Fix: Ask the person.\n\nWritten before the failure: a.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "late",
+						"message": "Refused: late.",
+						"fix": "Ask the person."
+					},
+					"effect": {
+						"kind": "written",
+						"files": [
+							"b"
+						]
+					}
+				},
+				"rendered": {
+					"text": "Refused: late. Fix: Ask the person.\n\nWritten before the failure: b.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "failed",
+					"error": {
+						"code": "hostFailed",
+						"message": "write could not run: The ledger broke.",
+						"fix": "End your turn and report it."
+					},
+					"effect": {
+						"kind": "written",
+						"files": [
+							"c"
+						]
+					}
+				},
+				"rendered": {
+					"text": "write could not run: The ledger broke. Fix: End your turn and report it.\n\nWritten before the failure: c.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "four",
+					"note": "Saved to the ledger."
+				},
+				"rendered": {
+					"text": "four\n\nSaved to the ledger.",
+					"isError": false
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "five",
+					"effect": {
+						"kind": "written",
+						"files": [
+							"e"
+						]
+					}
+				},
+				"rendered": {
+					"text": "five",
+					"isError": false,
+					"structured": {
+						"output": "five"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "six",
+					"effect": {
+						"kind": "written",
+						"files": [
+							"f"
+						]
+					}
+				},
+				"rendered": {
+					"text": "six",
+					"isError": false,
+					"structured": {
+						"output": "six"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			}
+		]
+	}
+}

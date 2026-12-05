@@ -9,7 +9,8 @@ use nyaaai_contract::shapes::thread::{
 use nyaaai_contract::shapes::usage::Cost;
 
 use super::entries::{
-    call_key, entry_id, entry_run, is_known, known_entries, rewound_runs, standing_of, step_calls,
+    call_key, entry_id, entry_run, is_known, known_entries, rewound_runs, rules_of, standing_of,
+    step_calls,
 };
 
 fn add_tokens(left: Option<&StepTokens>, right: Option<&StepTokens>) -> Option<StepTokens> {
@@ -46,12 +47,24 @@ fn add_cost(left: Option<&Cost>, right: Option<&Cost>) -> Option<Cost> {
 }
 
 /// What a row cost.
-fn spend_of(entry: &Entry) -> Option<Spend> {
+pub fn spend_of(entry: &Entry) -> Option<Spend> {
+    if !rules_of(entry).spend {
+        return None;
+    }
     let (tokens, cost) = match is_known(entry)? {
         KnownEntry::Step(held) => (&held.tokens, &held.cost),
         KnownEntry::Usage(held) => (&held.tokens, &held.cost),
         KnownEntry::Summary(held) => (&held.tokens, &held.cost),
-        _ => return None,
+        KnownEntry::Message(_)
+        | KnownEntry::TurnEnd(_)
+        | KnownEntry::Notice(_)
+        | KnownEntry::Skipped(_)
+        | KnownEntry::Rotation(_)
+        | KnownEntry::RestoredRead(_)
+        | KnownEntry::Rewind(_)
+        | KnownEntry::FrontSent(_)
+        | KnownEntry::Custom(_)
+        | KnownEntry::Damaged(_) => unreachable!("no other kind is paid for"),
     };
     Some(Spend {
         tokens: tokens.clone(),

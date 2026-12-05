@@ -343,7 +343,7 @@
 						"fix": "Match the input schema of ask."
 					},
 					"result": {
-						"text": "question: expected string. Match the input schema of ask.",
+						"text": "question: expected string. Fix: Match the input schema of ask.",
 						"isError": true
 					}
 				}
@@ -401,7 +401,7 @@
 						{
 							"role": "tool",
 							"tool_call_id": "call_0",
-							"content": "question: expected string. Match the input schema of ask."
+							"content": "question: expected string. Fix: Match the input schema of ask."
 						}
 					],
 					"stream": true,
@@ -611,7 +611,7 @@
 								"fix": "Match the input schema of ask."
 							},
 							"result": {
-								"text": "question: expected string. Match the input schema of ask.",
+								"text": "question: expected string. Fix: Match the input schema of ask.",
 								"isError": true
 							}
 						}

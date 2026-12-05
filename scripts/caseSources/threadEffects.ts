@@ -99,7 +99,21 @@ export const effectCases: CaseSource[] = [
 		]),
 		settled("r1", 20),
 	]),
-	effects("a-write-leaves-in-view-what-it-says-the-model-sees", [
+	effects("pages-of-one-hash-through-the-end-make-a-file-whole", [
+		...opened(1, 1),
+		...acts(1, 2, [
+			seen("f", 11, 20, { hash: "f1", end: true }),
+			seen("f", 1, 12, { hash: "f1" }),
+			seen("g", 1, 10, { hash: "g1" }),
+			seen("g", 11, 20, { hash: "g2", end: true }),
+			seen("k", 1, 10, { hash: "k1" }),
+			seen("k", 12, 20, { hash: "k1", end: true }),
+			seen("m", 1, 10, { hash: "m1" }),
+			seen("m", 11, 20, { hash: "m1" }),
+		]),
+		settled("r1", 20),
+	]),
+	effects("a-failed-write-takes-out-of-view-what-a-write-left-there", [
 		...opened(1, 1),
 		...acts(1, 2, [
 			whole("f", "f1"),

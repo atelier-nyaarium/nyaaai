@@ -27,7 +27,9 @@ use nyaaai_contract::json::{Object, Record, Value, stringify_json};
 use nyaaai_contract::model_registry::ModelRegistry;
 use nyaaai_contract::order::compare_text;
 use nyaaai_contract::provider_list::ProviderList;
-use nyaaai_contract::shapes::model::{ModelRow, ModelStatus, ModelUse, ModelView};
+use nyaaai_contract::shapes::model::{
+    ModelRow, ModelStatus, ModelUse, ModelView, ModelViewPrice, Price, PriceTier,
+};
 use nyaaai_contract::shapes::provider::{
     Disposition, EntryFields, KeyState, KeyStateOk, Limits, ProviderEntry, ProviderKindName,
     ProviderPlan,
@@ -153,6 +155,26 @@ struct HostedCatalog {
     name: ProviderKindName,
     rows: Arc<ScriptedModelRegistry>,
     prompt_limits: Record<i64>,
+    prompt_tiers: Record<Vec<i64>>,
+}
+
+/// One and two dollars a million tokens, in every tier.
+fn priced_at(tiers: &[i64]) -> ModelViewPrice {
+    ModelViewPrice::Price(Price {
+        prompt: (1.0, 1.0),
+        completion: (2.0, 2.0),
+        tiers: tiers
+            .iter()
+            .map(|min_prompt_tokens| PriceTier {
+                min_prompt_tokens: *min_prompt_tokens as f64,
+                prompt: 1.0,
+                completion: 2.0,
+                cache_read: None,
+                cache_write: None,
+                cache_write1h: None,
+            })
+            .collect(),
+    })
 }
 
 impl EntryCatalog for HostedCatalog {
@@ -167,10 +189,22 @@ impl EntryCatalog for HostedCatalog {
             Ok(rows
                 .iter()
                 .filter(|row| row.bindings.get(self.name.as_str()).is_some())
-                .map(|row| ModelView {
-                    status: ModelStatus::Ok,
-                    prompt_limit: self.prompt_limits.get(&row.key).map(|held| *held as f64),
-                    ..unknown_view(row)
+                .map(|row| {
+                    let keyed = format!("{} {}", self.name.as_str(), row.key);
+                    ModelView {
+                        status: ModelStatus::Ok,
+                        prompt_limit: self
+                            .prompt_limits
+                            .get(&keyed)
+                            .or_else(|| self.prompt_limits.get(&row.key))
+                            .map(|held| *held as f64),
+                        price: self
+                            .prompt_tiers
+                            .get(&keyed)
+                            .or_else(|| self.prompt_tiers.get(&row.key))
+                            .map(|tiers| priced_at(tiers)),
+                        ..unknown_view(row)
+                    }
                 })
                 .collect())
         })
@@ -190,8 +224,10 @@ pub(super) struct Script {
     states: Mutex<HashMap<&'static str, KeyState>>,
     catalogs: Mutex<Vec<Arc<dyn EntryCatalog>>>,
     registry: Arc<ScriptedModelRegistry>,
-    /// By row key.
+    /// By kind and row key, else by row key.
     prompt_limits: Record<i64>,
+    /// Each price tier's first prompt token, keyed as `prompt_limits`.
+    prompt_tiers: Record<Vec<i64>>,
 }
 
 impl Script {
@@ -199,12 +235,14 @@ impl Script {
     pub(super) fn new(
         registry: &Arc<ScriptedModelRegistry>,
         prompt_limits: Record<i64>,
+        prompt_tiers: Record<Vec<i64>>,
     ) -> Arc<Self> {
         Arc::new(Self {
             states: Mutex::default(),
             catalogs: Mutex::default(),
             registry: Arc::clone(registry),
             prompt_limits,
+            prompt_tiers,
         })
     }
 }
@@ -302,6 +340,7 @@ impl ProviderKind for Kind {
                 name: self.real.kind(),
                 rows: Arc::clone(&self.script.registry),
                 prompt_limits: self.script.prompt_limits.clone(),
+                prompt_tiers: self.script.prompt_tiers.clone(),
             }),
         };
         locked(&self.script.catalogs).push(Arc::clone(&made));
@@ -493,7 +532,7 @@ async fn play(input: EngineRunInput) -> Outcome<EngineRunResult> {
         seen: Mutex::default(),
         hold: Mutex::default(),
     });
-    let script = Script::new(&registry, Record::default());
+    let script = Script::new(&registry, Record::default(), Record::default());
     let host = KindDeps {
         runtime: runtime(),
         fetch: net.clone(),

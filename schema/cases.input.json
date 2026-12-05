@@ -25047,6 +25047,28 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"const": "answered"
+						},
+						"tool": {
+							"type": "string"
+						},
+						"nth": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"kind",
+						"tool",
+						"nth"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
 							"const": "state"
 						},
 						"nth": {
@@ -25709,6 +25731,20 @@
 						"maximum": 9007199254740991
 					}
 				},
+				"promptTiers": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						}
+					}
+				},
 				"exchanges": {
 					"type": "array",
 					"items": {
@@ -25756,7 +25792,70 @@
 							"additionalProperties": {
 								"type": "array",
 								"items": {
-									"$ref": "conversation.input.json#/$defs/ToolAnswer"
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"kind": {
+													"type": "string",
+													"const": "value"
+												},
+												"value": {},
+												"effect": {
+													"$ref": "thread.input.json#/$defs/CallEffect"
+												},
+												"note": {
+													"type": "string"
+												},
+												"slots": {
+													"$ref": "thread.input.json#/$defs/Slots"
+												}
+											},
+											"required": [
+												"kind",
+												"value"
+											]
+										},
+										{
+											"type": "object",
+											"properties": {
+												"kind": {
+													"type": "string",
+													"const": "failure"
+												},
+												"error": {
+													"$ref": "tool.input.json#/$defs/ToolFailure"
+												},
+												"effect": {
+													"$ref": "thread.input.json#/$defs/CallEffect"
+												},
+												"slots": {
+													"$ref": "thread.input.json#/$defs/Slots"
+												}
+											},
+											"required": [
+												"kind",
+												"error"
+											]
+										},
+										{
+											"type": "object",
+											"properties": {
+												"kind": {
+													"type": "string",
+													"const": "throw"
+												},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"kind",
+												"message"
+											]
+										}
+									],
+									"x-tag": "kind"
 								}
 							}
 						},
@@ -25941,6 +26040,20 @@
 						"maximum": 9007199254740991
 					}
 				},
+				"promptTiers": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						}
+					}
+				},
 				"exchanges": {
 					"type": "array",
 					"items": {
@@ -26020,6 +26133,592 @@
 				"requests",
 				"result",
 				"thread"
+			]
+		},
+		"ToolHostScripted": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "value"
+						},
+						"value": {},
+						"effect": {
+							"$ref": "thread.input.json#/$defs/CallEffect"
+						},
+						"note": {
+							"type": "string"
+						},
+						"slots": {
+							"$ref": "thread.input.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"value"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "failure"
+						},
+						"error": {
+							"$ref": "tool.input.json#/$defs/ToolFailure"
+						},
+						"effect": {
+							"$ref": "thread.input.json#/$defs/CallEffect"
+						},
+						"slots": {
+							"$ref": "thread.input.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"error"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "throw"
+						},
+						"message": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"ToolHostTool": {
+			"type": "object",
+			"properties": {
+				"listing": {
+					"$ref": "conversation.input.json#/$defs/ToolListing"
+				},
+				"outputSchema": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"readOnly": {
+					"type": "boolean",
+					"const": true
+				},
+				"rules": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"message": {
+								"type": "string"
+							},
+							"key": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"message",
+							"key"
+						]
+					}
+				},
+				"answers": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ToolHostScripted"
+					}
+				}
+			},
+			"required": [
+				"listing",
+				"outputSchema",
+				"answers"
+			]
+		},
+		"ToolHostMount": {
+			"type": "object",
+			"properties": {
+				"source": {
+					"type": "string"
+				},
+				"tools": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ToolHostTool"
+					}
+				},
+				"answered": {
+					"type": "array",
+					"items": {
+						"$ref": "conversation.input.json#/$defs/ToolListing"
+					}
+				},
+				"readOnly": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"source",
+				"tools",
+				"answered"
+			]
+		},
+		"ToolHostAround": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "next"
+						},
+						"times": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						},
+						"input": {}
+					},
+					"required": [
+						"kind",
+						"times"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "replace"
+						},
+						"outcome": {
+							"$ref": "tool.input.json#/$defs/ToolOutcome"
+						}
+					},
+					"required": [
+						"kind",
+						"outcome"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "throw"
+						},
+						"message": {
+							"type": "string"
+						},
+						"next": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"kind",
+						"message",
+						"next"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "keep"
+						},
+						"outcome": {
+							"$ref": "tool.input.json#/$defs/ToolOutcome"
+						}
+					},
+					"required": [
+						"kind",
+						"outcome"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "wipe"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"ToolHostPorts": {
+			"type": "object",
+			"properties": {
+				"resolve": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "bind"
+								},
+								"cancelled": {
+									"type": "boolean",
+									"const": true
+								},
+								"unmount": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 9007199254740991
+								}
+							},
+							"required": [
+								"kind"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "refuse"
+								},
+								"error": {
+									"$ref": "tool.input.json#/$defs/ToolFailure"
+								}
+							},
+							"required": [
+								"kind",
+								"error"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "throw"
+								},
+								"message": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"kind",
+								"message"
+							]
+						}
+					],
+					"x-tag": "kind"
+				},
+				"admit": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "refuse"
+								},
+								"error": {
+									"$ref": "tool.input.json#/$defs/ToolFailure"
+								}
+							},
+							"required": [
+								"kind",
+								"error"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "throw"
+								},
+								"message": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"kind",
+								"message"
+							]
+						}
+					],
+					"x-tag": "kind"
+				},
+				"around": {
+					"$ref": "#/$defs/ToolHostAround"
+				},
+				"settled": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "note"
+								},
+								"note": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"kind",
+								"note"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "answer"
+								},
+								"outcome": {
+									"$ref": "tool.input.json#/$defs/ToolOutcome"
+								}
+							},
+							"required": [
+								"kind",
+								"outcome"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "throw"
+								},
+								"message": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"kind",
+								"message"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"const": "wipe"
+								}
+							},
+							"required": [
+								"kind"
+							]
+						}
+					],
+					"x-tag": "kind"
+				}
+			}
+		},
+		"ToolHostCall": {
+			"type": "object",
+			"properties": {
+				"tool": {
+					"type": "string"
+				},
+				"input": {},
+				"restores": {
+					"type": "boolean",
+					"const": true
+				},
+				"room": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"shown": {
+					"$ref": "conversation.input.json#/$defs/ToolListing"
+				},
+				"ports": {
+					"$ref": "#/$defs/ToolHostPorts"
+				}
+			},
+			"required": [
+				"tool",
+				"input"
+			]
+		},
+		"ToolHostRun": {
+			"type": "object",
+			"properties": {
+				"input": {},
+				"room": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"restores": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"input",
+				"restores"
+			]
+		},
+		"ToolHostAnswer": {
+			"type": "object",
+			"properties": {
+				"outcome": {
+					"$ref": "tool.input.json#/$defs/ToolOutcome"
+				},
+				"rendered": {
+					"type": "object",
+					"properties": {
+						"text": {
+							"type": "string"
+						},
+						"isError": {
+							"type": "boolean"
+						},
+						"structured": {
+							"type": "object",
+							"propertyNames": {
+								"type": "string"
+							},
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"text",
+						"isError"
+					]
+				},
+				"ports": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"resolve",
+							"admit",
+							"around",
+							"run",
+							"settled",
+							"release"
+						]
+					}
+				},
+				"runs": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ToolHostRun"
+					}
+				},
+				"late": {
+					"$ref": "tool.input.json#/$defs/ToolOutcome"
+				}
+			},
+			"required": [
+				"outcome",
+				"rendered",
+				"ports",
+				"runs"
+			]
+		},
+		"ToolHostRunInput": {
+			"type": "object",
+			"properties": {
+				"maxInputBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"mounts": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ToolHostMount"
+					}
+				},
+				"calls": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ToolHostCall"
+					}
+				}
+			},
+			"required": [
+				"mounts",
+				"calls"
+			]
+		},
+		"ToolHostRunResult": {
+			"type": "object",
+			"properties": {
+				"mounts": {
+					"type": "array",
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"tool": {
+									"type": "string"
+								},
+								"code": {
+									"type": "string"
+								},
+								"issues": {
+									"type": "array",
+									"items": {
+										"type": "string"
+									}
+								}
+							},
+							"required": [
+								"tool",
+								"code"
+							]
+						}
+					}
+				},
+				"descriptors": {
+					"type": "array",
+					"items": {
+						"$ref": "tool.input.json#/$defs/ToolDescriptor"
+					}
+				},
+				"listings": {
+					"type": "array",
+					"items": {
+						"$ref": "conversation.input.json#/$defs/ToolListing"
+					}
+				},
+				"calls": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ToolHostAnswer"
+					}
+				}
+			},
+			"required": [
+				"mounts",
+				"descriptors",
+				"listings",
+				"calls"
 			]
 		},
 		"RotationWindowInput": {
@@ -26312,6 +27011,100 @@
 			},
 			"required": [
 				"chunks"
+			]
+		},
+		"RotationCutInput": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"text": {
+								"type": "string"
+							},
+							"room": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							}
+						},
+						"required": [
+							"text",
+							"room"
+						]
+					}
+				}
+			},
+			"required": [
+				"rows"
+			]
+		},
+		"RotationCutResult": {
+			"type": "object",
+			"properties": {
+				"cuts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"text": {
+								"type": "string"
+							},
+							"shown": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							}
+						},
+						"required": [
+							"text",
+							"shown"
+						]
+					}
+				}
+			},
+			"required": [
+				"cuts"
+			]
+		},
+		"RotationRoomsInput": {
+			"type": "object",
+			"properties": {
+				"lengths": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				},
+				"left": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"lengths",
+				"left"
+			]
+		},
+		"RotationRoomsResult": {
+			"type": "object",
+			"properties": {
+				"rooms": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				}
+			},
+			"required": [
+				"rooms"
 			]
 		}
 	}

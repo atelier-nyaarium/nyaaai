@@ -55,7 +55,7 @@ function writtenFiles(runs: readonly HistoryRun[]): string[] {
 	for (const run of runs) {
 		for (const step of run.steps) {
 			for (const part of step.parts) {
-				if (part.kind !== "call" || part.isError || part.effect?.kind !== "written") continue;
+				if (part.kind !== "call" || part.effect?.kind !== "written") continue;
 				for (const file of part.effect.files) if (!files.includes(file)) files.push(file);
 			}
 		}

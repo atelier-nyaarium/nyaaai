@@ -28,6 +28,10 @@ export const ToolListing = z.object({
 	restores: z.literal(true).exactOptional(),
 	/** A read the engine runs again after every compaction. */
 	pinned: z.literal(true).exactOptional(),
+	/** The engine answers a call with the live tool list. */
+	searches: z.literal(true).exactOptional(),
+	/** A call makes the next request take the live tool list; the engine answers it. */
+	reloads: z.literal(true).exactOptional(),
 });
 export type ToolListing = z.infer<typeof ToolListing>;
 
@@ -80,10 +84,14 @@ export const ToolCall = z.object({
 	stepId: z.string(),
 	index: z.int().min(0),
 	tool: z.string(),
-	/** Checked against the listing's schema. */
+	/** Parsed; the host checks it against the tool's schema. */
 	input: z.unknown(),
 	/** A read run again after a compaction; no step asked for it. */
 	restores: z.literal(true).exactOptional(),
+	/** Characters its answer may fill; a longer one is stored cut. */
+	room: z.int().min(0).exactOptional(),
+	/** Fingerprint of the tool as the caller was shown it. A host refuses one that differs. */
+	shape: z.string().exactOptional(),
 });
 export type ToolCall = z.infer<typeof ToolCall>;
 

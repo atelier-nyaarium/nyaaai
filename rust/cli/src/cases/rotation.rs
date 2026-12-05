@@ -1,6 +1,7 @@
 use nyaaai_agentic::conversation::budget::{
     Budget, SizedView, TokenEstimator, budget_of, floating_tokens_of, tightest, window_of,
 };
+use nyaaai_agentic::conversation::results::{cut_text, shared_rooms};
 use nyaaai_agentic::conversation::rotation::{
     cap_summary_to_budget, chunks_of, merge_coverage, plan_rotation, same_coverage,
 };
@@ -101,4 +102,28 @@ pub fn chunks(input: RotationChunksInput) -> Outcome<RotationChunksResult> {
     Ok(RotationChunksResult {
         chunks: chunks_of(&input.text, input.max_chars),
     })
+}
+
+pub fn cut(input: RotationCutInput) -> Outcome<RotationCutResult> {
+    let cuts = input
+        .rows
+        .iter()
+        .map(|row| {
+            let made = cut_text(&row.text, row.room as usize);
+            RotationCutResultCutsItem {
+                text: made.text.into_owned(),
+                shown: made.shown as u64,
+            }
+        })
+        .collect();
+    Ok(RotationCutResult { cuts })
+}
+
+pub fn rooms(input: RotationRoomsInput) -> Outcome<RotationRoomsResult> {
+    let lengths: Vec<usize> = input.lengths.iter().map(|each| *each as usize).collect();
+    let rooms = shared_rooms(&lengths, input.left as usize)
+        .into_iter()
+        .map(|each| each as u64)
+        .collect();
+    Ok(RotationRoomsResult { rooms })
 }

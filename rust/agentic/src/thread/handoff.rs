@@ -82,9 +82,6 @@ fn written_files(runs: &[HistoryRun]) -> Vec<String> {
             let Some(CallEffect::Written(written)) = &call.effect else {
                 continue;
             };
-            if call.is_error {
-                continue;
-            }
             for file in &written.files {
                 if !files.contains(file) {
                     files.push(file.clone());

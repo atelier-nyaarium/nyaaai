@@ -1,0 +1,161 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "kind-message",
+	"input": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "k",
+					"at": 5,
+					"text": "k"
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "message",
+						"id": "d",
+						"runId": "r1"
+					}
+				}
+			]
+		},
+		"events": [
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "entry",
+					"id": "k"
+				},
+				"name": "n",
+				"value": 1
+			},
+			{
+				"kind": "message",
+				"id": "k2",
+				"at": 6,
+				"text": "k2"
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 7
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 6,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "message",
+					"id": "k",
+					"at": 5,
+					"text": "k",
+					"slots": {
+						"n": 1
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "message",
+						"id": "d",
+						"runId": "r1"
+					}
+				},
+				{
+					"kind": "message",
+					"id": "k2",
+					"at": 6,
+					"text": "k2"
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 2,
+				"refusal": "damaged"
+			}
+		]
+	}
+}

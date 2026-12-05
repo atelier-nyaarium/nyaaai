@@ -97,11 +97,8 @@
 			"answers": {
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "one",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one"
 					}
 				]
 			},

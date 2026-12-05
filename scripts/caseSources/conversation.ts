@@ -84,7 +84,7 @@ export const calls = (...each: Array<[string, string]>): Json =>
 
 const ends = (reason: string): Json => sse([frame(text("Part of")), frame(finish(reason, USAGE)), DONE_TEXT]);
 
-export const ok = (result: string): Json => ({ status: "ok", result: { text: result, isError: false } });
+export const ok = (result: string): Json => ({ kind: "value", value: result });
 
 export const send = (message: string, deadlineMs?: number): Json => ({
 	kind: "send",
@@ -96,6 +96,7 @@ const judge: Json = { kind: "send", message: { text: "Judge it." }, answer: VERD
 
 export const onStore = (event: string, nth = 1) => ({ kind: "store", event, nth });
 export const onTool = (tool: string, nth = 1) => ({ kind: "tool", tool, nth });
+const onAnswered = (tool: string, nth = 1) => ({ kind: "answered", tool, nth });
 const onState = (nth = 1) => ({ kind: "state", nth });
 const onSeen = (nth = 1) => ({ kind: "seen", nth });
 export const onLive = (frameKind: string, nth = 1) => ({ kind: "live", frame: frameKind, nth });
@@ -167,7 +168,7 @@ export const conversationCases: CaseSource[] = [
 		],
 		host: { answers: { read: [ok("one"), ok("two")], write: [ok("written")] }, states: [] },
 	}),
-	run("run-the-engine-refuses-bad-calls-and-tells-the-model", {
+	run("run-bad-calls-are-refused-and-the-model-is-told", {
 		exchanges: [calls(["nope", "{}"], ["read", "{"], ["read", '{"path":3}']), says("Sorry.")],
 	}),
 
@@ -276,10 +277,17 @@ export const conversationCases: CaseSource[] = [
 		exchanges: [calls(["read", PATH_A], ["read", "{"], ["read", '{"path":"b"}']), says("Done.")],
 		host: { answers: { read: [ok("one"), ok("two")] }, states: [] },
 	}),
-	run("run-a-stop-while-a-group-waits-keeps-the-answer-that-came", {
+	run("run-a-stop-while-a-group-is-asked-cuts-off-every-member", {
 		exchanges: [TWO_READS],
 		host: { answers: { read: [ok("one"), ok("two")] }, states: [] },
 		hooks: [hook(onTool("read", 2), interrupt)],
+	}),
+	run("run-an-answer-that-came-before-the-deadline-lands-beside-a-hung-one", {
+		exchanges: [TWO_READS],
+		host: { answers: { read: [ok("one")] }, states: [] },
+		steps: [send("Read both.", 1000)],
+		hooks: [hook(onAnswered("read"), advance(2000))],
+		faults: [fault(onTool("read", 2), "hang")],
 	}),
 
 	run("run-a-state-that-never-answers-ends-at-an-interrupt", {

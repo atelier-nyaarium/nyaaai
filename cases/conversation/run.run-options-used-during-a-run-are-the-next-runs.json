@@ -125,11 +125,8 @@
 			"answers": {
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "one",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one"
 					}
 				]
 			},
@@ -401,7 +398,9 @@
 					"tool": "read",
 					"input": {
 						"path": "a"
-					}
+					},
+					"room": 159040,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{
@@ -472,6 +471,10 @@
 							"role": "tool",
 							"tool_call_id": "call_0",
 							"content": "one"
+						},
+						{
+							"role": "system",
+							"content": "<system-reminder>\nTools changed since they were listed: 1 removed.\n</system-reminder>"
 						}
 					],
 					"stream": true,
@@ -696,6 +699,10 @@
 						{
 							"role": "user",
 							"content": "Go on."
+						},
+						{
+							"role": "system",
+							"content": "<system-reminder>\nTools changed since they were listed: 1 removed.\n</system-reminder>"
 						}
 					],
 					"stream": true,

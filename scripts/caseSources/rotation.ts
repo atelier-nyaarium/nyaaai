@@ -44,6 +44,18 @@ const chunks = (name: string, text: string, maxChars: number): CaseSource => ({
 	input: { text, maxChars },
 });
 
+const cut = (name: string, rows: Array<[string, number]>): CaseSource => ({
+	kind: "rotation.cut",
+	name: `cut-${name}`,
+	input: { rows: rows.map(([text, room]) => ({ text, room })) },
+});
+
+const rooms = (name: string, lengths: number[], left: number): CaseSource => ({
+	kind: "rotation.rooms",
+	name: `rooms-${name}`,
+	input: { lengths, left },
+});
+
 const budget = (poolTokens: number, keepTokens: number) => ({ poolTokens, keepTokens, summaryTokens: 0 });
 
 const said = (id: string, chars: number) => ({ id, text: id.padEnd(chars, ".") });
@@ -74,6 +86,7 @@ const run = (runId: string, messages: HistoryMessages[], steps: HistoryStep[]): 
 
 const read = (file: string, from: number, to: number): CallEffect => ({ kind: "read", file, from, to });
 const LONG = "x".repeat(200);
+const RESULT = "r".repeat(200);
 
 /** 636 characters. `r1.1/0` is covered by a wider read, `r0.1/0` by a write. */
 const STALE: HistoryRun[] = [
@@ -250,4 +263,16 @@ export const rotationCases: CaseSource[] = [
 	chunks("leading-breaks-make-no-empty-chunk", "\n\n\nabcdefgh", 4),
 	chunks("a-hard-cut-never-splits-a-pair", "\u{1F600}\u{1F600}\u{1F600}", 1),
 	chunks("empty-text-is-one-empty-chunk", "", 8),
+
+	cut("a-text-past-its-room-keeps-a-head-and-the-marker", [
+		[RESULT, 200],
+		[RESULT, 250],
+		[RESULT, 100],
+		[RESULT, 30],
+		[RESULT, 0],
+	]),
+	cut("a-head-never-splits-a-pair", [["\u{1F600}".repeat(60), 101]]),
+
+	rooms("one-long-result-beside-short-ones-stays-whole", [300, 20, 20, 20], 400),
+	rooms("long-results-share-what-the-short-ones-leave", [500, 400, 120, 20], 400),
 ];

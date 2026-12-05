@@ -184,6 +184,8 @@ export const FailureCategory = z.enum([
 	"refused",
 	"notFound",
 	"badRequest",
+	/** The request is larger than the model's window. */
+	"contextLength",
 	/** A host refused thought state another host made. */
 	"replayRejected",
 	"rateLimited",

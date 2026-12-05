@@ -800,10 +800,11 @@ pub enum NoticeKind {
     OutputCut,
     NoModel,
     HistoryDropped,
+    ContextLength,
 }
 
 impl NoticeKind {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::KeyMissing,
         Self::KeyRejected,
         Self::SpendLimit,
@@ -819,6 +820,7 @@ impl NoticeKind {
         Self::OutputCut,
         Self::NoModel,
         Self::HistoryDropped,
+        Self::ContextLength,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -838,6 +840,7 @@ impl NoticeKind {
             Self::OutputCut => "outputCut",
             Self::NoModel => "noModel",
             Self::HistoryDropped => "historyDropped",
+            Self::ContextLength => "contextLength",
         }
     }
 
@@ -862,12 +865,13 @@ impl Shape for NoticeKind {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Disposition {
     Retry(DispositionRetry),
+    Refit(DispositionRefit),
     FallThrough(DispositionFallThrough),
     Stop(DispositionStop),
 }
 
 impl Disposition {
-    pub const TAGS: &[&str] = &["retry", "fallThrough", "stop"];
+    pub const TAGS: &[&str] = &["retry", "refit", "fallThrough", "stop"];
 }
 
 impl Shape for Disposition {
@@ -875,6 +879,7 @@ impl Shape for Disposition {
         let object = shape::object(value, at)?;
         match shape::tag(object, "act", at)? {
             "retry" => DispositionRetry::decode_at(value, at).map(Self::Retry),
+            "refit" => DispositionRefit::decode_at(value, at).map(Self::Refit),
             "fallThrough" => DispositionFallThrough::decode_at(value, at).map(Self::FallThrough),
             "stop" => DispositionStop::decode_at(value, at).map(Self::Stop),
             _ => Err(shape::no_branch(at, "act")),
@@ -884,6 +889,7 @@ impl Shape for Disposition {
     fn encode(&self) -> Value {
         match self {
             Self::Retry(held) => held.encode(),
+            Self::Refit(held) => held.encode(),
             Self::FallThrough(held) => held.encode(),
             Self::Stop(held) => held.encode(),
         }
@@ -905,6 +911,25 @@ impl Shape for DispositionRetry {
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("act", Value::from("retry"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DispositionRefit {}
+
+impl Shape for DispositionRefit {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "act", at, |value, at| {
+            shape::is_text(value, at, "refit")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("act", Value::from("refit"));
         Value::Object(object)
     }
 }

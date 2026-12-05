@@ -2,8 +2,14 @@
 
 use std::collections::HashSet;
 use std::future::Future;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::pin::Pin;
 use std::task::Poll;
+
+/// Tells a listener; what it panics with changes nothing.
+pub fn told(call: impl FnOnce()) {
+    let _ = catch_unwind(AssertUnwindSafe(call));
+}
 
 /// Starts every read at once, in list order, and answers in list order.
 pub async fn join_all<F: Future>(reads: impl IntoIterator<Item = F>) -> Vec<F::Output> {

@@ -24,6 +24,8 @@ export function dispositionOf(failure: Failure, view: ModelView | undefined): Di
 		case "badRequest":
 		case "replayRejected":
 			return { act: "stop", notice: "badRequest" };
+		case "contextLength":
+			return { act: "refit" };
 		// Retry-After spends budget.
 		case "outOfCredit":
 			return failure.retryAfterMs === undefined ? { act: "fallThrough", notice: "spendLimit" } : { act: "retry" };
@@ -64,6 +66,7 @@ export function skipReasonOf(failure: Failure): SkipReason {
 			return "model";
 		case "refused":
 		case "badRequest":
+		case "contextLength":
 		case "replayRejected":
 		case "rateLimited":
 		case "unavailable":

@@ -1,0 +1,195 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "kind-rotation",
+	"input": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "rotation",
+					"id": "k",
+					"at": 5,
+					"runId": "r1",
+					"covers": {
+						"runs": [],
+						"steps": [
+							{
+								"runId": "r1",
+								"stepId": "st1"
+							}
+						],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "rotation",
+						"id": "d",
+						"runId": "r1"
+					}
+				}
+			]
+		},
+		"events": [
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "entry",
+					"id": "k"
+				},
+				"name": "n",
+				"value": 1
+			},
+			{
+				"kind": "rotation",
+				"id": "k2",
+				"runId": "r1",
+				"at": 6,
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				}
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 7
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "rotation",
+					"id": "k",
+					"at": 5,
+					"runId": "r1",
+					"covers": {
+						"runs": [],
+						"steps": [
+							{
+								"runId": "r1",
+								"stepId": "st1"
+							}
+						],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "rotation",
+						"id": "d",
+						"runId": "r1"
+					}
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 0,
+				"refusal": "unknownEntry"
+			},
+			{
+				"at": 1,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 2,
+				"refusal": "damaged"
+			}
+		]
+	}
+}

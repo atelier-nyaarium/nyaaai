@@ -8,6 +8,7 @@ import type { Thread } from "@nyaaai/contract/shapes/thread";
 import type { CallTag } from "@nyaaai/contract/shapes/usage";
 import type { Scheduler } from "@nyaaai/contract/time";
 import { emptyThread } from "../thread/entries";
+import type { TokenEstimator } from "./budget";
 import { type ConversationEngine, type ConversationHost, open } from "./conversation";
 
 ////////////////////////////////
@@ -17,6 +18,8 @@ export interface AskDeps {
 	engine: ConversationEngine;
 	scheduler: Scheduler;
 	ids: Ids;
+	/** Sizes the question's requests; learns into it. */
+	estimator?: TokenEstimator;
 }
 
 export interface Question {

@@ -113,18 +113,12 @@
 			"answers": {
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "one",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one"
 					},
 					{
-						"status": "ok",
-						"result": {
-							"text": "two",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "two"
 					}
 				]
 			},
@@ -432,7 +426,9 @@
 					"tool": "read",
 					"input": {
 						"path": "a"
-					}
+					},
+					"room": 158880,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{
@@ -445,7 +441,9 @@
 					"tool": "read",
 					"input": {
 						"path": "b"
-					}
+					},
+					"room": 158880,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{
@@ -476,7 +474,7 @@
 						"fix": "Send the arguments as one JSON object matching the input schema."
 					},
 					"result": {
-						"text": "The arguments for read are not valid JSON. Send the arguments as one JSON object matching the input schema.",
+						"text": "The arguments for read are not valid JSON. Fix: Send the arguments as one JSON object matching the input schema.",
 						"isError": true
 					}
 				}
@@ -569,7 +567,7 @@
 						{
 							"role": "tool",
 							"tool_call_id": "call_1",
-							"content": "The arguments for read are not valid JSON. Send the arguments as one JSON object matching the input schema."
+							"content": "The arguments for read are not valid JSON. Fix: Send the arguments as one JSON object matching the input schema."
 						},
 						{
 							"role": "tool",
@@ -787,7 +785,7 @@
 								"fix": "Send the arguments as one JSON object matching the input schema."
 							},
 							"result": {
-								"text": "The arguments for read are not valid JSON. Send the arguments as one JSON object matching the input schema.",
+								"text": "The arguments for read are not valid JSON. Fix: Send the arguments as one JSON object matching the input schema.",
 								"isError": true
 							}
 						},

@@ -26,6 +26,7 @@ export const NOTICE_LIFETIME: Record<NoticeKind, "outcome" | "midTurn"> = {
 	outputCut: "outcome",
 	noModel: "outcome",
 	historyDropped: "midTurn",
+	contextLength: "outcome",
 };
 
 ////////////////////////////////

@@ -29,6 +29,7 @@ import { TokenEstimator } from "./budget";
 import { summaryThrough } from "./compaction";
 import { type Front, frontOf } from "./front";
 import type { RunEnded, RunPort } from "./port";
+import { lateCut } from "./results";
 import { workRun } from "./run";
 
 ////////////////////////////////
@@ -67,6 +68,8 @@ export interface ConversationDeps {
 	options: ConversationOptions;
 	/** Resolves when whoever asks this conversation is at rest. Its run waits for that too. */
 	ready?: () => Promise<void>;
+	/** Sizes requests from here; learns into it. */
+	estimator?: TokenEstimator;
 }
 
 export interface SendOptions {
@@ -119,7 +122,7 @@ const ASIDE: ReadonlySet<ThreadEvent["kind"]> = new Set(["usage", "titled", "con
 export class Conversation {
 	private thread: Thread;
 	private options: ConversationOptions;
-	private readonly estimator = new TokenEstimator();
+	private readonly estimator: TokenEstimator;
 	/** Let go as the item that ends it begins, as `compacting` is: a host that sees the end can act on it. */
 	private working: Working | undefined;
 	/** The compaction made between runs; `begun` once its summary is asked for. */
@@ -132,12 +135,15 @@ export class Conversation {
 	private broken: { error: unknown } | undefined;
 	/** Frozen at the last cold point. */
 	private front: Front | undefined;
+	/** Of the options as they are; made once per change. */
+	private live: Front | undefined;
 	private reloads = 0;
 	private reloadsTaken = 0;
 
 	constructor(private readonly d: ConversationDeps) {
 		this.thread = d.thread;
 		this.options = d.options;
+		this.estimator = d.estimator ?? new TokenEstimator();
 	}
 
 	/** The record as the events so far leave it. */
@@ -148,6 +154,7 @@ export class Conversation {
 	/** Rules, pinned items and tools wait for a cold point. */
 	use(options: ConversationOptions): void {
 		this.options = options;
+		this.live = undefined;
 	}
 
 	/** Forces a new prefix on the next request. */
@@ -166,7 +173,8 @@ export class Conversation {
 			if (engaged && !events.every((event) => ASIDE.has(event.kind))) return { ok: false, refusal: "busy" };
 			const refusal = this.refusalOf(events);
 			if (refusal !== undefined) return { ok: false, refusal };
-			await this.store(events);
+			// A result a host lands itself has no room; the ceiling holds it.
+			await this.store(events.map((event) => (event.kind === "toolResult" ? lateCut(event) : event)));
 			return { ok: true };
 		});
 	}
@@ -425,12 +433,16 @@ export class Conversation {
 			options: run.options,
 			fronts: {
 				held: () => this.front,
-				live: () => frontOf(this.options),
+				live: () => {
+					this.live ??= frontOf(this.options);
+					return this.live;
+				},
 				hold: (front, seen) => {
 					this.front = front;
 					if (seen !== undefined) this.reloadsTaken = seen;
 				},
 				reloading: () => (this.reloads === this.reloadsTaken ? undefined : this.reloads),
+				reload: () => this.reload(),
 			},
 			ids,
 			scheduler,

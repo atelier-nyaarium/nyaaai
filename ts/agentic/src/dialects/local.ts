@@ -11,7 +11,7 @@ import { type ChatDialect, chatCodec } from "../chat/codec";
 import { thoughtText } from "../chat/text";
 import type { AssistantMessage, Delta } from "../chat/wire";
 import type { Codec, StepTurn } from "../codec";
-import { messageOf, type WireError } from "../failure";
+import { messageOf, overflowed, type WireError } from "../failure";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -53,7 +53,8 @@ function thoughtsOf(delta: Delta): ThoughtDelta[] {
 	return [{ part: { kind: "thought", type: REASONING, segments: [{ kind: "content", text }] } }];
 }
 
-function categoryOf(code: number | undefined, keyed: boolean): FailureCategory {
+function categoryOf(code: number | undefined, keyed: boolean, error: WireError): FailureCategory {
+	if ((code === undefined || code === 400) && overflowed(error)) return "contextLength";
 	if (code === undefined) return "stream";
 	if (keyed && code === 401) return "keyRejected";
 	if (keyed && code === 402) return "outOfCredit";
@@ -99,7 +100,7 @@ function dialectOf(facts: CodecFacts | undefined, host: string, local: LocalDial
 		failure: (status: number | "stream", error: WireError): Failure => {
 			const code = typeof status === "number" ? status : typeof error.code === "number" ? error.code : undefined;
 			return {
-				category: categoryOf(code, local.optionalKey === true),
+				category: categoryOf(code, local.optionalKey === true, error),
 				status,
 				message: messageOf(error.message) ?? `${local.label} reported an error.`,
 			};

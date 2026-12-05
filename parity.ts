@@ -21,6 +21,7 @@ import "@nyaaai/contract/shapes/settings";
 import "@nyaaai/contract/shapes/step";
 import "@nyaaai/contract/shapes/thread";
 import "@nyaaai/contract/shapes/threadEvent";
+import "@nyaaai/contract/shapes/tool";
 import "@nyaaai/contract/shapes/usage";
 import { NYAAAI_SETS, project } from "@nyaaai/testkit/project";
 import { pascal, quote } from "@nyaaai/testkit/rustNames";
@@ -81,13 +82,14 @@ import { testkit } from "./scripts/caseGroups/testkit";
 import { text } from "./scripts/caseGroups/text";
 import { thread } from "./scripts/caseGroups/thread";
 import { time } from "./scripts/caseGroups/time";
+import { toolHost } from "./scripts/caseGroups/toolHost";
 import { transport } from "./scripts/caseGroups/transport";
 import { url } from "./scripts/caseGroups/url";
 import { usage } from "./scripts/caseGroups/usage";
 import { view } from "./scripts/caseGroups/view";
 import { adapterCases } from "./scripts/caseSources/adapter";
 import { curatedTableRust } from "./scripts/curatedTable";
-import { rustModule, rustNamedWholes, rustText, rustTexts, rustWhole } from "./scripts/rustConstants";
+import { kindRulesRust, rustModule, rustNamedWholes, rustText, rustTexts, rustWhole } from "./scripts/rustConstants";
 import { converse, crash, crashBlocking, misfit, spin, spinBlocking } from "./scripts/testCommands";
 
 ////////////////////////////////
@@ -239,6 +241,7 @@ export default project({
 			module: "shapes::lifecycle",
 			file: "rust/contract/src/shapes/lifecycle.rs",
 		},
+		tool: { crate: "nyaaai_contract", module: "shapes::tool", file: "rust/contract/src/shapes/tool.rs" },
 		torture: { crate: "nyaaai_testkit", module: "torture_shapes", file: "rust/testkit/src/torture_shapes.rs" },
 		trace: { crate: "nyaaai_testkit", module: "trace_shapes", file: "rust/testkit/src/trace_shapes.rs" },
 	},
@@ -303,6 +306,7 @@ export default project({
 		stats,
 		engine,
 		conversation,
+		toolHost,
 		rotation,
 	],
 	runs: adapterCases,
@@ -344,6 +348,7 @@ export default project({
 				["rust/contract/src/adapter_texts.rs", adapterTextsRust()],
 				["rust/contract/src/budgets.rs", budgetsRust()],
 				["rust/agentic/src/models/curated_table.rs", curatedTableRust()],
+				["rust/agentic/src/thread/kind_rules.rs", kindRulesRust()],
 			]),
 	],
 });

@@ -1,0 +1,82 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.handoff",
+	"name": "kind-notice",
+	"input": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "notice",
+					"id": "k",
+					"at": 5,
+					"runId": "r1",
+					"notice": {
+						"kind": "noModel"
+					}
+				}
+			]
+		},
+		"events": []
+	},
+	"expected": {
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"entries": [
+				{
+					"kind": "message",
+					"text": "m1"
+				},
+				{
+					"kind": "answer",
+					"text": "st1"
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	}
+}

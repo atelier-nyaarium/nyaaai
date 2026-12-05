@@ -82,8 +82,11 @@ export function wireError(status: number, body: unknown): WireError {
 	const message = messageOf(error["message"]) ?? `HTTP ${status}`;
 	const resetsAt =
 		typeof error["resetsAt"] === "string" || typeof error["resetsAt"] === "number" ? error["resetsAt"] : undefined;
+	// A string code may name an overflow.
+	const code = typeof error["code"] === "string" ? error["code"] : undefined;
 	return {
 		message,
+		...(code === undefined ? {} : { code }),
 		...(type === undefined ? {} : { type }),
 		...(resetsAt === undefined ? {} : { resetsAt }),
 	};

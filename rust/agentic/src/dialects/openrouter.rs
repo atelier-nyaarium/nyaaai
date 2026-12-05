@@ -10,7 +10,7 @@ use nyaaai_contract::text::ascii_lower;
 use crate::chat::codec::{ChatCodec, ChatDialect, chat_codec, code_of, failure_status, usable};
 use crate::chat::wire::{Delta, ReasoningDetail, Usage};
 use crate::codec::Mode;
-use crate::failure::WireError;
+use crate::failure::{WireError, overflowed};
 use crate::native::HostStatus;
 use crate::schema_projection::strict_schema;
 
@@ -134,6 +134,9 @@ fn upstream(error: &WireError) -> bool {
 }
 
 fn category_of(code: Option<f64>, error: &WireError) -> FailureCategory {
+    if (code.is_none() || code == Some(400.0)) && overflowed(error) {
+        return FailureCategory::ContextLength;
+    }
     let Some(code) = code else {
         return FailureCategory::Stream;
     };

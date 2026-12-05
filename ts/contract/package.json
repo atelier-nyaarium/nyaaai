@@ -43,6 +43,7 @@
 		"./shapes/step": "./src/shapes/step.ts",
 		"./shapes/thread": "./src/shapes/thread.ts",
 		"./shapes/threadEvent": "./src/shapes/threadEvent.ts",
+		"./shapes/tool": "./src/shapes/tool.ts",
 		"./shapes/usage": "./src/shapes/usage.ts",
 		"./text": "./src/text.ts",
 		"./time": "./src/time.ts",

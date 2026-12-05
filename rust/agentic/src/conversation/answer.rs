@@ -5,9 +5,9 @@ use nyaaai_contract::shapes::conversation::AnswerSpec;
 use nyaaai_contract::strict_schema::{normalize_schema, schema_problems, validate};
 use nyaaai_contract::text::trim_text;
 
-use super::tools::issue_lines;
 use crate::prompts::ANSWER_NOT_JSON;
 use crate::schema_projection::without_nulls;
+use crate::tools::render::issue_lines;
 
 /// The text inside one fenced block around the whole answer, or the text.
 pub fn unfenced(text: &str) -> &str {

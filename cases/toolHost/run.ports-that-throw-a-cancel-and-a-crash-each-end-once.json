@@ -1,0 +1,257 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "ports-that-throw-a-cancel-and-a-crash-each-end-once",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "edit",
+							"description": "The edit tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": [
+							{
+								"kind": "throw",
+								"message": "The disk is gone."
+							}
+						]
+					}
+				],
+				"answered": []
+			}
+		],
+		"calls": [
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"resolve": {
+						"kind": "throw",
+						"message": "No session."
+					}
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"admit": {
+						"kind": "throw",
+						"message": "No policy."
+					}
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "throw",
+						"message": "No wrapper.",
+						"next": false
+					}
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"resolve": {
+						"kind": "bind",
+						"cancelled": true
+					}
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				}
+			}
+		]
+	},
+	"expected": {
+		"mounts": [
+			[]
+		],
+		"descriptors": [
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"source": "case",
+				"outputSchema": {}
+			}
+		],
+		"listings": [
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				}
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "failed",
+					"error": {
+						"code": "hostFailed",
+						"message": "edit could not run: No session.",
+						"fix": "End your turn and report it."
+					}
+				},
+				"rendered": {
+					"text": "edit could not run: No session. Fix: End your turn and report it.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "failed",
+					"error": {
+						"code": "hostFailed",
+						"message": "edit could not run: No policy.",
+						"fix": "End your turn and report it."
+					}
+				},
+				"rendered": {
+					"text": "edit could not run: No policy. Fix: End your turn and report it.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "failed",
+					"error": {
+						"code": "hostFailed",
+						"message": "edit could not run: No wrapper.",
+						"fix": "End your turn and report it."
+					}
+				},
+				"rendered": {
+					"text": "edit could not run: No wrapper. Fix: End your turn and report it.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "cancelled",
+					"error": {
+						"code": "cancelled",
+						"message": "edit was cancelled.",
+						"fix": "End your turn."
+					}
+				},
+				"rendered": {
+					"text": "edit was cancelled. Fix: End your turn.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "failed",
+					"error": {
+						"code": "crashed",
+						"message": "edit failed: The disk is gone.",
+						"fix": "Check the current state, then retry."
+					}
+				},
+				"rendered": {
+					"text": "edit failed: The disk is gone. Fix: Check the current state, then retry.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			}
+		]
+	}
+}

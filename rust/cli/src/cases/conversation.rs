@@ -12,8 +12,16 @@ use nyaaai_agentic::conversation::conversation::{
     Answered, Conversation, ConversationDeps, ConversationEngine, ConversationError,
     ConversationHost, HostRefusal, SendOptions, SharedError, open,
 };
+use nyaaai_agentic::conversation::tools::answers_itself;
 use nyaaai_agentic::engine::{Engine, EngineDeps, KindDeps, compose_engine};
 use nyaaai_agentic::thread::apply::apply_events;
+use nyaaai_agentic::tools::host::{ToolHost, Unmount};
+use nyaaai_agentic::tools::scripted::{
+    Script as ToolScript, Scripted as ScriptedRan, scripted_tool,
+};
+use nyaaai_agentic::tools::tool::{
+    Bound, Declared, Envelope, HostOptions, HostPorts, Mount, Ran, Resolved, Thrown,
+};
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::fetch::{Fetch, FetchError, FetchRequest, FetchResponse};
 use nyaaai_contract::future::BoxFuture;
@@ -22,7 +30,7 @@ use nyaaai_contract::json::{Record, Value, parse_json};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::conversation::{
     CompactionModel, ConversationOptions, ConversationRefusal, LiveFrame, StopReason, ToolAnswer,
-    ToolCall,
+    ToolCall, ToolListing,
 };
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::provider::ProviderEntry;
@@ -88,7 +96,10 @@ struct Harness {
     talk: Mutex<Option<Conversation>>,
     opener: Mutex<Option<Opener>>,
     wheel: Arc<TimerWheel>,
-    answers: Mutex<HashMap<String, VecDeque<ToolAnswer>>>,
+    tools: ToolHost<String, ()>,
+    /// What each tool's handler answers, in order; kept across mounts.
+    scripts: Mutex<HashMap<String, ToolScript>>,
+    unmount: Mutex<Option<Unmount>>,
     states: Mutex<VecDeque<Vec<Reminder>>>,
     /// None omits the host method.
     compactor: Option<Option<CompactionModel>>,
@@ -96,9 +107,12 @@ struct Harness {
 
 struct Host(Arc<Harness>);
 
+/// Binds every call, with nothing for its handler.
+struct Bind;
+
 type Sent = Box<dyn Fn(&str, Value) + Send + Sync>;
 
-type Opener = Box<dyn Fn(Thread, ConversationOptions) -> Conversation + Send + Sync>;
+type Opener = Box<dyn Fn(Thread, ConversationOptions) -> Outcome<Conversation> + Send + Sync>;
 
 struct Watched {
     played: Arc<ScriptedFetch>,
@@ -108,6 +122,12 @@ struct Watched {
 struct Scripted {
     engine: Arc<Engine>,
     played: Arc<ScriptedFetch>,
+}
+
+/// What the hosted catalogs say of each model's window: its limit, and its priced tiers.
+struct Windows {
+    limits: Record<i64>,
+    tiers: Record<Vec<i64>>,
 }
 
 ////////////////////////////////
@@ -158,6 +178,7 @@ fn thing_when(when: &ConversationWhen) -> (String, u64) {
     match when {
         ConversationWhen::Store(held) => (format!("store {}", held.event), held.nth),
         ConversationWhen::Tool(held) => (format!("tool {}", held.tool), held.nth),
+        ConversationWhen::Answered(held) => (format!("answered {}", held.tool), held.nth),
         ConversationWhen::State(held) => ("state".to_owned(), held.nth),
         ConversationWhen::Seen(held) => ("seen".to_owned(), held.nth),
         ConversationWhen::Compactor(held) => ("compactor".to_owned(), held.nth),
@@ -170,6 +191,7 @@ fn refused_fault(fault: &ConversationFault) -> Option<String> {
     let at = match (&fault.when, fault.fault) {
         (ConversationWhen::Live(_), _) => "live",
         (ConversationWhen::Request(_), _) => "request",
+        (ConversationWhen::Answered(_), _) => "answered",
         (ConversationWhen::Store(_), ConversationFaultFault::Hang) => "store",
         _ => return None,
     };
@@ -181,15 +203,70 @@ fn answered<T: Send + 'static>(
     fault: Option<ConversationFaultFault>,
     value: impl FnOnce() -> Result<T, ConversationError>,
 ) -> BoxFuture<'static, Result<T, ConversationError>> {
+    answered_later(at, fault, || {
+        let held = value();
+        Box::pin(async move { held })
+    })
+}
+
+/// As `answered`, with a value that comes later.
+fn answered_later<T: Send + 'static>(
+    at: ConversationAnswerThrew,
+    fault: Option<ConversationFaultFault>,
+    value: impl FnOnce() -> BoxFuture<'static, Result<T, ConversationError>>,
+) -> BoxFuture<'static, Result<T, ConversationError>> {
     match fault {
         Some(ConversationFaultFault::Throw | ConversationFaultFault::Reject) => {
             Box::pin(async move { Err(Box::new(HostFault(at)) as ConversationError) })
         }
         Some(ConversationFaultFault::Hang) => Box::pin(std::future::pending()),
-        None => {
-            let held = value();
-            Box::pin(async move { held })
+        None => value(),
+    }
+}
+
+fn scripted_of(answer: &ConversationRunInputHostAnswersValueItem) -> ScriptedRan {
+    let ran = match answer.clone() {
+        ConversationRunInputHostAnswersValueItem::Throw(held) => {
+            return ScriptedRan::Throws(held.message);
         }
+        ConversationRunInputHostAnswersValueItem::Failure(held) => Ran::Failure {
+            error: held.error,
+            effect: held.effect,
+            slots: held.slots,
+        },
+        ConversationRunInputHostAnswersValueItem::Value(held) => Ran::Value {
+            value: held.value,
+            effect: held.effect,
+            note: held.note,
+            slots: held.slots,
+        },
+    };
+    ScriptedRan::Ran(Box::new(ran))
+}
+
+/// Any output; read-only where the engine may run it again.
+fn declared(listing: &ToolListing) -> Declared {
+    let again = listing.restores.is_some() || listing.pinned.is_some();
+    Declared {
+        listing: listing.clone(),
+        output_schema: Record::new(),
+        read_only: again.then_some(()),
+        slots: None,
+    }
+}
+
+impl HostPorts<String, ()> for Bind {
+    fn resolve(
+        &self,
+        _envelope: &Envelope<String>,
+    ) -> BoxFuture<'static, Result<Resolved<()>, Thrown>> {
+        Box::pin(async {
+            Ok(Resolved::Bound(Bound {
+                context: (),
+                cancel: None,
+                release: None,
+            }))
+        })
     }
 }
 
@@ -263,6 +340,47 @@ impl Harness {
         locked(&self.talk).clone()
     }
 
+    fn script_of(&self, name: &str) -> ToolScript {
+        Arc::clone(locked(&self.scripts).entry(name.to_owned()).or_default())
+    }
+
+    /// The tool host holds what the options list.
+    fn mounted(&self, options: &ConversationOptions) -> Outcome<()> {
+        if let Some(unmount) = locked(&self.unmount).take() {
+            unmount.unmount();
+        }
+        let (answered, handled): (Vec<&ToolListing>, Vec<&ToolListing>) = options
+            .tools
+            .iter()
+            .partition(|listing| answers_itself(listing));
+        let tools = handled
+            .into_iter()
+            .map(|listing| scripted_tool(declared(listing), self.script_of(&listing.name), None))
+            .collect();
+        let made = self.tools.mount(Mount {
+            source: "case".to_owned(),
+            tools,
+            answered: answered.into_iter().cloned().collect(),
+            read_only: false,
+        });
+        match made {
+            Ok(unmount) => {
+                *locked(&self.unmount) = Some(unmount);
+                Ok(())
+            }
+            Err(problems) => {
+                let named: Vec<String> = problems
+                    .iter()
+                    .map(|problem| format!("{} {}", problem.tool, problem.code.as_str()))
+                    .collect();
+                Err(format!(
+                    "The case's tools do not mount: {}.",
+                    named.join(", ")
+                ))
+            }
+        }
+    }
+
     fn begin(self: &Arc<Self>, action: ConversationAction) -> usize {
         let place = {
             let mut results = locked(&self.results);
@@ -323,6 +441,9 @@ impl Harness {
                 })
             }
             ConversationAction::Use(held) => {
+                if self.mounted(&held.options).is_err() {
+                    return Box::pin(async { Err(ConversationAnswerThrew::Other) });
+                }
                 talk.use_options(held.options);
                 ready(answer(kind))
             }
@@ -333,7 +454,11 @@ impl Harness {
             ConversationAction::Reopen(held) => {
                 let opened = locked(&self.opener)
                     .as_ref()
-                    .map(|open| open(talk.current(), held.options));
+                    .map(|open| open(talk.current(), held.options))
+                    .transpose();
+                let Ok(opened) = opened else {
+                    return Box::pin(async { Err(ConversationAnswerThrew::Other) });
+                };
                 *locked(&self.talk) = opened;
                 ready(answer(kind))
             }
@@ -415,9 +540,8 @@ impl Harness {
         }
     }
 
-    fn cross(self: &Arc<Self>, crossing: ConversationCrossing) -> Option<ConversationFaultFault> {
-        let thing = thing_of(&crossing);
-        locked(&self.trace).push(crossing);
+    /// Counts a moment and starts its hooks.
+    fn heard(self: &Arc<Self>, thing: String) -> (String, u64) {
         let nth = {
             let mut counts = locked(&self.counts);
             let count = counts.entry(thing.clone()).or_insert(0);
@@ -430,6 +554,13 @@ impl Harness {
                 self.begin(hook.do_.clone());
             }
         }
+        at
+    }
+
+    fn cross(self: &Arc<Self>, crossing: ConversationCrossing) -> Option<ConversationFaultFault> {
+        let thing = thing_of(&crossing);
+        locked(&self.trace).push(crossing);
+        let at = self.heard(thing);
         self.faults
             .iter()
             .find(|held| thing_when(&held.when) == at)
@@ -499,15 +630,15 @@ impl ConversationHost for Host {
             .cross(ConversationCrossing::Tool(ConversationCrossingTool {
                 call: call.clone(),
             }));
-        answered(ConversationAnswerThrew::Tool, fault, || {
-            // Stopped hosts drop pending answers.
-            if cancel.is_cancelled() {
-                return Err("The call was stopped.".into());
-            }
-            locked(&self.0.answers)
-                .get_mut(&call.tool)
-                .and_then(VecDeque::pop_front)
-                .ok_or_else(|| format!("The host holds no answer for {}.", call.tool).into())
+        answered_later(ConversationAnswerThrew::Tool, fault, || {
+            let answering = self.0.tools.answer(call.run_id.clone(), call, cancel);
+            let harness = Arc::clone(&self.0);
+            let thing = format!("answered {}", call.tool);
+            Box::pin(async move {
+                let answer = answering.await;
+                harness.heard(thing);
+                Ok(answer)
+            })
         })
     }
 
@@ -562,7 +693,7 @@ impl Scripted {
         entries: &[ProviderEntry],
         keys: &Record<K>,
         rows: &[String],
-        prompt_limits: Record<i64>,
+        windows: Windows,
         exchanges: &[ConversationReply],
         scheduler: &Arc<FakeScheduler>,
         sent: Sent,
@@ -578,7 +709,7 @@ impl Scripted {
         }
         let registry = Arc::new(ScriptedModelRegistry::empty());
         registry.set_rows(rows_of(rows)?);
-        let script = Script::new(&registry, prompt_limits);
+        let script = Script::new(&registry, windows.limits, windows.tiers);
         let host = KindDeps {
             runtime: runtime(),
             fetch: Arc::new(Watched {
@@ -636,7 +767,10 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
         &input.entries,
         &input.keys,
         &input.rows,
-        input.prompt_limits.unwrap_or_default(),
+        Windows {
+            limits: input.prompt_limits.unwrap_or_default(),
+            tiers: input.prompt_tiers.unwrap_or_default(),
+        },
         &input.exchanges,
         &scheduler,
         Box::new(move |_, body| locked(&told).push(body)),
@@ -647,6 +781,7 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
             engine: Arc::clone(&scripted.engine) as Arc<dyn ConversationEngine>,
             scheduler,
             ids: Arc::new(CountedIds::new(&input.id_prefix)),
+            estimator: None,
         },
         Question {
             model: question.model,
@@ -709,14 +844,23 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         talk: Mutex::default(),
         opener: Mutex::default(),
         wheel: Arc::clone(&wheel),
-        answers: Mutex::new(
+        tools: ToolHost::new(HostOptions {
+            ports: Arc::new(Bind),
+            max_input_bytes: None,
+            on_change: None,
+        }),
+        scripts: Mutex::new(
             input
                 .host
                 .answers
                 .iter()
-                .map(|(name, each)| (name.to_owned(), each.iter().cloned().collect()))
+                .map(|(name, each)| {
+                    let script: VecDeque<ScriptedRan> = each.iter().map(scripted_of).collect();
+                    (name.to_owned(), Arc::new(Mutex::new(script)))
+                })
                 .collect(),
         ),
+        unmount: Mutex::default(),
         states: Mutex::new(input.host.states.iter().cloned().collect()),
         compactor: input.host.compactor.clone(),
     });
@@ -726,7 +870,10 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         &input.entries,
         &input.keys,
         &input.rows,
-        input.prompt_limits.clone().unwrap_or_default(),
+        Windows {
+            limits: input.prompt_limits.clone().unwrap_or_default(),
+            tiers: input.prompt_tiers.clone().unwrap_or_default(),
+        },
         &input.exchanges,
         &scheduler,
         Box::new(move |url, body| {
@@ -741,7 +888,8 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         let engine = Arc::clone(&scripted.engine);
         let harness = Arc::clone(&harness);
         Box::new(move |thread, options| {
-            open(ConversationDeps {
+            harness.mounted(&options)?;
+            Ok(open(ConversationDeps {
                 engine: Arc::clone(&engine) as Arc<dyn ConversationEngine>,
                 host: Arc::new(Host(Arc::clone(&harness))),
                 scheduler: Arc::clone(&scheduler) as Arc<dyn Scheduler>,
@@ -749,10 +897,10 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
                 thread,
                 options,
                 ready: None,
-            })
+            }))
         })
     };
-    *locked(&harness.talk) = Some(opener(start, input.options.clone()));
+    *locked(&harness.talk) = Some(opener(start, input.options.clone())?);
     *locked(&harness.opener) = Some(opener);
 
     for step in &input.steps {

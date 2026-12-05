@@ -10,7 +10,7 @@ use nyaaai_contract::time::{Clock, reset_stamp_ms, server_stamp, server_wait};
 
 use crate::chat::codec::{code_of, failure_status, usable};
 use crate::chat::wire::{Billing, Usage, read_billing};
-use crate::failure::{NumberOrText, WireError};
+use crate::failure::{NumberOrText, WireError, overflowed};
 use crate::native::{Host, HostStatus, number_of};
 
 pub const SESSION_HEADER: &str = "x-opencode-session";
@@ -62,6 +62,9 @@ fn category_of(code: Option<f64>, error: &WireError, streamed: bool) -> FailureC
     }
     if LIMITS.contains(&error.type_.as_deref().unwrap_or("")) {
         return FailureCategory::Allowance;
+    }
+    if (code.is_none() || code == Some(400.0) || code == Some(413.0)) && overflowed(error) {
+        return FailureCategory::ContextLength;
     }
     let Some(code) = code else {
         return FailureCategory::Stream;

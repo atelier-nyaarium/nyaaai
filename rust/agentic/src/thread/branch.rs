@@ -6,7 +6,10 @@ use nyaaai_contract::shapes::thread::{
     Entry, KnownEntry, Thread, ThreadBranchedFrom, UsageEntryPurpose,
 };
 
-use super::entries::{entry_id, entry_run, placed_entries, rewound_runs, working_run};
+use super::entries::{
+    entry_id, entry_run, is_known, placed_entries, rewound_runs, rules_of, working_run,
+};
+use super::kind_rules::BranchRule;
 use super::prune::{end_undo, without_runs};
 
 #[derive(Debug, Clone, Copy)]
@@ -59,32 +62,43 @@ pub fn branch_of(source: &Thread, through: &str, init: BranchInit) -> Option<Thr
     let mut summaries: HashSet<&str> = HashSet::new();
     let mut entries = Vec::new();
     for entry in &source.entries {
-        let keep = match entry {
-            Entry::RawEntry(_) => is_above(entry),
-            Entry::KnownEntry(known) => match known {
-                KnownEntry::Rewind(_) | KnownEntry::FrontSent(_) => false,
-                KnownEntry::RestoredRead(read) => summaries.contains(read.summary.as_str()),
-                KnownEntry::Summary(summary)
-                    if summary.run_id.is_none() && !summary.covers.runs.is_empty() =>
-                {
+        let keep = match rules_of(entry).branch {
+            BranchRule::Drop => false,
+            BranchRule::Keep => is_above(entry),
+            BranchRule::BoundOnly => is_above(entry) && entry_run(entry).is_some(),
+            BranchRule::Special => match is_known(entry) {
+                Some(KnownEntry::RestoredRead(read)) => summaries.contains(read.summary.as_str()),
+                Some(KnownEntry::Summary(summary)) => {
+                    let between = summary.run_id.is_none() && !summary.covers.runs.is_empty();
                     let affected = &summary.covers.affected_runs;
-                    let kept =
-                        summary.id == through || affected.iter().all(|run| run_at(run) < reach);
+                    let kept = if between {
+                        summary.id == through || affected.iter().all(|run| run_at(run) < reach)
+                    } else {
+                        is_above(entry)
+                    };
                     if kept {
                         summaries.insert(&summary.id);
                     }
                     kept
                 }
-                _ if !is_above(entry) => false,
-                KnownEntry::Usage(usage) => {
-                    usage.run_id.is_some() && usage.purpose != Some(UsageEntryPurpose::Title)
+                Some(KnownEntry::Usage(usage)) => {
+                    is_above(entry)
+                        && usage.run_id.is_some()
+                        && usage.purpose != Some(UsageEntryPurpose::Title)
                 }
-                KnownEntry::Message(message) => message.run_id.is_some(),
-                KnownEntry::Summary(summary) => {
-                    summaries.insert(&summary.id);
-                    true
-                }
-                _ => true,
+                None
+                | Some(
+                    KnownEntry::Message(_)
+                    | KnownEntry::Step(_)
+                    | KnownEntry::TurnEnd(_)
+                    | KnownEntry::Notice(_)
+                    | KnownEntry::Skipped(_)
+                    | KnownEntry::Rotation(_)
+                    | KnownEntry::Rewind(_)
+                    | KnownEntry::FrontSent(_)
+                    | KnownEntry::Custom(_)
+                    | KnownEntry::Damaged(_),
+                ) => unreachable!("no other kind is kept by code"),
             },
         };
         if keep {

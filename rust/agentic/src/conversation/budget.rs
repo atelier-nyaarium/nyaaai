@@ -79,7 +79,7 @@ const FLOATING_SHARE: f64 = 0.05;
 ////////////////////////////////
 //  Functions & Helpers
 
-fn window_tokens_of(view: Option<&SizedView>) -> f64 {
+pub fn window_tokens_of(view: Option<&SizedView>) -> f64 {
     view.and_then(|view| view.prompt_limit)
         .unwrap_or(DEFAULT_WINDOW_TOKENS)
 }
@@ -107,6 +107,11 @@ pub fn window_of(view: Option<&SizedView>) -> Window {
         prompt_tokens: (window_tokens - output_tokens).min(tier),
         output_tokens,
     }
+}
+
+/// A prompt of `tokens` leaves the window room for the reply.
+pub fn fits_window(view: Option<&SizedView>, tokens: f64) -> bool {
+    tokens + window_of(view).output_tokens <= window_tokens_of(view)
 }
 
 /// What the pool leaves for rules and tools.

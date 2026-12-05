@@ -7,6 +7,7 @@ import type { Json } from "./codecFixtures";
 import {
 	advance,
 	clearAbove,
+	fault,
 	hook,
 	interrupt,
 	OPTIONS,
@@ -19,7 +20,7 @@ import {
 	send,
 	uncompact,
 } from "./conversation";
-import { LUNA, OPUS, START } from "./lifecycleKit";
+import { A, GO, KEY, LUNA, OPUS, START } from "./lifecycleKit";
 import { bound, opened, result, runs, settled, step, summary } from "./threadKit";
 
 ////////////////////////////////
@@ -31,6 +32,19 @@ type Past = readonly [tool: string, args: string, text: string, effect?: object]
 //  Constants
 
 const SMALL = 1000;
+/** Holds two pieces of the long turns, and the run's request. */
+const PIECES = 5000;
+/** Holds a summary request's frame, and turns shorter than its summary. */
+const NARROW = 1500;
+/** A summary budget of four thousand characters. */
+const ROOMY = 20_000;
+/** Holds a summary request's frame and a few short turns, but less than half its summary. */
+const SHORT = 2000;
+/** A pool of two thousand tokens, and pieces of about eight thousand characters. */
+const PIECE_ROUTE = 4000;
+/** Its fixed reserve outgrows the prompt its first priced tier leaves: no pool, but larger pieces. */
+const TIERED = 20_000;
+const TIER = 4000;
 
 const THEN = START - 10_000;
 
@@ -130,7 +144,7 @@ const host = (answers: Json = {}, over: Json = {}): Json => ({
 	...over,
 });
 
-const failed = (text: string): Json => ({ status: "failed", result: { text, isError: true } });
+const failed = (text: string): Json => ({ kind: "throw", message: text });
 
 const refuses: Json = {
 	status: 400,
@@ -184,16 +198,60 @@ export const compactionCases: CaseSource[] = [
 			read: [{ ...ok("two"), effect: { kind: "read", file: "b", from: 1, to: 1, whole: true } }],
 		}),
 	}),
+	compacts("run-a-pinned-read-past-its-share-is-restored-cut-to-it", {
+		promptLimits: { [LUNA]: 4 * SMALL },
+		exchanges: [summed("Short."), says("Done.")],
+		thread: record(
+			past(1, ["notes", "{}", "Use tabs."], ["read", path("a"), "x".repeat(6000)]),
+			past(2, ["read", path("b"), "y".repeat(6000)]),
+		),
+		host: host({ notes: [ok("Use spaces. ".repeat(50))] }),
+	}),
+	compacts("run-the-summarizer-sizes-at-the-rate-the-run-learned", {
+		promptLimits: { [LUNA]: SMALL, [OPUS]: 3 * SMALL },
+		thread: record(),
+		exchanges: [says("Hi."), says('{"summary":"Read a."}'), summed("Read a, then said hi."), says("Done.")],
+		steps: [
+			send("Hello."),
+			{ kind: "apply", events: past(1, ["read", path("a"), "x".repeat(20_000)]) },
+			send("Go on."),
+		],
+	}),
 	compacts("run-turns-past-the-summarizers-window-go-in-pieces", {
-		promptLimits: { [LUNA]: SMALL, [OPUS]: SMALL },
+		promptLimits: { [LUNA]: PIECES, [OPUS]: PIECES },
 		exchanges: [says('{"summary":"First."}'), summed("First, then second."), says("Done.")],
+		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
+	}),
+	compacts("run-a-summarizer-route-too-narrow-for-a-summary-sizes-no-piece", {
+		entries: [A, GO],
+		keys: { a: KEY, go: KEY },
+		promptLimits: { [LUNA]: PIECES, [`openrouter ${OPUS}`]: NARROW, [`opencode ${OPUS}`]: PIECES },
+		exchanges: [says('{"summary":"First."}'), summed("First, then second."), says("Done.")],
+		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
+	}),
+	compacts("run-the-summarizer-sizes-from-the-smallest-piece-not-the-smallest-pool", {
+		entries: [A, GO],
+		keys: { a: KEY, go: KEY },
+		promptLimits: { [LUNA]: PIECES, [`openrouter ${OPUS}`]: PIECE_ROUTE, [`opencode ${OPUS}`]: TIERED },
+		promptTiers: { [`opencode ${OPUS}`]: [0, TIER] },
+		exchanges: [
+			says('{"summary":"First."}'),
+			says('{"summary":"First, then second."}'),
+			summed("First, second, then third."),
+			says("Done."),
+		],
+		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
+	}),
+	compacts("run-no-summarizer-route-wide-enough-for-a-summary-ends-before-a-piece", {
+		promptLimits: { [LUNA]: PIECES, [OPUS]: NARROW },
+		exchanges: [],
 		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
 	}),
 	compacts("run-the-summarizer-reads-lasting-reminders-alone", {
 		exchanges: [summed("Short."), says("Done.")],
 		thread: record(REMINDED, past(2, ["read", path("b"), LONG])),
 	}),
-	compacts("run-a-pick-over-the-budget-is-named-with-the-rest", {
+	compacts("run-a-pick-over-the-budget-is-named-as-not-restored", {
 		exchanges: [summed("Short.", 1, 2), says("Done.")],
 		host: host({ read: [ok("z".repeat(300))] }),
 	}),
@@ -221,6 +279,16 @@ export const compactionCases: CaseSource[] = [
 			hook(onLive("held"), advance(120_000)),
 			hook(onLive("released"), interrupt),
 		],
+	}),
+	compacts("run-reads-after-a-host-failure-during-restore-are-named-as-not-restored", {
+		exchanges: [summed("Short.", 1, 2, 3), says("Done.")],
+		thread: record(
+			past(1, ["read", path("a"), LONG]),
+			past(2, ["read", path("b"), LONG]),
+			past(3, ["read", path("c"), LONG]),
+		),
+		host: host({ read: [ok("one")] }),
+		faults: [fault(onTool("read", 2), "reject")],
 	}),
 	compacts("run-a-stop-during-a-restored-read-lands-the-summary", {
 		exchanges: [summed("Short.", 1, 2)],
@@ -276,6 +344,12 @@ export const compactionCases: CaseSource[] = [
 			past(2, ["read", path("b"), "two"]),
 			summedIn(3, { text: "Read a and b.", covers: runs("r1", "r2") }),
 		),
+		steps: [compactAbove("m2")],
+	}),
+	compacts("run-compact-above-short-turns-fit-a-summarizer-shorter-than-its-summary", {
+		promptLimits: { [LUNA]: ROOMY, [OPUS]: SHORT },
+		exchanges: [says('{"summary":"Read a."}')],
+		thread: record(past(1, ["read", path("a"), "one"]), past(2, ["read", path("b"), "two"])),
 		steps: [compactAbove("m2")],
 	}),
 	compacts("run-compact-above-without-a-row-or-a-model", {

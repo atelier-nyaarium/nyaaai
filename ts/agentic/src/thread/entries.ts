@@ -15,6 +15,7 @@ import {
 	type ThreadRun,
 } from "@nyaaai/contract/shapes/thread";
 import type { TitleFence } from "@nyaaai/contract/shapes/threadEvent";
+import { type EntryOf, KIND_RULES, type Kind, type KindRules, type KindsWhere, RAW_RULES } from "./kindRules";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -29,9 +30,6 @@ export interface Standing {
 
 ////////////////////////////////
 //  Constants
-
-/** Kinds the fold reads; a damaged one makes it unsafe. */
-const FOLD_KINDS: ReadonlySet<string> = new Set(["message", "step", "summary", "rotation", "restoredRead", "rewind"]);
 
 export const NO_COVER: Coverage = { runs: [], steps: [], messages: [], affectedRuns: [], elided: [] };
 
@@ -50,6 +48,21 @@ export function emptyThread(of: { id: string; at: number; model?: string; effort
 
 export function knownEntries(thread: Thread): KnownEntry[] {
 	return thread.entries.filter(isKnown);
+}
+
+const isKind = (kind: string): kind is Kind => KNOWN_KINDS.has(kind);
+
+/** Raw and damaged entries answer `RAW_RULES`. */
+export const rulesOf = (entry: Entry): KindRules => (isKnown(entry) ? KIND_RULES[entry.kind] : RAW_RULES);
+
+/** What a stored kind answers; one this build does not know answers `RAW_RULES`. */
+export const storedRules = (kind: string | undefined): KindRules =>
+	kind !== undefined && isKind(kind) ? KIND_RULES[kind] : RAW_RULES;
+
+/** Holds for a known entry whose `column` holds `value`. */
+export function ruled<C extends keyof KindRules, V extends KindRules[C]>(column: C, value: V) {
+	return (entry: Entry): entry is EntryOf<KindsWhere<C, V>> =>
+		isKnown(entry) && KIND_RULES[entry.kind][column] === value;
 }
 
 const textAt = (held: Record<string, unknown>, key: string): string | undefined => {
@@ -177,9 +190,9 @@ export function damagedEntries(thread: Thread): DamagedEntry[] {
 	return knownEntries(thread).filter((entry): entry is DamagedEntry => entry.kind === DAMAGED);
 }
 
-/** A damaged entry the fold would have read. */
+/** A damaged entry whose kind blocks a new run. */
 export function foldDamaged(thread: Thread): boolean {
-	return damagedEntries(thread).some(({ value }) => FOLD_KINDS.has(textAt(value, "kind") ?? ""));
+	return damagedEntries(thread).some(({ value }) => storedRules(textAt(value, "kind")).blocksRun);
 }
 
 /** Sent order: a taken message sits right after the step that came before it. */
@@ -207,6 +220,8 @@ export function placedEntries(thread: Thread): Entry[] {
 	return placed;
 }
 
+const placedByCode = ruled("shown", "special");
+
 /** Display order: as sent, and each summary below the last run it covers whole. Rewound runs and the summaries they void are left out. */
 export function shownEntries(thread: Thread): Entry[] {
 	const rewound = rewoundRuns(thread);
@@ -214,8 +229,8 @@ export function shownEntries(thread: Thread): Entry[] {
 	const rest = placedEntries(thread).filter((entry) => {
 		const run = entryRun(entry);
 		if (run !== undefined && rewound.has(run)) return false;
-		if (isKnown(entry) && entry.kind === "frontSent") return false;
-		if (!isKnown(entry) || entry.kind !== "summary") return true;
+		if (rulesOf(entry).shown === "hidden") return false;
+		if (!placedByCode(entry)) return true;
 		const { runs, affectedRuns } = entry.covers;
 		if (affectedRuns.some((run) => rewound.has(run))) return false;
 		const last = thread.runs.findLast((run) => runs.includes(run.id));
@@ -224,8 +239,7 @@ export function shownEntries(thread: Thread): Entry[] {
 		return false;
 	});
 	const ends = new Map<string | undefined, Entry>();
-	// A title is paid for after its run.
-	for (const entry of rest) if (entry.kind !== "usage") ends.set(entryRun(entry), entry);
+	for (const entry of rest) if (!rulesOf(entry).trails) ends.set(entryRun(entry), entry);
 	return rest.flatMap((entry) => {
 		const run = entryRun(entry);
 		return run !== undefined && ends.get(run) === entry ? [entry, ...(below.get(run) ?? [])] : [entry];

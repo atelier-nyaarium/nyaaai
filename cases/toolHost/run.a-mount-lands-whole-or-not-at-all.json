@@ -1,0 +1,366 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "a-mount-lands-whole-or-not-at-all",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "read",
+							"description": "The read tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							},
+							"restores": true
+						},
+						"outputSchema": {},
+						"answers": [],
+						"readOnly": true
+					}
+				],
+				"answered": []
+			},
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "fine",
+							"description": "The fine tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": []
+					},
+					{
+						"listing": {
+							"name": "read",
+							"description": "The read tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": [],
+						"readOnly": true
+					},
+					{
+						"listing": {
+							"name": "has space",
+							"description": "The has space tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": []
+					},
+					{
+						"listing": {
+							"name": "loose",
+							"description": "The loose tool.",
+							"inputSchema": {
+								"type": "object",
+								"patternProperties": {}
+							}
+						},
+						"outputSchema": {},
+						"answers": []
+					},
+					{
+						"listing": {
+							"name": "vague",
+							"description": "The vague tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {
+							"type": "object",
+							"if": {}
+						},
+						"answers": []
+					},
+					{
+						"listing": {
+							"name": "again",
+							"description": "The again tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							},
+							"pinned": true
+						},
+						"outputSchema": {},
+						"answers": []
+					},
+					{
+						"listing": {
+							"name": "finder",
+							"description": "The finder tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							},
+							"searches": true
+						},
+						"outputSchema": {},
+						"answers": []
+					}
+				],
+				"answered": [
+					{
+						"name": "orphan",
+						"description": "The orphan tool.",
+						"inputSchema": {
+							"type": "object",
+							"properties": {
+								"path": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"path"
+							],
+							"additionalProperties": false
+						}
+					},
+					{
+						"name": "both",
+						"description": "The both tool.",
+						"inputSchema": {
+							"type": "object",
+							"properties": {
+								"path": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"path"
+							],
+							"additionalProperties": false
+						},
+						"searches": true,
+						"reloads": true
+					}
+				]
+			},
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "write",
+							"description": "The write tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": []
+					}
+				],
+				"answered": [],
+				"readOnly": true
+			}
+		],
+		"calls": [
+			{
+				"tool": "fine",
+				"input": {
+					"path": "a"
+				}
+			}
+		]
+	},
+	"expected": {
+		"mounts": [
+			[],
+			[
+				{
+					"tool": "read",
+					"code": "duplicate"
+				},
+				{
+					"tool": "has space",
+					"code": "badName"
+				},
+				{
+					"tool": "loose",
+					"code": "badInputSchema",
+					"issues": [
+						"patternProperties: unsupported keyword patternProperties."
+					]
+				},
+				{
+					"tool": "vague",
+					"code": "badOutputSchema",
+					"issues": [
+						"if: unsupported keyword if."
+					]
+				},
+				{
+					"tool": "again",
+					"code": "restoresWrite"
+				},
+				{
+					"tool": "finder",
+					"code": "engineAnswers"
+				},
+				{
+					"tool": "orphan",
+					"code": "noHandler"
+				},
+				{
+					"tool": "both",
+					"code": "manyTraits"
+				}
+			],
+			[
+				{
+					"tool": "write",
+					"code": "notReadOnly"
+				}
+			]
+		],
+		"descriptors": [
+			{
+				"name": "read",
+				"description": "The read tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"restores": true,
+				"source": "case",
+				"outputSchema": {},
+				"readOnly": true
+			}
+		],
+		"listings": [
+			{
+				"name": "read",
+				"description": "The read tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"restores": true
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "unknownTool",
+						"message": "No tool named fine.",
+						"fix": "Use a tool from the tool list."
+					}
+				},
+				"rendered": {
+					"text": "No tool named fine. Fix: Use a tool from the tool list.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled",
+					"release"
+				],
+				"runs": []
+			}
+		]
+	}
+}

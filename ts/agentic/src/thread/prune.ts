@@ -11,7 +11,17 @@ import type {
 	Thread,
 } from "@nyaaai/contract/shapes/thread";
 import type { Cost } from "@nyaaai/contract/shapes/usage";
-import { callKey, entryId, entryRun, isKnown, knownEntries, rewoundRuns, standingOf, stepCalls } from "./entries";
+import {
+	callKey,
+	entryId,
+	entryRun,
+	isKnown,
+	knownEntries,
+	rewoundRuns,
+	ruled,
+	standingOf,
+	stepCalls,
+} from "./entries";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -33,11 +43,10 @@ function addCost(left: Cost | undefined, right: Cost | undefined): Cost | undefi
 	return { usd: left.usd + right.usd, estimated: left.estimated || right.estimated };
 }
 
+const paid = ruled("spend", true);
+
 /** What a row cost. */
-function spendOf(entry: Entry): Spend | undefined {
-	if (!isKnown(entry)) return undefined;
-	return entry.kind === "step" || entry.kind === "usage" || entry.kind === "summary" ? entry : undefined;
-}
+export const spendOf = (entry: Entry): Spend | undefined => (paid(entry) ? entry : undefined);
 
 /** Both spends together. */
 export function added(total: Spend | undefined, spend: Spend | undefined): Spend | undefined {

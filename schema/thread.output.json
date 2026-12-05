@@ -80,6 +80,10 @@
 						"whole": {
 							"type": "boolean"
 						},
+						"end": {
+							"type": "boolean",
+							"const": true
+						},
 						"hash": {
 							"type": "string"
 						},

@@ -14,7 +14,7 @@ import type { StoredReminder } from "@nyaaai/contract/shapes/reminder";
 import type { Turn, TurnPart } from "@nyaaai/contract/shapes/step";
 import type { KnownEntry, MessageEntry, StepEntry, Thread } from "@nyaaai/contract/shapes/thread";
 import { resultElided, resultUnknown } from "../prompts";
-import { callKey, knownEntries, rewoundRuns, standingOf, workingRun } from "./entries";
+import { callKey, knownEntries, rewoundRuns, ruled, standingOf, workingRun } from "./entries";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -23,6 +23,8 @@ type Place = Pick<HistoryMessages, "after" | "last">;
 
 ////////////////////////////////
 //  Functions & Helpers
+
+const reachesModel = ruled("sent", true);
 
 function byRun<T extends { runId: string }>(pairs: readonly T[], id: (pair: T) => string) {
 	const held = new Map<string, Set<string>>();
@@ -173,33 +175,43 @@ export function historyOf(thread: Thread, coldNow = false): History {
 	};
 	const restored: HistoryRead[] = [];
 	for (const entry of entries) {
-		if (entry.kind === "message") {
-			const { runId } = entry;
-			if (runId === undefined) continue;
-			const place = placeOf(entry, working);
-			if (place === null || hidden(runId) || coveredMessage(runId, entry.id)) continue;
-			const { messages } = runOf(runId);
-			const last = messages.at(-1);
-			const said = historyMessage(entry, remindersOf(entry));
-			if (last !== undefined && last.after === place.after && last.last === place.last) last.messages.push(said);
-			else messages.push({ ...place, messages: [said] });
-		}
-		if (entry.kind === "step") {
-			if (hidden(entry.runId) || coveredStep(entry.runId, entry.id)) continue;
-			runOf(entry.runId).steps.push(historyStep(entry));
-		}
-		if (entry.kind === "restoredRead") {
-			if (entry.summary !== standing.summary?.id) continue;
-			if (entry.runId !== undefined && rewound.has(entry.runId)) continue;
-			restored.push({
-				id: entry.id,
-				callId: entry.callId,
-				tool: entry.tool,
-				arguments: entry.arguments,
-				text: entry.text,
-				isError: entry.isError,
-				...(entry.effect === undefined ? {} : { effect: entry.effect }),
-			});
+		if (!reachesModel(entry)) continue;
+		switch (entry.kind) {
+			case "message": {
+				const { runId } = entry;
+				if (runId === undefined) continue;
+				const place = placeOf(entry, working);
+				if (place === null || hidden(runId) || coveredMessage(runId, entry.id)) continue;
+				const { messages } = runOf(runId);
+				const last = messages.at(-1);
+				const said = historyMessage(entry, remindersOf(entry));
+				if (last !== undefined && last.after === place.after && last.last === place.last)
+					last.messages.push(said);
+				else messages.push({ ...place, messages: [said] });
+				break;
+			}
+			case "step":
+				if (hidden(entry.runId) || coveredStep(entry.runId, entry.id)) continue;
+				runOf(entry.runId).steps.push(historyStep(entry));
+				break;
+			case "restoredRead":
+				if (entry.summary !== standing.summary?.id) continue;
+				if (entry.runId !== undefined && rewound.has(entry.runId)) continue;
+				restored.push({
+					id: entry.id,
+					callId: entry.callId,
+					tool: entry.tool,
+					arguments: entry.arguments,
+					text: entry.text,
+					isError: entry.isError,
+					...(entry.effect === undefined ? {} : { effect: entry.effect }),
+				});
+				break;
+			case "summary":
+				// Sent as the standing summary.
+				break;
+			default:
+				entry satisfies never;
 		}
 	}
 	return {

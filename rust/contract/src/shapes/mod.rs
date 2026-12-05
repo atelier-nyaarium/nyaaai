@@ -17,4 +17,5 @@ pub mod step;
 pub mod thread;
 pub mod thread_event;
 pub mod thread_hooks;
+pub mod tool;
 pub mod usage;

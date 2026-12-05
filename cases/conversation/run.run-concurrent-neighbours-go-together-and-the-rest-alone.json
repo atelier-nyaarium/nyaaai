@@ -113,27 +113,18 @@
 			"answers": {
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "one",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one"
 					},
 					{
-						"status": "ok",
-						"result": {
-							"text": "two",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "two"
 					}
 				],
 				"write": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "written",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "written"
 					}
 				]
 			},
@@ -441,7 +432,9 @@
 					"tool": "read",
 					"input": {
 						"path": "a"
-					}
+					},
+					"room": 158880,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{
@@ -454,7 +447,9 @@
 					"tool": "read",
 					"input": {
 						"path": "b"
-					}
+					},
+					"room": 158880,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{
@@ -496,7 +491,9 @@
 					"input": {
 						"path": "c",
 						"text": "t"
-					}
+					},
+					"room": 158874,
+					"shape": "ca52cc490e7ae379"
 				}
 			},
 			{

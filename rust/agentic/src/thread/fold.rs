@@ -16,6 +16,7 @@ use nyaaai_contract::shapes::thread::{
 };
 
 use super::entries::{call_key, known_entries, rewound_runs, standing_of, working_run};
+use super::kind_rules::rules_of_known;
 use crate::prompts::{RESULT_ELIDED, RESULT_UNKNOWN};
 
 /// Where messages sit in their run.
@@ -294,6 +295,9 @@ pub fn history_of(thread: &Thread, cold_now: bool) -> History {
     let mut runs = Runs::default();
     let mut restored = Vec::new();
     for entry in &entries {
+        if !rules_of_known(entry).sent {
+            continue;
+        }
         match entry {
             KnownEntry::Message(message) => {
                 let Some(run_id) = message.run_id.as_deref() else {
@@ -345,7 +349,17 @@ pub fn history_of(thread: &Thread, cold_now: bool) -> History {
                     effect: read.effect.clone(),
                 });
             }
-            _ => {}
+            // Sent as the standing summary.
+            KnownEntry::Summary(_) => {}
+            KnownEntry::Usage(_)
+            | KnownEntry::TurnEnd(_)
+            | KnownEntry::Notice(_)
+            | KnownEntry::Skipped(_)
+            | KnownEntry::Rotation(_)
+            | KnownEntry::Rewind(_)
+            | KnownEntry::FrontSent(_)
+            | KnownEntry::Custom(_)
+            | KnownEntry::Damaged(_) => unreachable!("no other kind reaches the model"),
         }
     }
     History {

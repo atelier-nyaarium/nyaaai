@@ -147,6 +147,7 @@ pub struct CallEffectRead {
     pub from: f64,
     pub to: f64,
     pub whole: Option<bool>,
+    pub end: Option<()>,
     pub hash: Option<String>,
     pub scope: Option<String>,
 }
@@ -161,6 +162,9 @@ impl Shape for CallEffectRead {
         let from = shape::required(object, "from", at, shape::number)?;
         let to = shape::required(object, "to", at, shape::number)?;
         let whole = shape::optional(object, "whole", at, shape::flag)?;
+        let end = shape::optional(object, "end", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let hash = shape::optional(object, "hash", at, shape::text)?;
         let scope = shape::optional(object, "scope", at, shape::text)?;
         Ok(Self {
@@ -168,6 +172,7 @@ impl Shape for CallEffectRead {
             from,
             to,
             whole,
+            end,
             hash,
             scope,
         })
@@ -181,6 +186,9 @@ impl Shape for CallEffectRead {
         object.insert("to", Value::Number(self.to));
         if let Some(held) = &self.whole {
             object.insert("whole", Value::Bool(*held));
+        }
+        if self.end.is_some() {
+            object.insert("end", Value::Bool(true));
         }
         if let Some(held) = &self.hash {
             object.insert("hash", Value::from(held.as_str()));

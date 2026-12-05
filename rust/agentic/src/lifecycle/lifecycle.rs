@@ -37,7 +37,7 @@ use nyaaai_contract::time::{Scheduler, Slept};
 use super::retry::RetryPolicy;
 use crate::failure::failure_of;
 use crate::health::health::{Gate, RouteRef};
-use crate::notice_text::{overloaded_text, unavailable_text};
+use crate::notice_text::{context_length_text, overloaded_text, unavailable_text};
 use crate::provider::disposition::skip_reason_of;
 use crate::provider::resolver::{Resolved, Routes};
 use crate::usage::cost::{step_cost, wants_long_cache};
@@ -63,6 +63,8 @@ pub enum Attempt<'a, T> {
     Failed {
         outcome: Ended,
         failure: Option<Failure>,
+        /// The route that failed, when one did.
+        route: Option<&'a Resolved>,
     },
 }
 
@@ -224,6 +226,20 @@ fn overloaded(route: &Resolved) -> Ended {
     })
 }
 
+/// A request larger than the route's window.
+pub fn too_long(route: &Resolved) -> Ended {
+    Ended::Notice(too_long_notice(route))
+}
+
+pub fn too_long_notice(route: &Resolved) -> Notice {
+    let model = route.view.row.label.clone();
+    Notice {
+        message: Some(context_length_text(Some(&model))),
+        model: Some(model),
+        ..empty_notice(NoticeKind::ContextLength)
+    }
+}
+
 /// A route of an ended incarnation.
 fn gone(route: &Resolved) -> Ended {
     let model = route.view.row.label.clone();
@@ -345,6 +361,7 @@ fn reason_of(error: &SendError, route: &Resolved) -> String {
     }
     match route.kind.failure(failure, Some(&route.view)) {
         Disposition::Retry(_) => status_text(&failure.status),
+        Disposition::Refit(_) => failure.category.as_str().to_owned(),
         Disposition::FallThrough(held) => held.notice.as_str().to_owned(),
         Disposition::Stop(held) => held.notice.as_str().to_owned(),
     }
@@ -549,16 +566,19 @@ impl Inner {
             return Ok(Attempt::Failed {
                 outcome: Ended::Notice(held),
                 failure: None,
+                route: None,
             });
         }
         Ok(match self.tries(last, call, o, keep, false).await? {
             Tried::Kept => Attempt::Failed {
                 outcome: notice(NoticeKind::NoZdrHost, None, None),
                 failure: None,
+                route: None,
             },
             Tried::Gone => Attempt::Failed {
                 outcome: gone(last),
                 failure: None,
+                route: None,
             },
             Tried::Done(done) => done,
             Tried::Onward(..) => {
@@ -619,6 +639,7 @@ impl Inner {
                     return Ok(Tried::Done(Attempt::Failed {
                         outcome: Ended::Stopped,
                         failure: None,
+                        route: None,
                     }));
                 }
                 Gated::Retired => return Ok(Tried::Gone),
@@ -630,6 +651,7 @@ impl Inner {
                     return Ok(Tried::Done(Attempt::Failed {
                         outcome: overloaded(route),
                         failure: None,
+                        route: None,
                     }));
                 }
                 Gated::Go(ticket) => ticket,
@@ -701,6 +723,7 @@ impl Inner {
                 return Ok(Tried::Done(Attempt::Failed {
                     outcome: Ended::Stopped,
                     failure: None,
+                    route: None,
                 }));
             }
             let Some(failure) = failure_of(&*error).cloned() else {
@@ -755,12 +778,14 @@ impl Inner {
                     return Ok(Tried::Done(Attempt::Failed {
                         outcome: overloaded(route),
                         failure: Some(failure),
+                        route: None,
                     }));
                 }
                 if !fresh {
                     return Ok(Tried::Done(Attempt::Failed {
                         outcome: notice(NoticeKind::StreamFailed, Some(&failure), None),
                         failure: Some(failure),
+                        route: None,
                     }));
                 }
                 again = true;
@@ -770,6 +795,16 @@ impl Inner {
             self.settle(route, holding.take().as_ref(), GateOutcome::Failed, None, o);
             let disposition = route.kind.failure(&failure, Some(&route.view));
             failed_at(Some(disposition.clone()));
+            // The run fits the request again; no other route is tried here.
+            if matches!(disposition, Disposition::Refit(_)) {
+                return Ok(Tried::Done(self.ended(
+                    route,
+                    failure,
+                    too_long(route),
+                    o,
+                    held_ticket.as_ref(),
+                )));
+            }
             if !fresh {
                 if onward && !matches!(disposition, Disposition::Stop(_)) {
                     return Ok(Tried::Onward(failure, held_ticket));
@@ -783,7 +818,7 @@ impl Inner {
                 )));
             }
             let (falls, kind) = match &disposition {
-                Disposition::Retry(_) => (false, None),
+                Disposition::Retry(_) | Disposition::Refit(_) => (false, None),
                 Disposition::FallThrough(held) => (true, Some(held.notice)),
                 Disposition::Stop(held) => (false, Some(held.notice)),
             };
@@ -842,6 +877,7 @@ impl Inner {
                 return Ok(Tried::Done(Attempt::Failed {
                     outcome: Ended::Stopped,
                     failure: None,
+                    route: None,
                 }));
             }
         }
@@ -849,7 +885,7 @@ impl Inner {
 
     fn ended<'a, T>(
         &self,
-        route: &Resolved,
+        route: &'a Resolved,
         failure: Failure,
         outcome: Ended,
         o: &Arc<dyn Observer>,
@@ -859,6 +895,7 @@ impl Inner {
         Attempt::Failed {
             outcome,
             failure: Some(failure),
+            route: Some(route),
         }
     }
 

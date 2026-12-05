@@ -13,7 +13,7 @@ import { asciiLower } from "@nyaaai/contract/text";
 import { type ChatDialect, chatCodec } from "../chat/codec";
 import type { Provider, ReasoningDetail, Usage } from "../chat/wire";
 import type { Codec } from "../codec";
-import { messageOf, type WireError } from "../failure";
+import { messageOf, overflowed, type WireError } from "../failure";
 import { strictSchema } from "../schemaProjection";
 
 ////////////////////////////////
@@ -100,6 +100,7 @@ function upstream(error: WireError): boolean {
 }
 
 function categoryOf(code: number | undefined, error: WireError): FailureCategory {
+	if ((code === undefined || code === 400) && overflowed(error)) return "contextLength";
 	if (code === undefined) return "stream";
 	if (code === 400)
 		return asciiLower(error.message ?? "").includes("provider that created it") ? "replayRejected" : "badRequest";

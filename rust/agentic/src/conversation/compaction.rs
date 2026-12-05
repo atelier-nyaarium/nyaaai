@@ -1,10 +1,10 @@
 //! Folds history that no longer fits into a summary, and runs the reads it still needs again.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use nyaaai_contract::cancel::CancelToken;
-use nyaaai_contract::json::{Value, canonical_json, parse_json};
+use nyaaai_contract::json::{Value, canonical_json, parse_json, stringify_json};
 use nyaaai_contract::shapes::conversation::{
     AnswerSpec, CompactionModel, ConversationRefusal, LiveFrame, LiveFrameToolCancelled,
     PromptSection, ToolCall,
@@ -17,7 +17,7 @@ use nyaaai_contract::shapes::history::{
 use nyaaai_contract::shapes::model::ModelUse;
 use nyaaai_contract::shapes::provider::NoticeKind;
 use nyaaai_contract::shapes::thread::{
-    CallEffect, Coverage, CoveredStep, KnownEntry, SkippedEntry, Spend, Thread, TurnOutcome,
+    CallEffect, Coverage, CoveredStep, Entry, KnownEntry, SkippedEntry, Spend, Thread, TurnOutcome,
     UsageEntry,
 };
 use nyaaai_contract::shapes::thread_event::{
@@ -30,29 +30,32 @@ use nyaaai_contract::text::{head_of, text_length, trim_text};
 use super::answer::unfenced;
 use super::ask::{AskDeps, Live, Question, ask};
 use super::budget::{
-    Budget, SizedView, TokenEstimator, budget_of, fixed_tokens_of, floating_tokens_of,
+    Budget, SizedView, TokenEstimator, budget_of, fits_window, fixed_tokens_of, floating_tokens_of,
     history_chars, tightest, window_of,
 };
 use super::conversation::{ConversationError, ConversationHost, Ready, Refused, RunPort};
 use super::port::{RunEnded, STOPPED, asked, ended, ended_as, refused};
+use super::results::cut_answer;
 use super::rotation::{
-    PlanCover, Rotation, TRIMMED, cap_summary_to_budget, chunks_of, merge_coverage, plan_rotation,
+    PlanCover, Rotation, cap_summary_to_budget, chunks_of, merge_coverage, plan_rotation,
     same_coverage,
 };
-use super::tools::{CheckedInput, Tool, checked_input};
-use crate::lifecycle::lifecycle::{Ended, RunRoute, empty_notice};
+use super::tools::{CheckedInput, Listed, checked_input};
+use crate::lifecycle::lifecycle::{Ended, RunRoute, empty_notice, too_long, too_long_notice};
 use crate::models::uses::COMPACTION;
 use crate::prompts::{
-    RESULT_ELIDED, SUMMARY_RESTORE, not_restored, prompt_section, summary_input, summary_system,
+    RESULT_ELIDED, SUMMARY_RESTORE, history_summary, not_restored, prompt_section, summary_input,
+    summary_system,
 };
 use crate::provider::resolver::{Planned, Resolved};
 use crate::thread::branch::{BranchInit, branch_of};
 use crate::thread::effects::{calls_of, file_key, visible_files_of};
 use crate::thread::entries::{
-    call_key, entry_id, entry_run, is_known, known_entries, placed_entries, runs_above, step_calls,
+    call_key, entry_id, entry_run, is_known, known_entries, placed_entries, rules_of, runs_above,
+    step_calls,
 };
 use crate::thread::fold::{RunItem, history_of, lasting_of, lasting_text, read_turns, run_order};
-use crate::thread::prune::added;
+use crate::thread::prune::{added, spend_of};
 use crate::usage::meter::on_behalf_of;
 
 ////////////////////////////////
@@ -115,6 +118,8 @@ struct Made {
 /// A read the engine may run again.
 struct Read {
     tool: String,
+    /// Of the tool it was held to.
+    shape: String,
     input: Value,
     /// Names it: the tool, then its input.
     text: String,
@@ -169,9 +174,6 @@ pub enum ThroughEnd {
 
 ////////////////////////////////
 //  Constants
-
-/// Small-window progress floor.
-const MIN_CHUNK_CHARS: f64 = 16_000.0;
 
 /// Of what a compaction may restore, for one pinned read.
 const PINNED_SHARE: f64 = 0.25;
@@ -272,7 +274,7 @@ fn or_none(text: &str) -> &str {
 }
 
 /// The view with the smallest pool.
-fn tightest_of(run: &RunRoute, candidates: &[Resolved]) -> Option<SizedView> {
+pub(super) fn tightest_of(run: &RunRoute, candidates: &[Resolved]) -> Option<SizedView> {
     let mut sized: Vec<SizedView> = run
         .sizing(candidates)
         .into_iter()
@@ -314,6 +316,27 @@ fn skipped_row(entry: &SkippedEntry) -> ThreadEventSkipped {
     }
 }
 
+fn carried_row(entry: &Entry) -> Row {
+    match is_known(entry) {
+        Some(KnownEntry::Usage(held)) => Row::Usage(usage_row(held)),
+        Some(KnownEntry::Skipped(held)) => Row::Skipped(skipped_row(held)),
+        None
+        | Some(
+            KnownEntry::Message(_)
+            | KnownEntry::Step(_)
+            | KnownEntry::TurnEnd(_)
+            | KnownEntry::Notice(_)
+            | KnownEntry::Summary(_)
+            | KnownEntry::Rotation(_)
+            | KnownEntry::RestoredRead(_)
+            | KnownEntry::Rewind(_)
+            | KnownEntry::FrontSent(_)
+            | KnownEntry::Custom(_)
+            | KnownEntry::Damaged(_),
+        ) => unreachable!("no other kind is carried"),
+    }
+}
+
 /// Asks the compaction model for one summary, in pieces when the turns outgrow its window.
 async fn summarized(d: SummaryDeps, work: SummaryWork<'_>) -> (Paid, SummaryEnd) {
     let mut paid = Paid::default();
@@ -330,10 +353,6 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
         Some(Planned::Routes(routes)) => routes,
     };
 
-    let window = window_of(tightest_of(&engine.begin(), &routes.candidates).as_ref());
-    let max_chars = d
-        .estimator
-        .chars_of(work.summary_tokens.min(window.output_tokens)) as usize;
     let candidates = work
         .candidates
         .iter()
@@ -341,7 +360,7 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
         .map(|(at, text)| format!("{}. {text}", at + 1))
         .collect::<Vec<_>>()
         .join("\n");
-    let system = |last: bool| {
+    let system = |max_chars: usize, last: bool| {
         let mut sections = vec![PromptSection {
             title: "Summary".to_owned(),
             body: summary_system(&max_chars.to_string()),
@@ -359,29 +378,66 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
         summary_input(or_none(summary), or_none(turns), or_none(offered))
     };
 
+    let answer_of = |last: bool| {
+        if last && !candidates.is_empty() {
+            &*SUMMARY_AND_READS
+        } else {
+            &*SUMMARY
+        }
+    };
+
     let mut summary = work.previous.unwrap_or_default().to_owned();
-    let around = system(true)
-        .iter()
-        .map(|section| text_length(&prompt_section(&section.title, &section.body)))
-        .sum::<usize>()
-        + text_length(&input("", "", true))
-        + text_length(&summary).max(max_chars);
-    let size = MIN_CHUNK_CHARS.max(d.estimator.chars_of(window.prompt_tokens) - around as f64);
-    let chunks = chunks_of(&turns_text(work.runs, work.elided), size);
+    // A route's summary length, and the turns its window holds beside what every piece sends, as the request check counts it.
+    let piece_of = |view: Option<&SizedView>| {
+        let window = window_of(view);
+        let max_chars =
+            d.estimator
+                .chars_of(work.summary_tokens.min(window.output_tokens)) as usize;
+        let around = system(max_chars, true)
+            .iter()
+            .map(|section| text_length(&prompt_section(&section.title, &section.body)))
+            .sum::<usize>()
+            + text_length(&input("", "", true))
+            + text_length(&stringify_json(&Value::Object(
+                answer_of(true).schema.clone(),
+            )))
+            + text_length(&summary).max(max_chars);
+        (
+            max_chars,
+            d.estimator.chars_of(window.prompt_tokens) - around as f64,
+        )
+    };
+    let turns = turns_text(work.runs, work.elided);
+    let turns_length = text_length(&turns);
+    // A piece shorter than the summary it asks for is no progress, unless the turns need no split.
+    let pieces: Vec<(usize, f64)> = engine
+        .begin()
+        .sizing(&routes.candidates)
+        .into_iter()
+        .map(|route| piece_of(Some(&SizedView::from(&route.view))))
+        .filter(|(max_chars, size)| *size >= (*max_chars).min(turns_length).max(1) as f64)
+        .collect();
+    if pieces.is_empty()
+        && let Some(first) = routes.candidates.first()
+    {
+        return SummaryEnd::Failed(Box::new(too_long_notice(first)));
+    }
+    // Every route that counts carries every piece, and has room for every summary.
+    let (max_chars, size) = pieces
+        .into_iter()
+        .reduce(|(least, smallest), (max_chars, size)| (least.min(max_chars), smallest.min(size)))
+        .unwrap_or_else(|| piece_of(None));
+    let chunks = chunks_of(&turns, size);
 
     for (at, chunk) in chunks.iter().enumerate() {
         let last = at == chunks.len() - 1;
-        let answer = if last && !candidates.is_empty() {
-            &SUMMARY_AND_READS
-        } else {
-            &SUMMARY
-        };
+        let answer = answer_of(last);
         let question = Question {
             model: model.clone(),
             effort: work.model.effort,
             use_: COMPACTION.clone(),
             tag: on_behalf_of(&d.tag, "summary"),
-            system: system(last),
+            system: system(max_chars, last),
             text: input(&summary, chunk, last),
             answer: Some(AnswerSpec::clone(answer)),
             deadline_ms: None,
@@ -389,24 +445,24 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
             ready: d.ready.clone(),
             live: d.live.clone(),
         };
-        let answered = match ask(d.ask.clone(), question).await {
+        // A copy: the compaction model's tokenizer stays out of the run's estimate.
+        let deps = AskDeps {
+            estimator: Some(d.estimator),
+            ..d.ask.clone()
+        };
+        let answered = match ask(deps, question).await {
             Ok(answered) => answered,
             Err(error) => return SummaryEnd::Threw(error),
         };
         let mut notice = None;
-        for entry in known_entries(&answered.thread) {
-            match entry {
-                KnownEntry::Step(step) => {
-                    let spend = Spend {
-                        tokens: step.tokens.clone(),
-                        cost: step.cost.clone(),
-                    };
-                    paid.spend = added(paid.spend.as_ref(), Some(&spend));
-                }
-                KnownEntry::Usage(held) => paid.rows.push(Row::Usage(usage_row(held))),
-                KnownEntry::Skipped(held) => paid.rows.push(Row::Skipped(skipped_row(held))),
-                KnownEntry::Notice(held) => notice = Some(&held.notice),
-                _ => {}
+        for entry in &answered.thread.entries {
+            if rules_of(entry).carried {
+                paid.rows.push(carried_row(entry));
+            } else {
+                paid.spend = added(paid.spend.as_ref(), spend_of(entry).as_ref());
+            }
+            if let Entry::KnownEntry(KnownEntry::Notice(held)) = entry {
+                notice = Some(&held.notice);
             }
         }
         let result = &answered.result;
@@ -448,28 +504,24 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
 }
 
 /// A call the engine may run again, held to its tool's schema as it is now.
-fn read_of(tools: &HashMap<String, Tool>, name: &str, arguments_text: &str) -> Option<Read> {
+fn read_of(tools: &Listed, name: &str, arguments_text: &str) -> Option<Read> {
     let tool = tools.get(name)?;
     if tool.listing.restores.is_none() && tool.listing.pinned.is_none() {
         return None;
     }
-    let CheckedInput::Ok(input) = checked_input(Some(tool), name, arguments_text) else {
+    let CheckedInput::Ok(input) = checked_input(tool, arguments_text) else {
         return None;
     };
     Some(Read {
         tool: name.to_owned(),
+        shape: tool.shape.clone(),
         text: format!("{name} {}", canonical_json(&input)),
         input,
     })
 }
 
 /// Reads out of view after a compaction, each once, oldest first: every pinned one the record holds, and others it takes out now.
-fn lost_reads(
-    thread: &Thread,
-    plan: &Rotation,
-    restored: &[HistoryRead],
-    tools: &HashMap<String, Tool>,
-) -> Lost {
+fn lost_reads(thread: &Thread, plan: &Rotation, restored: &[HistoryRead], tools: &Listed) -> Lost {
     let elided: HashSet<String> = plan.elide.iter().cloned().collect();
     let whole: HashSet<String> = visible_files_of(&plan.keep, &elided, &[])
         .iter()
@@ -570,9 +622,17 @@ async fn restored_reads<'a>(
             return Ok(made);
         }
     }
-    let share = estimator.chars_of((restore_tokens * PINNED_SHARE).floor()) as i64;
     for (index, read) in reads.iter().enumerate() {
         let id = call_key(summary_id, index as u64);
+        let arguments = canonical_json(&read.input);
+        // A pinned read gets its share of the budget; a picked one, what the budget has left. Each less its own call.
+        let share = if index < pinned {
+            estimator.chars_of((restore_tokens * PINNED_SHARE).floor())
+        } else {
+            estimator.chars_of(restore_tokens) - history_chars(&read_turns(&made.restored)) as f64
+        };
+        let room = (share - text_length(&read.tool) as f64 - text_length(&arguments) as f64)
+            .max(0.0) as u64;
         let mut sent = false;
         let came = asked(p, || {
             sent = true;
@@ -584,6 +644,8 @@ async fn restored_reads<'a>(
                 tool: read.tool.clone(),
                 input: read.input.clone(),
                 restores: Some(()),
+                room: Some(room),
+                shape: Some(read.shape.clone()),
             };
             p.host().call(&call, p.signal())
         })
@@ -604,27 +666,22 @@ async fn restored_reads<'a>(
                 return Ok(made);
             }
         };
-        let arguments = canonical_json(&read.input);
-        let share = share - text_length(&read.tool) as i64 - text_length(&arguments) as i64;
-        let text = answer.result.text;
-        let cut = index < pinned && text_length(&text) as i64 > share;
-        let room = share - text_length(TRIMMED) as i64 - 1;
+        let (answer, shown) = if index < pinned {
+            cut_answer(answer, room as usize)
+        } else {
+            (answer, 1)
+        };
         made.restored.push(HistoryRead {
             id: id.clone(),
             call_id: id,
             tool: read.tool.clone(),
             arguments,
-            text: if cut {
-                format!("{}\n{TRIMMED}", head_of(&text, room.max(0) as usize))
-            } else {
-                text
-            },
+            text: answer.result.text,
             is_error: answer.result.is_error,
-            // A cut read no longer shows what its effect says.
-            effect: answer.effect.filter(|_| !cut),
+            effect: answer.effect,
         });
         let chars = history_chars(&read_turns(&made.restored));
-        if estimator.estimate(chars as f64) > restore_tokens || (cut && room <= 0) {
+        if estimator.estimate(chars as f64) > restore_tokens || shown == 0 {
             made.restored.pop();
             made.left.push(read);
         }
@@ -701,7 +758,7 @@ async fn compact(
     plan: &Rotation,
     covers: Coverage,
     budget: &Budget,
-    tools: &HashMap<String, Tool>,
+    tools: &Listed,
 ) -> Result<Option<RunEnded>, ConversationError> {
     let head = history.head.as_ref();
     let run_id = || Some(p.run_id().to_owned());
@@ -832,7 +889,7 @@ pub async fn fitted_history(
     p: &RunPort,
     run: &RunRoute,
     candidates: &[Resolved],
-    tools: &HashMap<String, Tool>,
+    tools: &Listed,
     // Characters of the system prompt and the tool list.
     fixed_chars: usize,
     // Apply cold-point reminder shedding.
@@ -840,14 +897,35 @@ pub async fn fitted_history(
 ) -> Result<Fitted, ConversationError> {
     let estimator = p.estimator();
     let history = p.quiet(|| history_of(&p.thread(), cold)).await?;
-    let view = tightest_of(run, candidates);
+    let sized: Vec<SizedView> = run
+        .sizing(candidates)
+        .into_iter()
+        .map(|route| SizedView::from(&route.view))
+        .collect();
+    // A window the top alone overflows sizes nothing; the request check leaves its route out.
+    let top = estimator.estimate(fixed_chars as f64);
+    let fits: Vec<&SizedView> = sized
+        .iter()
+        .filter(|view| fits_window(Some(view), top))
+        .collect();
+    // No history fits where the top alone does not: end before paying to shrink it.
+    if let (true, Some(first)) = (fits.is_empty(), candidates.first()) {
+        return Ok(Fitted::Ended(ended_as(p, too_long(first)).await?));
+    }
+    let sizing = if fits.is_empty() {
+        sized.iter().collect()
+    } else {
+        fits
+    };
+    let view = tightest(&sizing).map(|at| sizing[at].clone());
     let budget = budget_of(view.as_ref());
     let floating_chars = estimator.chars_of(floating_tokens_of(&budget));
     let fixed = fixed_chars as f64 - estimator.chars_of(fixed_tokens_of(view.as_ref()));
     let summary = history
         .summary
         .as_ref()
-        .map_or(0, |held| text_length(&held.text));
+        .filter(|held| !held.text.is_empty())
+        .map_or(0, |held| text_length(&history_summary(&held.text)));
     let carried = (summary + history_chars(&read_turns(&history.restored))) as f64
         + 0f64.max(fixed)
         + floating_chars;
@@ -886,10 +964,9 @@ pub async fn fitted_history(
 
 /// What a model was sent up to the end of this run: the summary standing then, and the runs since.
 fn history_through(thread: &Thread, through: &str) -> Result<History, ConversationError> {
-    // A title is paid for after its run.
-    let last = placed_entries(thread).into_iter().rfind(|entry| {
-        entry_run(entry) == Some(through) && !matches!(is_known(entry), Some(KnownEntry::Usage(_)))
-    });
+    let last = placed_entries(thread)
+        .into_iter()
+        .rfind(|entry| entry_run(entry) == Some(through) && !rules_of(entry).trails);
     last.and_then(|last| {
         let init = BranchInit {
             id: &thread.id,

@@ -48,7 +48,7 @@ const FLOATING_SHARE = 0.05;
 ////////////////////////////////
 //  Functions & Helpers
 
-const windowTokensOf = (view: SizedView | undefined): number => view?.promptLimit ?? DEFAULT_WINDOW_TOKENS;
+export const windowTokensOf = (view: SizedView | undefined): number => view?.promptLimit ?? DEFAULT_WINDOW_TOKENS;
 
 const reserved = (tokens: number, windowTokens: number): number =>
 	Math.min(tokens, Math.floor(windowTokens * RESERVE_SHARE));
@@ -63,6 +63,10 @@ export function windowOf(view: SizedView | undefined): Window {
 	const tier = tiersOf(view)?.find((candidate) => candidate.minPromptTokens > 0)?.minPromptTokens;
 	return { promptTokens: Math.min(windowTokens - outputTokens, tier ?? Number.POSITIVE_INFINITY), outputTokens };
 }
+
+/** A prompt of `tokens` leaves the window room for the reply. */
+export const fitsWindow = (view: SizedView | undefined, tokens: number): boolean =>
+	tokens + windowOf(view).outputTokens <= windowTokensOf(view);
 
 /** What the pool leaves for rules and tools. */
 export const fixedTokensOf = (view: SizedView | undefined): number => reserved(FIXED_TOKENS, windowTokensOf(view));
@@ -138,5 +142,12 @@ export class TokenEstimator {
 
 	charsOf(tokens: number): number {
 		return Math.floor(tokens * this.charsPerToken);
+	}
+
+	/** Learns apart from this one. */
+	copy(): TokenEstimator {
+		const made = new TokenEstimator();
+		made.charsPerToken = this.charsPerToken;
+		return made;
 	}
 }

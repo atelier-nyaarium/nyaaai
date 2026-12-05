@@ -1,7 +1,19 @@
 // Decoded provider failures.
 
 import type { Failure } from "@nyaaai/contract/shapes/step";
-import { trimText } from "@nyaaai/contract/text";
+import { asciiLower, trimText } from "@nyaaai/contract/text";
+
+////////////////////////////////
+//  Constants
+
+/** How hosts refuse a request larger than the window, lowercase. */
+const OVERFLOWS = [
+	"maximum context length",
+	"context_length_exceeded",
+	"prompt is too long",
+	"exceeds the available context size",
+	"exceeds the maximum number of tokens",
+] as const;
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -43,6 +55,14 @@ export function failed(
 /** Undefined for errors no codec decoded. */
 export function failureOf(error: unknown): Failure | undefined {
 	return error instanceof ProviderError ? error.failure : undefined;
+}
+
+/** The error says the request is larger than the window. */
+export function overflowed(error: WireError): boolean {
+	const said = asciiLower(
+		[error.message, error.code, error.type].filter((each) => typeof each === "string").join(" "),
+	);
+	return OVERFLOWS.some((phrase) => said.includes(phrase));
 }
 
 /** Blank counts as missing. */

@@ -18,9 +18,10 @@ use nyaaai_contract::shapes::thread_event::ThreadEvent;
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::time::Scheduler;
 
+use super::budget::TokenEstimator;
 use super::conversation::{
     ConversationDeps, ConversationEngine, ConversationError, ConversationHost, Ready, SendOptions,
-    open,
+    open_sized,
 };
 use crate::thread::entries::empty_thread;
 
@@ -32,6 +33,8 @@ pub struct AskDeps {
     pub engine: Arc<dyn ConversationEngine>,
     pub scheduler: Arc<dyn Scheduler>,
     pub ids: Arc<dyn Ids + Send + Sync>,
+    /// Sizes the question's requests; learns into it.
+    pub estimator: Option<TokenEstimator>,
 }
 
 /// Shown while a question works.
@@ -113,27 +116,31 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
         Some(question.model),
         question.effort.map(|effort| effort.as_str().to_owned()),
     );
-    let talk = open(ConversationDeps {
-        engine: deps.engine,
-        host: Arc::new(NoHost {
-            live: question.live,
-        }),
-        scheduler: deps.scheduler,
-        ids: deps.ids,
-        thread,
-        options: ConversationOptions {
-            use_: question.use_,
-            tag: question.tag,
-            sections: Some(Vec::new()),
-            rules: question.system,
-            pinned: None,
-            reminders: None,
-            tools: Vec::new(),
-            step_cap: None,
-            uncached: Some(()),
+    let estimator = deps.estimator.unwrap_or_default();
+    let talk = open_sized(
+        ConversationDeps {
+            engine: deps.engine,
+            host: Arc::new(NoHost {
+                live: question.live,
+            }),
+            scheduler: deps.scheduler,
+            ids: deps.ids,
+            thread,
+            options: ConversationOptions {
+                use_: question.use_,
+                tag: question.tag,
+                sections: Some(Vec::new()),
+                rules: question.system,
+                pinned: None,
+                reminders: None,
+                tools: Vec::new(),
+                step_cap: None,
+                uncached: Some(()),
+            },
+            ready: question.ready,
         },
-        ready: question.ready,
-    });
+        estimator,
+    );
     let asked = talk.clone();
     let stop: CancelListener = Arc::new(move || asked.interrupt(StopReason::Person));
     if let Some(signal) = &question.signal {

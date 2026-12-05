@@ -9,6 +9,14 @@ pub fn overloaded_text(model: Option<&str>) -> String {
 }
 
 /// `None`: the label is unknown.
+pub fn context_length_text(model: Option<&str>) -> String {
+    match model {
+        Some(model) => format!("The request does not fit {model}'s context window."),
+        None => "The request does not fit the model context window.".to_owned(),
+    }
+}
+
+/// `None`: the label is unknown.
 pub fn unavailable_text(model: Option<&str>, entry: Option<&str>) -> String {
     format!(
         "{} is unavailable on {}.",

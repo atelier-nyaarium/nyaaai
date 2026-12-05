@@ -33,7 +33,8 @@ pub fn notice_lifetime(kind: NoticeKind) -> NoticeLife {
         | NoticeKind::ProviderOverloaded
         | NoticeKind::StreamFailed
         | NoticeKind::OutputCut
-        | NoticeKind::NoModel => NoticeLife::Outcome,
+        | NoticeKind::NoModel
+        | NoticeKind::ContextLength => NoticeLife::Outcome,
     }
 }
 

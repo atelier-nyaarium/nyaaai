@@ -354,6 +354,7 @@ export class ProviderHealth implements Gate {
 				case "keyMissing":
 				case "refused":
 				case "badRequest":
+				case "contextLength":
 				case "replayRejected":
 					return;
 				case "notFound":

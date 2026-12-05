@@ -25,6 +25,8 @@ export interface Fronts {
 	hold(front: Front, seen: number | undefined): void;
 	/** Newest pending reload. */
 	reloading(): number | undefined;
+	/** The next request takes the live front. */
+	reload(): void;
 }
 
 /** What a run reads and does through its conversation. */

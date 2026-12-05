@@ -1,0 +1,125 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "tool.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"ToolDescriptor": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"description": {
+					"type": "string"
+				},
+				"inputSchema": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"concurrent": {
+					"type": "boolean",
+					"const": true
+				},
+				"parks": {
+					"type": "boolean",
+					"const": true
+				},
+				"restores": {
+					"type": "boolean",
+					"const": true
+				},
+				"pinned": {
+					"type": "boolean",
+					"const": true
+				},
+				"searches": {
+					"type": "boolean",
+					"const": true
+				},
+				"reloads": {
+					"type": "boolean",
+					"const": true
+				},
+				"source": {
+					"type": "string"
+				},
+				"outputSchema": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"readOnly": {
+					"type": "boolean",
+					"const": true
+				},
+				"slots": {
+					"$ref": "thread.output.json#/$defs/Slots"
+				}
+			},
+			"required": [
+				"name",
+				"description",
+				"inputSchema",
+				"source",
+				"outputSchema"
+			],
+			"additionalProperties": false
+		},
+		"ToolFailure": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string"
+				},
+				"message": {
+					"type": "string"
+				},
+				"fix": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"fix"
+			],
+			"additionalProperties": false
+		},
+		"ToolOutcome": {
+			"type": "object",
+			"properties": {
+				"status": {
+					"$ref": "thread.output.json#/$defs/CallStatus"
+				},
+				"value": {},
+				"error": {
+					"$ref": "#/$defs/ToolFailure"
+				},
+				"effect": {
+					"$ref": "thread.output.json#/$defs/CallEffect"
+				},
+				"note": {
+					"type": "string"
+				},
+				"issues": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"slots": {
+					"$ref": "thread.output.json#/$defs/Slots"
+				}
+			},
+			"required": [
+				"status"
+			],
+			"additionalProperties": false
+		}
+	}
+}

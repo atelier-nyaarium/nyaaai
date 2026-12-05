@@ -59,6 +59,7 @@ pub mod testkit;
 pub mod text;
 pub mod thread;
 pub mod time;
+pub mod tool_host;
 pub mod transport;
 pub mod url;
 pub mod usage;

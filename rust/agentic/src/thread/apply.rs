@@ -21,9 +21,10 @@ use nyaaai_contract::shapes::thread_event::{
 };
 
 use super::entries::{
-    clearable, entry_id, fold_damaged, is_known, redoable, rewindable, run_of, title_fence,
-    uncompactable,
+    clearable, entry_id, fold_damaged, is_known, redoable, rewindable, rules_of, run_of,
+    title_fence, uncompactable,
 };
+use super::kind_rules::{self, ApplyRule, KindRules, rules_of_known};
 use super::prune::{end_undo, removed, removed_at, swept, visible_thoughts, without_covered};
 
 type Applied = Result<(), ThreadRefusal>;
@@ -48,14 +49,31 @@ fn open_run<'a>(thread: &'a Thread, id: &str) -> Result<&'a ThreadRun, ThreadRef
     }
 }
 
+/// Why the run an entry of these rules names refuses it.
+fn run_refusal(thread: &Thread, rules: KindRules, run_id: Option<&str>) -> Applied {
+    let Some(run_id) = run_id else {
+        return Ok(());
+    };
+    match rules.apply {
+        ApplyRule::OpenRun => {
+            open_run(thread, run_id)?;
+        }
+        ApplyRule::AnyRun => {
+            run_of(thread, run_id).ok_or(ThreadRefusal::UnknownRun)?;
+        }
+        ApplyRule::None | ApplyRule::Special => {}
+    }
+    Ok(())
+}
+
 /// Planned on a head that is gone, so it would never hold.
 fn unplanned(thread: &Thread, after: Option<&str>) -> bool {
     after.is_some_and(|after| !holds_id(thread, after))
 }
 
-/// A new entry of a run in flight.
+/// A new entry of a run.
 fn run_entry(thread: &mut Thread, run_id: &str, id: &str, entry: KnownEntry) -> Applied {
-    open_run(thread, run_id)?;
+    run_refusal(thread, rules_of_known(&entry), Some(run_id))?;
     if holds_id(thread, id) {
         return Err(ThreadRefusal::KnownId);
     }
@@ -299,9 +317,7 @@ fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
     if unplanned(thread, event.after.as_deref()) {
         return Err(ThreadRefusal::Stale);
     }
-    if let Some(run_id) = &event.run_id {
-        open_run(thread, run_id)?;
-    }
+    run_refusal(thread, kind_rules::SUMMARY, event.run_id.as_deref())?;
     let ids: Vec<&str> = std::iter::once(event.id.as_str())
         .chain(event.restored.iter().map(|read| read.id.as_str()))
         .collect();
@@ -382,7 +398,7 @@ fn usage(thread: &mut Thread, event: ThreadEventUsage) -> Applied {
 
 /// A notice under a held id replaces that notice in place.
 fn notice(thread: &mut Thread, event: ThreadEventNotice) -> Applied {
-    open_run(thread, &event.run_id)?;
+    run_refusal(thread, kind_rules::NOTICE, Some(&event.run_id))?;
     let Some(at) = thread
         .entries
         .iter()
@@ -616,11 +632,7 @@ pub fn apply_event(thread: &mut Thread, event: ThreadEvent) -> Applied {
 
 /// A held id of the same owner and run replaces that entry's payload in place.
 fn custom(thread: &mut Thread, event: ThreadEventCustom) -> Applied {
-    if let Some(run_id) = &event.run_id
-        && run_of(thread, run_id).is_none()
-    {
-        return Err(ThreadRefusal::UnknownRun);
-    }
+    run_refusal(thread, kind_rules::CUSTOM, event.run_id.as_deref())?;
     let Some(at) = thread
         .entries
         .iter()
@@ -668,14 +680,31 @@ fn slots(thread: &mut Thread, event: ThreadEventSlots) -> Applied {
                 .iter()
                 .position(|held| entry_id(held) == Some(entry.id.as_str()))
                 .ok_or(ThreadRefusal::UnknownEntry)?;
-            match &mut thread.entries[at] {
+            let held = &mut thread.entries[at];
+            if !rules_of(held).slots {
+                return Err(ThreadRefusal::UnknownEntry);
+            }
+            match held {
                 Entry::KnownEntry(KnownEntry::Message(message)) => {
                     slotted(&mut message.slots, &name, value);
                 }
                 Entry::KnownEntry(KnownEntry::Rewind(rewind)) => {
                     slotted(&mut rewind.slots, &name, value);
                 }
-                _ => return Err(ThreadRefusal::UnknownEntry),
+                Entry::RawEntry(_)
+                | Entry::KnownEntry(
+                    KnownEntry::Step(_)
+                    | KnownEntry::Usage(_)
+                    | KnownEntry::TurnEnd(_)
+                    | KnownEntry::Notice(_)
+                    | KnownEntry::Skipped(_)
+                    | KnownEntry::Summary(_)
+                    | KnownEntry::Rotation(_)
+                    | KnownEntry::RestoredRead(_)
+                    | KnownEntry::FrontSent(_)
+                    | KnownEntry::Custom(_)
+                    | KnownEntry::Damaged(_),
+                ) => unreachable!("no other kind holds slots"),
             }
         }
         SlotHolder::Call(call) => {

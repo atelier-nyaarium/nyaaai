@@ -1,0 +1,350 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "every-status-and-what-the-model-reads",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "edit",
+							"description": "The edit tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {
+							"type": "object",
+							"properties": {
+								"done": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"done"
+							],
+							"additionalProperties": false
+						},
+						"answers": [
+							{
+								"kind": "value",
+								"value": {
+									"done": true
+								}
+							},
+							{
+								"kind": "value",
+								"value": {
+									"done": true
+								},
+								"note": "Checked twice."
+							},
+							{
+								"kind": "failure",
+								"error": {
+									"code": "busy",
+									"message": "It failed: busy.",
+									"fix": "Try again later."
+								},
+								"effect": {
+									"kind": "written",
+									"files": [
+										"a"
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": {
+									"done": "yes"
+								},
+								"effect": {
+									"kind": "written",
+									"files": [
+										"b"
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": {
+									"done": "yes"
+								},
+								"effect": {
+									"kind": "read",
+									"file": "c",
+									"from": 1,
+									"to": 10
+								}
+							}
+						]
+					}
+				],
+				"answered": []
+			}
+		],
+		"calls": [
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				}
+			}
+		]
+	},
+	"expected": {
+		"mounts": [
+			[]
+		],
+		"descriptors": [
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"source": "case",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"done": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"done"
+					],
+					"additionalProperties": false
+				}
+			}
+		],
+		"listings": [
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				}
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "ok",
+					"value": {
+						"done": true
+					}
+				},
+				"rendered": {
+					"text": "{\"done\":true}",
+					"isError": false,
+					"structured": {
+						"done": true
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": {
+						"done": true
+					},
+					"note": "Checked twice."
+				},
+				"rendered": {
+					"text": "{\"done\":true}\n\nChecked twice.",
+					"isError": false
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "busy",
+						"message": "It failed: busy.",
+						"fix": "Try again later."
+					},
+					"effect": {
+						"kind": "written",
+						"files": [
+							"a"
+						]
+					}
+				},
+				"rendered": {
+					"text": "It failed: busy. Fix: Try again later.\n\nWritten before the failure: a.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": {
+						"done": "yes"
+					},
+					"effect": {
+						"kind": "written",
+						"files": [
+							"b"
+						]
+					},
+					"issues": [
+						"done: expected boolean."
+					]
+				},
+				"rendered": {
+					"text": "{\"done\":\"yes\"}\n\ndone: expected boolean.",
+					"isError": false
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "failed",
+					"error": {
+						"code": "invalidOutput",
+						"message": "edit produced output outside its schema.",
+						"fix": "Do not rely on this tool's result; report it as a bug."
+					}
+				},
+				"rendered": {
+					"text": "edit produced output outside its schema. Fix: Do not rely on this tool's result; report it as a bug.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			}
+		]
+	}
+}

@@ -282,11 +282,8 @@
 			"answers": {
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "one again",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one again"
 					}
 				]
 			},
@@ -418,7 +415,9 @@
 					"input": {
 						"path": "a"
 					},
-					"restores": true
+					"restores": true,
+					"room": 184,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{

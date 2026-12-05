@@ -13,20 +13,21 @@ import type {
 	Turn,
 } from "@nyaaai/contract/shapes/step";
 import type { StepPart, StepProducer, StepTokens, Thread, ThreadRun } from "@nyaaai/contract/shapes/thread";
-import { trimText } from "@nyaaai/contract/text";
+import { textLength, trimText } from "@nyaaai/contract/text";
 import { EFFORTS } from "../effort";
 import { failed, failureOf } from "../failure";
-import { type Attempt, meteredOf, notice, type RunRoute } from "../lifecycle/lifecycle";
+import { type Attempt, meteredOf, notice, type RunRoute, tooLong } from "../lifecycle/lifecycle";
 import { runEffort } from "../models/view";
 import { answerCorrection, historySummary, notRun, parkedResult } from "../prompts";
 import type { Candidates, Resolved, Routes } from "../provider/resolver";
 import { finalText, type ReplyCall, replyCalls, replyText, StepAssembler } from "../step";
 import { visibleFilesOf } from "../thread/effects";
 import { callKey, knownEntries, runOf } from "../thread/entries";
-import { readTurns, turnsOf } from "../thread/fold";
+import { historyOf, readTurns, turnsOf } from "../thread/fold";
 import { stepCost, wantsLongCache } from "../usage/cost";
 import { checkedAnswer } from "./answer";
-import { promptChars } from "./budget";
+import { budgetOf, fitsWindow, promptChars, tightest, windowTokensOf } from "./budget";
+import { type Drift, drifted, driftOf, driftReminder, reloadAnswer, searchAnswer, staleRefusal } from "./catalog";
 import { type Fitted, fittedHistory } from "./compaction";
 import {
 	cacheLifetimeMs,
@@ -38,7 +39,8 @@ import {
 	historyShape,
 } from "./front";
 import { asked, endedAs, type RunEnded, type RunPort, refused, STOPPED } from "./port";
-import { checkedInput, type Tool } from "./tools";
+import { cutAnswer, sharedRooms, stepShareOf } from "./results";
+import { answersItself, checkedInput, parsedInput, type Tool, unknownAnswer } from "./tools";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -77,6 +79,8 @@ const NOT_RUN: ToolAnswer = { status: "cancelled", result: { text: notRun, isErr
 
 /** Corrections a run may spend on its answer. */
 const MAX_CORRECTIONS = 2;
+/** A refused request, as a share of the window: at the window itself it would read as a fit. */
+const REFUSED_SHARE = 1.1;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -152,17 +156,18 @@ async function landFailed(
 	});
 }
 
-/** One step, retried whole until an attempt has output. */
+/** One step, retried whole until an attempt has output. `attempts` counts across a refit. */
 function streamStep(
 	p: RunPort,
 	run: RunRoute,
 	stepId: string,
 	routes: Routes,
 	requestOf: (route: Resolved) => CanonicalRequest,
+	attempts: { count: number },
 ): Promise<Attempt<StepResult>> {
 	const { runId, signal } = p;
 	let assembler = new StepAssembler();
-	let attempt = 0;
+	let attempt = attempts.count;
 	return run.run(
 		routes,
 		{
@@ -171,7 +176,7 @@ function streamStep(
 			ended: () => p.ended(),
 			send: async (route, firstToken) => {
 				assembler = new StepAssembler();
-				attempt++;
+				attempt = ++attempts.count;
 				const producer = producerOf(route);
 				let events: AsyncIterator<StepEvent> | undefined;
 				try {
@@ -286,39 +291,56 @@ function orStop(signal: AbortSignal, work: Promise<unknown>): Promise<void> {
  * Runs a step's calls. Neighbours that run concurrently are asked together, in index order; any other call runs
  * alone. The group waits for every member or the stop, then is judged once at rest: each answer that is there
  * lands in index order, and a member the stop cut off is cancelled. A parking call is the engine's to answer; the calls
- * after it are not asked.
+ * after it are not asked. The step's results share `share` characters; each call is asked with what is left.
  */
 async function runCalls(
 	p: RunPort,
 	stepId: string,
 	calls: readonly ReplyCall[],
 	tools: ReadonlyMap<string, Tool>,
+	share: number,
 ): Promise<CallsEnded> {
 	const { runId, signal } = p;
-	const together = (call: ReplyCall | undefined) => {
-		const listing = call === undefined ? undefined : tools.get(call.name)?.listing;
-		return listing?.concurrent === true && listing.parks !== true;
-	};
-	/** Asks the host now, or holds the engine's answer. */
-	const one = (call: ReplyCall): Member => {
-		const tool = tools.get(call.name);
-		const checked = checkedInput(tool, call.name, call.argumentsText);
-		if (!checked.ok) return { index: call.index, own: checked.answer };
-		if (tool?.listing.parks === true)
-			return { index: call.index, own: PARKED, question: questionOf(checked.input) };
-		const id = callKey(stepId, call.index);
+	let left = share;
+	/** Asks the host now, or holds the engine's answer. Traits are read as they are now. */
+	const one = (call: ReplyCall, live: ReadonlyMap<string, Tool>, drift: Drift): Member => {
+		const { index, name } = call;
+		const tool = tools.get(name);
+		const stale = staleRefusal(name, tools, live, drift);
+		if (stale !== undefined) return { index, own: stale };
+		if (tool === undefined) return { index, own: unknownAnswer(name) };
+		const traits = (live.get(name) ?? tool).listing;
+		if (answersItself(traits)) {
+			const checked = checkedInput(tool, call.argumentsText);
+			if (!checked.ok) return { index, own: checked.answer };
+			if (traits.parks === true) return { index, own: PARKED, question: questionOf(checked.input) };
+			if (traits.searches === true) return { index, own: searchAnswer(checked.input, tools, live, drift) };
+			if (drifted(drift)) p.fronts.reload();
+			return { index, own: reloadAnswer(drift) };
+		}
+		const parsed = parsedInput(tool, call.argumentsText);
+		if (!parsed.ok) return { index, own: parsed.answer };
+		const { shape } = tool;
+		const id = callKey(stepId, index);
+		const room = left;
 		const asked = watched(() =>
-			p.host.call({ id, runId, stepId, index: call.index, tool: call.name, input: checked.input }, signal),
+			p.host.call({ id, runId, stepId, index, tool: name, input: parsed.input, shape, room }, signal),
 		);
-		return { index: call.index, id, asked };
+		return { index, id, asked };
 	};
 	let at = 0;
 	while (at < calls.length) {
 		const group = await p.quiet(() => {
 			const members: Member[] = [];
+			const live = p.fronts.live().listed;
+			const drift = driftOf(tools, live);
+			const together = (call: ReplyCall | undefined) => {
+				const listing = call === undefined ? undefined : (live.get(call.name) ?? tools.get(call.name))?.listing;
+				return listing?.concurrent === true && listing.parks !== true;
+			};
 			while (at < calls.length && !signal.aborted) {
 				const call = calls[at] as ReplyCall;
-				members.push(one(call));
+				members.push(one(call, live, drift));
 				at++;
 				if (!together(call) || !together(calls[at])) break;
 			}
@@ -330,18 +352,41 @@ async function runCalls(
 			live: !signal.aborted,
 			came: group.map((member) => member.asked?.came()),
 		}));
+		const answers = group.map((member, offset) => {
+			const came = judged.came[offset];
+			return member.own ?? (came !== undefined && "value" in came ? came.value : undefined);
+		});
+		const rooms = sharedRooms(
+			answers.map((answer) => (answer === undefined ? 0 : textLength(answer.result.text))),
+			left,
+		);
 		let failure: { error: unknown } | undefined;
+		let unseen = false;
 		for (const [offset, member] of group.entries()) {
 			const came = judged.came[offset];
-			const answer = member.own ?? (came !== undefined && "value" in came ? came.value : undefined);
-			if (answer !== undefined)
+			const whole = answers[offset];
+			const answer = whole === undefined ? undefined : cutAnswer(whole, rooms[offset] ?? 0).answer;
+			if (answer !== undefined && whole !== undefined) {
+				// A marker alone can pass a room under its length.
+				left = Math.max(0, left - textLength(answer.result.text));
+				// A cut drops what the effect claims was shown.
+				unseen ||= answer.effect !== whole.effect;
 				await p.land({ kind: "toolResult", runId, stepId, index: member.index, ...answer });
+			}
 			// A failure after the stop is the host letting go.
 			else if (judged.live && came !== undefined) failure ??= came as { error: unknown };
 			else if (member.id !== undefined) await p.tell({ kind: "toolCancelled", id: member.id });
 		}
 		if (failure !== undefined) throw failure.error;
 		if (!judged.live) return { kind: "stopped" };
+		// The host recorded what a cut read showed; the next call must not lean on it.
+		if (unseen && at < calls.length && group.at(-1)?.question === undefined) {
+			const files = await p.quiet(() => {
+				const history = historyOf(p.thread());
+				return visibleFilesOf(history.runs, new Set(history.covers.elided), history.restored);
+			});
+			if ((await asked(p, () => p.host.seen(runId, files))) === undefined) return { kind: "stopped" };
+		}
 		const question = group.at(-1)?.question;
 		if (question !== undefined) {
 			for (const { index } of calls.slice(at))
@@ -424,15 +469,20 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 	let corrections = 0;
 	/** Steps whose thoughts a host refused. */
 	const bare = new Set<string>();
+	/** Entries the next step's request does not fit. */
+	let out = new Set<string>();
+	/** A step a host refused as too long: fitted again under its own id. */
+	let refit: { stepId: string; attempts: { count: number }; chars: number; entry: string } | undefined;
 
 	if (model === undefined) return endedAs(p, notice("noModel"));
 	for (;;) {
 		const resolved = await asked(p, () => p.engine.resolver.routes(model, options.use));
 		if (resolved === undefined) return STOPPED;
-		const routes = resolved.value;
-		if (!routes.ok) return endedAs(p, { kind: "notice", notice: refused(routes) });
-
-		const [primary] = routes.candidates;
+		const all = resolved.value;
+		if (!all.ok) return endedAs(p, { kind: "notice", notice: refused(all) });
+		const [primary, ...rest] = all.candidates.filter((route) => !out.has(route.entry.id));
+		if (primary === undefined) return endedAs(p, tooLong(all.candidates[0]));
+		const routes: Routes = { ...all, candidates: [primary, ...rest] };
 		const cache = cacheOf(primary.view);
 		const lifetimeMs = cacheLifetimeMs(cache);
 		const fixed = {
@@ -453,7 +503,12 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		if (seen === undefined) return STOPPED;
 		const noted = await asked(p, () => p.host.state(runId));
 		if (noted === undefined) return STOPPED;
-		const state = cappedReminderBlocks(noted.value, floatingChars);
+		const now = p.fronts.live().listed;
+		const changed = driftReminder(listed, now, driftOf(listed, now));
+		const state = cappedReminderBlocks(
+			changed === undefined ? noted.value : [changed, ...noted.value],
+			floatingChars,
+		);
 
 		const shared = {
 			system: [...system],
@@ -477,22 +532,50 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 				zdrOnly: route.zdrOnly,
 			};
 		};
-		steps++;
-		taken++;
-		const stepId = `${runId}.${steps}`;
-		await p.tell({ kind: "stepStarted", runId, stepId, model });
+		// Checked whole, after state and rendering: a route it does not fit is left out.
+		const chars = promptChars(shared);
+		const tokens = p.estimator.estimate(chars);
+		const over = routes.candidates.filter((route) => !fitsWindow(route.view, tokens)).map(({ entry }) => entry.id);
+		// A rebuilt request no smaller than the refused one is not sent.
+		if (
+			refit !== undefined &&
+			chars >= refit.chars &&
+			routes.candidates.some(({ entry }) => entry.id === refit?.entry)
+		)
+			over.push(refit.entry);
+		if (over.length > 0) {
+			for (const entry of over) out.add(entry);
+			continue;
+		}
+		if (refit === undefined) {
+			steps++;
+			taken++;
+		}
+		const stepId = refit?.stepId ?? `${runId}.${steps}`;
+		if (refit === undefined) await p.tell({ kind: "stepStarted", runId, stepId, model });
+		const attempts = refit?.attempts ?? { count: 0 };
 
-		const streamed = await streamStep(p, run, stepId, routes, requestOf);
+		const streamed = await streamStep(p, run, stepId, routes, requestOf, attempts);
 		// A host refused thought state another host made: once more without it.
 		if (!streamed.ok && streamed.failure?.category === "replayRejected" && carriesThoughts(turns)) {
 			for (const each of runs) for (const step of each.steps) bare.add(step.id);
-			taken--;
+			if (refit === undefined) taken--;
+			continue;
+		}
+		// The first refusal in a step teaches the estimator; a second leaves its route out.
+		if (!streamed.ok && streamed.failure?.category === "contextLength" && streamed.route !== undefined) {
+			const { entry, view } = streamed.route;
+			if (refit === undefined) p.estimator.observe(chars, Math.ceil(windowTokensOf(view) * REFUSED_SHARE));
+			else out.add(entry.id);
+			refit = { stepId, attempts, chars, entry: entry.id };
 			continue;
 		}
 		if (!streamed.ok) return endedAs(p, streamed.outcome);
+		out = new Set();
+		refit = undefined;
 
 		const { value: result, route } = streamed;
-		if (result.usage !== undefined) p.estimator.observe(promptChars(shared), result.usage.input);
+		if (result.usage !== undefined) p.estimator.observe(chars, result.usage.input);
 		const generation = result.serving.generationId;
 		await p.land({
 			kind: "stepEnded",
@@ -510,7 +593,8 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		if (result.finish === "length") return endedAs(p, notice("outputCut"));
 		if (result.finish === "content_filter") return endedAs(p, notice("refused", undefined, route));
 		const calls = replyCalls(result);
-		const ended = await runCalls(p, stepId, calls, listed);
+		const share = stepShareOf(budgetOf(tightest(run.sizing(routes.candidates))), p.estimator);
+		const ended = await runCalls(p, stepId, calls, listed, share);
 		if (ended.kind === "stopped") return STOPPED;
 		if (ended.kind === "parked") {
 			await p.quiet(() => p.closing());

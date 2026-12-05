@@ -112,18 +112,12 @@
 			"answers": {
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "one",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one"
 					},
 					{
-						"status": "ok",
-						"result": {
-							"text": "one",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one"
 					}
 				]
 			},
@@ -348,7 +342,9 @@
 					"tool": "read",
 					"input": {
 						"path": "a"
-					}
+					},
+					"room": 158880,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{
@@ -543,7 +539,9 @@
 					"tool": "read",
 					"input": {
 						"path": "a"
-					}
+					},
+					"room": 161920,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{

@@ -9,6 +9,8 @@ use nyaaai_contract::shapes::thread::{
 };
 use nyaaai_contract::shapes::thread_event::TitleFence;
 
+use super::kind_rules::{KINDS, KindRules, RAW_RULES, ShownRule, rules_of_known};
+
 /// The summary that stands.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StandingSummary {
@@ -24,16 +26,6 @@ pub struct Standing {
     pub summary: Option<StandingSummary>,
     pub covers: Coverage,
 }
-
-/// Kinds the fold reads; a damaged one makes it unsafe.
-const FOLD_KINDS: [&str; 6] = [
-    "message",
-    "step",
-    "summary",
-    "rotation",
-    "restoredRead",
-    "rewind",
-];
 
 pub const NO_COVER: Coverage = Coverage {
     runs: Vec::new(),
@@ -72,6 +64,19 @@ pub fn empty_thread(id: String, at: f64, model: Option<String>, effort: Option<S
 
 pub fn known_entries(thread: &Thread) -> impl Iterator<Item = &KnownEntry> {
     thread.entries.iter().filter_map(is_known)
+}
+
+/// Raw and damaged entries answer `RAW_RULES`.
+pub fn rules_of(entry: &Entry) -> KindRules {
+    is_known(entry).map_or(RAW_RULES, rules_of_known)
+}
+
+/// What a stored kind answers; one this build does not know answers `RAW_RULES`.
+pub fn stored_rules(kind: Option<&str>) -> KindRules {
+    KINDS
+        .iter()
+        .find(|(known, _)| kind == Some(*known))
+        .map_or(RAW_RULES, |(_, rules)| *rules)
 }
 
 fn text_at<'a>(held: &'a Record<Value>, key: &str) -> Option<&'a str> {
@@ -333,11 +338,11 @@ pub fn damaged_entries(thread: &Thread) -> Vec<&DamagedEntry> {
         .collect()
 }
 
-/// A damaged entry the fold would have read.
+/// A damaged entry whose kind blocks a new run.
 pub fn fold_damaged(thread: &Thread) -> bool {
     damaged_entries(thread)
         .iter()
-        .any(|damaged| FOLD_KINDS.contains(&text_at(&damaged.value, "kind").unwrap_or("")))
+        .any(|damaged| stored_rules(text_at(&damaged.value, "kind")).blocks_run)
 }
 
 /// Sent order: a taken message sits right after the step that came before it.
@@ -391,11 +396,13 @@ pub fn shown_entries(thread: &Thread) -> Vec<&Entry> {
         if entry_run(entry).is_some_and(|run| rewound.contains(run)) {
             return false;
         }
-        if matches!(is_known(entry), Some(KnownEntry::FrontSent(_))) {
-            return false;
+        match rules_of(entry).shown {
+            ShownRule::Hidden => return false,
+            ShownRule::Row => return true,
+            ShownRule::Special => {}
         }
         let Some(KnownEntry::Summary(held)) = is_known(entry) else {
-            return true;
+            unreachable!("only a summary is placed by code");
         };
         if covers_any(&held.covers, &rewound) {
             return false;
@@ -409,8 +416,7 @@ pub fn shown_entries(thread: &Thread) -> Vec<&Entry> {
     });
     let mut ends: HashMap<&str, usize> = HashMap::new();
     for (at, entry) in rest.iter().enumerate() {
-        // A title is paid for after its run.
-        if !matches!(is_known(entry), Some(KnownEntry::Usage(_)))
+        if !rules_of(entry).trails
             && let Some(run) = entry_run(entry)
         {
             ends.insert(run, at);
@@ -433,5 +439,17 @@ fn taken_after(entry: &Entry) -> Option<&str> {
     match entry {
         Entry::KnownEntry(KnownEntry::Message(message)) => message.taken.as_ref()?.after.as_deref(),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nyaaai_contract::shapes::thread::KnownEntry;
+
+    use super::KINDS;
+
+    #[test]
+    fn every_known_kind_has_rules() {
+        assert_eq!(KINDS.map(|(kind, _)| kind).as_slice(), KnownEntry::TAGS);
     }
 }

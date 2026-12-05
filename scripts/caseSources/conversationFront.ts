@@ -17,6 +17,7 @@ import {
 	says,
 	send,
 } from "./conversation";
+import { LUNA } from "./lifecycleKit";
 
 ////////////////////////////////
 //  Constants
@@ -44,6 +45,51 @@ const VERDICT = {
 
 const WRITE_C = '{"path":"c","text":"t"}';
 
+const NOTE = {
+	name: "note",
+	description: "Keeps a note.",
+	inputSchema: {
+		type: "object",
+		properties: { text: { type: "string" } },
+		required: ["text"],
+		additionalProperties: false,
+	},
+};
+
+const SEARCH = {
+	name: "search_tools",
+	description: "Lists the tools, or names some in full.",
+	inputSchema: {
+		type: "object",
+		properties: { names: { type: "array", items: { type: "string" } } },
+		additionalProperties: false,
+	},
+	searches: true,
+};
+
+const RELOAD = {
+	name: "reload_tools",
+	description: "Takes the tools as they are now.",
+	inputSchema: { type: "object", properties: {}, additionalProperties: false },
+	reloads: true,
+};
+
+/** The front changed, and its tools: read reworded, write gone, note new. */
+const DRIFTED = {
+	...CHANGED,
+	tools: [{ ...READ, description: "Reads a file, with line numbers." }, NOTE],
+};
+
+const FINDS = { ...OPTIONS, tools: [...OPTIONS.tools, SEARCH, RELOAD] };
+
+const FOUND = { ...OPTIONS, tools: [READ, NOTE, SEARCH, RELOAD] };
+
+/** A step share of about five thousand characters. */
+const SMALL = 4000;
+
+/** Leaves a later call in its step a room for a few lines. */
+const LONG_READ = 7490;
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -65,10 +111,13 @@ const steerWith = (text: string, reminders: Json[]): Json => ({ kind: "steer", m
 //  Cases
 
 export const frontCases: CaseSource[] = [
-	run("front-a-hot-conversation-keeps-its-front-and-its-tools", {
-		exchanges: [says("Hi."), calls(["write", WRITE_C]), says("Written.")],
-		host: { answers: { write: [ok("written")] }, states: [] },
-		steps: [send("Hello."), use(CHANGED), send("Write c.")],
+	run("front-a-hot-conversation-keeps-its-front-and-refuses-each-tool-that-drifted", {
+		exchanges: [
+			says("Hi."),
+			calls(["read", PATH_A], ["write", WRITE_C], ["note", '{"text":"t"}']),
+			says("None of them ran."),
+		],
+		steps: [send("Hello."), use(DRIFTED), send("Use them.")],
 	}),
 	run("front-a-lapsed-lifetime-takes-the-new-front", {
 		exchanges: [says("Hi."), says("Brief.")],
@@ -128,6 +177,24 @@ export const frontCases: CaseSource[] = [
 			hook(onLive("stepSnapshot"), steerWith("Waits.", [reminded("clock", "Time: 11:00", "passing")])),
 			hook(onTool("read"), interrupt),
 		],
+	}),
+	run("front-a-search-and-a-reload-within-the-run-then-a-reload-with-no-drift", {
+		exchanges: [
+			says("Hi."),
+			calls(["search_tools", "{}"], ["search_tools", '{"names":["note","write"]}']),
+			calls(["reload_tools", "{}"]),
+			calls(["reload_tools", "{}"]),
+			says("Up to date."),
+		],
+		options: FINDS,
+		steps: [send("Hello."), use(FOUND), send("What can you use?")],
+	}),
+	run("front-a-cut-search-answer-keeps-what-drifted", {
+		promptLimits: { [LUNA]: SMALL },
+		exchanges: [says("Hi."), calls(["read", PATH_A], ["search_tools", "{}"]), says("Done.")],
+		options: FINDS,
+		host: { answers: { read: [ok("x".repeat(LONG_READ))] }, states: [] },
+		steps: [send("Hello."), use(FOUND), send("Read a, then list the tools.")],
 	}),
 	run("front-a-join-the-cold-step-takes-keeps-its-passing-reminder", {
 		exchanges: [calls(["read", PATH_A]), says("Both read.")],

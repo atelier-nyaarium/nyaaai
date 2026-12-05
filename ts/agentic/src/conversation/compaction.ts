@@ -1,7 +1,7 @@
 // Folds history that no longer fits into a summary, and runs the reads it still needs again.
 
 import type { Ids } from "@nyaaai/contract/id";
-import { canonicalJson, parseJson } from "@nyaaai/contract/json";
+import { canonicalJson, parseJson, stringifyJson } from "@nyaaai/contract/json";
 import { numberText } from "@nyaaai/contract/number";
 import type {
 	AnswerSpec,
@@ -33,39 +33,42 @@ import type { RestoredRead } from "@nyaaai/contract/shapes/threadEvent";
 import type { CallTag } from "@nyaaai/contract/shapes/usage";
 import { headOf, trimText } from "@nyaaai/contract/text";
 import type { Scheduler } from "@nyaaai/contract/time";
-import type { RunRoute } from "../lifecycle/lifecycle";
+import { type RunRoute, tooLong, tooLongNotice } from "../lifecycle/lifecycle";
 import { COMPACTION } from "../models/uses";
-import { notRestored, promptSection, resultElided, summaryInput, summaryRestore, summarySystem } from "../prompts";
+import {
+	historySummary,
+	notRestored,
+	promptSection,
+	resultElided,
+	summaryInput,
+	summaryRestore,
+	summarySystem,
+} from "../prompts";
 import type { Candidates } from "../provider/resolver";
 import { branchOf } from "../thread/branch";
 import { callsOf, fileKey, visibleFilesOf } from "../thread/effects";
-import { callKey, entryId, entryRun, isKnown, knownEntries, placedEntries, runsAbove } from "../thread/entries";
+import { callKey, entryId, entryRun, knownEntries, placedEntries, ruled, rulesOf, runsAbove } from "../thread/entries";
 import { historyOf, lastingOf, lastingText, readTurns, runOrder } from "../thread/fold";
-import { added } from "../thread/prune";
+import { added, spendOf } from "../thread/prune";
 import { onBehalfOf } from "../usage/meter";
 import { unfenced } from "./answer";
 import { ask } from "./ask";
 import {
 	type Budget,
 	budgetOf,
+	fitsWindow,
 	fixedTokensOf,
 	floatingTokensOf,
 	historyChars,
+	type SizedView,
 	type TokenEstimator,
 	tightest,
 	windowOf,
 } from "./budget";
 import type { ConversationEngine } from "./conversation";
 import { asked, ended, endedAs, type RunEnded, type RunPort, refused, STOPPED } from "./port";
-import {
-	capSummaryToBudget,
-	chunksOf,
-	mergeCoverage,
-	planRotation,
-	type Rotation,
-	sameCoverage,
-	TRIMMED,
-} from "./rotation";
+import { cutAnswer } from "./results";
+import { capSummaryToBudget, chunksOf, mergeCoverage, planRotation, type Rotation, sameCoverage } from "./rotation";
 import { checkedInput, type Tool } from "./tools";
 
 ////////////////////////////////
@@ -77,7 +80,7 @@ export interface SummaryDeps {
 	ids: Ids;
 	/** The conversation's. */
 	tag: CallTag;
-	estimator: Pick<TokenEstimator, "estimate" | "charsOf">;
+	estimator: Pick<TokenEstimator, "estimate" | "charsOf" | "copy">;
 	signal: AbortSignal;
 	/** Resolves when the asker is at rest. Every request waits for it. */
 	ready?: () => Promise<void>;
@@ -113,6 +116,8 @@ export type Summarized = {
 /** A read the engine may run again. */
 interface Read {
 	tool: string;
+	/** Of the tool it was held to. */
+	shape: string;
 	input: unknown;
 	/** Names it: the tool, then its input. */
 	text: string;
@@ -123,9 +128,6 @@ export type Fitted = { history: History; floatingChars: number } | { ended: RunE
 
 ////////////////////////////////
 //  Constants
-
-/** Small-window progress floor. */
-const MIN_CHUNK_CHARS = 16_000;
 
 /** Of what a compaction may restore, for one pinned read. */
 const PINNED_SHARE = 0.25;
@@ -154,6 +156,8 @@ const SUMMARY_AND_READS: AnswerSpec = {
 
 ////////////////////////////////
 //  Functions & Helpers
+
+const carried = ruled("carried", true);
 
 function stepText(step: HistoryStep, elided: ReadonlySet<string>): string[] {
 	const said = step.parts.flatMap((part) => (part.kind === "text" ? [part.text] : [])).join("");
@@ -207,37 +211,53 @@ export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Sum
 	const routes = routed.value;
 	if (!routes.ok) return { end: "failed", notice: refused(routes), spend, rows };
 
-	const window = windowOf(tightest(engine.lifecycle.begin().sizing(routes.candidates)));
-	const maxChars = estimator.charsOf(Math.min(work.summaryTokens, window.outputTokens));
 	const candidates = work.candidates.map((text, at) => `${numberText(at + 1)}. ${text}`).join("\n");
-	const body = summarySystem({ budget: numberText(maxChars) });
-	const system = (last: boolean): PromptSection[] => [
-		{ title: "Summary", body },
+	const system = (maxChars: number, last: boolean): PromptSection[] => [
+		{ title: "Summary", body: summarySystem({ budget: numberText(maxChars) }) },
 		...(last && candidates !== "" ? [{ title: "Restore", body: summaryRestore }] : []),
 	];
 	const input = (summary: string, turns: string, last: boolean) =>
 		summaryInput({ summary: orNone(summary), turns: orNone(turns), candidates: orNone(last ? candidates : "") });
+	const answerOf = (last: boolean): AnswerSpec => (last && candidates !== "" ? SUMMARY_AND_READS : SUMMARY);
 
 	let summary = work.previous ?? "";
-	const around =
-		system(true).reduce((sum, section) => sum + promptSection(section).length, 0) +
-		input("", "", true).length +
-		Math.max(summary.length, maxChars);
-	const size = Math.max(MIN_CHUNK_CHARS, estimator.charsOf(window.promptTokens) - around);
-	const chunks = chunksOf(turnsText(work.runs, work.elided), size);
+	/** A route's summary length, and the turns its window holds beside what every piece sends, as the request check counts it. */
+	const pieceOf = (view: SizedView) => {
+		const window = windowOf(view);
+		const maxChars = estimator.charsOf(Math.min(work.summaryTokens, window.outputTokens));
+		const around =
+			system(maxChars, true).reduce((sum, section) => sum + promptSection(section).length, 0) +
+			input("", "", true).length +
+			stringifyJson(answerOf(true).schema).length +
+			Math.max(summary.length, maxChars);
+		return { maxChars, size: estimator.charsOf(window.promptTokens) - around };
+	};
+	const turns = turnsText(work.runs, work.elided);
+	// A piece shorter than the summary it asks for is no progress, unless the turns need no split.
+	const pieces = engine.lifecycle
+		.begin()
+		.sizing(routes.candidates)
+		.map(({ view }) => pieceOf(view))
+		.filter((piece) => piece.size >= Math.max(1, Math.min(piece.maxChars, turns.length)));
+	if (pieces.length === 0) return { end: "failed", notice: tooLongNotice(routes.candidates[0]), spend, rows };
+	// Every route that counts carries every piece, and has room for every summary.
+	const size = Math.min(...pieces.map((piece) => piece.size));
+	const maxChars = Math.min(...pieces.map((piece) => piece.maxChars));
+	const chunks = chunksOf(turns, size);
 
 	for (const [at, chunk] of chunks.entries()) {
 		const last = at === chunks.length - 1;
+		// A copy: the compaction model's tokenizer stays out of the run's estimate.
 		const asking = ask(
-			{ engine, scheduler, ids },
+			{ engine, scheduler, ids, estimator: estimator.copy() },
 			{
 				model,
 				...(effort === undefined ? {} : { effort }),
 				use: COMPACTION,
 				tag: onBehalfOf(d.tag, "summary"),
-				system: system(last),
+				system: system(maxChars, last),
 				text: input(summary, chunk, last),
-				answer: last && candidates !== "" ? SUMMARY_AND_READS : SUMMARY,
+				answer: answerOf(last),
 				signal,
 				...(ready === undefined ? {} : { ready }),
 				...(live === undefined ? {} : { live }),
@@ -252,8 +272,8 @@ export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Sum
 		const { result, thread } = answered;
 		const entries = knownEntries(thread);
 		for (const entry of entries) {
-			if (entry.kind === "step") spend = added(spend, entry);
-			if (entry.kind === "usage" || entry.kind === "skipped") rows.push(entry);
+			if (carried(entry)) rows.push(entry);
+			else spend = added(spend, spendOf(entry));
 		}
 		if (result.outcome === "stopped") return { end: "stopped", spend, rows };
 		if (result.outcome === "failed") {
@@ -276,10 +296,11 @@ export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Sum
 /** A call the engine may run again, held to its tool's schema as it is now. */
 function readOf(tools: ReadonlyMap<string, Tool>, name: string, argumentsText: string): Read | undefined {
 	const tool = tools.get(name);
-	if (tool?.listing.restores !== true && tool?.listing.pinned !== true) return undefined;
-	const checked = checkedInput(tool, name, argumentsText);
+	if (tool === undefined || (tool.listing.restores !== true && tool.listing.pinned !== true)) return undefined;
+	const checked = checkedInput(tool, argumentsText);
 	if (!checked.ok) return undefined;
-	return { tool: name, input: checked.input, text: `${name} ${canonicalJson(checked.input)}` };
+	const { shape } = tool;
+	return { tool: name, shape, input: checked.input, text: `${name} ${canonicalJson(checked.input)}` };
 }
 
 /** Reads out of view after a compaction, each once, oldest first: every pinned one the record holds, and others it takes out now. */
@@ -351,15 +372,25 @@ async function restoredReads(
 		}
 	}
 	for (const [index, asking] of reads.entries()) {
-		const { tool, input } = asking;
+		const { tool, shape, input } = asking;
 		const id = callKey(summaryId, index);
+		const argumentsText = canonicalJson(input);
+		// A pinned read gets its share of the budget; a picked one, what the budget has left. Each less its own call.
+		const room = Math.max(
+			0,
+			(index < pinned
+				? estimator.charsOf(Math.floor(restoreTokens * PINNED_SHARE))
+				: estimator.charsOf(restoreTokens) - historyChars(readTurns(restored))) -
+				tool.length -
+				argumentsText.length,
+		);
 		let sent = false;
 		let answered: { value: ToolAnswer } | undefined;
 		try {
 			answered = await asked(p, () => {
 				sent = true;
 				return p.host.call(
-					{ id, runId: p.runId, stepId: summaryId, index, tool, input, restores: true },
+					{ id, runId: p.runId, stepId: summaryId, index, tool, input, restores: true, shape, room },
 					p.signal,
 				);
 			});
@@ -370,23 +401,20 @@ async function restoredReads(
 			if (sent) await p.tell({ kind: "toolCancelled", id });
 			return { restored, left: [...left, ...reads.slice(index)] };
 		}
-		const { result, effect } = answered.value;
-		const argumentsText = canonicalJson(input);
-		const share = estimator.charsOf(Math.floor(restoreTokens * PINNED_SHARE)) - tool.length - argumentsText.length;
-		const cut = index < pinned && result.text.length > share;
-		const room = share - TRIMMED.length - 1;
+		const whole = answered.value;
+		const { answer, shown } = index < pinned ? cutAnswer(whole, room) : { answer: whole, shown: 1 };
+		const { result, effect } = answer;
 		const read: RestoredRead = {
 			id,
 			callId: id,
 			tool,
 			arguments: argumentsText,
-			text: cut ? `${headOf(result.text, Math.max(0, room))}\n${TRIMMED}` : result.text,
+			text: result.text,
 			isError: result.isError,
-			// A cut read no longer shows what its effect says.
-			...(effect === undefined || cut ? {} : { effect }),
+			...(effect === undefined ? {} : { effect }),
 		};
 		const over = estimator.estimate(historyChars(readTurns([...restored, read]))) > restoreTokens;
-		if (over || (cut && room <= 0)) left.push(asking);
+		if (over || shown === 0) left.push(asking);
 		else restored.push(read);
 	}
 	return { restored, left };
@@ -523,11 +551,16 @@ export async function fittedHistory(
 	const { runId, estimator } = p;
 	const { thread, history } = await p.quiet(() => ({ thread: p.thread(), history: historyOf(p.thread(), cold) }));
 	const { runs, covers, restored, summary } = history;
-	const view = tightest(run.sizing(candidates));
+	const sized = run.sizing(candidates);
+	// A window the top alone overflows sizes nothing; the request check leaves its route out.
+	const [first, ...more] = sized.filter(({ view }) => fitsWindow(view, estimator.estimate(fixedChars)));
+	// No history fits where the top alone does not: end before paying to shrink it.
+	if (first === undefined) return { ended: await endedAs(p, tooLong(candidates[0])) };
+	const view = tightest([first, ...more]);
 	const budget = budgetOf(view);
 	const floatingChars = estimator.charsOf(floatingTokensOf(budget));
 	const carried =
-		(summary?.text.length ?? 0) +
+		(summary === undefined || summary.text.length === 0 ? 0 : historySummary({ summary: summary.text }).length) +
 		historyChars(readTurns(restored)) +
 		Math.max(0, fixedChars - estimator.charsOf(fixedTokensOf(view))) +
 		floatingChars;
@@ -553,10 +586,7 @@ export async function fittedHistory(
 
 /** What a model was sent up to the end of this run: the summary standing then, and the runs since. */
 function historyThrough(thread: Thread, through: string): History {
-	// A title is paid for after its run.
-	const last = placedEntries(thread).findLast(
-		(entry) => entryRun(entry) === through && !(isKnown(entry) && entry.kind === "usage"),
-	);
+	const last = placedEntries(thread).findLast((entry) => entryRun(entry) === through && !rulesOf(entry).trails);
 	const above =
 		last === undefined ? null : branchOf(thread, entryId(last) ?? "", { id: thread.id, now: thread.createdAt });
 	if (above === null) throw new Error(`The record holds no row of run ${through}.`);

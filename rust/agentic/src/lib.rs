@@ -25,5 +25,6 @@ pub mod settings;
 pub mod sse;
 pub mod step;
 pub mod thread;
+pub mod tools;
 pub mod transport;
 pub mod usage;

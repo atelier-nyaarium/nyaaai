@@ -369,7 +369,8 @@
 				"streamFailed",
 				"outputCut",
 				"noModel",
-				"historyDropped"
+				"historyDropped",
+				"contextLength"
 			]
 		},
 		"Disposition": {
@@ -380,6 +381,18 @@
 						"act": {
 							"type": "string",
 							"const": "retry"
+						}
+					},
+					"required": [
+						"act"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"act": {
+							"type": "string",
+							"const": "refit"
 						}
 					},
 					"required": [

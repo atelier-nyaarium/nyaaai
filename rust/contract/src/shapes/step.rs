@@ -1180,6 +1180,7 @@ pub enum FailureCategory {
     Refused,
     NotFound,
     BadRequest,
+    ContextLength,
     ReplayRejected,
     RateLimited,
     Overloaded,
@@ -1192,7 +1193,7 @@ pub enum FailureCategory {
 }
 
 impl FailureCategory {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::KeyMissing,
         Self::KeyRejected,
         Self::OutOfCredit,
@@ -1200,6 +1201,7 @@ impl FailureCategory {
         Self::Refused,
         Self::NotFound,
         Self::BadRequest,
+        Self::ContextLength,
         Self::ReplayRejected,
         Self::RateLimited,
         Self::Overloaded,
@@ -1220,6 +1222,7 @@ impl FailureCategory {
             Self::Refused => "refused",
             Self::NotFound => "notFound",
             Self::BadRequest => "badRequest",
+            Self::ContextLength => "contextLength",
             Self::ReplayRejected => "replayRejected",
             Self::RateLimited => "rateLimited",
             Self::Overloaded => "overloaded",

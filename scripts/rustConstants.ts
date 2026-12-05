@@ -1,11 +1,54 @@
 // Writes Rust constants from TypeScript values.
 
-import { quote } from "@nyaaai/testkit/rustNames";
+import { KIND_RULES, type KindRules, RAW_RULES, RULE_VALUES } from "@nyaaai/agentic/thread/kindRules";
+import { pascal, quote, snake } from "@nyaaai/testkit/rustNames";
 
 ////////////////////////////////
 //  Functions & Helpers
 
 const doc = (about: string | undefined): string => (about ? `/// ${about}\n` : "");
+
+const constName = (name: string): string => snake(name).toUpperCase();
+
+const ruleType = (column: string, value: KindRules[keyof KindRules]): string =>
+	typeof value === "boolean" ? "bool" : `${pascal(column)}Rule`;
+
+const ruleValue = (column: string, value: KindRules[keyof KindRules]): string =>
+	typeof value === "boolean" ? `${value}` : `${pascal(column)}Rule::${pascal(value)}`;
+
+function kindRulesConst(name: string, rules: KindRules, about?: string): string {
+	const fields = Object.entries(rules).map(([column, value]) => `${snake(column)}: ${ruleValue(column, value)},`);
+	return `${doc(about)}pub const ${name}: KindRules = KindRules { ${fields.join(" ")} };\n`;
+}
+
+/** Each entry kind's rules, from `KIND_RULES`. */
+export function kindRulesRust(): string {
+	const derive = "#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n";
+	const enums = Object.entries(RULE_VALUES).map(
+		([column, values]) =>
+			`${derive}pub enum ${pascal(column)}Rule { ${values.map((value) => pascal(value)).join(", ")} }\n`,
+	);
+	const fields = Object.entries(RAW_RULES).map(
+		([column, value]) => `pub ${snake(column)}: ${ruleType(column, value)},`,
+	);
+	const kinds = Object.entries(KIND_RULES);
+	const named = kinds.map(([kind, rules]) =>
+		rules === RAW_RULES
+			? `pub const ${constName(kind)}: KindRules = RAW_RULES;\n`
+			: kindRulesConst(constName(kind), rules),
+	);
+	const rows = kinds.map(([kind]) => `(${quote(kind)}, ${constName(kind)})`);
+	const arms = kinds.map(([kind]) => `KnownEntry::${pascal(kind)}(_) => ${constName(kind)},`);
+	return rustModule("Each entry kind's rules.", [
+		"use nyaaai_contract::shapes::thread::KnownEntry;\n",
+		...enums,
+		`${derive}pub struct KindRules { ${fields.join(" ")} }\n`,
+		kindRulesConst("RAW_RULES", RAW_RULES, "Raw and damaged entries."),
+		...named,
+		`/// Each known kind and its rules, in table order.\npub const KINDS: [(&str, KindRules); ${kinds.length}] = [${rows.join(", ")}];\n`,
+		`/// What a known entry's kind answers.\npub fn rules_of_known(entry: &KnownEntry) -> KindRules { match entry { ${arms.join(" ")} } }\n`,
+	]);
+}
 
 /** `pub const NAME: &str = "text";` */
 export function rustText(name: string, value: string, about?: string): string {

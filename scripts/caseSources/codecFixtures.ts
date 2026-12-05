@@ -223,6 +223,19 @@ export const OPENROUTER_FIXTURE: Fixture = {
 		[401, { error: { message: "No auth" } }, "keyRejected"],
 		[402, { error: { message: "Insufficient credits" } }, "outOfCredit"],
 		[400, { error: { message: "Reasoning must go to the provider that created it." } }, "replayRejected"],
+		// Recorded 2026-12-05.
+		[
+			400,
+			{
+				error: {
+					message:
+						"This endpoint's maximum context length is 16384 tokens. However, you requested about 20022 tokens (20006 of text input, 16 in the output). Please reduce the length of the input, or use the context-compression plugin to compress your prompt automatically.",
+					code: 400,
+					metadata: { provider_name: null },
+				},
+			},
+			"contextLength",
+		],
 	],
 };
 
@@ -282,6 +295,20 @@ export const OPENCODE_FIXTURE: Fixture = {
 		[401, { type: "error", error: { type: "AuthError", message: "Invalid API key." } }, "keyRejected"],
 		[429, { type: "error", error: { type: "GoUsageLimitError", message: "Usage limit reached." } }, "allowance"],
 		[400, { error: { message: "Model is unavailable." } }, "notFound"],
+		// Recorded 2026-12-05.
+		[
+			400,
+			{
+				error: {
+					param: null,
+					type: "invalid_request_error",
+					code: "invalid_request_error",
+					message:
+						"Upstream request failed: [invalid_request_error] This model's maximum context length is 1048576 tokens; the prompt has 1111148 tokens (max_model_len)",
+				},
+			},
+			"contextLength",
+		],
 	],
 };
 

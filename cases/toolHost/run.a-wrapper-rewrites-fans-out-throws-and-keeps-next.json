@@ -1,0 +1,379 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "a-wrapper-rewrites-fans-out-throws-and-keeps-next",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "write",
+							"description": "The write tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": [
+							{
+								"kind": "value",
+								"value": "moved"
+							},
+							{
+								"kind": "value",
+								"value": "one",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"a"
+									],
+									"views": [
+										{
+											"file": "a",
+											"hash": "a1",
+											"whole": true
+										}
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": "two",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"a",
+										"b"
+									],
+									"views": [
+										{
+											"file": "a",
+											"hash": "a2",
+											"whole": true
+										},
+										{
+											"file": "b",
+											"hash": "b1",
+											"whole": true
+										}
+									]
+								}
+							},
+							{
+								"kind": "value",
+								"value": "three",
+								"effect": {
+									"kind": "written",
+									"files": [
+										"c"
+									]
+								}
+							}
+						]
+					}
+				],
+				"answered": []
+			}
+		],
+		"calls": [
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "next",
+						"times": 1,
+						"input": {
+							"path": "elsewhere"
+						}
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "next",
+						"times": 1,
+						"input": {
+							"path": 7
+						}
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "next",
+						"times": 2
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "throw",
+						"message": "The wrapper broke.",
+						"next": true
+					}
+				}
+			},
+			{
+				"tool": "write",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"around": {
+						"kind": "keep",
+						"outcome": {
+							"status": "ok",
+							"value": "kept"
+						}
+					}
+				}
+			}
+		]
+	},
+	"expected": {
+		"mounts": [
+			[]
+		],
+		"descriptors": [
+			{
+				"name": "write",
+				"description": "The write tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"source": "case",
+				"outputSchema": {}
+			}
+		],
+		"listings": [
+			{
+				"name": "write",
+				"description": "The write tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				}
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "moved"
+				},
+				"rendered": {
+					"text": "moved",
+					"isError": false,
+					"structured": {
+						"output": "moved"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "elsewhere"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "invalidInput",
+						"message": "path: expected string.",
+						"fix": "Match the input schema of write."
+					}
+				},
+				"rendered": {
+					"text": "path: expected string. Fix: Match the input schema of write.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "two",
+					"effect": {
+						"kind": "written",
+						"files": [
+							"a",
+							"b"
+						],
+						"views": [
+							{
+								"file": "a",
+								"hash": "a2",
+								"whole": true
+							},
+							{
+								"file": "b",
+								"hash": "b1",
+								"whole": true
+							}
+						]
+					}
+				},
+				"rendered": {
+					"text": "two",
+					"isError": false,
+					"structured": {
+						"output": "two"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					},
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "failed",
+					"error": {
+						"code": "hostFailed",
+						"message": "write could not run: The wrapper broke.",
+						"fix": "End your turn and report it."
+					},
+					"effect": {
+						"kind": "written",
+						"files": [
+							"c"
+						]
+					}
+				},
+				"rendered": {
+					"text": "write could not run: The wrapper broke. Fix: End your turn and report it.\n\nWritten before the failure: c.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "kept"
+				},
+				"rendered": {
+					"text": "kept",
+					"isError": false,
+					"structured": {
+						"output": "kept"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"settled",
+					"release"
+				],
+				"runs": [],
+				"late": {
+					"status": "failed",
+					"error": {
+						"code": "hostFailed",
+						"message": "write could not run: next was called after its wrapper ended.",
+						"fix": "End your turn and report it."
+					}
+				}
+			}
+		]
+	}
+}

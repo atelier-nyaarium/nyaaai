@@ -1,0 +1,30 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "codec.stream",
+	"name": "openrouter-in-stream-overflow-is-context-length",
+	"input": {
+		"codec": {
+			"family": "chat-completions",
+			"dialect": "openrouter"
+		},
+		"items": [
+			{
+				"kind": "data",
+				"data": "{\"id\":\"gen-1\",\"error\":{\"code\":\"context_length_exceeded\",\"message\":\"Too long.\"}}"
+			}
+		]
+	},
+	"expected": {
+		"events": [],
+		"result": null,
+		"failure": {
+			"category": "contextLength",
+			"status": "stream",
+			"message": "Too long.",
+			"billed": {
+				"generationId": "gen-1"
+			}
+		}
+	}
+}

@@ -822,6 +822,7 @@ async fn play(input: LifecycleRunInput) -> Outcome<LifecycleRunResult> {
                             Ok(Attempt::Failed {
                                 outcome: Ended::Notice(notice),
                                 failure,
+                                ..
                             }) => LifeResult::Notice(LifeResultNotice { notice, failure }),
                             Err(error) => LifeResult::Thrown(LifeResultThrown {
                                 message: error.to_string(),

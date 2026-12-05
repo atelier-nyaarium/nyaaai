@@ -2,7 +2,8 @@
 
 use nyaaai_contract::shapes::model::{ModelStatus, ModelView};
 use nyaaai_contract::shapes::provider::{
-    Disposition, DispositionFallThrough, DispositionRetry, DispositionStop, NoticeKind, SkipReason,
+    Disposition, DispositionFallThrough, DispositionRefit, DispositionRetry, DispositionStop,
+    NoticeKind, SkipReason,
 };
 use nyaaai_contract::shapes::step::{Failure, FailureCategory};
 
@@ -16,7 +17,7 @@ fn stop(notice: NoticeKind) -> Disposition {
     Disposition::Stop(DispositionStop { notice })
 }
 
-/// Retry, fall-through, or stop.
+/// Retry, fall-through, stop, or refit.
 pub fn disposition_of(failure: &Failure, view: Option<&ModelView>) -> Disposition {
     match failure.category {
         FailureCategory::KeyMissing => fall_through(NoticeKind::KeyMissing),
@@ -25,6 +26,7 @@ pub fn disposition_of(failure: &Failure, view: Option<&ModelView>) -> Dispositio
         FailureCategory::BadRequest | FailureCategory::ReplayRejected => {
             stop(NoticeKind::BadRequest)
         }
+        FailureCategory::ContextLength => Disposition::Refit(DispositionRefit {}),
         // Retry-After spends budget.
         FailureCategory::OutOfCredit => {
             if failure.retry_after_ms.is_none() {
@@ -62,6 +64,7 @@ pub fn skip_reason_of(failure: &Failure) -> SkipReason {
         FailureCategory::NotFound => SkipReason::Model,
         FailureCategory::Refused
         | FailureCategory::BadRequest
+        | FailureCategory::ContextLength
         | FailureCategory::ReplayRejected
         | FailureCategory::RateLimited
         | FailureCategory::Unavailable

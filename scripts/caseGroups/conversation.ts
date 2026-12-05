@@ -1,10 +1,15 @@
 import { ask } from "@nyaaai/agentic/conversation/ask";
 import { type Conversation, open, type Sent } from "@nyaaai/agentic/conversation/conversation";
+import { answersItself } from "@nyaaai/agentic/conversation/tools";
 import { composeEngine } from "@nyaaai/agentic/engine";
 import { applyEvents } from "@nyaaai/agentic/thread/apply";
+import { ToolHost } from "@nyaaai/agentic/tools/host";
+import { type Scripted as ScriptedRan, scriptedTool } from "@nyaaai/agentic/tools/scripted";
+import type { Declared } from "@nyaaai/agentic/tools/tool";
 import type { Fetch } from "@nyaaai/contract/fetch";
 import { countedIds, type Ids } from "@nyaaai/contract/id";
 import { parseJson } from "@nyaaai/contract/json";
+import type { Json } from "@nyaaai/contract/schemaExport";
 import { z } from "@nyaaai/contract/shape";
 import {
 	AnswerSpec,
@@ -14,8 +19,8 @@ import {
 	LiveFrame,
 	MessageInput,
 	PromptSection,
-	ToolAnswer,
 	ToolCall,
+	type ToolListing,
 	TurnResult,
 } from "@nyaaai/contract/shapes/conversation";
 import { VisibleFile } from "@nyaaai/contract/shapes/history";
@@ -23,8 +28,9 @@ import { ModelUse } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
 import { Reminder } from "@nyaaai/contract/shapes/reminder";
 import { Effort, HeaderList } from "@nyaaai/contract/shapes/step";
-import { Slots, Thread } from "@nyaaai/contract/shapes/thread";
+import { CallEffect, Slots, Thread } from "@nyaaai/contract/shapes/thread";
 import { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
+import { ToolFailure } from "@nyaaai/contract/shapes/tool";
 import { CallTag } from "@nyaaai/contract/shapes/usage";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { type FakeScheduler, fakeScheduler, TimerWheel } from "@nyaaai/testkit/scheduler";
@@ -37,6 +43,7 @@ import {
 } from "@nyaaai/testkit/scriptedPorts";
 import { conversationCases } from "../caseSources/conversation";
 import { compactionCases } from "../caseSources/conversationCompaction";
+import { fitCases } from "../caseSources/conversationFit";
 import { frontCases } from "../caseSources/conversationFront";
 import { hostCases } from "../caseSources/conversationHost";
 import { EMPTY } from "../caseSources/threadKit";
@@ -54,8 +61,10 @@ const SCRIPTED = {
 	keys: z.record(z.string(), storedKey()),
 	/** Registry model keys. */
 	rows: z.array(z.string()),
-	/** Model token limits. */
+	/** Model token limits, by kind and row key ("opencode openai/gpt-6-luna"), else by row key. */
 	promptLimits: z.record(z.string(), z.int()).exactOptional(),
+	/** Each price tier's first prompt token, keyed as `promptLimits`; a keyed model is priced. */
+	promptTiers: z.record(z.string(), z.array(z.int())).exactOptional(),
 	/** Network replies in order. */
 	exchanges: z.array(ConversationReply),
 };
@@ -65,6 +74,8 @@ const Scripted = z.object(SCRIPTED);
 const ConversationWhen = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("store"), event: z.string(), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("tool"), tool: z.string(), nth: z.int().min(1) }),
+	/** The host's answer to a call, come back. Hooks only; the trace does not show it. */
+	z.object({ kind: z.literal("answered"), tool: z.string(), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("state"), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("seen"), nth: z.int().min(1) }),
 	z.object({ kind: z.literal("compactor"), nth: z.int().min(1) }),
@@ -102,6 +113,26 @@ const ConversationAction = z.discriminatedUnion("kind", [
 ]);
 
 const ConversationHook = z.object({ when: ConversationWhen, do: ConversationAction });
+
+/** A scripted tool's answer to one call. */
+const ScriptedAnswer = z.discriminatedUnion("kind", [
+	z.object({
+		kind: z.literal("value"),
+		value: z.unknown(),
+		effect: CallEffect.exactOptional(),
+		note: z.string().exactOptional(),
+		slots: Slots.exactOptional(),
+	}),
+	z.object({
+		kind: z.literal("failure"),
+		error: ToolFailure,
+		effect: CallEffect.exactOptional(),
+		slots: Slots.exactOptional(),
+	}),
+	/** A crash. */
+	z.object({ kind: z.literal("throw"), message: z.string() }),
+]);
+type ScriptedAnswer = z.infer<typeof ScriptedAnswer>;
 
 /** Faults exclude frames, requests, and hung stores. */
 const ConversationFault = z.object({ when: ConversationWhen, fault: z.enum(["throw", "reject", "hang"]) });
@@ -184,6 +215,27 @@ function answered<T>(
 	return value();
 }
 
+function scriptedOf(answer: ScriptedAnswer): ScriptedRan {
+	if (answer.kind === "throw") return { throws: answer.message };
+	const carried = {
+		...(answer.effect === undefined ? {} : { effect: answer.effect }),
+		...(answer.slots === undefined ? {} : { slots: answer.slots }),
+	};
+	if (answer.kind === "failure") return { ok: false, error: answer.error, ...carried };
+	return {
+		ok: true,
+		value: answer.value as Json,
+		...carried,
+		...(answer.note === undefined ? {} : { note: answer.note }),
+	};
+}
+
+/** Any output; read-only where the engine may run it again. */
+function declared(listing: ToolListing): Declared {
+	const again = listing.restores === true || listing.pinned === true;
+	return { ...listing, outputSchema: {}, ...(again ? { readOnly: true as const } : {}) };
+}
+
 function exchangeOf(held: z.infer<typeof ConversationReply>): ScriptedExchange {
 	return {
 		status: held.status,
@@ -223,6 +275,7 @@ function scriptedEngine(
 			() => ({ kind: "ok" }),
 			undefined,
 			new Map(Object.entries(held.promptLimits ?? {})),
+			new Map(Object.entries(held.promptTiers ?? {})),
 		),
 	});
 	const close = () => {
@@ -258,6 +311,8 @@ function thingWhen(when: z.infer<typeof ConversationWhen>): string {
 			return `store ${when.event}`;
 		case "tool":
 			return `tool ${when.tool}`;
+		case "answered":
+			return `answered ${when.tool}`;
 		case "live":
 			return `live ${when.frame}`;
 		default:
@@ -293,8 +348,8 @@ export const conversation = caseGroup("conversation", {
 				options: ConversationOptions,
 				idPrefix: z.string(),
 				host: z.object({
-					/** Tool answers in order. */
-					answers: z.record(z.string(), z.array(ToolAnswer)),
+					/** What each tool's handler answers, in order. */
+					answers: z.record(z.string(), z.array(ScriptedAnswer)),
 					/** Empty after exhaustion. */
 					states: z.array(z.array(Reminder)),
 					/** Omitted means no method. */
@@ -343,7 +398,12 @@ export const conversation = caseGroup("conversation", {
 
 				const faults = input.faults ?? [];
 				for (const { when, fault } of faults)
-					if (when.kind === "live" || when.kind === "request" || (when.kind === "store" && fault === "hang"))
+					if (
+						when.kind === "live" ||
+						when.kind === "request" ||
+						when.kind === "answered" ||
+						(when.kind === "store" && fault === "hang")
+					)
 						throw new Error(`No ${fault} fault at ${when.kind}.`);
 
 				const results: Array<Answer | undefined> = [];
@@ -383,7 +443,7 @@ export const conversation = caseGroup("conversation", {
 									});
 								break;
 							case "use":
-								talk().use(action.options);
+								talk().use(mounted(action.options));
 								made = Promise.resolve({ action: "use" });
 								break;
 							case "reload":
@@ -493,17 +553,50 @@ export const conversation = caseGroup("conversation", {
 				};
 
 				const counts = new Map<string, number>();
-				const cross = (crossing: Crossing) => {
-					trace.push(crossing);
-					const thing = thingOf(crossing);
+				/** Counts a moment and starts its hooks. */
+				const heard = (thing: string): number => {
 					const nth = (counts.get(thing) ?? 0) + 1;
 					counts.set(thing, nth);
 					for (const hook of input.hooks)
 						if (hook.when.nth === nth && thingWhen(hook.when) === thing) void begin(hook.do);
+					return nth;
+				};
+				const cross = (crossing: Crossing) => {
+					trace.push(crossing);
+					const thing = thingOf(crossing);
+					const nth = heard(thing);
 					return faults.find(({ when }) => when.nth === nth && thingWhen(when) === thing)?.fault;
 				};
 
-				const answers = new Map(Object.entries(input.host.answers).map(([name, each]) => [name, [...each]]));
+				const scripts = new Map(
+					Object.entries(input.host.answers).map(([name, each]) => [name, each.map(scriptedOf)]),
+				);
+				const scriptOf = (name: string): ScriptedRan[] => {
+					const held = scripts.get(name) ?? [];
+					scripts.set(name, held);
+					return held;
+				};
+				const tools = new ToolHost<string, undefined>({
+					resolve: async () => ({ ok: true, bound: { context: undefined } }),
+				});
+				let unmount = () => {};
+				/** The host holds what the options list. */
+				const mounted = (options: ConversationOptions): ConversationOptions => {
+					unmount();
+					const made = tools.mount({
+						source: "case",
+						tools: options.tools
+							.filter((listing) => !answersItself(listing))
+							.map((listing) => scriptedTool(declared(listing), scriptOf(listing.name))),
+						answered: options.tools.filter(answersItself),
+					});
+					if (!made.ok)
+						throw new Error(
+							`The case's tools do not mount: ${made.problems.map(({ tool, code }) => `${tool} ${code}`).join(", ")}.`,
+						);
+					unmount = made.unmount;
+					return options;
+				};
 				const states = [...input.host.states];
 				const { compactor } = input.host;
 				const opened = (thread: Thread, options: ConversationOptions): Conversation =>
@@ -512,19 +605,18 @@ export const conversation = caseGroup("conversation", {
 						scheduler,
 						ids,
 						thread,
-						options,
+						options: mounted(options),
 						host: {
 							store: (event) => answered("store", cross({ kind: "store", event }), async () => {}),
 							state: (runId) =>
 								answered("state", cross({ kind: "state", runId }), async () => states.shift() ?? []),
 							call: (call, signal) =>
-								answered("tool", cross({ kind: "tool", call }), async () => {
-									if (signal.aborted) throw new Error("The call was stopped.");
-									const answer = answers.get(call.tool)?.shift();
-									if (answer === undefined)
-										throw new Error(`The host holds no answer for ${call.tool}.`);
-									return answer;
-								}),
+								answered("tool", cross({ kind: "tool", call }), () =>
+									tools.answer(call.runId, call, signal).then((answer) => {
+										heard(`answered ${call.tool}`);
+										return answer;
+									}),
+								),
 							seen: (runId, files) =>
 								answered("seen", cross({ kind: "seen", runId, files: [...files] }), async () => {}),
 							...(compactor === undefined
@@ -583,5 +675,5 @@ export const conversation = caseGroup("conversation", {
 			},
 		),
 	},
-	sources: casesFor("conversation", conversationCases, compactionCases, hostCases, frontCases),
+	sources: casesFor("conversation", conversationCases, compactionCases, hostCases, frontCases, fitCases),
 });

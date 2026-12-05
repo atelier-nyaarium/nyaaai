@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.cut",
+	"name": "cut-a-head-never-splits-a-pair",
+	"input": {
+		"rows": [
+			{
+				"text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+				"room": 101
+			}
+		]
+	},
+	"expected": {
+		"cuts": [
+			{
+				"text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\n[cut: 40 of 120 characters shown. Ask for a smaller part.]",
+				"shown": 40
+			}
+		]
+	}
+}

@@ -1,6 +1,5 @@
 //! The model core wired once over a host's ports, and what a host needs beside it.
 
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::task::{Context, Waker};
@@ -20,6 +19,7 @@ use tokio::runtime::Handle;
 use tokio::sync::watch;
 
 use crate::health::health::{Gate, HealthDeps};
+use crate::kinds::join::told;
 use crate::lifecycle::lifecycle::LifecycleDeps;
 use crate::provider::keyring::{Keyring, KeyringDeps};
 use crate::provider::resolver::{ResolveError, ResolverDeps};
@@ -122,11 +122,6 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-/// A failure stays with the callee.
-fn told(call: impl FnOnce()) {
-    let _ = catch_unwind(AssertUnwindSafe(call));
 }
 
 impl Core {

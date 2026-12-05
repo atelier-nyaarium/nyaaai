@@ -130,12 +130,14 @@ export const NoticeKind = z.enum([
 	"outputCut",
 	"noModel",
 	"historyDropped",
+	"contextLength",
 ]);
 export type NoticeKind = z.infer<typeof NoticeKind>;
 
-/** Retry, fall through, or stop. */
+/** Retry, fall through, stop, or hand back to the run to fit again. */
 export const Disposition = z.discriminatedUnion("act", [
 	z.object({ act: z.literal("retry") }),
+	z.object({ act: z.literal("refit") }),
 	z.object({ act: z.literal("fallThrough"), notice: NoticeKind }),
 	z.object({ act: z.literal("stop"), notice: NoticeKind }),
 ]);

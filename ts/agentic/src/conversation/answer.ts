@@ -7,7 +7,7 @@ import { normalizeSchema, schemaProblems, validate } from "@nyaaai/contract/stri
 import { trimText } from "@nyaaai/contract/text";
 import { answerNotJson } from "../prompts";
 import { type Schema, withoutNulls } from "../schemaProjection";
-import { issueLines } from "./tools";
+import { issueLines } from "../tools/render";
 
 ////////////////////////////////
 //  Interfaces & Types

@@ -5,4 +5,5 @@ pub mod entries;
 pub mod file;
 pub mod fold;
 pub mod handoff;
+pub mod kind_rules;
 pub mod prune;

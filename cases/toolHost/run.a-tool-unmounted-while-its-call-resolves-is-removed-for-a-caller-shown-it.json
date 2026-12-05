@@ -1,0 +1,148 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "a-tool-unmounted-while-its-call-resolves-is-removed-for-a-caller-shown-it",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "read",
+							"description": "The read tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": [],
+						"readOnly": true
+					}
+				],
+				"answered": []
+			},
+			{
+				"source": "case",
+				"tools": [],
+				"answered": [
+					{
+						"name": "reload_tools",
+						"description": "The reload_tools tool.",
+						"inputSchema": {
+							"type": "object",
+							"properties": {}
+						},
+						"reloads": true
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"tool": "read",
+				"input": {
+					"path": "a"
+				},
+				"shown": {
+					"name": "read",
+					"description": "The read tool.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					}
+				},
+				"ports": {
+					"resolve": {
+						"kind": "bind",
+						"unmount": 0
+					}
+				}
+			},
+			{
+				"tool": "read",
+				"input": {
+					"path": "a"
+				}
+			}
+		]
+	},
+	"expected": {
+		"mounts": [
+			[],
+			[]
+		],
+		"descriptors": [],
+		"listings": [
+			{
+				"name": "reload_tools",
+				"description": "The reload_tools tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {}
+				},
+				"reloads": true
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "toolRemoved",
+						"message": "read was removed since it was listed.",
+						"fix": "Call reload_tools to list the tools as they are now."
+					}
+				},
+				"rendered": {
+					"text": "read was removed since it was listed. Fix: Call reload_tools to list the tools as they are now.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "unknownTool",
+						"message": "No tool named read.",
+						"fix": "Use a tool from the tool list."
+					}
+				},
+				"rendered": {
+					"text": "No tool named read. Fix: Use a tool from the tool list.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled",
+					"release"
+				],
+				"runs": []
+			}
+		]
+	}
+}

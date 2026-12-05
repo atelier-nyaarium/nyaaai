@@ -1,0 +1,217 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.effects",
+	"name": "effects-a-failed-write-takes-out-of-view-what-a-write-left-there",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1a",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1a",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "f",
+					"from": 1,
+					"to": 99,
+					"whole": true,
+					"hash": "f1"
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1b",
+				"runId": "r1",
+				"at": 3,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1b",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "read",
+					"file": "g",
+					"from": 1,
+					"to": 99,
+					"whole": true,
+					"hash": "g1"
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1c",
+				"runId": "r1",
+				"at": 4,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1c",
+				"index": 0,
+				"status": "ok",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": false
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"f",
+						"g",
+						"k"
+					],
+					"views": [
+						{
+							"file": "g",
+							"hash": "g2",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"kind": "stepEnded",
+				"id": "1d",
+				"runId": "r1",
+				"at": 5,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "read",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "1d",
+				"index": 0,
+				"status": "failed",
+				"result": {
+					"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"isError": true
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"g"
+					]
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 20,
+				"end": "done"
+			}
+		]
+	},
+	"expected": {
+		"targets": [
+			{
+				"call": "1a/0",
+				"key": "file::f"
+			},
+			{
+				"call": "1b/0",
+				"key": "file::g"
+			},
+			{
+				"call": "1c/0"
+			},
+			{
+				"call": "1d/0"
+			}
+		],
+		"stale": [
+			"1b/0",
+			"1a/0"
+		],
+		"visible": []
+	}
+}

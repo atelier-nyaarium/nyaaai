@@ -1,11 +1,13 @@
 // A new conversation from part of another.
 
 import type { Entry, Thread } from "@nyaaai/contract/shapes/thread";
-import { entryId, entryRun, isKnown, placedEntries, rewoundRuns, workingRun } from "./entries";
+import { entryId, entryRun, isKnown, placedEntries, rewoundRuns, ruled, rulesOf, workingRun } from "./entries";
 import { endUndo, withoutRuns } from "./prune";
 
 ////////////////////////////////
 //  Functions & Helpers
+
+const keptByCode = ruled("branch", "special");
 
 /** Spend stays with the thread that paid it. */
 function unpaid(entry: Entry): Entry {
@@ -33,16 +35,27 @@ export function branchOf(source: Thread, through: string, init: { id: string; no
 	}
 	const summaries = new Set<string>();
 	const entries = source.entries.filter((entry) => {
-		if (!isKnown(entry)) return above.has(entry);
-		if (entry.kind === "rewind" || entry.kind === "frontSent") return false;
-		if (entry.kind === "restoredRead") return summaries.has(entry.summary);
-		if (entry.kind === "summary" && entry.runId === undefined && entry.covers.runs.length > 0) {
-			if (entry.id !== through && entry.covers.affectedRuns.some((run) => runAt(run) >= reach)) return false;
-		} else if (!above.has(entry)) return false;
-		if (entry.kind === "usage") return entry.runId !== undefined && entry.purpose !== "title";
-		if (entry.kind === "message") return entry.runId !== undefined;
-		if (entry.kind === "summary") summaries.add(entry.id);
-		return true;
+		const { branch } = rulesOf(entry);
+		if (branch === "drop") return false;
+		if (keptByCode(entry))
+			switch (entry.kind) {
+				case "restoredRead":
+					return summaries.has(entry.summary);
+				case "summary": {
+					const between = entry.runId === undefined && entry.covers.runs.length > 0;
+					if (between && entry.id !== through && entry.covers.affectedRuns.some((run) => runAt(run) >= reach))
+						return false;
+					if (!between && !above.has(entry)) return false;
+					summaries.add(entry.id);
+					return true;
+				}
+				case "usage":
+					return above.has(entry) && entry.runId !== undefined && entry.purpose !== "title";
+				default:
+					return entry satisfies never;
+			}
+		if (!above.has(entry)) return false;
+		return branch === "keep" || entryRun(entry) !== undefined;
 	});
 	const { pruned: _pruned, convertedFrom: _convertedFrom, branchedFrom, ...rest } = source;
 	const held = endUndo(withoutRuns({ ...rest, entries }, dead));

@@ -1,0 +1,30 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "codec.failure",
+	"name": "conformance-openrouter-failure-400-contextLength",
+	"input": {
+		"codec": {
+			"family": "chat-completions",
+			"dialect": "openrouter"
+		},
+		"status": 400,
+		"body": {
+			"error": {
+				"message": "This endpoint's maximum context length is 16384 tokens. However, you requested about 20022 tokens (20006 of text input, 16 in the output). Please reduce the length of the input, or use the context-compression plugin to compress your prompt automatically.",
+				"code": 400,
+				"metadata": {
+					"provider_name": null
+				}
+			}
+		},
+		"headers": []
+	},
+	"expected": {
+		"failure": {
+			"category": "contextLength",
+			"status": 400,
+			"message": "This endpoint's maximum context length is 16384 tokens. However, you requested about 20022 tokens (20006 of text input, 16 in the output). Please reduce the length of the input, or use the context-compression plugin to compress your prompt automatically."
+		}
+	}
+}

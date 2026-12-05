@@ -1,0 +1,1201 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "front-a-hot-conversation-keeps-its-front-and-refuses-each-tool-that-drifted",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Hi.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"a\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_1\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"c\\\",\\\"text\\\":\\\"t\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":2,\"id\":\"call_2\",\"function\":{\"name\":\"note\",\"arguments\":\"{\\\"text\\\":\\\"t\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"None of them ran.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": []
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true
+				},
+				{
+					"name": "write",
+					"description": "Writes a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": []
+		},
+		"steps": [
+			{
+				"kind": "send",
+				"message": {
+					"text": "Hello."
+				}
+			},
+			{
+				"kind": "use",
+				"options": {
+					"use": {
+						"name": "chat",
+						"requires": [],
+						"hides": true
+					},
+					"tag": {
+						"feature": "chat"
+					},
+					"rules": [
+						{
+							"title": "Style",
+							"body": "Be brief."
+						}
+					],
+					"tools": [
+						{
+							"name": "read",
+							"description": "Reads a file, with line numbers.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							},
+							"concurrent": true
+						},
+						{
+							"name": "note",
+							"description": "Keeps a note.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"text": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"text"
+								],
+								"additionalProperties": false
+							}
+						}
+					],
+					"pinned": [
+						{
+							"key": "workspace",
+							"lines": [
+								"Folder: /home/a"
+							]
+						}
+					],
+					"reminders": true
+				}
+			},
+			{
+				"kind": "send",
+				"message": {
+					"text": "Use them."
+				}
+			}
+		],
+		"hooks": []
+	},
+	"expected": {
+		"trace": [
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"text": "Hello."
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runStarted",
+					"id": "x1",
+					"at": 1794052800000,
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "x2",
+					"runId": "x1",
+					"startsRun": true
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runLive",
+					"runId": "x1",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x3",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
+				"kind": "seen",
+				"runId": "x1",
+				"files": []
+			},
+			{
+				"kind": "state",
+				"runId": "x1"
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepStarted",
+					"runId": "x1",
+					"stepId": "x1.1",
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "request",
+				"url": "https://openrouter.ai/api/v1/chat/completions",
+				"body": {
+					"model": "openai/gpt-6-luna",
+					"messages": [
+						{
+							"role": "system",
+							"content": "# Response Prose\n\n- Short replies. Lead with the answer or outcome.\n- Between tool calls, write no text.\n- Write text only to ask the owner something, or as the final reply.\n- No filler or closing offers.\n- Name files and symbols as the tools report them.\n- Regular quotes, never smart quotes."
+						},
+						{
+							"role": "system",
+							"content": "# Tool Use\n\n**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\n\n**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\n\n**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged."
+						},
+						{
+							"role": "user",
+							"content": "Hello."
+						}
+					],
+					"stream": true,
+					"session_id": "t1",
+					"provider": {
+						"zdr": true,
+						"data_collection": "deny",
+						"require_parameters": true
+					},
+					"tools": [
+						{
+							"type": "function",
+							"function": {
+								"name": "read",
+								"description": "Reads a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						{
+							"type": "function",
+							"function": {
+								"name": "write",
+								"description": "Writes a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										},
+										"text": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path",
+										"text"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "x1",
+					"stepId": "x1.1",
+					"attempt": 1,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Hi."
+						}
+					]
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "stepEnded",
+					"id": "x1.1",
+					"runId": "x1",
+					"at": 1794052800000,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Hi."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "turnEnd",
+					"id": "x4",
+					"runId": "x1",
+					"at": 1794052800000,
+					"outcome": "done"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runSettled",
+					"runId": "x1",
+					"at": 1794052800000,
+					"end": "done"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "x6",
+					"at": 1794052800000,
+					"text": "Use them."
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runStarted",
+					"id": "x5",
+					"at": 1794052800000,
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "x6",
+					"runId": "x5",
+					"startsRun": true
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runLive",
+					"runId": "x5",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "seen",
+				"runId": "x5",
+				"files": []
+			},
+			{
+				"kind": "state",
+				"runId": "x5"
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepStarted",
+					"runId": "x5",
+					"stepId": "x5.1",
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "request",
+				"url": "https://openrouter.ai/api/v1/chat/completions",
+				"body": {
+					"model": "openai/gpt-6-luna",
+					"messages": [
+						{
+							"role": "system",
+							"content": "# Response Prose\n\n- Short replies. Lead with the answer or outcome.\n- Between tool calls, write no text.\n- Write text only to ask the owner something, or as the final reply.\n- No filler or closing offers.\n- Name files and symbols as the tools report them.\n- Regular quotes, never smart quotes."
+						},
+						{
+							"role": "system",
+							"content": "# Tool Use\n\n**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\n\n**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\n\n**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged."
+						},
+						{
+							"role": "user",
+							"content": "Hello."
+						},
+						{
+							"role": "assistant",
+							"content": "Hi."
+						},
+						{
+							"role": "user",
+							"content": "Use them."
+						},
+						{
+							"role": "system",
+							"content": "<system-reminder>\nTools changed since they were listed: 1 new, 1 changed, 1 removed.\n</system-reminder>"
+						}
+					],
+					"stream": true,
+					"session_id": "t1",
+					"provider": {
+						"zdr": true,
+						"data_collection": "deny",
+						"require_parameters": true
+					},
+					"tools": [
+						{
+							"type": "function",
+							"function": {
+								"name": "read",
+								"description": "Reads a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						{
+							"type": "function",
+							"function": {
+								"name": "write",
+								"description": "Writes a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										},
+										"text": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path",
+										"text"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "x5",
+					"stepId": "x5.1",
+					"attempt": 1,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"wireId": "call_0",
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}"
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "x5",
+					"stepId": "x5.1",
+					"attempt": 1,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"wireId": "call_0",
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}"
+						},
+						{
+							"kind": "call",
+							"index": 1,
+							"wireId": "call_1",
+							"tool": "write",
+							"arguments": "{\"path\":\"c\",\"text\":\"t\"}"
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "x5",
+					"stepId": "x5.1",
+					"attempt": 1,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"wireId": "call_0",
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}"
+						},
+						{
+							"kind": "call",
+							"index": 1,
+							"wireId": "call_1",
+							"tool": "write",
+							"arguments": "{\"path\":\"c\",\"text\":\"t\"}"
+						},
+						{
+							"kind": "call",
+							"index": 2,
+							"wireId": "call_2",
+							"tool": "note",
+							"arguments": "{\"text\":\"t\"}"
+						}
+					]
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "stepEnded",
+					"id": "x5.1",
+					"runId": "x5",
+					"at": 1794052800000,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"wireId": "call_0",
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}"
+						},
+						{
+							"kind": "call",
+							"index": 1,
+							"wireId": "call_1",
+							"tool": "write",
+							"arguments": "{\"path\":\"c\",\"text\":\"t\"}"
+						},
+						{
+							"kind": "call",
+							"index": 2,
+							"wireId": "call_2",
+							"tool": "note",
+							"arguments": "{\"text\":\"t\"}"
+						}
+					],
+					"finish": "tool_calls",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "toolResult",
+					"runId": "x5",
+					"stepId": "x5.1",
+					"index": 0,
+					"status": "refused",
+					"error": {
+						"code": "toolChanged",
+						"message": "read changed since it was listed.",
+						"fix": "Ask the person to reload the tool list."
+					},
+					"result": {
+						"text": "read changed since it was listed. Fix: Ask the person to reload the tool list.",
+						"isError": true
+					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "toolResult",
+					"runId": "x5",
+					"stepId": "x5.1",
+					"index": 1,
+					"status": "refused",
+					"error": {
+						"code": "toolRemoved",
+						"message": "write was removed since it was listed.",
+						"fix": "Ask the person to reload the tool list."
+					},
+					"result": {
+						"text": "write was removed since it was listed. Fix: Ask the person to reload the tool list.",
+						"isError": true
+					}
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "toolResult",
+					"runId": "x5",
+					"stepId": "x5.1",
+					"index": 2,
+					"status": "refused",
+					"error": {
+						"code": "toolAdded",
+						"message": "note was added since the tools were listed.",
+						"fix": "Ask the person to reload the tool list."
+					},
+					"result": {
+						"text": "note was added since the tools were listed. Fix: Ask the person to reload the tool list.",
+						"isError": true
+					}
+				}
+			},
+			{
+				"kind": "seen",
+				"runId": "x5",
+				"files": []
+			},
+			{
+				"kind": "state",
+				"runId": "x5"
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepStarted",
+					"runId": "x5",
+					"stepId": "x5.2",
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "request",
+				"url": "https://openrouter.ai/api/v1/chat/completions",
+				"body": {
+					"model": "openai/gpt-6-luna",
+					"messages": [
+						{
+							"role": "system",
+							"content": "# Response Prose\n\n- Short replies. Lead with the answer or outcome.\n- Between tool calls, write no text.\n- Write text only to ask the owner something, or as the final reply.\n- No filler or closing offers.\n- Name files and symbols as the tools report them.\n- Regular quotes, never smart quotes."
+						},
+						{
+							"role": "system",
+							"content": "# Tool Use\n\n**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\n\n**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\n\n**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged."
+						},
+						{
+							"role": "user",
+							"content": "Hello."
+						},
+						{
+							"role": "assistant",
+							"content": "Hi."
+						},
+						{
+							"role": "user",
+							"content": "Use them."
+						},
+						{
+							"role": "assistant",
+							"content": null,
+							"tool_calls": [
+								{
+									"id": "call_0",
+									"type": "function",
+									"function": {
+										"name": "read",
+										"arguments": "{\"path\":\"a\"}"
+									}
+								},
+								{
+									"id": "call_1",
+									"type": "function",
+									"function": {
+										"name": "write",
+										"arguments": "{\"path\":\"c\",\"text\":\"t\"}"
+									}
+								},
+								{
+									"id": "call_2",
+									"type": "function",
+									"function": {
+										"name": "note",
+										"arguments": "{\"text\":\"t\"}"
+									}
+								}
+							]
+						},
+						{
+							"role": "tool",
+							"tool_call_id": "call_0",
+							"content": "read changed since it was listed. Fix: Ask the person to reload the tool list."
+						},
+						{
+							"role": "tool",
+							"tool_call_id": "call_1",
+							"content": "write was removed since it was listed. Fix: Ask the person to reload the tool list."
+						},
+						{
+							"role": "tool",
+							"tool_call_id": "call_2",
+							"content": "note was added since the tools were listed. Fix: Ask the person to reload the tool list."
+						},
+						{
+							"role": "system",
+							"content": "<system-reminder>\nTools changed since they were listed: 1 new, 1 changed, 1 removed.\n</system-reminder>"
+						}
+					],
+					"stream": true,
+					"session_id": "t1",
+					"provider": {
+						"zdr": true,
+						"data_collection": "deny",
+						"require_parameters": true
+					},
+					"tools": [
+						{
+							"type": "function",
+							"function": {
+								"name": "read",
+								"description": "Reads a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						{
+							"type": "function",
+							"function": {
+								"name": "write",
+								"description": "Writes a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										},
+										"text": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path",
+										"text"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "x5",
+					"stepId": "x5.2",
+					"attempt": 1,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "None of them ran."
+						}
+					]
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "stepEnded",
+					"id": "x5.2",
+					"runId": "x5",
+					"at": 1794052800000,
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "None of them ran."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "turnEnd",
+					"id": "x7",
+					"runId": "x5",
+					"at": 1794052800000,
+					"outcome": "done"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runSettled",
+					"runId": "x5",
+					"at": 1794052800000,
+					"end": "done"
+				}
+			}
+		],
+		"results": [
+			{
+				"action": "send",
+				"result": {
+					"runId": "x1",
+					"outcome": "done",
+					"finish": "stop"
+				}
+			},
+			{
+				"action": "use"
+			},
+			{
+				"action": "send",
+				"result": {
+					"runId": "x5",
+					"outcome": "done",
+					"finish": "stop"
+				}
+			}
+		],
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "x1",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				},
+				{
+					"id": "x5",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"runId": "x1",
+					"text": "Hello.",
+					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				},
+				{
+					"kind": "step",
+					"id": "x1.1",
+					"at": 1794052800000,
+					"runId": "x1",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Hi."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x1",
+					"outcome": "done"
+				},
+				{
+					"kind": "message",
+					"id": "x6",
+					"at": 1794052800000,
+					"runId": "x5",
+					"text": "Use them.",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "x5.1",
+					"at": 1794052800000,
+					"runId": "x5",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"wireId": "call_0",
+							"tool": "read",
+							"arguments": "{\"path\":\"a\"}",
+							"status": "refused",
+							"error": {
+								"code": "toolChanged",
+								"message": "read changed since it was listed.",
+								"fix": "Ask the person to reload the tool list."
+							},
+							"result": {
+								"text": "read changed since it was listed. Fix: Ask the person to reload the tool list.",
+								"isError": true
+							}
+						},
+						{
+							"kind": "call",
+							"index": 1,
+							"wireId": "call_1",
+							"tool": "write",
+							"arguments": "{\"path\":\"c\",\"text\":\"t\"}",
+							"status": "refused",
+							"error": {
+								"code": "toolRemoved",
+								"message": "write was removed since it was listed.",
+								"fix": "Ask the person to reload the tool list."
+							},
+							"result": {
+								"text": "write was removed since it was listed. Fix: Ask the person to reload the tool list.",
+								"isError": true
+							}
+						},
+						{
+							"kind": "call",
+							"index": 2,
+							"wireId": "call_2",
+							"tool": "note",
+							"arguments": "{\"text\":\"t\"}",
+							"status": "refused",
+							"error": {
+								"code": "toolAdded",
+								"message": "note was added since the tools were listed.",
+								"fix": "Ask the person to reload the tool list."
+							},
+							"result": {
+								"text": "note was added since the tools were listed. Fix: Ask the person to reload the tool list.",
+								"isError": true
+							}
+						}
+					],
+					"finish": "tool_calls",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "step",
+					"id": "x5.2",
+					"at": 1794052800000,
+					"runId": "x5",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "None of them ran."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x7",
+					"at": 1794052800000,
+					"runId": "x5",
+					"outcome": "done"
+				}
+			]
+		}
+	}
+}

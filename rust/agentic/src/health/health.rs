@@ -1189,6 +1189,7 @@ impl Gate for ProviderHealth {
             | FailureCategory::KeyMissing
             | FailureCategory::Refused
             | FailureCategory::BadRequest
+            | FailureCategory::ContextLength
             | FailureCategory::ReplayRejected => true,
             FailureCategory::NotFound
             | FailureCategory::RateLimited

@@ -977,6 +977,9 @@ const failures: CaseSource[] = [
 		BODY_ERR("x", "The MODEL IS UNAVAILABLE right now"),
 	),
 	fails("responses-http-400-no-body", responses(), 400, null),
+	fails("responses-http-400-overflow-by-code", responses(), 400, {
+		error: { code: "context_length_exceeded", message: "Your input is too large." },
+	}),
 	fails("responses-http-401", responses(), 401, BODY_ERR("invalid_request_error", "Invalid API key.")),
 	fails("responses-http-402", responses(), 402, BODY_ERR("x", "Insufficient balance.")),
 	fails("responses-http-403", responses(), 403, BODY_ERR("x", "Forbidden.")),

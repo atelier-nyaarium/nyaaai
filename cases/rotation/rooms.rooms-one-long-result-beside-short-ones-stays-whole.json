@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.rooms",
+	"name": "rooms-one-long-result-beside-short-ones-stays-whole",
+	"input": {
+		"lengths": [
+			300,
+			20,
+			20,
+			20
+		],
+		"left": 400
+	},
+	"expected": {
+		"rooms": [
+			300,
+			20,
+			20,
+			20
+		]
+	}
+}

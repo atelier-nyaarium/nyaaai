@@ -123,7 +123,7 @@ export const handoffCases: CaseSource[] = [
 		{ kind: "rotation", id: "o1", runId: "r1", at: 3, covers: { ...NO_COVER, elided: ["s1/0"] } },
 		settled("r1", 4),
 	]),
-	handoff("written-files-are-listed-once-and-a-failed-write-is-not", [
+	handoff("written-files-are-listed-once-and-a-failed-write-counts", [
 		...opened(1, 1),
 		step("r1", "s1", 2, [call(0, "write"), call(1, "write"), call(2, "write"), call(3)]),
 		result("r1", "s1", 0, { effect: wrote(["b", "a"]) }),

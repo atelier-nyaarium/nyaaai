@@ -976,6 +976,9 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::conversation::ask,
         ),
+        "toolHost.run" => {
+            run::<shapes::ToolHostRunInput, shapes::ToolHostRunResult>(input, super::tool_host::run)
+        }
         "rotation.window" => run::<shapes::RotationWindowInput, shapes::RotationWindowResult>(
             input,
             super::rotation::window,
@@ -991,6 +994,13 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "rotation.chunks" => run::<shapes::RotationChunksInput, shapes::RotationChunksResult>(
             input,
             super::rotation::chunks,
+        ),
+        "rotation.cut" => {
+            run::<shapes::RotationCutInput, shapes::RotationCutResult>(input, super::rotation::cut)
+        }
+        "rotation.rooms" => run::<shapes::RotationRoomsInput, shapes::RotationRoomsResult>(
+            input,
+            super::rotation::rooms,
         ),
         _ => return None,
     })

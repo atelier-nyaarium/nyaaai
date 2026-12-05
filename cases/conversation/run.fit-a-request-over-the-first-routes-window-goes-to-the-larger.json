@@ -1,0 +1,452 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "fit-a-request-over-the-first-routes-window-goes-to-the-larger",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			},
+			{
+				"id": "go",
+				"kind": "opencode",
+				"plan": "go",
+				"label": "Go"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			},
+			"go": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Done.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": []
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true
+				},
+				{
+					"name": "write",
+					"description": "Writes a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": []
+		},
+		"steps": [
+			{
+				"kind": "send",
+				"message": {
+					"text": "Hello."
+				}
+			}
+		],
+		"hooks": [],
+		"promptLimits": {
+			"openrouter openai/gpt-6-luna": 100,
+			"opencode openai/gpt-6-luna": 4000
+		}
+	},
+	"expected": {
+		"trace": [
+			{
+				"kind": "store",
+				"event": {
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"text": "Hello."
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runStarted",
+					"id": "x1",
+					"at": 1794052800000,
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "messageBound",
+					"message": "x2",
+					"runId": "x1",
+					"startsRun": true
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runLive",
+					"runId": "x1",
+					"at": 1794052800000
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x3",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
+				"kind": "seen",
+				"runId": "x1",
+				"files": []
+			},
+			{
+				"kind": "state",
+				"runId": "x1"
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "frontSent",
+					"id": "x4",
+					"runId": "x1",
+					"at": 1794052800000,
+					"front": "90b25bdf7e56c9b5",
+					"fixed": "a406756a9610448e",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				}
+			},
+			{
+				"kind": "seen",
+				"runId": "x1",
+				"files": []
+			},
+			{
+				"kind": "state",
+				"runId": "x1"
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepStarted",
+					"runId": "x1",
+					"stepId": "x1.1",
+					"model": "openai/gpt-6-luna"
+				}
+			},
+			{
+				"kind": "request",
+				"url": "https://opencode.ai/inference/go/openai/v1/chat/completions",
+				"body": {
+					"model": "gpt-6-luna",
+					"messages": [
+						{
+							"role": "system",
+							"content": "# Response Prose\n\n- Short replies. Lead with the answer or outcome.\n- Between tool calls, write no text.\n- Write text only to ask the owner something, or as the final reply.\n- No filler or closing offers.\n- Name files and symbols as the tools report them.\n- Regular quotes, never smart quotes."
+						},
+						{
+							"role": "system",
+							"content": "# Tool Use\n\n**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\n\n**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\n\n**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged."
+						},
+						{
+							"role": "user",
+							"content": "Hello."
+						}
+					],
+					"stream": true,
+					"stream_options": {
+						"include_usage": true
+					},
+					"tools": [
+						{
+							"type": "function",
+							"function": {
+								"name": "read",
+								"description": "Reads a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						{
+							"type": "function",
+							"function": {
+								"name": "write",
+								"description": "Writes a file.",
+								"parameters": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										},
+										"text": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path",
+										"text"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"kind": "live",
+				"frame": {
+					"kind": "stepSnapshot",
+					"runId": "x1",
+					"stepId": "x1.1",
+					"attempt": 1,
+					"producer": {
+						"entry": "go",
+						"label": "Go",
+						"kind": "opencode",
+						"plan": "go",
+						"model": "gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Done."
+						}
+					]
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "stepEnded",
+					"id": "x1.1",
+					"runId": "x1",
+					"at": 1794052800000,
+					"producer": {
+						"entry": "go",
+						"label": "Go",
+						"kind": "opencode",
+						"plan": "go",
+						"model": "gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Done."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "turnEnd",
+					"id": "x5",
+					"runId": "x1",
+					"at": 1794052800000,
+					"outcome": "done"
+				}
+			},
+			{
+				"kind": "store",
+				"event": {
+					"kind": "runSettled",
+					"runId": "x1",
+					"at": 1794052800000,
+					"end": "done"
+				}
+			}
+		],
+		"results": [
+			{
+				"action": "send",
+				"result": {
+					"runId": "x1",
+					"outcome": "done",
+					"finish": "stop"
+				}
+			}
+		],
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "x1",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "x2",
+					"at": 1794052800000,
+					"runId": "x1",
+					"text": "Hello.",
+					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "25b1a85255763677",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				},
+				{
+					"kind": "frontSent",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x1",
+					"front": "90b25bdf7e56c9b5",
+					"fixed": "a406756a9610448e",
+					"history": "1f4ab79024a931b2",
+					"lifetimeMs": 3600000
+				},
+				{
+					"kind": "step",
+					"id": "x1.1",
+					"at": 1794052800000,
+					"runId": "x1",
+					"producer": {
+						"entry": "go",
+						"label": "Go",
+						"kind": "opencode",
+						"plan": "go",
+						"model": "gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Done."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x5",
+					"at": 1794052800000,
+					"runId": "x1",
+					"outcome": "done"
+				}
+			]
+		}
+	}
+}

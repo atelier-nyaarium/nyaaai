@@ -65,7 +65,7 @@ export {
 export { parseRowKey, rowKey, servedIdOf, shownId, shownKey } from "./models/rowKey";
 export { ANALYSIS, CHAT, COMPACTION } from "./models/uses";
 export { runEffort, tiersOf } from "./models/view";
-export { overloadedText, unavailableText } from "./noticeText";
+export { contextLengthText, overloadedText, unavailableText } from "./noticeText";
 export { SKIP_REASONS } from "./provider/disposition";
 export {
 	boundKey,

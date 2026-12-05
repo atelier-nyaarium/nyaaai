@@ -19,10 +19,12 @@ import {
 	isKnown,
 	redoable,
 	rewindable,
+	ruled,
 	runOf,
 	titleFence,
 	uncompactable,
 } from "./entries";
+import { KIND_RULES, type Kind } from "./kindRules";
 import { endUndo, removed, swept, visibleThoughts, withoutCovered } from "./prune";
 
 ////////////////////////////////
@@ -36,6 +38,8 @@ type Applied = Thread | ThreadRefusal;
 //  Functions & Helpers
 
 const isRefusal = (applied: Applied): applied is ThreadRefusal => typeof applied === "string";
+
+const holdsSlots = ruled("slots", true);
 
 const holdsId = (thread: Thread, id: string): boolean => thread.entries.some((entry) => entryId(entry) === id);
 
@@ -61,14 +65,23 @@ function openRun(thread: Thread, id: string): ThreadRun | ThreadRefusal {
 	return run.settledAt === undefined ? run : "settledRun";
 }
 
+/** Why the run an entry of this kind names refuses it. */
+function runRefusal(thread: Thread, kind: Kind, runId: string | undefined): ThreadRefusal | undefined {
+	const { apply } = KIND_RULES[kind];
+	if (runId === undefined || (apply !== "openRun" && apply !== "anyRun")) return undefined;
+	const run = runOf(thread, runId);
+	if (run === undefined) return "unknownRun";
+	return apply === "openRun" && run.settledAt !== undefined ? "settledRun" : undefined;
+}
+
 /** Planned on a head that is gone, so it would never hold. */
 const unplanned = (thread: Thread, after: string | undefined): boolean =>
 	after !== undefined && !holdsId(thread, after);
 
-/** A new entry of a run in flight. */
+/** A new entry of a run. */
 function runEntry(thread: Thread, entry: KnownEntry & { id: string; runId: string }): Applied {
-	const run = openRun(thread, entry.runId);
-	if (typeof run === "string") return run;
+	const refusal = runRefusal(thread, entry.kind, entry.runId);
+	if (refusal !== undefined) return refusal;
 	return holdsId(thread, entry.id) ? "knownId" : pushed(thread, entry);
 }
 
@@ -191,10 +204,8 @@ function toolResult(thread: Thread, event: EventOf<"toolResult">): Applied {
 function summary(thread: Thread, event: EventOf<"summary">): Applied {
 	const { kind, restored, retired: steps, ...rest } = event;
 	if (unplanned(thread, event.after)) return "stale";
-	if (event.runId !== undefined) {
-		const run = openRun(thread, event.runId);
-		if (typeof run === "string") return run;
-	}
+	const refusal = runRefusal(thread, kind, event.runId);
+	if (refusal !== undefined) return refusal;
 	const ids = [event.id, ...restored.map((read) => read.id)];
 	if (new Set(ids).size !== ids.length || ids.some((id) => holdsId(thread, id))) return "knownId";
 	const reads = restored.map(
@@ -221,8 +232,8 @@ function usage(thread: Thread, event: EventOf<"usage">): Applied {
 
 /** A notice under a held id replaces that notice in place. */
 function notice(thread: Thread, event: EventOf<"notice">): Applied {
-	const run = openRun(thread, event.runId);
-	if (typeof run === "string") return run;
+	const refusal = runRefusal(thread, event.kind, event.runId);
+	if (refusal !== undefined) return refusal;
 	const at = thread.entries.findIndex((entry) => entryId(entry) === event.id);
 	const stored = thread.entries[at];
 	if (stored === undefined) return pushed(thread, event);
@@ -265,7 +276,8 @@ function configured(thread: Thread, event: EventOf<"configured">): Thread {
 
 /** A held id of the same owner and run replaces that entry's payload in place. */
 function custom(thread: Thread, event: EventOf<"custom">): Applied {
-	if (event.runId !== undefined && runOf(thread, event.runId) === undefined) return "unknownRun";
+	const refusal = runRefusal(thread, event.kind, event.runId);
+	if (refusal !== undefined) return refusal;
 	const at = thread.entries.findIndex((entry) => entryId(entry) === event.id);
 	const stored = thread.entries[at];
 	if (stored === undefined) return pushed(thread, event);
@@ -293,8 +305,7 @@ function slots(thread: Thread, event: EventOf<"slots">): Applied {
 		case "entry": {
 			const at = thread.entries.findIndex((entry) => entryId(entry) === on.id);
 			const held = thread.entries[at];
-			if (held === undefined || !isKnown(held)) return "unknownEntry";
-			if (held.kind !== "message" && held.kind !== "rewind") return "unknownEntry";
+			if (held === undefined || !holdsSlots(held)) return "unknownEntry";
 			return replaced(thread, at, slotted(held, name, value));
 		}
 		case "call": {

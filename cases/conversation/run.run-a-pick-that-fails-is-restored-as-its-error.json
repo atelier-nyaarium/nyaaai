@@ -212,11 +212,8 @@
 			"answers": {
 				"read": [
 					{
-						"status": "failed",
-						"result": {
-							"text": "No such file.",
-							"isError": true
-						}
+						"kind": "throw",
+						"message": "No such file."
 					}
 				]
 			},
@@ -348,7 +345,9 @@
 					"input": {
 						"path": "a"
 					},
-					"restores": true
+					"restores": true,
+					"room": 184,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{
@@ -387,7 +386,7 @@
 							"callId": "x8/0",
 							"tool": "read",
 							"arguments": "{\"path\":\"a\"}",
-							"text": "No such file.",
+							"text": "read failed: No such file. Fix: Check the current state, then retry.",
 							"isError": true
 						}
 					],
@@ -460,7 +459,7 @@
 						{
 							"role": "tool",
 							"tool_call_id": "x8/0",
-							"content": "No such file."
+							"content": "read failed: No such file. Fix: Check the current state, then retry."
 						},
 						{
 							"role": "user",
@@ -735,7 +734,7 @@
 					"callId": "x8/0",
 					"tool": "read",
 					"arguments": "{\"path\":\"a\"}",
-					"text": "No such file.",
+					"text": "read failed: No such file. Fix: Check the current state, then retry.",
 					"isError": true
 				},
 				{

@@ -1,20 +1,30 @@
 //! What the calls of a folded history touched.
 
+use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 use nyaaai_contract::shapes::history::{
     HistoryCall, HistoryPart, HistoryRead, HistoryRun, HistoryStep, VisibleFile,
 };
-use nyaaai_contract::shapes::thread::CallEffect;
+use nyaaai_contract::shapes::thread::{CallEffect, CallEffectRead};
 use nyaaai_contract::text::text_length;
 
 use super::entries::call_key;
 use crate::prompts::RESULT_ELIDED;
 
 /// A read line range.
+#[derive(Clone, Copy)]
 struct Range {
     from: f64,
     to: f64,
+}
+
+/// What pages of one hash showed of a file.
+struct Pages {
+    hash: String,
+    ranges: Vec<Range>,
+    /// The file's last line, once a page reached it.
+    last: Option<f64>,
 }
 
 pub fn file_key(scope: Option<&str>, file: &str) -> String {
@@ -40,7 +50,7 @@ pub fn calls_of(step: &HistoryStep) -> impl DoubleEndedIterator<Item = &HistoryC
 /// Call keys of reads a later call made stale: the file was written, or read again over a range holding this one.
 ///
 /// The last step of `current` is left alone, since no request has carried it. So is a result no longer than its placeholder.
-/// A failed call and an elided one count for nothing.
+/// A failed read and an elided one count for nothing. A write counts whatever its call came to.
 pub fn stale_reads(
     runs: &[HistoryRun],
     elided: &HashSet<String>,
@@ -54,9 +64,6 @@ pub fn stale_reads(
         for (back, step) in run.steps.iter().rev().enumerate() {
             let unseen = Some(run.run_id.as_str()) == current && back == 0;
             for call in calls_of(step).rev() {
-                if call.is_error {
-                    continue;
-                }
                 let read = match &call.effect {
                     Some(CallEffect::Written(effect)) => {
                         for file in &effect.files {
@@ -64,7 +71,7 @@ pub fn stale_reads(
                         }
                         continue;
                     }
-                    Some(CallEffect::Read(read)) => read,
+                    Some(CallEffect::Read(read)) if !call.is_error => read,
                     _ => continue,
                 };
                 if elided.contains(&call_key(&step.id, call.index)) {
@@ -89,10 +96,25 @@ pub fn stale_reads(
     stale
 }
 
-/// Files by key, in insertion order.
+/// Whether ranges, joined, run from line 1 through `last`.
+fn spans(ranges: &[Range], last: f64) -> bool {
+    let mut sorted = ranges.to_vec();
+    sorted.sort_by(|a, b| a.from.partial_cmp(&b.from).unwrap_or(Ordering::Equal));
+    let mut reach = 0.0_f64;
+    for range in sorted {
+        if range.from > reach + 1.0 {
+            return false;
+        }
+        reach = reach.max(range.to);
+    }
+    reach >= last
+}
+
+/// Files by key, in insertion order, and the pages read of each.
 #[derive(Default)]
 struct InView {
     files: Vec<(String, VisibleFile)>,
+    paged: HashMap<String, Pages>,
 }
 
 impl InView {
@@ -111,12 +133,49 @@ impl InView {
         }
     }
 
+    /// A write ends the file's view and its pages.
     fn delete(&mut self, key: &str) {
         self.files.retain(|(held, _)| held != key);
+        self.paged.remove(key);
     }
 
-    fn seen(&mut self, file: &str, scope: Option<&str>, whole: bool, hash: Option<&str>) {
+    /// A read's page, or what a write shows.
+    fn seen(
+        &mut self,
+        file: &str,
+        scope: Option<&str>,
+        whole: bool,
+        hash: Option<&str>,
+        page: Option<&CallEffectRead>,
+    ) {
         let key = file_key(scope, file);
+        let joined = match hash {
+            None => {
+                self.paged.remove(&key);
+                false
+            }
+            Some(hash) => {
+                let pages = match self.paged.remove(&key) {
+                    Some(held) if held.hash == hash => held,
+                    _ => Pages {
+                        hash: hash.to_owned(),
+                        ranges: Vec::new(),
+                        last: None,
+                    },
+                };
+                let pages = self.paged.entry(key.clone()).or_insert(pages);
+                if let Some(page) = page {
+                    pages.ranges.push(Range {
+                        from: page.from,
+                        to: page.to,
+                    });
+                    if page.end.is_some() {
+                        pages.last = Some(page.to);
+                    }
+                }
+                pages.last.is_some_and(|last| spans(&pages.ranges, last))
+            }
+        };
         let prior = self.get(&key);
         let kept = hash.is_some_and(|hash| {
             prior.is_some_and(|prior| prior.hash.as_deref() == Some(hash) && prior.whole)
@@ -124,7 +183,7 @@ impl InView {
         let next = VisibleFile {
             file: file.to_owned(),
             scope: scope.map(str::to_owned),
-            whole: whole || kept,
+            whole: whole || joined || kept,
             hash: hash.map(str::to_owned),
             held: prior.and_then(|prior| prior.held.clone()),
         };
@@ -163,8 +222,9 @@ impl InView {
 }
 
 /// The files in view: each whole or in part, with its hash and the tags of calls held on it.
+/// Pages of one unchanged hash add up: from line 1 through the last line they make the file whole.
 ///
-/// A write takes its files out of view, then puts back what it says the model now sees.
+/// A write takes its files out of view, then puts back what it says the model now sees. One that failed puts nothing back.
 pub fn visible_files_of(
     runs: &[HistoryRun],
     elided: &HashSet<String>,
@@ -178,6 +238,7 @@ pub fn visible_files_of(
                 effect.scope.as_deref(),
                 effect.whole == Some(true),
                 effect.hash.as_deref(),
+                Some(effect),
             );
         }
     }
@@ -190,19 +251,16 @@ pub fn visible_files_of(
                 if elided.contains(&call_key(&step.id, call.index)) {
                     continue;
                 }
-                if let CallEffect::Held(held) = effect {
-                    visible.held(&held.file, held.scope.as_deref(), &held.tags);
-                    continue;
-                }
-                if call.is_error {
-                    continue;
-                }
                 match effect {
-                    CallEffect::Read(read) => visible.seen(
+                    CallEffect::Held(held) => {
+                        visible.held(&held.file, held.scope.as_deref(), &held.tags);
+                    }
+                    CallEffect::Read(read) if !call.is_error => visible.seen(
                         &read.file,
                         read.scope.as_deref(),
                         read.whole == Some(true),
                         read.hash.as_deref(),
+                        Some(read),
                     ),
                     CallEffect::Written(written) => {
                         let scope = written.scope.as_deref();
@@ -225,9 +283,10 @@ pub fn visible_files_of(
                             let view = written
                                 .views
                                 .as_deref()
+                                .filter(|_| !call.is_error)
                                 .and_then(|views| views.iter().find(|view| view.file == *file));
                             if let Some(view) = view {
-                                visible.seen(file, scope, view.whole, Some(&view.hash));
+                                visible.seen(file, scope, view.whole, Some(&view.hash), None);
                             }
                         }
                     }

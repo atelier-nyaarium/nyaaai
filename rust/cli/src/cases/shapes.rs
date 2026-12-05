@@ -48612,6 +48612,7 @@ impl Shape for ConversationReply {
 pub enum ConversationWhen {
     Store(ConversationWhenStore),
     Tool(ConversationWhenTool),
+    Answered(ConversationWhenAnswered),
     State(ConversationWhenState),
     Seen(ConversationWhenSeen),
     Compactor(ConversationWhenCompactor),
@@ -48625,6 +48626,7 @@ impl Shape for ConversationWhen {
         match shape::tag(object, "kind", at)? {
             "store" => ConversationWhenStore::decode_at(value, at).map(Self::Store),
             "tool" => ConversationWhenTool::decode_at(value, at).map(Self::Tool),
+            "answered" => ConversationWhenAnswered::decode_at(value, at).map(Self::Answered),
             "state" => ConversationWhenState::decode_at(value, at).map(Self::State),
             "seen" => ConversationWhenSeen::decode_at(value, at).map(Self::Seen),
             "compactor" => ConversationWhenCompactor::decode_at(value, at).map(Self::Compactor),
@@ -48638,6 +48640,7 @@ impl Shape for ConversationWhen {
         match self {
             Self::Store(held) => held.encode(),
             Self::Tool(held) => held.encode(),
+            Self::Answered(held) => held.encode(),
             Self::State(held) => held.encode(),
             Self::Seen(held) => held.encode(),
             Self::Compactor(held) => held.encode(),
@@ -48697,6 +48700,34 @@ impl Shape for ConversationWhenTool {
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("kind", Value::from("tool"));
+        object.insert("tool", Value::from(self.tool.as_str()));
+        object.insert("nth", Value::Number(self.nth as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationWhenAnswered {
+    pub tool: String,
+    pub nth: u64,
+}
+
+impl Shape for ConversationWhenAnswered {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "answered")
+        })?;
+        let tool = shape::required(object, "tool", at, shape::text)?;
+        let nth = shape::required(object, "nth", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { tool, nth })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("answered"));
         object.insert("tool", Value::from(self.tool.as_str()));
         object.insert("nth", Value::Number(self.nth as f64));
         Value::Object(object)
@@ -49870,6 +49901,7 @@ pub struct ConversationRunInput {
     pub keys: Record<ConversationRunInputKeysValue>,
     pub rows: Vec<String>,
     pub prompt_limits: Option<Record<i64>>,
+    pub prompt_tiers: Option<Record<Vec<i64>>>,
     pub exchanges: Vec<ConversationReply>,
     pub thread: ConversationRunInputThread,
     pub options: nyaaai_contract::shapes::conversation::ConversationOptions,
@@ -49900,6 +49932,11 @@ impl Shape for ConversationRunInput {
         let prompt_limits = shape::optional(object, "promptLimits", at, |value, at| {
             shape::record(value, at, shape::integer)
         })?;
+        let prompt_tiers = shape::optional(object, "promptTiers", at, |value, at| {
+            shape::record(value, at, |value, at| {
+                shape::list(value, at, shape::integer)
+            })
+        })?;
         let exchanges = shape::required(object, "exchanges", at, |value, at| {
             shape::list(value, at, ConversationReply::decode_at)
         })?;
@@ -49927,6 +49964,7 @@ impl Shape for ConversationRunInput {
             keys,
             rows,
             prompt_limits,
+            prompt_tiers,
             exchanges,
             thread,
             options,
@@ -49962,6 +50000,18 @@ impl Shape for ConversationRunInput {
             object.insert(
                 "promptLimits",
                 shape::record_value(held, |held| Value::Number(*held as f64)),
+            );
+        }
+        if let Some(held) = &self.prompt_tiers {
+            object.insert(
+                "promptTiers",
+                shape::record_value(held, |held| {
+                    Value::Array(
+                        held.iter()
+                            .map(|held| Value::Number(*held as f64))
+                            .collect(),
+                    )
+                }),
             );
         }
         object.insert(
@@ -50072,7 +50122,7 @@ impl Shape for ConversationRunInputThread {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConversationRunInputHost {
-    pub answers: Record<Vec<nyaaai_contract::shapes::conversation::ToolAnswer>>,
+    pub answers: Record<Vec<ConversationRunInputHostAnswersValueItem>>,
     pub states: Vec<Vec<nyaaai_contract::shapes::reminder::Reminder>>,
     pub compactor: Option<Option<nyaaai_contract::shapes::conversation::CompactionModel>>,
 }
@@ -50085,7 +50135,7 @@ impl Shape for ConversationRunInputHost {
                 shape::list(
                     value,
                     at,
-                    nyaaai_contract::shapes::conversation::ToolAnswer::decode_at,
+                    ConversationRunInputHostAnswersValueItem::decode_at,
                 )
             })
         })?;
@@ -50225,6 +50275,166 @@ impl Shape for ConversationRunInputKeysValueUnready {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum ConversationRunInputHostAnswersValueItem {
+    Value(ConversationRunInputHostAnswersValueItemValue),
+    Failure(ConversationRunInputHostAnswersValueItemFailure),
+    Throw(ConversationRunInputHostAnswersValueItemThrow),
+}
+
+impl Shape for ConversationRunInputHostAnswersValueItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "value" => {
+                ConversationRunInputHostAnswersValueItemValue::decode_at(value, at).map(Self::Value)
+            }
+            "failure" => ConversationRunInputHostAnswersValueItemFailure::decode_at(value, at)
+                .map(Self::Failure),
+            "throw" => {
+                ConversationRunInputHostAnswersValueItemThrow::decode_at(value, at).map(Self::Throw)
+            }
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Value(held) => held.encode(),
+            Self::Failure(held) => held.encode(),
+            Self::Throw(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputHostAnswersValueItemValue {
+    pub value: Value,
+    pub effect: Option<nyaaai_contract::shapes::thread::CallEffect>,
+    pub note: Option<String>,
+    pub slots: Option<nyaaai_contract::shapes::thread::Slots>,
+}
+
+impl Shape for ConversationRunInputHostAnswersValueItemValue {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "value")
+        })?;
+        let value_field = shape::required(object, "value", at, shape::any)?;
+        let effect = shape::optional(
+            object,
+            "effect",
+            at,
+            nyaaai_contract::shapes::thread::CallEffect::decode_at,
+        )?;
+        let note = shape::optional(object, "note", at, shape::text)?;
+        let slots = shape::optional(
+            object,
+            "slots",
+            at,
+            nyaaai_contract::shapes::thread::decode_slots,
+        )?;
+        Ok(Self {
+            value: value_field,
+            effect,
+            note,
+            slots,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("value"));
+        object.insert("value", self.value.clone());
+        if let Some(held) = &self.effect {
+            object.insert("effect", held.encode());
+        }
+        if let Some(held) = &self.note {
+            object.insert("note", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.slots {
+            object.insert("slots", nyaaai_contract::shapes::thread::encode_slots(held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputHostAnswersValueItemFailure {
+    pub error: nyaaai_contract::shapes::tool::ToolFailure,
+    pub effect: Option<nyaaai_contract::shapes::thread::CallEffect>,
+    pub slots: Option<nyaaai_contract::shapes::thread::Slots>,
+}
+
+impl Shape for ConversationRunInputHostAnswersValueItemFailure {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "failure")
+        })?;
+        let error = shape::required(
+            object,
+            "error",
+            at,
+            nyaaai_contract::shapes::tool::ToolFailure::decode_at,
+        )?;
+        let effect = shape::optional(
+            object,
+            "effect",
+            at,
+            nyaaai_contract::shapes::thread::CallEffect::decode_at,
+        )?;
+        let slots = shape::optional(
+            object,
+            "slots",
+            at,
+            nyaaai_contract::shapes::thread::decode_slots,
+        )?;
+        Ok(Self {
+            error,
+            effect,
+            slots,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("failure"));
+        object.insert("error", self.error.encode());
+        if let Some(held) = &self.effect {
+            object.insert("effect", held.encode());
+        }
+        if let Some(held) = &self.slots {
+            object.insert("slots", nyaaai_contract::shapes::thread::encode_slots(held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConversationRunInputHostAnswersValueItemThrow {
+    pub message: String,
+}
+
+impl Shape for ConversationRunInputHostAnswersValueItemThrow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "throw")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("throw"));
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ConversationRunResult {
     pub trace: Vec<ConversationCrossing>,
     pub results: Vec<ConversationAnswer>,
@@ -50275,6 +50485,7 @@ pub struct ConversationAskInput {
     pub keys: Record<ConversationAskInputKeysValue>,
     pub rows: Vec<String>,
     pub prompt_limits: Option<Record<i64>>,
+    pub prompt_tiers: Option<Record<Vec<i64>>>,
     pub exchanges: Vec<ConversationReply>,
     pub id_prefix: String,
     pub question: ConversationAskInputQuestion,
@@ -50300,6 +50511,11 @@ impl Shape for ConversationAskInput {
         let prompt_limits = shape::optional(object, "promptLimits", at, |value, at| {
             shape::record(value, at, shape::integer)
         })?;
+        let prompt_tiers = shape::optional(object, "promptTiers", at, |value, at| {
+            shape::record(value, at, |value, at| {
+                shape::list(value, at, shape::integer)
+            })
+        })?;
         let exchanges = shape::required(object, "exchanges", at, |value, at| {
             shape::list(value, at, ConversationReply::decode_at)
         })?;
@@ -50316,6 +50532,7 @@ impl Shape for ConversationAskInput {
             keys,
             rows,
             prompt_limits,
+            prompt_tiers,
             exchanges,
             id_prefix,
             question,
@@ -50346,6 +50563,18 @@ impl Shape for ConversationAskInput {
             object.insert(
                 "promptLimits",
                 shape::record_value(held, |held| Value::Number(*held as f64)),
+            );
+        }
+        if let Some(held) = &self.prompt_tiers {
+            object.insert(
+                "promptTiers",
+                shape::record_value(held, |held| {
+                    Value::Array(
+                        held.iter()
+                            .map(|held| Value::Number(*held as f64))
+                            .collect(),
+                    )
+                }),
             );
         }
         object.insert(
@@ -50598,6 +50827,1179 @@ impl Shape for ConversationAskResult {
         object.insert("requests", Value::Array(self.requests.clone()));
         object.insert("result", self.result.encode());
         object.insert("thread", self.thread.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ToolHostScripted {
+    Value(ToolHostScriptedValue),
+    Failure(ToolHostScriptedFailure),
+    Throw(ToolHostScriptedThrow),
+}
+
+impl Shape for ToolHostScripted {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "value" => ToolHostScriptedValue::decode_at(value, at).map(Self::Value),
+            "failure" => ToolHostScriptedFailure::decode_at(value, at).map(Self::Failure),
+            "throw" => ToolHostScriptedThrow::decode_at(value, at).map(Self::Throw),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Value(held) => held.encode(),
+            Self::Failure(held) => held.encode(),
+            Self::Throw(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostScriptedValue {
+    pub value: Value,
+    pub effect: Option<nyaaai_contract::shapes::thread::CallEffect>,
+    pub note: Option<String>,
+    pub slots: Option<nyaaai_contract::shapes::thread::Slots>,
+}
+
+impl Shape for ToolHostScriptedValue {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "value")
+        })?;
+        let value_field = shape::required(object, "value", at, shape::any)?;
+        let effect = shape::optional(
+            object,
+            "effect",
+            at,
+            nyaaai_contract::shapes::thread::CallEffect::decode_at,
+        )?;
+        let note = shape::optional(object, "note", at, shape::text)?;
+        let slots = shape::optional(
+            object,
+            "slots",
+            at,
+            nyaaai_contract::shapes::thread::decode_slots,
+        )?;
+        Ok(Self {
+            value: value_field,
+            effect,
+            note,
+            slots,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("value"));
+        object.insert("value", self.value.clone());
+        if let Some(held) = &self.effect {
+            object.insert("effect", held.encode());
+        }
+        if let Some(held) = &self.note {
+            object.insert("note", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.slots {
+            object.insert("slots", nyaaai_contract::shapes::thread::encode_slots(held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostScriptedFailure {
+    pub error: nyaaai_contract::shapes::tool::ToolFailure,
+    pub effect: Option<nyaaai_contract::shapes::thread::CallEffect>,
+    pub slots: Option<nyaaai_contract::shapes::thread::Slots>,
+}
+
+impl Shape for ToolHostScriptedFailure {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "failure")
+        })?;
+        let error = shape::required(
+            object,
+            "error",
+            at,
+            nyaaai_contract::shapes::tool::ToolFailure::decode_at,
+        )?;
+        let effect = shape::optional(
+            object,
+            "effect",
+            at,
+            nyaaai_contract::shapes::thread::CallEffect::decode_at,
+        )?;
+        let slots = shape::optional(
+            object,
+            "slots",
+            at,
+            nyaaai_contract::shapes::thread::decode_slots,
+        )?;
+        Ok(Self {
+            error,
+            effect,
+            slots,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("failure"));
+        object.insert("error", self.error.encode());
+        if let Some(held) = &self.effect {
+            object.insert("effect", held.encode());
+        }
+        if let Some(held) = &self.slots {
+            object.insert("slots", nyaaai_contract::shapes::thread::encode_slots(held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostScriptedThrow {
+    pub message: String,
+}
+
+impl Shape for ToolHostScriptedThrow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "throw")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("throw"));
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostTool {
+    pub listing: nyaaai_contract::shapes::conversation::ToolListing,
+    pub output_schema: Record<Value>,
+    pub read_only: Option<()>,
+    pub rules: Option<Vec<ToolHostToolRulesItem>>,
+    pub answers: Vec<ToolHostScripted>,
+}
+
+impl Shape for ToolHostTool {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let listing = shape::required(
+            object,
+            "listing",
+            at,
+            nyaaai_contract::shapes::conversation::ToolListing::decode_at,
+        )?;
+        let output_schema = shape::required(object, "outputSchema", at, |value, at| {
+            shape::record(value, at, shape::any)
+        })?;
+        let read_only = shape::optional(object, "readOnly", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let rules = shape::optional(object, "rules", at, |value, at| {
+            shape::list(value, at, ToolHostToolRulesItem::decode_at)
+        })?;
+        let answers = shape::required(object, "answers", at, |value, at| {
+            shape::list(value, at, ToolHostScripted::decode_at)
+        })?;
+        Ok(Self {
+            listing,
+            output_schema,
+            read_only,
+            rules,
+            answers,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("listing", self.listing.encode());
+        object.insert(
+            "outputSchema",
+            shape::record_value(&self.output_schema, |held| held.clone()),
+        );
+        if self.read_only.is_some() {
+            object.insert("readOnly", Value::Bool(true));
+        }
+        if let Some(held) = &self.rules {
+            object.insert(
+                "rules",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        object.insert(
+            "answers",
+            Value::Array(self.answers.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostToolRulesItem {
+    pub message: String,
+    pub key: String,
+}
+
+impl Shape for ToolHostToolRulesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        let key = shape::required(object, "key", at, shape::text)?;
+        Ok(Self { message, key })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("message", Value::from(self.message.as_str()));
+        object.insert("key", Value::from(self.key.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostMount {
+    pub source: String,
+    pub tools: Vec<ToolHostTool>,
+    pub answered: Vec<nyaaai_contract::shapes::conversation::ToolListing>,
+    pub read_only: Option<()>,
+}
+
+impl Shape for ToolHostMount {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let source = shape::required(object, "source", at, shape::text)?;
+        let tools = shape::required(object, "tools", at, |value, at| {
+            shape::list(value, at, ToolHostTool::decode_at)
+        })?;
+        let answered = shape::required(object, "answered", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::conversation::ToolListing::decode_at,
+            )
+        })?;
+        let read_only = shape::optional(object, "readOnly", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            source,
+            tools,
+            answered,
+            read_only,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("source", Value::from(self.source.as_str()));
+        object.insert(
+            "tools",
+            Value::Array(self.tools.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "answered",
+            Value::Array(self.answered.iter().map(|held| held.encode()).collect()),
+        );
+        if self.read_only.is_some() {
+            object.insert("readOnly", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ToolHostAround {
+    Next(ToolHostAroundNext),
+    Replace(ToolHostAroundReplace),
+    Throw(ToolHostAroundThrow),
+    Keep(ToolHostAroundKeep),
+    Wipe(ToolHostAroundWipe),
+}
+
+impl Shape for ToolHostAround {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "next" => ToolHostAroundNext::decode_at(value, at).map(Self::Next),
+            "replace" => ToolHostAroundReplace::decode_at(value, at).map(Self::Replace),
+            "throw" => ToolHostAroundThrow::decode_at(value, at).map(Self::Throw),
+            "keep" => ToolHostAroundKeep::decode_at(value, at).map(Self::Keep),
+            "wipe" => ToolHostAroundWipe::decode_at(value, at).map(Self::Wipe),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Next(held) => held.encode(),
+            Self::Replace(held) => held.encode(),
+            Self::Throw(held) => held.encode(),
+            Self::Keep(held) => held.encode(),
+            Self::Wipe(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostAroundNext {
+    pub times: u64,
+    pub input: Option<Value>,
+}
+
+impl Shape for ToolHostAroundNext {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "next")
+        })?;
+        let times = shape::required(object, "times", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let input = shape::optional(object, "input", at, shape::any)?;
+        Ok(Self { times, input })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("next"));
+        object.insert("times", Value::Number(self.times as f64));
+        if let Some(held) = &self.input {
+            object.insert("input", held.clone());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostAroundReplace {
+    pub outcome: nyaaai_contract::shapes::tool::ToolOutcome,
+}
+
+impl Shape for ToolHostAroundReplace {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "replace")
+        })?;
+        let outcome = shape::required(
+            object,
+            "outcome",
+            at,
+            nyaaai_contract::shapes::tool::ToolOutcome::decode_at,
+        )?;
+        Ok(Self { outcome })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("replace"));
+        object.insert("outcome", self.outcome.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostAroundThrow {
+    pub message: String,
+    pub next: bool,
+}
+
+impl Shape for ToolHostAroundThrow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "throw")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        let next = shape::required(object, "next", at, shape::flag)?;
+        Ok(Self { message, next })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("throw"));
+        object.insert("message", Value::from(self.message.as_str()));
+        object.insert("next", Value::Bool(self.next));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostAroundKeep {
+    pub outcome: nyaaai_contract::shapes::tool::ToolOutcome,
+}
+
+impl Shape for ToolHostAroundKeep {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "keep")
+        })?;
+        let outcome = shape::required(
+            object,
+            "outcome",
+            at,
+            nyaaai_contract::shapes::tool::ToolOutcome::decode_at,
+        )?;
+        Ok(Self { outcome })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("keep"));
+        object.insert("outcome", self.outcome.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostAroundWipe {}
+
+impl Shape for ToolHostAroundWipe {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "wipe")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("wipe"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPorts {
+    pub resolve: Option<ToolHostPortsResolve>,
+    pub admit: Option<ToolHostPortsAdmit>,
+    pub around: Option<ToolHostAround>,
+    pub settled: Option<ToolHostPortsSettled>,
+}
+
+impl Shape for ToolHostPorts {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let resolve = shape::optional(object, "resolve", at, ToolHostPortsResolve::decode_at)?;
+        let admit = shape::optional(object, "admit", at, ToolHostPortsAdmit::decode_at)?;
+        let around = shape::optional(object, "around", at, ToolHostAround::decode_at)?;
+        let settled = shape::optional(object, "settled", at, ToolHostPortsSettled::decode_at)?;
+        Ok(Self {
+            resolve,
+            admit,
+            around,
+            settled,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.resolve {
+            object.insert("resolve", held.encode());
+        }
+        if let Some(held) = &self.admit {
+            object.insert("admit", held.encode());
+        }
+        if let Some(held) = &self.around {
+            object.insert("around", held.encode());
+        }
+        if let Some(held) = &self.settled {
+            object.insert("settled", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ToolHostPortsResolve {
+    Bind(ToolHostPortsResolveBind),
+    Refuse(ToolHostPortsResolveRefuse),
+    Throw(ToolHostPortsResolveThrow),
+}
+
+impl Shape for ToolHostPortsResolve {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "bind" => ToolHostPortsResolveBind::decode_at(value, at).map(Self::Bind),
+            "refuse" => ToolHostPortsResolveRefuse::decode_at(value, at).map(Self::Refuse),
+            "throw" => ToolHostPortsResolveThrow::decode_at(value, at).map(Self::Throw),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Bind(held) => held.encode(),
+            Self::Refuse(held) => held.encode(),
+            Self::Throw(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ToolHostPortsAdmit {
+    Refuse(ToolHostPortsAdmitRefuse),
+    Throw(ToolHostPortsAdmitThrow),
+}
+
+impl Shape for ToolHostPortsAdmit {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "refuse" => ToolHostPortsAdmitRefuse::decode_at(value, at).map(Self::Refuse),
+            "throw" => ToolHostPortsAdmitThrow::decode_at(value, at).map(Self::Throw),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Refuse(held) => held.encode(),
+            Self::Throw(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ToolHostPortsSettled {
+    Note(ToolHostPortsSettledNote),
+    Answer(ToolHostPortsSettledAnswer),
+    Throw(ToolHostPortsSettledThrow),
+    Wipe(ToolHostPortsSettledWipe),
+}
+
+impl Shape for ToolHostPortsSettled {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "note" => ToolHostPortsSettledNote::decode_at(value, at).map(Self::Note),
+            "answer" => ToolHostPortsSettledAnswer::decode_at(value, at).map(Self::Answer),
+            "throw" => ToolHostPortsSettledThrow::decode_at(value, at).map(Self::Throw),
+            "wipe" => ToolHostPortsSettledWipe::decode_at(value, at).map(Self::Wipe),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Note(held) => held.encode(),
+            Self::Answer(held) => held.encode(),
+            Self::Throw(held) => held.encode(),
+            Self::Wipe(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsResolveBind {
+    pub cancelled: Option<()>,
+    pub unmount: Option<u64>,
+}
+
+impl Shape for ToolHostPortsResolveBind {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "bind")
+        })?;
+        let cancelled = shape::optional(object, "cancelled", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let unmount = shape::optional(object, "unmount", at, shape::natural)?;
+        Ok(Self { cancelled, unmount })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("bind"));
+        if self.cancelled.is_some() {
+            object.insert("cancelled", Value::Bool(true));
+        }
+        if let Some(held) = &self.unmount {
+            object.insert("unmount", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsResolveRefuse {
+    pub error: nyaaai_contract::shapes::tool::ToolFailure,
+}
+
+impl Shape for ToolHostPortsResolveRefuse {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refuse")
+        })?;
+        let error = shape::required(
+            object,
+            "error",
+            at,
+            nyaaai_contract::shapes::tool::ToolFailure::decode_at,
+        )?;
+        Ok(Self { error })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refuse"));
+        object.insert("error", self.error.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsResolveThrow {
+    pub message: String,
+}
+
+impl Shape for ToolHostPortsResolveThrow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "throw")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("throw"));
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsAdmitRefuse {
+    pub error: nyaaai_contract::shapes::tool::ToolFailure,
+}
+
+impl Shape for ToolHostPortsAdmitRefuse {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refuse")
+        })?;
+        let error = shape::required(
+            object,
+            "error",
+            at,
+            nyaaai_contract::shapes::tool::ToolFailure::decode_at,
+        )?;
+        Ok(Self { error })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refuse"));
+        object.insert("error", self.error.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsAdmitThrow {
+    pub message: String,
+}
+
+impl Shape for ToolHostPortsAdmitThrow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "throw")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("throw"));
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsSettledNote {
+    pub note: String,
+}
+
+impl Shape for ToolHostPortsSettledNote {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "note")
+        })?;
+        let note = shape::required(object, "note", at, shape::text)?;
+        Ok(Self { note })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("note"));
+        object.insert("note", Value::from(self.note.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsSettledAnswer {
+    pub outcome: nyaaai_contract::shapes::tool::ToolOutcome,
+}
+
+impl Shape for ToolHostPortsSettledAnswer {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "answer")
+        })?;
+        let outcome = shape::required(
+            object,
+            "outcome",
+            at,
+            nyaaai_contract::shapes::tool::ToolOutcome::decode_at,
+        )?;
+        Ok(Self { outcome })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("answer"));
+        object.insert("outcome", self.outcome.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsSettledThrow {
+    pub message: String,
+}
+
+impl Shape for ToolHostPortsSettledThrow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "throw")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("throw"));
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostPortsSettledWipe {}
+
+impl Shape for ToolHostPortsSettledWipe {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "wipe")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("wipe"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostCall {
+    pub tool: String,
+    pub input: Value,
+    pub restores: Option<()>,
+    pub room: Option<u64>,
+    pub shown: Option<nyaaai_contract::shapes::conversation::ToolListing>,
+    pub ports: Option<ToolHostPorts>,
+}
+
+impl Shape for ToolHostCall {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tool = shape::required(object, "tool", at, shape::text)?;
+        let input = shape::required(object, "input", at, shape::any)?;
+        let restores = shape::optional(object, "restores", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let room = shape::optional(object, "room", at, shape::natural)?;
+        let shown = shape::optional(
+            object,
+            "shown",
+            at,
+            nyaaai_contract::shapes::conversation::ToolListing::decode_at,
+        )?;
+        let ports = shape::optional(object, "ports", at, ToolHostPorts::decode_at)?;
+        Ok(Self {
+            tool,
+            input,
+            restores,
+            room,
+            shown,
+            ports,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("tool", Value::from(self.tool.as_str()));
+        object.insert("input", self.input.clone());
+        if self.restores.is_some() {
+            object.insert("restores", Value::Bool(true));
+        }
+        if let Some(held) = &self.room {
+            object.insert("room", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.shown {
+            object.insert("shown", held.encode());
+        }
+        if let Some(held) = &self.ports {
+            object.insert("ports", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostRun {
+    pub input: Value,
+    pub room: Option<u64>,
+    pub restores: bool,
+}
+
+impl Shape for ToolHostRun {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let input = shape::required(object, "input", at, shape::any)?;
+        let room = shape::optional(object, "room", at, shape::natural)?;
+        let restores = shape::required(object, "restores", at, shape::flag)?;
+        Ok(Self {
+            input,
+            room,
+            restores,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("input", self.input.clone());
+        if let Some(held) = &self.room {
+            object.insert("room", Value::Number(*held as f64));
+        }
+        object.insert("restores", Value::Bool(self.restores));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostAnswer {
+    pub outcome: nyaaai_contract::shapes::tool::ToolOutcome,
+    pub rendered: ToolHostAnswerRendered,
+    pub ports: Vec<ToolHostAnswerPortsItem>,
+    pub runs: Vec<ToolHostRun>,
+    pub late: Option<nyaaai_contract::shapes::tool::ToolOutcome>,
+}
+
+impl Shape for ToolHostAnswer {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let outcome = shape::required(
+            object,
+            "outcome",
+            at,
+            nyaaai_contract::shapes::tool::ToolOutcome::decode_at,
+        )?;
+        let rendered = shape::required(object, "rendered", at, ToolHostAnswerRendered::decode_at)?;
+        let ports = shape::required(object, "ports", at, |value, at| {
+            shape::list(value, at, ToolHostAnswerPortsItem::decode_at)
+        })?;
+        let runs = shape::required(object, "runs", at, |value, at| {
+            shape::list(value, at, ToolHostRun::decode_at)
+        })?;
+        let late = shape::optional(
+            object,
+            "late",
+            at,
+            nyaaai_contract::shapes::tool::ToolOutcome::decode_at,
+        )?;
+        Ok(Self {
+            outcome,
+            rendered,
+            ports,
+            runs,
+            late,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("outcome", self.outcome.encode());
+        object.insert("rendered", self.rendered.encode());
+        object.insert(
+            "ports",
+            Value::Array(self.ports.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "runs",
+            Value::Array(self.runs.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.late {
+            object.insert("late", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostAnswerRendered {
+    pub text: String,
+    pub is_error: bool,
+    pub structured: Option<Record<Value>>,
+}
+
+impl Shape for ToolHostAnswerRendered {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let is_error = shape::required(object, "isError", at, shape::flag)?;
+        let structured = shape::optional(object, "structured", at, |value, at| {
+            shape::record(value, at, shape::any)
+        })?;
+        Ok(Self {
+            text,
+            is_error,
+            structured,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("isError", Value::Bool(self.is_error));
+        if let Some(held) = &self.structured {
+            object.insert("structured", shape::record_value(held, |held| held.clone()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ToolHostAnswerPortsItem {
+    Resolve,
+    Admit,
+    Around,
+    Run,
+    Settled,
+    Release,
+}
+
+impl ToolHostAnswerPortsItem {
+    pub const ALL: [Self; 6] = [
+        Self::Resolve,
+        Self::Admit,
+        Self::Around,
+        Self::Run,
+        Self::Settled,
+        Self::Release,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Resolve => "resolve",
+            Self::Admit => "admit",
+            Self::Around => "around",
+            Self::Run => "run",
+            Self::Settled => "settled",
+            Self::Release => "release",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ToolHostAnswerPortsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostRunInput {
+    pub max_input_bytes: Option<u64>,
+    pub mounts: Vec<ToolHostMount>,
+    pub calls: Vec<ToolHostCall>,
+}
+
+impl Shape for ToolHostRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let max_input_bytes = shape::optional(object, "maxInputBytes", at, shape::natural)?;
+        let mounts = shape::required(object, "mounts", at, |value, at| {
+            shape::list(value, at, ToolHostMount::decode_at)
+        })?;
+        let calls = shape::required(object, "calls", at, |value, at| {
+            shape::list(value, at, ToolHostCall::decode_at)
+        })?;
+        Ok(Self {
+            max_input_bytes,
+            mounts,
+            calls,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.max_input_bytes {
+            object.insert("maxInputBytes", Value::Number(*held as f64));
+        }
+        object.insert(
+            "mounts",
+            Value::Array(self.mounts.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "calls",
+            Value::Array(self.calls.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostRunResult {
+    pub mounts: Vec<Vec<ToolHostRunResultMountsItemItem>>,
+    pub descriptors: Vec<nyaaai_contract::shapes::tool::ToolDescriptor>,
+    pub listings: Vec<nyaaai_contract::shapes::conversation::ToolListing>,
+    pub calls: Vec<ToolHostAnswer>,
+}
+
+impl Shape for ToolHostRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let mounts = shape::required(object, "mounts", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::list(value, at, ToolHostRunResultMountsItemItem::decode_at)
+            })
+        })?;
+        let descriptors = shape::required(object, "descriptors", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::tool::ToolDescriptor::decode_at,
+            )
+        })?;
+        let listings = shape::required(object, "listings", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::conversation::ToolListing::decode_at,
+            )
+        })?;
+        let calls = shape::required(object, "calls", at, |value, at| {
+            shape::list(value, at, ToolHostAnswer::decode_at)
+        })?;
+        Ok(Self {
+            mounts,
+            descriptors,
+            listings,
+            calls,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "mounts",
+            Value::Array(
+                self.mounts
+                    .iter()
+                    .map(|held| Value::Array(held.iter().map(|held| held.encode()).collect()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "descriptors",
+            Value::Array(self.descriptors.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "listings",
+            Value::Array(self.listings.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "calls",
+            Value::Array(self.calls.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolHostRunResultMountsItemItem {
+    pub tool: String,
+    pub code: String,
+    pub issues: Option<Vec<String>>,
+}
+
+impl Shape for ToolHostRunResultMountsItemItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tool = shape::required(object, "tool", at, shape::text)?;
+        let code = shape::required(object, "code", at, shape::text)?;
+        let issues = shape::optional(object, "issues", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { tool, code, issues })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("tool", Value::from(self.tool.as_str()));
+        object.insert("code", Value::from(self.code.as_str()));
+        if let Some(held) = &self.issues {
+            object.insert(
+                "issues",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
         Value::Object(object)
     }
 }
@@ -51135,6 +52537,159 @@ impl Shape for RotationChunksResult {
                 self.chunks
                     .iter()
                     .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationCutInput {
+    pub rows: Vec<RotationCutInputRowsItem>,
+}
+
+impl Shape for RotationCutInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, RotationCutInputRowsItem::decode_at)
+        })?;
+        Ok(Self { rows })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "rows",
+            Value::Array(self.rows.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationCutInputRowsItem {
+    pub text: String,
+    pub room: u64,
+}
+
+impl Shape for RotationCutInputRowsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let room = shape::required(object, "room", at, shape::natural)?;
+        Ok(Self { text, room })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("room", Value::Number(self.room as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationCutResult {
+    pub cuts: Vec<RotationCutResultCutsItem>,
+}
+
+impl Shape for RotationCutResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let cuts = shape::required(object, "cuts", at, |value, at| {
+            shape::list(value, at, RotationCutResultCutsItem::decode_at)
+        })?;
+        Ok(Self { cuts })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "cuts",
+            Value::Array(self.cuts.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationCutResultCutsItem {
+    pub text: String,
+    pub shown: u64,
+}
+
+impl Shape for RotationCutResultCutsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let shown = shape::required(object, "shown", at, shape::natural)?;
+        Ok(Self { text, shown })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("shown", Value::Number(self.shown as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationRoomsInput {
+    pub lengths: Vec<u64>,
+    pub left: u64,
+}
+
+impl Shape for RotationRoomsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let lengths = shape::required(object, "lengths", at, |value, at| {
+            shape::list(value, at, shape::natural)
+        })?;
+        let left = shape::required(object, "left", at, shape::natural)?;
+        Ok(Self { lengths, left })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "lengths",
+            Value::Array(
+                self.lengths
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
+        );
+        object.insert("left", Value::Number(self.left as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RotationRoomsResult {
+    pub rooms: Vec<u64>,
+}
+
+impl Shape for RotationRoomsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rooms = shape::required(object, "rooms", at, |value, at| {
+            shape::list(value, at, shape::natural)
+        })?;
+        Ok(Self { rooms })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "rooms",
+            Value::Array(
+                self.rooms
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
                     .collect(),
             ),
         );

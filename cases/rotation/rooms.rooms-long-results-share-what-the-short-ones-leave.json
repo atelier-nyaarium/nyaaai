@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.rooms",
+	"name": "rooms-long-results-share-what-the-short-ones-leave",
+	"input": {
+		"lengths": [
+			500,
+			400,
+			120,
+			20
+		],
+		"left": 400
+	},
+	"expected": {
+		"rooms": [
+			130,
+			130,
+			120,
+			20
+		]
+	}
+}

@@ -572,6 +572,11 @@ const openrouterCases: CaseSource[] = [
 	),
 	streams("openrouter-in-stream-error-as-text", OPENROUTER, data({ id: "gen-1", error: "Plain words." })),
 	streams(
+		"openrouter-in-stream-overflow-is-context-length",
+		OPENROUTER,
+		data({ id: "gen-1", error: { code: "context_length_exceeded", message: "Too long." } }),
+	),
+	streams(
 		"openrouter-in-stream-error-with-reasons",
 		OPENROUTER,
 		data({ error: { code: 403, message: "Flagged", metadata: { reasons: ["violence", 3, "spam"] } } }),
@@ -1284,6 +1289,11 @@ const opencodeCases: CaseSource[] = [
 		data({ id: "gen-1", error: { code: 503, message: "Down." } }),
 	),
 	streams(
+		"opencode-in-stream-overflow-is-context-length",
+		opencode(),
+		data({ id: "gen-1", error: { type: "server_error", message: "Prompt is too long: 9000 tokens." } }),
+	),
+	streams(
 		"opencode-in-stream-error-with-billing-and-source",
 		opencode(),
 		data({
@@ -1472,6 +1482,11 @@ const localCases: CaseSource[] = [
 	streams("local-in-stream-error-blank-message", local(), data({ error: { message: " " } })),
 	streams("local-in-stream-error-with-code", local(), data({ error: { code: 503, message: "Down." } })),
 	streams("local-in-stream-error-with-code-404", local(), data({ error: { code: 404, message: "Gone." } })),
+	streams(
+		"local-in-stream-overflow-is-context-length",
+		local(),
+		data({ error: { message: "The request exceeds the available context size." } }),
+	),
 	...[404, 400, 401, 402, 403, 408, 429, 500, 503, 418].flatMap((status) => [
 		fails(`local-http-${status}-open`, local(), status, { error: { message: "Said." } }),
 		fails(`local-http-${status}-keyed`, local({ optionalKey: true, label: "Box" }), status, {

@@ -190,8 +190,12 @@ pub fn wire_error(status: i64, body: &Value) -> WireError {
         Some(Value::Number(number)) => Some(NumberOrText::Number(*number)),
         _ => None,
     };
+    // A string code may name an overflow.
+    let code = field("code")
+        .and_then(Value::as_str)
+        .map(|text| NumberOrText::Text(text.to_owned()));
     WireError {
-        code: None,
+        code,
         type_,
         message: Some(message),
         metadata: None,

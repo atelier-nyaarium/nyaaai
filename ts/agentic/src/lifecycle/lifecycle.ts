@@ -21,7 +21,7 @@ import { failureOf } from "../failure";
 import type { Gate } from "../health/health";
 import { told } from "../kinds/join";
 import { raced } from "../models/view";
-import { overloadedText, unavailableText } from "../noticeText";
+import { contextLengthText, overloadedText, unavailableText } from "../noticeText";
 import { skipReasonOf } from "../provider/disposition";
 import type { Candidates, Resolved, Routes } from "../provider/resolver";
 import type { FailureBilled } from "../step";
@@ -34,7 +34,9 @@ import { RetryPolicy } from "./retry";
 
 export type Ended = { kind: "stopped" } | { kind: "notice"; notice: Notice };
 
-export type Attempt<T> = { ok: true; value: T; route: Resolved } | { ok: false; outcome: Ended; failure?: Failure };
+export type Attempt<T> =
+	| { ok: true; value: T; route: Resolved }
+	| { ok: false; outcome: Ended; failure?: Failure; route?: Resolved };
 
 export interface Observer {
 	/** False after streamed output. */
@@ -132,6 +134,16 @@ function overloaded(route: Resolved): Ended {
 	return { kind: "notice", notice: { kind: "providerOverloaded", model, message: overloadedText(model) } };
 }
 
+/** A request larger than the route's window. */
+export function tooLong(route: Resolved): Ended {
+	return { kind: "notice", notice: tooLongNotice(route) };
+}
+
+export function tooLongNotice(route: Resolved): Notice {
+	const model = route.view.row.label;
+	return { kind: "contextLength", model, message: contextLengthText(model) };
+}
+
 /** A route of an ended incarnation. */
 function gone(route: Resolved): Ended {
 	const model = route.view.row.label;
@@ -168,6 +180,7 @@ function reasonOf(error: unknown, route: Resolved): string {
 	if (failure === undefined) return "error";
 	if (failure.category === "overloaded") return "overloaded";
 	const disposition = route.kind.failure(failure, route.view);
+	if (disposition.act === "refit") return failure.category;
 	return disposition.act === "retry" ? statusText(failure.status) : disposition.notice;
 }
 
@@ -396,6 +409,8 @@ export class RequestLifecycle {
 				this.settle(route, ticket, "failed", undefined, o);
 				const disposition = route.kind.failure(failure, route.view);
 				failedAt(disposition);
+				// The run fits the request again; no other route is tried here.
+				if (disposition.act === "refit") return this.ended(route, failure, tooLong(route), o, ticket);
 				if (!fresh) {
 					if (onward && disposition.act !== "stop") return { onward: failure, ticket };
 					return this.ended(route, failure, notice("streamFailed", failure), o, ticket);
@@ -446,7 +461,7 @@ export class RequestLifecycle {
 		ticket: Ticket | undefined,
 	): Attempt<never> {
 		this.failed(route, failure, false, o, ticket);
-		return { ok: false, outcome, failure };
+		return { ok: false, outcome, failure, route };
 	}
 
 	/** Tells the gate a route failed. */

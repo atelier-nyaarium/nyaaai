@@ -18,6 +18,7 @@ import { branchCases } from "../caseSources/threadBranch";
 import { effectCases } from "../caseSources/threadEffects";
 import { foldCases } from "../caseSources/threadFold";
 import { handoffCases } from "../caseSources/threadHandoff";
+import { threadKindCases } from "../caseSources/threadKinds";
 import { EMPTY } from "../caseSources/threadKit";
 
 ////////////////////////////////
@@ -170,5 +171,12 @@ export const thread = caseGroup("thread", {
 			},
 		),
 	},
-	sources: casesFor("thread", [...threadCases, ...foldCases, ...branchCases, ...effectCases, ...handoffCases]),
+	sources: casesFor("thread", [
+		...threadCases,
+		...foldCases,
+		...branchCases,
+		...effectCases,
+		...handoffCases,
+		...threadKindCases,
+	]),
 });

@@ -4,7 +4,7 @@ import { headerOf } from "@nyaaai/contract/headers";
 import type { Failure, FailureCategory, HeaderList, NormalizedUsage } from "@nyaaai/contract/shapes/step";
 import { asciiLower } from "@nyaaai/contract/text";
 import { type Clock, resetStampMs, serverStamp, serverWait } from "@nyaaai/contract/time";
-import { messageOf, type WireError } from "../failure";
+import { messageOf, overflowed, type WireError } from "../failure";
 import { type Host, isJson, numberOf } from "../native";
 
 ////////////////////////////////
@@ -51,6 +51,7 @@ function categoryOf(code: number | undefined, error: WireError, streamed: boolea
 	// Overload marker takes precedence.
 	if ((streamed || code === 429) && overloaded(error)) return "overloaded";
 	if (LIMITS.has(error.type ?? "")) return "allowance";
+	if ((code === undefined || code === 400 || code === 413) && overflowed(error)) return "contextLength";
 	if (code === undefined) return "stream";
 	if (code === 400) return asciiLower(message).includes("model is unavailable") ? "notFound" : "badRequest";
 	if (code === 401) return "keyRejected";

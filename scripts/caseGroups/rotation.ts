@@ -1,4 +1,5 @@
 import { budgetOf, floatingTokensOf, TokenEstimator, tightest, windowOf } from "@nyaaai/agentic/conversation/budget";
+import { cutText, sharedRooms } from "@nyaaai/agentic/conversation/results";
 import {
 	capSummaryToBudget,
 	chunksOf,
@@ -110,6 +111,18 @@ export const rotation = caseGroup("rotation", {
 			z.object({ text: z.string(), maxChars: z.number() }),
 			z.object({ chunks: z.array(z.string()) }),
 			({ text, maxChars }) => ({ chunks: chunksOf(text, maxChars) }),
+		),
+		/** Each result's text held to its room. */
+		cut: kind(
+			z.object({ rows: z.array(z.object({ text: z.string(), room: z.int().min(0) })) }),
+			z.object({ cuts: z.array(z.object({ text: z.string(), shown: z.int().min(0) })) }),
+			({ rows }) => ({ cuts: rows.map(({ text, room }) => cutText(text, room)) }),
+		),
+		/** Rooms for results that land together. */
+		rooms: kind(
+			z.object({ lengths: z.array(z.int().min(0)), left: z.int().min(0) }),
+			z.object({ rooms: z.array(z.int().min(0)) }),
+			({ lengths, left }) => ({ rooms: sharedRooms(lengths, left) }),
 		),
 	},
 	sources: casesFor("rotation", rotationCases),

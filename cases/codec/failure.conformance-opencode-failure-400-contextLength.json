@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "codec.failure",
+	"name": "conformance-opencode-failure-400-contextLength",
+	"input": {
+		"codec": {
+			"family": "chat-completions",
+			"dialect": "opencode",
+			"facts": {
+				"api": {
+					"family": "chat-completions",
+					"structured": true,
+					"choice": [
+						"auto",
+						"none",
+						"required",
+						"tool"
+					],
+					"strict": false,
+					"reasoning": "reasoning_content"
+				},
+				"efforts": [
+					"high"
+				]
+			}
+		},
+		"status": 400,
+		"body": {
+			"error": {
+				"param": null,
+				"type": "invalid_request_error",
+				"code": "invalid_request_error",
+				"message": "Upstream request failed: [invalid_request_error] This model's maximum context length is 1048576 tokens; the prompt has 1111148 tokens (max_model_len)"
+			}
+		},
+		"headers": []
+	},
+	"expected": {
+		"failure": {
+			"category": "contextLength",
+			"status": 400,
+			"message": "Upstream request failed: [invalid_request_error] This model's maximum context length is 1048576 tokens; the prompt has 1111148 tokens (max_model_len)"
+		}
+	}
+}

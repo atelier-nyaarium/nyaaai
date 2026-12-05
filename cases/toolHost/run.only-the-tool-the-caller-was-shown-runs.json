@@ -1,0 +1,328 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "only-the-tool-the-caller-was-shown-runs",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "read",
+							"description": "The read tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							},
+							"restores": true
+						},
+						"outputSchema": {},
+						"answers": [
+							{
+								"kind": "value",
+								"value": "one"
+							},
+							{
+								"kind": "value",
+								"value": "two"
+							}
+						],
+						"readOnly": true
+					},
+					{
+						"listing": {
+							"name": "edit",
+							"description": "The edit tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": []
+					}
+				],
+				"answered": [
+					{
+						"name": "reload_tools",
+						"description": "The reload_tools tool.",
+						"inputSchema": {
+							"type": "object",
+							"properties": {}
+						},
+						"reloads": true
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"tool": "read",
+				"input": {
+					"path": "a"
+				},
+				"shown": {
+					"name": "read",
+					"description": "The read tool.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			{
+				"tool": "read",
+				"input": {
+					"path": "a"
+				},
+				"shown": {
+					"name": "read",
+					"description": "Reads, as it once did.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			{
+				"tool": "read",
+				"input": {
+					"path": "a"
+				},
+				"restores": true,
+				"room": 500
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				},
+				"restores": true
+			}
+		]
+	},
+	"expected": {
+		"mounts": [
+			[]
+		],
+		"descriptors": [
+			{
+				"name": "read",
+				"description": "The read tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"restores": true,
+				"source": "case",
+				"outputSchema": {},
+				"readOnly": true
+			},
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"source": "case",
+				"outputSchema": {}
+			}
+		],
+		"listings": [
+			{
+				"name": "read",
+				"description": "The read tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"restores": true
+			},
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				}
+			},
+			{
+				"name": "reload_tools",
+				"description": "The reload_tools tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {}
+				},
+				"reloads": true
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "one"
+				},
+				"rendered": {
+					"text": "one",
+					"isError": false,
+					"structured": {
+						"output": "one"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "toolChanged",
+						"message": "read changed since it was listed.",
+						"fix": "Call reload_tools to list the tools as they are now."
+					}
+				},
+				"rendered": {
+					"text": "read changed since it was listed. Fix: Call reload_tools to list the tools as they are now.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "two"
+				},
+				"rendered": {
+					"text": "two",
+					"isError": false,
+					"structured": {
+						"output": "two"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"room": 500,
+						"restores": true
+					}
+				]
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "toolChanged",
+						"message": "edit changed since it was listed.",
+						"fix": "Call reload_tools to list the tools as they are now."
+					}
+				},
+				"rendered": {
+					"text": "edit changed since it was listed. Fix: Call reload_tools to list the tools as they are now.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled",
+					"release"
+				],
+				"runs": []
+			}
+		]
+	}
+}

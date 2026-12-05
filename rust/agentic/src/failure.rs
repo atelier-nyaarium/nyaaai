@@ -5,7 +5,16 @@ use std::fmt;
 
 use nyaaai_contract::json::{Object, Value};
 use nyaaai_contract::shapes::step::{Failure, FailureBilled, FailureCategory, FailureStatus};
-use nyaaai_contract::text::trim_text;
+use nyaaai_contract::text::{ascii_lower, trim_text};
+
+/// How hosts refuse a request larger than the window, lowercase.
+const OVERFLOWS: [&str; 5] = [
+    "maximum context length",
+    "context_length_exceeded",
+    "prompt is too long",
+    "exceeds the available context size",
+    "exceeds the maximum number of tokens",
+];
 
 /// A number or a text.
 #[derive(Debug, Clone, PartialEq)]
@@ -77,6 +86,21 @@ pub fn failure_of<'a>(error: &'a (dyn Error + 'static)) -> Option<&'a Failure> {
     error
         .downcast_ref::<ProviderError>()
         .map(|provider| &*provider.failure)
+}
+
+/// The error says the request is larger than the window.
+pub fn overflowed(error: &WireError) -> bool {
+    let code = match &error.code {
+        Some(NumberOrText::Text(text)) => Some(text.as_str()),
+        _ => None,
+    };
+    let said = [error.message.as_deref(), code, error.type_.as_deref()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let said = ascii_lower(&said);
+    OVERFLOWS.iter().any(|phrase| said.contains(phrase))
 }
 
 /// Blank counts as missing.

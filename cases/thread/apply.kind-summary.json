@@ -1,0 +1,208 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "thread.apply",
+	"name": "kind-summary",
+	"input": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "summary",
+					"id": "k",
+					"at": 5,
+					"text": "k",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					},
+					"tokens": {
+						"input": 1,
+						"output": 2
+					},
+					"cost": {
+						"usd": 0.5,
+						"estimated": false
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "summary",
+						"id": "d",
+						"runId": "r1"
+					}
+				}
+			]
+		},
+		"events": [
+			{
+				"kind": "slots",
+				"on": {
+					"kind": "entry",
+					"id": "k"
+				},
+				"name": "n",
+				"value": 1
+			},
+			{
+				"kind": "summary",
+				"id": "k2",
+				"runId": "r1",
+				"at": 6,
+				"text": "k2",
+				"covers": {
+					"runs": [],
+					"steps": [],
+					"messages": [],
+					"affectedRuns": [],
+					"elided": []
+				},
+				"restored": [],
+				"retired": []
+			},
+			{
+				"kind": "runStarted",
+				"id": "r2",
+				"at": 7
+			}
+		]
+	},
+	"expected": {
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"createdAt": 0,
+			"lastActivity": 1,
+			"runs": [
+				{
+					"id": "r1",
+					"startedAt": 1,
+					"settledAt": 4,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m1",
+					"at": 1,
+					"runId": "r1",
+					"text": "m1",
+					"startsRun": true
+				},
+				{
+					"kind": "step",
+					"id": "st1",
+					"at": 2,
+					"runId": "r1",
+					"producer": {
+						"entry": "main",
+						"label": "Main",
+						"kind": "openrouter",
+						"model": "m/one"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "st1"
+						}
+					]
+				},
+				{
+					"kind": "summary",
+					"id": "k",
+					"at": 5,
+					"text": "k",
+					"covers": {
+						"runs": [
+							"r1"
+						],
+						"steps": [],
+						"messages": [],
+						"affectedRuns": [
+							"r1"
+						],
+						"elided": []
+					},
+					"tokens": {
+						"input": 1,
+						"output": 2
+					},
+					"cost": {
+						"usd": 0.5,
+						"estimated": false
+					}
+				},
+				{
+					"kind": "damaged",
+					"value": {
+						"kind": "summary",
+						"id": "d",
+						"runId": "r1"
+					}
+				}
+			]
+		},
+		"refused": [
+			{
+				"at": 0,
+				"refusal": "unknownEntry"
+			},
+			{
+				"at": 1,
+				"refusal": "settledRun"
+			},
+			{
+				"at": 2,
+				"refusal": "damaged"
+			}
+		]
+	}
+}

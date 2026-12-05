@@ -122,11 +122,8 @@
 			"answers": {
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "one",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "one"
 					}
 				]
 			},
@@ -371,7 +368,9 @@
 					"tool": "read",
 					"input": {
 						"path": "a"
-					}
+					},
+					"room": 94240,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{

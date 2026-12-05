@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "codec.failure",
+	"name": "responses-http-400-overflow-by-code",
+	"input": {
+		"codec": {
+			"family": "responses",
+			"dialect": "opencode",
+			"prefix": "/openai/v1",
+			"facts": {
+				"api": {
+					"family": "responses",
+					"structured": true,
+					"choice": [
+						"auto",
+						"none",
+						"required",
+						"tool"
+					],
+					"strict": true
+				},
+				"efforts": [
+					"none",
+					"low",
+					"high"
+				]
+			}
+		},
+		"status": 400,
+		"body": {
+			"error": {
+				"code": "context_length_exceeded",
+				"message": "Your input is too large."
+			}
+		},
+		"headers": []
+	},
+	"expected": {
+		"failure": {
+			"category": "contextLength",
+			"status": 400,
+			"message": "Your input is too large."
+		}
+	}
+}

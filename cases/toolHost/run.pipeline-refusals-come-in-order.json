@@ -1,0 +1,385 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "toolHost.run",
+	"name": "pipeline-refusals-come-in-order",
+	"input": {
+		"mounts": [
+			{
+				"source": "case",
+				"tools": [
+					{
+						"listing": {
+							"name": "edit",
+							"description": "The edit tool.",
+							"inputSchema": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									},
+									"force": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						},
+						"outputSchema": {},
+						"answers": [
+							{
+								"kind": "value",
+								"value": "edited"
+							}
+						],
+						"rules": [
+							{
+								"message": "Force is never allowed.",
+								"key": "force"
+							}
+						]
+					}
+				],
+				"answered": []
+			}
+		],
+		"calls": [
+			{
+				"tool": "nope",
+				"input": {
+					"path": "a"
+				},
+				"ports": {
+					"resolve": {
+						"kind": "refuse",
+						"error": {
+							"code": "notYours",
+							"message": "Refused: notYours.",
+							"fix": "Ask the person."
+						}
+					}
+				}
+			},
+			{
+				"tool": "nope",
+				"input": {
+					"path": "a"
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+				},
+				"shown": {
+					"name": "edit",
+					"description": "Old.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"force": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+				},
+				"ports": {
+					"admit": {
+						"kind": "refuse",
+						"error": {
+							"code": "busy",
+							"message": "Refused: busy.",
+							"fix": "Ask the person."
+						}
+					}
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					"force": 1
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": 5,
+					"force": true
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a",
+					"force": true
+				}
+			},
+			{
+				"tool": "edit",
+				"input": {
+					"path": "a"
+				},
+				"shown": {
+					"name": "edit",
+					"description": "The edit tool.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"force": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					}
+				}
+			}
+		],
+		"maxInputBytes": 40
+	},
+	"expected": {
+		"mounts": [
+			[]
+		],
+		"descriptors": [
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						},
+						"force": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				},
+				"source": "case",
+				"outputSchema": {}
+			}
+		],
+		"listings": [
+			{
+				"name": "edit",
+				"description": "The edit tool.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"path": {
+							"type": "string"
+						},
+						"force": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"path"
+					],
+					"additionalProperties": false
+				}
+			}
+		],
+		"calls": [
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "notYours",
+						"message": "Refused: notYours.",
+						"fix": "Ask the person."
+					}
+				},
+				"rendered": {
+					"text": "Refused: notYours. Fix: Ask the person.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "unknownTool",
+						"message": "No tool named nope.",
+						"fix": "Use a tool from the tool list."
+					}
+				},
+				"rendered": {
+					"text": "No tool named nope. Fix: Use a tool from the tool list.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "toolChanged",
+						"message": "edit changed since it was listed.",
+						"fix": "Ask the person to reload the tool list."
+					}
+				},
+				"rendered": {
+					"text": "edit changed since it was listed. Fix: Ask the person to reload the tool list.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "busy",
+						"message": "Refused: busy.",
+						"fix": "Ask the person."
+					}
+				},
+				"rendered": {
+					"text": "Refused: busy. Fix: Ask the person.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "inputTooLarge",
+						"message": "The arguments for edit are over the 40-byte limit.",
+						"fix": "Send less per call, or split the input across calls."
+					}
+				},
+				"rendered": {
+					"text": "The arguments for edit are over the 40-byte limit. Fix: Send less per call, or split the input across calls.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "invalidInput",
+						"message": "path: expected string.",
+						"fix": "Match the input schema of edit."
+					}
+				},
+				"rendered": {
+					"text": "path: expected string. Fix: Match the input schema of edit.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "refused",
+					"error": {
+						"code": "invalidInput",
+						"message": "Force is never allowed.",
+						"fix": "Match the input schema of edit."
+					}
+				},
+				"rendered": {
+					"text": "Force is never allowed. Fix: Match the input schema of edit.",
+					"isError": true
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"settled",
+					"release"
+				],
+				"runs": []
+			},
+			{
+				"outcome": {
+					"status": "ok",
+					"value": "edited"
+				},
+				"rendered": {
+					"text": "edited",
+					"isError": false,
+					"structured": {
+						"output": "edited"
+					}
+				},
+				"ports": [
+					"resolve",
+					"admit",
+					"around",
+					"run",
+					"settled",
+					"release"
+				],
+				"runs": [
+					{
+						"input": {
+							"path": "a"
+						},
+						"restores": false
+					}
+				]
+			}
+		]
+	}
+}

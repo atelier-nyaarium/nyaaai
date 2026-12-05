@@ -42,6 +42,7 @@ use super::budget::TokenEstimator;
 use super::compaction::{SummaryDeps, Through, ThroughEnd, ThroughWork, summary_through};
 use super::front::{Front, front_of};
 use super::port::Held;
+use super::results::late_cut;
 use super::run::work_run;
 use crate::engine::Engine;
 use crate::lifecycle::lifecycle::{CallEnd, RunRoute};
@@ -395,6 +396,8 @@ struct Inner {
     waiters: Arc<Waiters>,
     /// Frozen at the last cold point.
     front: Mutex<Option<Arc<Front>>>,
+    /// Of the options as they are; made once per change.
+    live: Mutex<Option<Arc<Front>>>,
     reloads: AtomicU64,
     reloads_taken: AtomicU64,
 }
@@ -556,6 +559,7 @@ impl Inner {
                 engine: Arc::clone(&self.engine),
                 scheduler: Arc::clone(&self.scheduler),
                 ids: Arc::clone(&self.ids),
+                estimator: None,
             },
             tag: tag.clone(),
             estimator: *locked(&self.estimator),
@@ -923,7 +927,9 @@ impl RunPort {
 
     /// Front from current host options.
     pub fn live_front(&self) -> Arc<Front> {
-        Arc::new(front_of(&locked(&self.inner.options)))
+        let mut live = locked(&self.inner.live);
+        let front = live.get_or_insert_with(|| Arc::new(front_of(&locked(&self.inner.options))));
+        Arc::clone(front)
     }
 
     /// Takes reloads through `seen`.
@@ -938,6 +944,11 @@ impl RunPort {
     pub fn reloading(&self) -> Option<u64> {
         let asked = self.inner.reloads.load(Ordering::SeqCst);
         (asked != self.inner.reloads_taken.load(Ordering::SeqCst)).then_some(asked)
+    }
+
+    /// The next request takes the live front.
+    pub fn reload(&self) {
+        self.inner.reloads.fetch_add(1, Ordering::SeqCst);
     }
 
     pub fn new_id(&self) -> String {
@@ -1151,6 +1162,11 @@ pub struct Conversation {
 
 /// A conversation over a record a host stores.
 pub fn open(deps: ConversationDeps) -> Conversation {
+    open_sized(deps, TokenEstimator::new())
+}
+
+/// One that sizes requests from `estimator`, and learns into it.
+pub fn open_sized(deps: ConversationDeps, estimator: TokenEstimator) -> Conversation {
     Conversation {
         inner: Arc::new(Inner {
             engine: deps.engine,
@@ -1160,11 +1176,12 @@ pub fn open(deps: ConversationDeps) -> Conversation {
             options: Mutex::new(Arc::new(deps.options)),
             ready: deps.ready,
             thread: Mutex::new(Arc::new(deps.thread)),
-            estimator: Mutex::default(),
+            estimator: Mutex::new(estimator),
             activity: Mutex::new(None),
             outbox: Mutex::new(Outbox::default()),
             waiters: Arc::new(Waiters::default()),
             front: Mutex::new(None),
+            live: Mutex::new(None),
             reloads: AtomicU64::new(0),
             reloads_taken: AtomicU64::new(0),
         }),
@@ -1179,7 +1196,9 @@ impl Conversation {
 
     /// Rules, pinned items and tools wait for a cold point.
     pub fn use_options(&self, options: ConversationOptions) {
+        let mut live = locked(&self.inner.live);
         *locked(&self.inner.options) = Arc::new(options);
+        *live = None;
     }
 
     /// Reload rebuilds the prefix from host options.
@@ -1195,7 +1214,16 @@ impl Conversation {
                 if inner.engaged() && !events.iter().all(aside) {
                     return Err(HostRefusal::Busy);
                 }
-                Ok(events)
+                // A result a host lands itself has no room; the ceiling holds it.
+                Ok(events
+                    .into_iter()
+                    .map(|event| match event {
+                        ThreadEvent::ToolResult(result) => {
+                            ThreadEvent::ToolResult(late_cut(result))
+                        }
+                        other => other,
+                    })
+                    .collect())
             },
             |_, _| {},
         );

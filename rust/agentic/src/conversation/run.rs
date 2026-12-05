@@ -1,6 +1,6 @@
 //! One run of a conversation: request, step, calls, until an answer with nothing left to do.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::future::poll_fn;
 use std::pin::pin;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -33,21 +33,30 @@ use nyaaai_contract::shapes::thread_event::{
     ThreadEventUsage, ThreadEventUsagePurpose,
 };
 use nyaaai_contract::shapes::usage::CallTag;
-use nyaaai_contract::text::trim_text;
+use nyaaai_contract::text::{text_length, trim_text};
 
 use super::answer::checked_answer;
-use super::budget::{PromptParts, prompt_chars};
-use super::compaction::{Fitted, fitted_history};
+use super::budget::{
+    PromptParts, SizedView, budget_of, fits_window, prompt_chars, window_tokens_of,
+};
+use super::catalog::{
+    Drift, drift_of, drift_reminder, drifted, reload_answer, search_answer, stale_refusal,
+};
+use super::compaction::{Fitted, fitted_history, tightest_of};
 use super::conversation::{ConversationError, RunPort, Waiter};
 use super::front::{
     ColdInput, ColdReason, Front, cache_lifetime_ms, cold_reason, fixed_fingerprint,
     front_fingerprint, front_record, history_shape,
 };
 use super::port::{Held, NOTHING, RunEnded, STOPPED, asked, ended_as, refused};
-use super::tools::{CheckedInput, Tool, checked_input};
+use super::results::{cut_answer, shared_rooms, step_share_of};
+use super::tools::{
+    CheckedInput, Listed, answers_itself, checked_input, parsed_input, unknown_answer,
+};
 use crate::failure::{FailureExtra, failed, failure_of};
 use crate::lifecycle::lifecycle::{
     Attempt, Call, CallEnd, Ended, Metered, Observer, RunRoute, SendError, metered_of, notice,
+    too_long,
 };
 use crate::models::view::run_effort;
 use crate::prompts::{NOT_RUN, PARKED_RESULT, answer_correction, history_summary};
@@ -55,7 +64,7 @@ use crate::provider::resolver::{Planned, Resolved, Routes};
 use crate::step::{StepAssembler, final_text, reply_calls, reply_text};
 use crate::thread::effects::visible_files_of;
 use crate::thread::entries::{call_key, known_entries, run_of};
-use crate::thread::fold::{read_turns, turns_of};
+use crate::thread::fold::{history_of, read_turns, turns_of};
 use crate::transport::{EventStream, TransportError};
 use crate::usage::cost::{step_cost, wants_long_cache};
 
@@ -75,16 +84,32 @@ struct Shared {
     effort: Option<Effort>,
 }
 
-/// One step's attempts: the assembler of the latest, and its number.
+/// One step's attempts: the assembler of the latest, and its number, counted across a refit.
 struct StepState {
     assembler: Mutex<StepAssembler>,
     attempt: AtomicU64,
 }
 
 impl StepState {
+    fn new() -> Self {
+        Self {
+            assembler: Mutex::new(StepAssembler::new()),
+            attempt: AtomicU64::new(0),
+        }
+    }
+
     fn assembler(&self) -> MutexGuard<'_, StepAssembler> {
         assembler_of(&self.assembler)
     }
+}
+
+/// A step a host refused as too long: fitted again under its own id.
+struct Refit {
+    step_id: String,
+    state: Arc<StepState>,
+    /// The refused request's size.
+    chars: usize,
+    entry: String,
 }
 
 ////////////////////////////////
@@ -92,6 +117,8 @@ impl StepState {
 
 /// Corrections one run may ask for.
 const MAX_CORRECTIONS: u32 = 2;
+/// A refused request, as a share of the window: at the window itself it would read as a fit.
+const REFUSED_SHARE: f64 = 1.1;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -538,28 +565,26 @@ impl Observer for StepWatch {
     }
 }
 
-/// One step, retried whole until an attempt has output.
+/// One step, retried whole until an attempt has output. `state` counts attempts across a refit.
 async fn stream_step<'r>(
     p: &RunPort,
     run: &RunRoute,
     step_id: &str,
     routes: &'r Routes,
     shared: &Shared,
+    state: &Arc<StepState>,
 ) -> Result<Attempt<'r, StepResult>, ConversationError> {
-    let state = Arc::new(StepState {
-        assembler: Mutex::new(StepAssembler::new()),
-        attempt: AtomicU64::new(0),
-    });
+    *state.assembler() = StepAssembler::new();
     let call = StepCall {
         p,
         step_id,
         shared,
-        state: Arc::clone(&state),
+        state: Arc::clone(state),
     };
     let watch: Arc<dyn Observer> = Arc::new(StepWatch {
         p: p.clone(),
         step_id: step_id.to_owned(),
-        state,
+        state: Arc::clone(state),
     });
     p.alongside(run.run(routes, &call, &watch)).await
 }
@@ -610,6 +635,8 @@ struct Member {
     question: Option<String>,
     /// The host's answer until it came.
     asked: Option<BoxFuture<'static, Result<ToolAnswer, ConversationError>>>,
+    /// Polled at least once; one never polled never ran.
+    started: bool,
     /// What came, kept stopped or not.
     came: Option<Result<ToolAnswer, ConversationError>>,
 }
@@ -636,58 +663,95 @@ fn own_answer(status: CallStatus, text: &str) -> ToolAnswer {
     }
 }
 
-/// Asks the host now, or holds the engine's answer.
-fn ask(p: &RunPort, step_id: &str, call: &ReplyPartCall, tools: &HashMap<String, Tool>) -> Member {
-    let index = call.index as u64;
-    let tool = tools.get(&call.name);
-    match checked_input(tool, &call.name, &call.arguments_text) {
-        CheckedInput::Ok(input) if tool.is_some_and(|tool| tool.listing.parks.is_some()) => {
-            Member {
-                index,
-                id: None,
-                own: Some(own_answer(CallStatus::Ok, PARKED_RESULT)),
-                question: Some(question_of(&input)),
-                asked: None,
-                came: None,
-            }
-        }
-        CheckedInput::Ok(input) => {
-            let id = call_key(step_id, index);
-            let asked = ToolCall {
-                id: id.clone(),
-                run_id: p.run_id().to_owned(),
-                step_id: step_id.to_owned(),
-                index,
-                tool: call.name.clone(),
-                input,
-                restores: None,
-            };
-            Member {
-                index,
-                id: Some(id),
-                own: None,
-                question: None,
-                asked: Some(p.host().call(&asked, p.signal())),
-                came: None,
-            }
-        }
-        CheckedInput::Refused(answer) => Member {
-            index,
-            id: None,
-            own: Some(*answer),
-            question: None,
-            asked: None,
-            came: None,
-        },
+/// The engine's answer to a call, with what a parking call asks.
+fn owned(index: u64, own: ToolAnswer, question: Option<String>) -> Member {
+    Member {
+        index,
+        id: None,
+        own: Some(own),
+        question,
+        asked: None,
+        started: false,
+        came: None,
     }
 }
 
-/// Keeps each answer that came by now; true once every member ended.
-fn take_came(members: &mut [Member], cx: &mut Context<'_>) -> bool {
+/// Asks the host now with `room` characters to answer in, or holds the engine's answer. Traits are
+/// read as they are now.
+fn ask(
+    p: &RunPort,
+    step_id: &str,
+    call: &ReplyPartCall,
+    tools: &Listed,
+    live: &Listed,
+    drift: &Drift,
+    room: u64,
+) -> Member {
+    let index = call.index as u64;
+    let name = call.name.as_str();
+    if let Some(stale) = stale_refusal(name, tools, live, drift) {
+        return owned(index, stale, None);
+    }
+    let Some(tool) = tools.get(name) else {
+        return owned(index, unknown_answer(name), None);
+    };
+    let traits = &live.get(name).unwrap_or(tool).listing;
+    if answers_itself(traits) {
+        let input = match checked_input(tool, &call.arguments_text) {
+            CheckedInput::Ok(input) => input,
+            CheckedInput::Refused(answer) => return owned(index, *answer, None),
+        };
+        if traits.parks.is_some() {
+            let parked = own_answer(CallStatus::Ok, PARKED_RESULT);
+            return owned(index, parked, Some(question_of(&input)));
+        }
+        if traits.searches.is_some() {
+            return owned(index, search_answer(&input, tools, live, drift), None);
+        }
+        if drifted(drift) {
+            p.reload();
+        }
+        return owned(index, reload_answer(drift), None);
+    }
+    let input = match parsed_input(tool, &call.arguments_text) {
+        CheckedInput::Ok(input) => input,
+        CheckedInput::Refused(answer) => return owned(index, *answer, None),
+    };
+    let id = call_key(step_id, index);
+    let asked = ToolCall {
+        id: id.clone(),
+        run_id: p.run_id().to_owned(),
+        step_id: step_id.to_owned(),
+        index,
+        tool: call.name.clone(),
+        input,
+        restores: None,
+        room: Some(room),
+        shape: Some(tool.shape.clone()),
+    };
+    Member {
+        index,
+        id: Some(id),
+        own: None,
+        question: None,
+        asked: Some(p.host().call(&asked, p.signal())),
+        started: false,
+        came: None,
+    }
+}
+
+/// Keeps each answer that came by now; true once every member ended. Starts a member only with
+/// `start`, and only while it is not cancelled.
+fn take_came(members: &mut [Member], cx: &mut Context<'_>, start: Option<&CancelToken>) -> bool {
     for member in members.iter_mut() {
         let Some(asked) = member.asked.as_mut() else {
             continue;
         };
+        // A member not yet polled at the stop never runs.
+        if !member.started && start.is_none_or(CancelToken::is_cancelled) {
+            continue;
+        }
+        member.started = true;
         if let Poll::Ready(came) = asked.as_mut().poll(cx) {
             member.came = Some(came);
             member.asked = None;
@@ -696,13 +760,17 @@ fn take_came(members: &mut [Member], cx: &mut Context<'_>) -> bool {
     members.iter().all(|member| member.asked.is_none())
 }
 
-/// Ends once every member ended, or at the stop; works the outbox meanwhile.
+/// Ends once every member ended, or at the stop; works the outbox meanwhile. A stop, the
+/// outbox's too, starts no member.
 async fn or_stop(p: &RunPort, members: &mut [Member]) {
     let signal = p.signal().clone();
+    if signal.is_cancelled() {
+        return;
+    }
     let mut stopped = pin!(signal.cancelled());
     poll_fn(|cx| {
         p.listen(cx);
-        if take_came(members, cx) || stopped.as_mut().poll(cx).is_ready() {
+        if take_came(members, cx, Some(&signal)) || stopped.as_mut().poll(cx).is_ready() {
             Poll::Ready(())
         } else {
             Poll::Pending
@@ -713,26 +781,35 @@ async fn or_stop(p: &RunPort, members: &mut [Member]) {
 
 /// Runs a step's calls: a run of concurrent neighbours goes together, any other call alone.
 /// Once every member ended, or at the stop, the group is judged at rest. A parking call is the
-/// engine's to answer; the calls after it are not asked.
+/// engine's to answer; the calls after it are not asked. The step's results share `share`
+/// characters; each call is asked with what is left.
 async fn run_calls(
     p: &RunPort,
     step_id: &str,
     calls: &[ReplyPartCall],
-    tools: &HashMap<String, Tool>,
+    tools: &Listed,
+    share: usize,
 ) -> Result<CallsEnded, ConversationError> {
     let signal = p.signal().clone();
-    let together = |call: Option<&ReplyPartCall>| {
-        call.and_then(|call| tools.get(&call.name))
-            .is_some_and(|tool| tool.listing.concurrent.is_some() && tool.listing.parks.is_none())
-    };
+    let mut left = share;
     let mut at = 0;
     while at < calls.len() {
+        let room = left as u64;
         let mut group = p
             .quiet(|| {
                 let mut members = Vec::new();
+                let front = p.live_front();
+                let live = &front.listed;
+                let drift = drift_of(tools, live);
+                let together = |call: Option<&ReplyPartCall>| {
+                    call.and_then(|call| live.get(&call.name).or_else(|| tools.get(&call.name)))
+                        .is_some_and(|tool| {
+                            tool.listing.concurrent.is_some() && tool.listing.parks.is_none()
+                        })
+                };
                 while at < calls.len() && !signal.is_cancelled() {
                     let call = &calls[at];
-                    members.push(ask(p, step_id, call, tools));
+                    members.push(ask(p, step_id, call, tools, live, &drift, room));
                     at += 1;
                     if !together(Some(call)) || !together(calls.get(at)) {
                         break;
@@ -748,15 +825,30 @@ async fn run_calls(
         // One judgment: whether stopped, and what is there.
         let live = p
             .quiet_polled(|cx| {
-                take_came(&mut group, cx);
+                take_came(&mut group, cx, None);
                 !signal.is_cancelled()
             })
             .await?;
         let question = group.last_mut().and_then(|member| member.question.take());
+        let lengths: Vec<usize> = group
+            .iter()
+            .map(|member| match (&member.own, &member.came) {
+                (Some(answer), _) | (None, Some(Ok(answer))) => text_length(&answer.result.text),
+                _ => 0,
+            })
+            .collect();
+        let rooms = shared_rooms(&lengths, left);
         let mut failure = None;
-        for member in group {
+        let mut unseen = false;
+        for (member, room) in group.into_iter().zip(rooms) {
             match (member.own, member.came) {
-                (Some(answer), _) | (None, Some(Ok(answer))) => {
+                (Some(whole), _) | (None, Some(Ok(whole))) => {
+                    let had = whole.effect.clone();
+                    let (answer, _) = cut_answer(whole, room);
+                    // A marker alone can pass a room under its length.
+                    left = left.saturating_sub(text_length(&answer.result.text));
+                    // A cut drops what the effect claims was shown.
+                    unseen |= answer.effect != had;
                     p.land(tool_result(p, step_id, member.index, answer))
                         .await?;
                 }
@@ -777,6 +869,20 @@ async fn run_calls(
         }
         if !live {
             return Ok(CallsEnded::Stopped);
+        }
+        // The host recorded what a cut read showed; the next call must not lean on it.
+        if unseen && at < calls.len() && question.is_none() {
+            let files = p
+                .quiet(|| {
+                    let history = history_of(&p.thread(), false);
+                    let elided: HashSet<String> = history.covers.elided.iter().cloned().collect();
+                    visible_files_of(&history.runs, &elided, &history.restored)
+                })
+                .await?;
+            match asked(p, || p.host().seen(p.run_id(), &files)).await? {
+                None => return Ok(CallsEnded::Stopped),
+                Some(seen) => seen?,
+            }
         }
         if let Some(question) = question {
             for call in &calls[at..] {
@@ -816,6 +922,9 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
     let mut corrections = 0;
     // Steps whose thoughts a host refused.
     let mut bare: HashSet<String> = HashSet::new();
+    // Entries the next step's request does not fit.
+    let mut out: HashSet<String> = HashSet::new();
+    let mut refit: Option<Refit> = None;
 
     let Some(model) = model else {
         return ended_as(p, notice(NoticeKind::NoModel, None, None)).await;
@@ -825,12 +934,22 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         let Some(planned) = planned else {
             return Ok(STOPPED);
         };
-        let routes = match planned {
+        let mut routes = match planned {
             Planned::Routes(routes) => routes,
             Planned::Unresolved(held) => {
                 return ended_as(p, Ended::Notice(refused(&held))).await;
             }
         };
+        if routes
+            .candidates
+            .iter()
+            .all(|route| out.contains(&route.entry.id))
+        {
+            return ended_as(p, too_long(&routes.candidates[0])).await;
+        }
+        routes
+            .candidates
+            .retain(|route| !out.contains(&route.entry.id));
 
         let primary = &routes.candidates[0];
         let cache = cache_of(p, primary);
@@ -868,10 +987,17 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             None => return Ok(STOPPED),
             Some(seen) => seen?,
         }
-        let state = match asked(p, || p.host().state(&run_id)).await? {
+        let noted = match asked(p, || p.host().state(&run_id)).await? {
             None => return Ok(STOPPED),
             Some(state) => state?,
         };
+        let now = p.live_front();
+        let changed = drift_reminder(
+            &front.listed,
+            &now.listed,
+            &drift_of(&front.listed, &now.listed),
+        );
+        let state: Vec<_> = changed.into_iter().chain(noted).collect();
 
         let shared = Shared {
             system: front.system.clone(),
@@ -889,43 +1015,95 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             session: session.clone(),
             effort,
         };
-        steps += 1;
-        taken += 1;
-        let step_id = format!("{run_id}.{steps}");
-        p.tell(LiveFrame::StepStarted(LiveFrameStepStarted {
-            run_id: run_id.clone(),
-            step_id: step_id.clone(),
-            model: model.clone(),
-        }))
-        .await?;
+        // Checked whole, after state and rendering: a route it does not fit is left out.
+        let chars = prompt_chars(PromptParts {
+            system: &shared.system,
+            summary: shared.summary.as_deref(),
+            history: &shared.history,
+            state: shared.state.as_deref(),
+            tools: shared.tools.as_deref(),
+            schema: shared.schema.as_ref().map(|schema| &schema.json),
+        });
+        let tokens = p.estimator().estimate(chars as f64);
+        let mut over: Vec<String> = routes
+            .candidates
+            .iter()
+            .filter(|route| !fits_window(Some(&SizedView::from(&route.view)), tokens))
+            .map(|route| route.entry.id.clone())
+            .collect();
+        // A rebuilt request no smaller than the refused one is not sent.
+        if let Some(held) = &refit
+            && chars >= held.chars
+            && routes
+                .candidates
+                .iter()
+                .any(|route| route.entry.id == held.entry)
+        {
+            over.push(held.entry.clone());
+        }
+        if !over.is_empty() {
+            out.extend(over);
+            continue;
+        }
+        let (step_id, state) = match &refit {
+            Some(held) => (held.step_id.clone(), Arc::clone(&held.state)),
+            None => {
+                steps += 1;
+                taken += 1;
+                let step_id = format!("{run_id}.{steps}");
+                p.tell(LiveFrame::StepStarted(LiveFrameStepStarted {
+                    run_id: run_id.clone(),
+                    step_id: step_id.clone(),
+                    model: model.clone(),
+                }))
+                .await?;
+                (step_id, Arc::new(StepState::new()))
+            }
+        };
 
-        let streamed = stream_step(p, &run, &step_id, &routes, &shared).await?;
+        let streamed = stream_step(p, &run, &step_id, &routes, &shared, &state).await?;
         let (result, route) = match streamed {
             Attempt::Served { value, route } => (value, route),
-            Attempt::Failed { outcome, failure } => {
+            Attempt::Failed {
+                outcome,
+                failure,
+                route,
+            } => {
+                let category = failure.as_ref().map(|held| held.category);
                 // A host refused thought state another host made: once more without it.
-                let rejected = failure
-                    .as_ref()
-                    .is_some_and(|held| held.category == FailureCategory::ReplayRejected);
-                if rejected && carries_thoughts(&shared.history) {
+                if category == Some(FailureCategory::ReplayRejected)
+                    && carries_thoughts(&shared.history)
+                {
                     let steps = runs.iter().flat_map(|run| &run.steps);
                     bare.extend(steps.map(|step| step.id.clone()));
-                    taken -= 1;
+                    if refit.is_none() {
+                        taken -= 1;
+                    }
+                    continue;
+                }
+                // The first refusal in a step teaches the estimator; a second leaves its route out.
+                if let (Some(FailureCategory::ContextLength), Some(route)) = (category, route) {
+                    if refit.is_none() {
+                        let window = window_tokens_of(Some(&SizedView::from(&route.view)));
+                        p.observe(chars as f64, (window * REFUSED_SHARE).ceil());
+                    } else {
+                        out.insert(route.entry.id.clone());
+                    }
+                    refit = Some(Refit {
+                        step_id,
+                        state,
+                        chars,
+                        entry: route.entry.id.clone(),
+                    });
                     continue;
                 }
                 return ended_as(p, outcome).await;
             }
         };
+        out.clear();
+        refit = None;
 
         if let Some(usage) = &result.usage {
-            let chars = prompt_chars(PromptParts {
-                system: &shared.system,
-                summary: shared.summary.as_deref(),
-                history: &shared.history,
-                state: shared.state.as_deref(),
-                tools: shared.tools.as_deref(),
-                schema: shared.schema.as_ref().map(|schema| &schema.json),
-            });
             p.observe(chars as f64, usage.input);
         }
         p.land(ThreadEvent::StepEnded(ThreadEventStepEnded {
@@ -952,7 +1130,11 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             return ended_as(p, notice(NoticeKind::Refused, None, Some(route))).await;
         }
         let calls = reply_calls(&result);
-        match run_calls(p, &step_id, &calls, &front.listed).await? {
+        let share = step_share_of(
+            &budget_of(tightest_of(&run, &routes.candidates).as_ref()),
+            &p.estimator(),
+        );
+        match run_calls(p, &step_id, &calls, &front.listed, share).await? {
             CallsEnded::Ran => {}
             CallsEnded::Stopped => return Ok(STOPPED),
             CallsEnded::Parked(question) => {

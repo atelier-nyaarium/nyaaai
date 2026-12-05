@@ -42,6 +42,8 @@ export const CallEffect = z.discriminatedUnion("kind", [
 		from: z.number(),
 		to: z.number(),
 		whole: z.boolean().exactOptional(),
+		/** `to` is the file's last line. */
+		end: z.literal(true).exactOptional(),
 		hash: z.string().exactOptional(),
 		scope: z.string().exactOptional(),
 	}),

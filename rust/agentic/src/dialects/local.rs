@@ -13,7 +13,7 @@ use crate::chat::codec::{
 use crate::chat::text::thought_text;
 use crate::chat::wire::{Delta, Usage};
 use crate::codec::{Codec, Mode, StreamDecoder};
-use crate::failure::{ProviderError, WireError};
+use crate::failure::{ProviderError, WireError, overflowed};
 use crate::native::HostStatus;
 
 /// The field a server reads thoughts back from.
@@ -49,7 +49,10 @@ const PATH: &str = "/v1/chat/completions";
 
 const REASONING: &str = "reasoning";
 
-fn category_of(code: Option<f64>, keyed: bool) -> FailureCategory {
+fn category_of(code: Option<f64>, keyed: bool, error: &WireError) -> FailureCategory {
+    if (code.is_none() || code == Some(400.0)) && overflowed(error) {
+        return FailureCategory::ContextLength;
+    }
     let Some(code) = code else {
         return FailureCategory::Stream;
     };
@@ -201,7 +204,7 @@ impl ChatDialect for LocalChatDialect {
             str::to_owned,
         );
         Failure {
-            category: category_of(code_of(status, error), self.local.optional_key),
+            category: category_of(code_of(status, error), self.local.optional_key, error),
             status: failure_status(status),
             retry_after_ms: None,
             resets_at: None,

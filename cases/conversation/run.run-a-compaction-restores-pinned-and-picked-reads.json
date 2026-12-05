@@ -280,20 +280,14 @@
 			"answers": {
 				"notes": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "Use spaces.",
-							"isError": false
-						}
+						"kind": "value",
+						"value": "Use spaces."
 					}
 				],
 				"read": [
 					{
-						"status": "ok",
-						"result": {
-							"text": "two",
-							"isError": false
-						},
+						"kind": "value",
+						"value": "two",
 						"effect": {
 							"kind": "read",
 							"file": "b",
@@ -430,7 +424,9 @@
 					"index": 0,
 					"tool": "notes",
 					"input": {},
-					"restores": true
+					"restores": true,
+					"room": 41,
+					"shape": "cace358530ba9ba5"
 				}
 			},
 			{
@@ -444,7 +440,9 @@
 					"input": {
 						"path": "b"
 					},
-					"restores": true
+					"restores": true,
+					"room": 166,
+					"shape": "91a0d299945c9565"
 				}
 			},
 			{

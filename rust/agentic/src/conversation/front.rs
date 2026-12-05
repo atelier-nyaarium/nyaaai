@@ -1,7 +1,5 @@
 //! Cached front invalidation.
 
-use std::collections::HashMap;
-
 use nyaaai_contract::fingerprint::fingerprint;
 use nyaaai_contract::json::{Value, canonical_json};
 use nyaaai_contract::prompts::REMINDER_RULE;
@@ -13,7 +11,7 @@ use nyaaai_contract::shapes::step::{
 };
 use nyaaai_contract::shapes::thread::{FrontSentEntry, KnownEntry, Thread};
 
-use super::tools::{Tool, tool_specs, tools_of};
+use super::tools::{Listed, tool_specs, tools_of};
 use crate::prompts::{SYSTEM_PROSE, SYSTEM_TOOLS, prompt_section};
 use crate::thread::entries::{
     entry_id, entry_run, is_known, known_entries, rewound_runs, standing_of,
@@ -46,7 +44,7 @@ impl ColdReason {
 pub struct Front {
     pub system: Vec<String>,
     pub tools: Vec<ToolSpec>,
-    pub listed: HashMap<String, Tool>,
+    pub listed: Listed,
 }
 
 /// Last cold-point record.

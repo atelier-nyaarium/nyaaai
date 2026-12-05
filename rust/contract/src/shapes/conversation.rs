@@ -18,6 +18,8 @@ pub struct ToolListing {
     pub parks: Option<()>,
     pub restores: Option<()>,
     pub pinned: Option<()>,
+    pub searches: Option<()>,
+    pub reloads: Option<()>,
 }
 
 impl Shape for ToolListing {
@@ -40,6 +42,12 @@ impl Shape for ToolListing {
         let pinned = shape::optional(object, "pinned", at, |value, at| {
             shape::is_flag(value, at, true)
         })?;
+        let searches = shape::optional(object, "searches", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let reloads = shape::optional(object, "reloads", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         Ok(Self {
             name,
             description,
@@ -48,6 +56,8 @@ impl Shape for ToolListing {
             parks,
             restores,
             pinned,
+            searches,
+            reloads,
         })
     }
 
@@ -70,6 +80,12 @@ impl Shape for ToolListing {
         }
         if self.pinned.is_some() {
             object.insert("pinned", Value::Bool(true));
+        }
+        if self.searches.is_some() {
+            object.insert("searches", Value::Bool(true));
+        }
+        if self.reloads.is_some() {
+            object.insert("reloads", Value::Bool(true));
         }
         Value::Object(object)
     }
@@ -276,6 +292,8 @@ pub struct ToolCall {
     pub tool: String,
     pub input: Value,
     pub restores: Option<()>,
+    pub room: Option<u64>,
+    pub shape: Option<String>,
 }
 
 impl Shape for ToolCall {
@@ -290,6 +308,8 @@ impl Shape for ToolCall {
         let restores = shape::optional(object, "restores", at, |value, at| {
             shape::is_flag(value, at, true)
         })?;
+        let room = shape::optional(object, "room", at, shape::natural)?;
+        let shape_field = shape::optional(object, "shape", at, shape::text)?;
         Ok(Self {
             id,
             run_id,
@@ -298,6 +318,8 @@ impl Shape for ToolCall {
             tool,
             input,
             restores,
+            room,
+            shape: shape_field,
         })
     }
 
@@ -311,6 +333,12 @@ impl Shape for ToolCall {
         object.insert("input", self.input.clone());
         if self.restores.is_some() {
             object.insert("restores", Value::Bool(true));
+        }
+        if let Some(held) = &self.room {
+            object.insert("room", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.shape {
+            object.insert("shape", Value::from(held.as_str()));
         }
         Value::Object(object)
     }
