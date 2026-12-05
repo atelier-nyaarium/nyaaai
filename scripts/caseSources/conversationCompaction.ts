@@ -247,6 +247,30 @@ export const compactionCases: CaseSource[] = [
 		exchanges: [],
 		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
 	}),
+	compacts("run-a-summary-piece-at-exactly-its-room-is-sent", {
+		promptLimits: { [LUNA]: PIECES, [OPUS]: PIECES },
+		exchanges: [summed("Read a."), says("Done.")],
+		thread: record(past(1, ["read", path("a"), "x".repeat(11_988)])),
+	}),
+	compacts("run-a-final-summary-piece-that-fits-goes-whole", {
+		promptLimits: { [LUNA]: PIECES, [OPUS]: PIECES },
+		exchanges: [says('{"summary":"First."}'), summed("First, then second."), says("Done.")],
+		thread: record(
+			past(1, ["read", path("a"), "x".repeat(9000)]),
+			past(2, ["read", path("b"), "y".repeat(11_965)]),
+		),
+	}),
+	compacts("run-turns-that-fit-a-middle-piece-but-not-the-last-close-with-a-piece-of-no-turns", {
+		promptLimits: { [LUNA]: PIECES, [OPUS]: PIECES },
+		exchanges: [says('{"summary":"Read a."}'), summed("Read a, closed."), says("Done.")],
+		thread: record(past(1, ["read", path("a"), "x".repeat(12_100)])),
+	}),
+	compacts("run-a-tiered-summarizer-route-sizes-pieces-below-its-tier", {
+		promptLimits: { [LUNA]: PIECES, [OPUS]: 1_000_000 },
+		promptTiers: { [OPUS]: [0, TIER] },
+		exchanges: [says('{"summary":"First."}'), summed("First, then second."), says("Done.")],
+		thread: record(past(1, ["read", path("a"), "x".repeat(9000)]), past(2, ["read", path("b"), "y".repeat(9000)])),
+	}),
 	compacts("run-the-summarizer-reads-lasting-reminders-alone", {
 		exchanges: [summed("Short."), says("Done.")],
 		thread: record(REMINDED, past(2, ["read", path("b"), LONG])),

@@ -38,7 +38,7 @@ use nyaaai_contract::time::{Deadline, Ended as LimitEnd, Scheduler, deadline};
 
 use super::answer::answer_problems;
 use super::ask::AskDeps;
-use super::budget::TokenEstimator;
+use super::budget::{Measured, RequestSizer, SizedView};
 use super::compaction::{SummaryDeps, Through, ThroughEnd, ThroughWork, summary_through};
 use super::front::{Front, front_of};
 use super::port::Held;
@@ -388,8 +388,8 @@ struct Inner {
     ready: Option<Ready>,
     /// Shared, so a host's call holds no lock.
     thread: Mutex<Arc<Thread>>,
-    /// Characters per token, from the steps so far.
-    estimator: Mutex<TokenEstimator>,
+    /// Judges every request's fit. Learns from the steps so far.
+    sizer: Mutex<RequestSizer>,
     /// Let go as the item that ends it begins: a host that sees the end can act on it.
     activity: Mutex<Option<Activity>>,
     outbox: Mutex<Outbox>,
@@ -559,10 +559,10 @@ impl Inner {
                 engine: Arc::clone(&self.engine),
                 scheduler: Arc::clone(&self.scheduler),
                 ids: Arc::clone(&self.ids),
-                estimator: None,
+                sizer: None,
             },
             tag: tag.clone(),
-            estimator: *locked(&self.estimator),
+            sizer: *locked(&self.sizer),
             signal: signal.clone(),
             ready: None,
             live: None,
@@ -982,13 +982,19 @@ impl RunPort {
             })
     }
 
-    pub fn estimator(&self) -> TokenEstimator {
-        *locked(&self.inner.estimator)
+    /// A copy: what it learns stays apart.
+    pub fn sizer(&self) -> RequestSizer {
+        *locked(&self.inner.sizer)
     }
 
-    /// What a provider billed for a prompt this long.
-    pub fn observe(&self, chars: f64, prompt_tokens: f64) {
-        locked(&self.inner.estimator).observe(chars, prompt_tokens);
+    /// What a provider billed for a request this size.
+    pub fn observe(&self, measured: &Measured, input_tokens: f64) {
+        locked(&self.inner.sizer).observe(measured, input_tokens);
+    }
+
+    /// A route refused the request as too long.
+    pub fn refused(&self, measured: &Measured, view: Option<&SizedView>) {
+        locked(&self.inner.sizer).refused(measured, view);
     }
 
     /// What a summary is asked with: each request waits for this conversation's rest.
@@ -1162,11 +1168,11 @@ pub struct Conversation {
 
 /// A conversation over a record a host stores.
 pub fn open(deps: ConversationDeps) -> Conversation {
-    open_sized(deps, TokenEstimator::new())
+    open_sized(deps, RequestSizer::new())
 }
 
-/// One that sizes requests from `estimator`, and learns into it.
-pub fn open_sized(deps: ConversationDeps, estimator: TokenEstimator) -> Conversation {
+/// One that sizes requests from `sizer`, and learns into it.
+pub fn open_sized(deps: ConversationDeps, sizer: RequestSizer) -> Conversation {
     Conversation {
         inner: Arc::new(Inner {
             engine: deps.engine,
@@ -1176,7 +1182,7 @@ pub fn open_sized(deps: ConversationDeps, estimator: TokenEstimator) -> Conversa
             options: Mutex::new(Arc::new(deps.options)),
             ready: deps.ready,
             thread: Mutex::new(Arc::new(deps.thread)),
-            estimator: Mutex::new(estimator),
+            sizer: Mutex::new(sizer),
             activity: Mutex::new(None),
             outbox: Mutex::new(Outbox::default()),
             waiters: Arc::new(Waiters::default()),

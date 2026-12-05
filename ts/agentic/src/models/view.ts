@@ -23,7 +23,7 @@ export function tiersOf(view: Pick<ModelView, "price"> | undefined): readonly Pr
 }
 
 /** A whole limit; none if not finite or below one, capped at the safe maximum. */
-function usableLimit(limit: number | undefined): number | undefined {
+export function usableLimit(limit: number | undefined): number | undefined {
 	if (limit === undefined || !Number.isFinite(limit) || limit < 1) return undefined;
 	return Math.min(Math.floor(limit), Number.MAX_SAFE_INTEGER);
 }

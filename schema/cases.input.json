@@ -10932,6 +10932,27 @@
 												"type": "null"
 											}
 										]
+									},
+									"top_provider": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"max_completion_tokens": {
+														"type": [
+															"number",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"max_completion_tokens"
+												]
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"required": [
@@ -10942,7 +10963,8 @@
 									"expiration_date",
 									"pricing",
 									"reasoning",
-									"supported_parameters"
+									"supported_parameters",
+									"top_provider"
 								]
 							}
 						},
@@ -11005,6 +11027,12 @@
 													]
 												},
 												"max_prompt_tokens": {
+													"type": [
+														"number",
+														"null"
+													]
+												},
+												"max_completion_tokens": {
 													"type": [
 														"number",
 														"null"
@@ -11086,6 +11114,7 @@
 												"provider_name",
 												"context_length",
 												"max_prompt_tokens",
+												"max_completion_tokens",
 												"supported_parameters",
 												"pricing"
 											]
@@ -25745,6 +25774,26 @@
 						}
 					}
 				},
+				"outputLimits": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"apis": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"$ref": "step.input.json#/$defs/ApiFamily"
+					}
+				},
 				"exchanges": {
 					"type": "array",
 					"items": {
@@ -26052,6 +26101,26 @@
 							"minimum": -9007199254740991,
 							"maximum": 9007199254740991
 						}
+					}
+				},
+				"outputLimits": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"apis": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"$ref": "step.input.json#/$defs/ApiFamily"
 					}
 				},
 				"exchanges": {
@@ -26735,6 +26804,9 @@
 									"promptLimit": {
 										"type": "number"
 									},
+									"outputLimit": {
+										"type": "number"
+									},
 									"price": {
 										"anyOf": [
 											{
@@ -26771,10 +26843,13 @@
 					"items": {
 						"type": "object",
 						"properties": {
+							"outputTokens": {
+								"type": "number"
+							},
 							"promptTokens": {
 								"type": "number"
 							},
-							"outputTokens": {
+							"targetTokens": {
 								"type": "number"
 							},
 							"budget": {
@@ -26804,8 +26879,9 @@
 							}
 						},
 						"required": [
-							"promptTokens",
 							"outputTokens",
+							"promptTokens",
+							"targetTokens",
 							"budget",
 							"floatingTokens"
 						]
@@ -26861,7 +26937,9 @@
 					]
 				},
 				"charsPerToken": {
-					"type": "number"
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
 				},
 				"current": {
 					"type": "string"
@@ -26984,7 +27062,7 @@
 				"length"
 			]
 		},
-		"RotationChunksInput": {
+		"RotationChunkInput": {
 			"type": "object",
 			"properties": {
 				"text": {
@@ -26999,18 +27077,19 @@
 				"maxChars"
 			]
 		},
-		"RotationChunksResult": {
+		"RotationChunkResult": {
 			"type": "object",
 			"properties": {
-				"chunks": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
+				"chunk": {
+					"type": "string"
+				},
+				"rest": {
+					"type": "string"
 				}
 			},
 			"required": [
-				"chunks"
+				"chunk",
+				"rest"
 			]
 		},
 		"RotationCutInput": {

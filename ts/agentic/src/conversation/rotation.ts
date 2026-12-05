@@ -6,7 +6,7 @@ import { cutAfter, cutBefore, headOf, isSpace, trimText } from "@nyaaai/contract
 import { callsOf, staleReads } from "../thread/effects";
 import { callKey } from "../thread/entries";
 import { messageText, stepTurn, turnsOf } from "../thread/fold";
-import { type Budget, historyChars, type TokenEstimator } from "./budget";
+import { type Budget, historyChars, type RequestSizer } from "./budget";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -72,7 +72,7 @@ export function withoutRun(run: HistoryRun, stepIds: ReadonlySet<string>, messag
 export function planRotation(
 	runs: readonly HistoryRun[],
 	budget: Budget,
-	estimator: Pick<TokenEstimator, "estimate">,
+	sizer: Pick<RequestSizer, "estimate">,
 	current: string,
 	locked: readonly string[] = [],
 	/** Prompt characters outside the runs. */
@@ -81,10 +81,10 @@ export function planRotation(
 	const elide = [...new Set(locked)];
 	const lockedKeys = new Set(elide);
 	const fullSize = runs.reduce((sum, run) => sum + runChars(run, lockedKeys), 0);
-	if (estimator.estimate(fullSize + carriedChars) <= budget.poolTokens)
+	if (sizer.estimate(fullSize + carriedChars) <= budget.poolTokens)
 		return { summarize: [], keep: [...runs], elide, runs: [], steps: [], messages: [] };
 
-	const fits = (chars: number) => estimator.estimate(chars) <= budget.keepTokens;
+	const fits = (chars: number) => sizer.estimate(chars) <= budget.keepTokens;
 	for (const key of staleReads(runs, lockedKeys, current)) if (!lockedKeys.has(key)) elide.push(key);
 	const elided = new Set(elide);
 	let chars = runs.reduce((sum, run) => sum + runChars(run, elided), 0);
@@ -234,21 +234,14 @@ const hardCut = (text: string, at: number): number => {
 	return cut > 0 ? cut : cutAfter(text, at);
 };
 
-/** Prefers breaks past half the size. No empty chunk but for empty text. */
-export function chunksOf(text: string, maxChars: number): string[] {
+/** The head of `text`, at most `maxChars`, and what follows. Prefers a break past half the size. */
+export function chunkAt(text: string, maxChars: number): { chunk: string; rest: string } {
 	const size = Math.max(1, Math.floor(maxChars));
-	const chunks: string[] = [];
-	let rest = text;
-	while (rest.length > size) {
-		const turnBreak = rest.lastIndexOf("\n\n", size);
-		const lineBreak = rest.lastIndexOf("\n", size);
-		const at = turnBreak >= size / 2 ? turnBreak : lineBreak >= size / 2 ? lineBreak : hardCut(rest, size);
-		const chunk = withoutTrailingBreaks(rest.slice(0, at));
-		if (chunk.length > 0) chunks.push(chunk);
-		rest = withoutLeadingBreaks(rest.slice(at));
-	}
-	if (rest.length > 0 || chunks.length === 0) chunks.push(rest);
-	return chunks;
+	if (text.length <= size) return { chunk: text, rest: "" };
+	const turnBreak = text.lastIndexOf("\n\n", size);
+	const lineBreak = text.lastIndexOf("\n", size);
+	const at = turnBreak >= size / 2 ? turnBreak : lineBreak >= size / 2 ? lineBreak : hardCut(text, size);
+	return { chunk: withoutTrailingBreaks(text.slice(0, at)), rest: withoutLeadingBreaks(text.slice(at)) };
 }
 
 function endTrimmed(text: string): string {

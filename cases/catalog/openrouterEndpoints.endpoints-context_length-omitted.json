@@ -11,6 +11,7 @@
 					"tag": "host-a",
 					"provider_name": "Host A",
 					"max_prompt_tokens": 100000,
+					"max_completion_tokens": 16000,
 					"supported_parameters": [
 						"tools",
 						"reasoning"
@@ -47,6 +48,7 @@
 						"provider_name": "Host A",
 						"context_length": null,
 						"max_prompt_tokens": 100000,
+						"max_completion_tokens": 16000,
 						"supported_parameters": [
 							"tools",
 							"reasoning"

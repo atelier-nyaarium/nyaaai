@@ -1,10 +1,11 @@
 use nyaaai_agentic::conversation::budget::{
-    Budget, SizedView, TokenEstimator, budget_of, floating_tokens_of, tightest, window_of,
+    Budget, Measured, RequestSizer, SizedView, budget_of, floating_tokens_of, limit_of, tightest,
 };
 use nyaaai_agentic::conversation::results::{cut_text, shared_rooms};
 use nyaaai_agentic::conversation::rotation::{
-    cap_summary_to_budget, chunks_of, merge_coverage, plan_rotation, same_coverage,
+    cap_summary_to_budget, chunk_at, merge_coverage, plan_rotation, same_coverage,
 };
+use nyaaai_agentic::models::view::usable_limit;
 use nyaaai_agentic::thread::entries::NO_COVER;
 use nyaaai_contract::text::text_length;
 use nyaaai_testkit::cases::Outcome;
@@ -14,6 +15,10 @@ use super::shapes::*;
 fn sized(view: &RotationWindowInputViewsItem) -> SizedView {
     SizedView {
         prompt_limit: view.prompt_limit,
+        output_limit: view
+            .output_limit
+            .and_then(usable_limit)
+            .map(|limit| limit as f64),
         tiers: match &view.price {
             Some(RotationWindowInputViewsItemPrice::Price(price)) => Some(price.tiers.clone()),
             _ => None,
@@ -31,11 +36,12 @@ pub fn window(input: RotationWindowInput) -> Outcome<RotationWindowResult> {
     let windows = views
         .iter()
         .map(|view| {
-            let held = window_of(view.as_ref());
+            let held = limit_of(view.as_ref());
             let budget = budget_of(view.as_ref());
             RotationWindowResultWindowsItem {
-                prompt_tokens: held.prompt_tokens,
                 output_tokens: held.output_tokens,
+                prompt_tokens: held.prompt_tokens,
+                target_tokens: held.target_tokens,
                 floating_tokens: floating_tokens_of(&budget),
                 budget: RotationWindowResultWindowsItemBudget {
                     pool_tokens: budget.pool_tokens,
@@ -57,9 +63,15 @@ pub fn window(input: RotationWindowInput) -> Outcome<RotationWindowResult> {
 
 /// A plan over the runs, and the coverage it merges into.
 pub fn plan(input: RotationPlanInput) -> Outcome<RotationPlanResult> {
-    let mut estimator = TokenEstimator::new();
+    let mut sizer = RequestSizer::new();
     if let Some(chars) = input.chars_per_token {
-        estimator.observe(chars, 1.0);
+        sizer.observe(
+            &Measured {
+                chars: chars as usize,
+                tokens: 1.0,
+            },
+            1.0,
+        );
     }
     let budget = Budget {
         pool_tokens: input.budget.pool_tokens,
@@ -70,7 +82,7 @@ pub fn plan(input: RotationPlanInput) -> Outcome<RotationPlanResult> {
     let plan = plan_rotation(
         &input.runs,
         &budget,
-        &estimator,
+        &sizer,
         &input.current,
         input.locked.as_deref().unwrap_or_default(),
         input.carried.unwrap_or(0.0),
@@ -98,9 +110,11 @@ pub fn summary_cap(input: RotationSummaryCapInput) -> Outcome<RotationSummaryCap
     Ok(RotationSummaryCapResult { capped, length })
 }
 
-pub fn chunks(input: RotationChunksInput) -> Outcome<RotationChunksResult> {
-    Ok(RotationChunksResult {
-        chunks: chunks_of(&input.text, input.max_chars),
+pub fn chunk(input: RotationChunkInput) -> Outcome<RotationChunkResult> {
+    let (chunk, rest) = chunk_at(&input.text, input.max_chars);
+    Ok(RotationChunkResult {
+        chunk: chunk.to_owned(),
+        rest: rest.to_owned(),
     })
 }
 

@@ -30,7 +30,8 @@
 				"expiration_date": null,
 				"pricing": null,
 				"reasoning": null,
-				"supported_parameters": null
+				"supported_parameters": null,
+				"top_provider": null
 			},
 			{
 				"id": "lab/two",
@@ -40,7 +41,8 @@
 				"expiration_date": null,
 				"pricing": null,
 				"reasoning": null,
-				"supported_parameters": null
+				"supported_parameters": null,
+				"top_provider": null
 			}
 		]
 	}

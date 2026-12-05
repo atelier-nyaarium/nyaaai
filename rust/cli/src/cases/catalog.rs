@@ -302,6 +302,15 @@ fn model_value(entry: &ModelEntry) -> Value {
             "supported_parameters",
             texts_value(&entry.supported_parameters),
         ),
+        (
+            "top_provider",
+            entry.top_provider.as_ref().map_or(Value::Null, |held| {
+                object_value(vec![(
+                    "max_completion_tokens",
+                    number_value(held.max_completion_tokens),
+                )])
+            }),
+        ),
     ])
 }
 
@@ -314,6 +323,10 @@ fn endpoint_value(endpoint: &Endpoint) -> Value {
         (
             "max_prompt_tokens",
             number_value(endpoint.max_prompt_tokens),
+        ),
+        (
+            "max_completion_tokens",
+            number_value(endpoint.max_completion_tokens),
         ),
         (
             "supported_parameters",
@@ -502,6 +515,7 @@ pub fn standing(input: CatalogStandingInput) -> Outcome<CatalogStandingResult> {
                     provider_name: None,
                     context_length: None,
                     max_prompt_tokens: None,
+                    max_completion_tokens: None,
                     supported_parameters: host.params.clone(),
                     pricing: None,
                 })

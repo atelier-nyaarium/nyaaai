@@ -4,8 +4,22 @@ import { KINDS, type ProviderKind, parseRowKey } from "@nyaaai/agentic/engine";
 import type { EntryCatalog } from "@nyaaai/agentic/provider/kind";
 import type { ModelRow, Price } from "@nyaaai/contract/shapes/model";
 import type { KeyState, ProviderKindName } from "@nyaaai/contract/shapes/provider";
+import type { ApiFamily } from "@nyaaai/contract/shapes/step";
 import { rowOfKey } from "./catalogKit";
 import { localRowOf } from "./localKit";
+
+////////////////////////////////
+//  Interfaces & Types
+
+/** What the hosted catalogs say of each model, by kind and row key ("opencode openai/gpt-6-luna"), else by row key. */
+export interface Hosted {
+	promptLimits?: Readonly<Record<string, number>>;
+	/** Each price tier's first prompt token; a keyed model is priced. */
+	promptTiers?: Readonly<Record<string, readonly number[]>>;
+	outputLimits?: Readonly<Record<string, number>>;
+	/** The binding's API family; a keyed model has bare facts. */
+	apis?: Readonly<Record<string, ApiFamily>>;
+}
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -22,25 +36,26 @@ const pricedAt = (tiers: readonly number[]): Price => ({
 });
 
 /** Every bound row, served as it is; only servers named by URL are listed over the network. */
-const hostedCatalog = (
-	name: ProviderKindName,
-	rows: () => readonly ModelRow[],
-	promptLimits: ReadonlyMap<string, number>,
-	promptTiers: ReadonlyMap<string, readonly number[]>,
-): EntryCatalog => ({
+const hostedCatalog = (name: ProviderKindName, rows: () => readonly ModelRow[], hosted: Hosted): EntryCatalog => ({
 	views: async () =>
 		rows()
 			.filter((row) => row.bindings[name] !== undefined)
 			.map((row) => {
-				const promptLimit = promptLimits.get(`${name} ${row.key}`) ?? promptLimits.get(row.key);
-				const tiers = promptTiers.get(`${name} ${row.key}`) ?? promptTiers.get(row.key);
+				const keyed = <T>(map: Readonly<Record<string, T>> | undefined): T | undefined =>
+					map?.[`${name} ${row.key}`] ?? map?.[row.key];
+				const promptLimit = keyed(hosted.promptLimits);
+				const tiers = keyed(hosted.promptTiers);
+				const outputLimit = keyed(hosted.outputLimits);
+				const family = keyed(hosted.apis);
 				return {
 					row,
 					status: "ok" as const,
 					efforts: [],
 					hosts: [],
 					...(promptLimit === undefined ? {} : { promptLimit }),
+					...(outputLimit === undefined ? {} : { outputLimit }),
 					...(tiers === undefined ? {} : { price: pricedAt(tiers) }),
+					...(family === undefined ? {} : { api: { family, structured: false, choice: [], strict: false } }),
 				};
 			}),
 	idle: async () => {},
@@ -51,10 +66,7 @@ export function stubbedKinds(
 	rows: () => readonly ModelRow[],
 	state: (kind: ProviderKindName) => KeyState,
 	made: (catalog: EntryCatalog) => void = () => {},
-	/** By kind and row key, else by row key. */
-	promptLimits: ReadonlyMap<string, number> = new Map(),
-	/** Each price tier's first prompt token, keyed as `promptLimits`. */
-	promptTiers: ReadonlyMap<string, readonly number[]> = new Map(),
+	hosted: Hosted = {},
 ): typeof KINDS {
 	return Object.fromEntries(
 		Object.values(KINDS).map((real): [string, ProviderKind] => [
@@ -64,9 +76,7 @@ export function stubbedKinds(
 				check: async () => state(real.kind),
 				catalog: (...given) => {
 					const catalog =
-						real.field === "url"
-							? real.catalog(...given)
-							: hostedCatalog(real.kind, rows, promptLimits, promptTiers);
+						real.field === "url" ? real.catalog(...given) : hostedCatalog(real.kind, rows, hosted);
 					made(catalog);
 					return catalog;
 				},

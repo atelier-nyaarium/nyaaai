@@ -8,7 +8,7 @@ import type { Binding, ModelRow, ModelUse, ModelView, PriceTier } from "@nyaaai/
 import { parseIsoTime, type Scheduler } from "@nyaaai/contract/time";
 import { EFFORTS } from "../../effort";
 import { CHAT } from "../../models/uses";
-import { raced, unknownView } from "../../models/view";
+import { raced, unknownView, usableLimit } from "../../models/view";
 import type { Transport } from "../../transport";
 import { Fetcher } from "../fetcher";
 import { joinSettled } from "../join";
@@ -50,6 +50,8 @@ export interface ModelEntry {
 	pricing: Pricing | null;
 	reasoning: { supported_efforts: string[] | null } | null;
 	supported_parameters: string[] | null;
+	/** The listing's own host. */
+	top_provider: { max_completion_tokens: number | null } | null;
 }
 
 export interface Endpoint {
@@ -58,6 +60,7 @@ export interface Endpoint {
 	provider_name: string | null;
 	context_length: number | null;
 	max_prompt_tokens: number | null;
+	max_completion_tokens: number | null;
 	supported_parameters: string[] | null;
 	pricing: Pricing | null;
 }
@@ -225,6 +228,7 @@ export function parseModel(item: unknown): ModelEntry | undefined {
 	const id = fields === undefined ? undefined : fieldOf(fields, "id");
 	if (fields === undefined || typeof id !== "string") return undefined;
 	const reasoning = objectField(fields, "reasoning");
+	const top = objectField(fields, "top_provider");
 	return {
 		id,
 		name: textField(fields, "name"),
@@ -234,6 +238,7 @@ export function parseModel(item: unknown): ModelEntry | undefined {
 		pricing: pricingOf(fields, "pricing"),
 		reasoning: reasoning === null ? null : { supported_efforts: textsField(reasoning, "supported_efforts") },
 		supported_parameters: textsField(fields, "supported_parameters"),
+		top_provider: top === null ? null : { max_completion_tokens: numberField(top, "max_completion_tokens") },
 	};
 }
 
@@ -248,6 +253,7 @@ export function parseEndpoint(item: unknown): Endpoint | undefined {
 		provider_name: textField(fields, "provider_name"),
 		context_length: numberField(fields, "context_length"),
 		max_prompt_tokens: numberField(fields, "max_prompt_tokens"),
+		max_completion_tokens: numberField(fields, "max_completion_tokens"),
 		supported_parameters: textsField(fields, "supported_parameters"),
 		pricing: pricingOf(fields, "pricing"),
 	};
@@ -308,6 +314,7 @@ function listedHost(entry: ModelEntry): Endpoint {
 		provider_name: null,
 		context_length: entry.context_length,
 		max_prompt_tokens: null,
+		max_completion_tokens: entry.top_provider?.max_completion_tokens ?? null,
 		supported_parameters: entry.supported_parameters,
 		pricing: entry.pricing,
 	};
@@ -355,6 +362,10 @@ function joinParsed(
 		const limits = hosts
 			.map((host) => host.max_prompt_tokens ?? host.context_length ?? entry.context_length)
 			.filter((limit): limit is number => typeof limit === "number");
+		// A host with no usable completion limit adds none.
+		const outputs = hosts
+			.map((host) => usableLimit(host.max_completion_tokens ?? undefined))
+			.filter((limit): limit is number => limit !== undefined);
 		const prompt = rangeOf(hosts.map((host) => perMillion(host.pricing?.prompt)));
 		const completion = rangeOf(hosts.map((host) => perMillion(host.pricing?.completion)));
 		return {
@@ -367,6 +378,7 @@ function joinParsed(
 				strict: false,
 			},
 			...(limits.length === 0 ? {} : { promptLimit: Math.min(...limits) }),
+			...(outputs.length === 0 ? {} : { outputLimit: Math.min(...outputs) }),
 			...(prompt === undefined || completion === undefined
 				? {}
 				: { price: { prompt, completion, tiers: tiersOf(entry.pricing) } }),

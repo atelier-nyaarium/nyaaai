@@ -38,9 +38,9 @@ const cap = (name: string, summary: string, maxSize: number): CaseSource => ({
 	input: { summary, maxSize },
 });
 
-const chunks = (name: string, text: string, maxChars: number): CaseSource => ({
-	kind: "rotation.chunks",
-	name: `chunks-${name}`,
+const chunk = (name: string, text: string, maxChars: number): CaseSource => ({
+	kind: "rotation.chunk",
+	name: `chunk-${name}`,
 	input: { text, maxChars },
 });
 
@@ -140,6 +140,7 @@ export const rotationCases: CaseSource[] = [
 		{ promptLimit: 1_000_000, price: PRICED([0, 200_000, 500_000]) },
 	]),
 	window("a-free-model-has-no-tier", [{ promptLimit: 1_000_000, price: "free" }]),
+	window("an-output-limit-below-the-reserve-is-the-reserve", [{ promptLimit: 128_000, outputLimit: 500 }]),
 	window("the-tightest-is-the-smallest-pool-and-the-first-on-a-tie", [
 		{ promptLimit: 1_000_000 },
 		{ promptLimit: 32_768 },
@@ -257,12 +258,13 @@ export const rotationCases: CaseSource[] = [
 	cap("a-repeated-section-trims-each-time", REPEATED, REPEATED.length - 60),
 	cap("a-heading-in-fenced-code-opens-no-section", FENCED, FENCED.length - 10),
 
-	chunks("a-blank-line-past-half-is-the-boundary", "aaaa\nbb\n\ncccc\ndddd", 12),
-	chunks("a-line-break-when-no-blank-line-is-past-half", "aaaa\nbbbb", 8),
-	chunks("a-hard-cut-when-no-break-is-past-half", "a\n\nbbbbbbbbbbbb", 8),
-	chunks("leading-breaks-make-no-empty-chunk", "\n\n\nabcdefgh", 4),
-	chunks("a-hard-cut-never-splits-a-pair", "\u{1F600}\u{1F600}\u{1F600}", 1),
-	chunks("empty-text-is-one-empty-chunk", "", 8),
+	chunk("a-blank-line-past-half-is-the-boundary", "aaaa\nbb\n\ncccc\ndddd", 12),
+	chunk("a-line-break-when-no-blank-line-is-past-half", "aaaa\nbbbb", 8),
+	chunk("a-hard-cut-when-no-break-is-past-half", "a\n\nbbbbbbbbbbbb", 8),
+	chunk("the-breaks-at-a-cut-go-to-neither-side", "\n\n\nabcdefgh", 4),
+	chunk("a-hard-cut-never-splits-a-pair", "\u{1F600}\u{1F600}\u{1F600}", 1),
+	chunk("text-within-the-size-is-whole", "abcd", 4),
+	chunk("empty-text-is-an-empty-chunk", "", 8),
 
 	cut("a-text-past-its-room-keeps-a-head-and-the-marker", [
 		[RESULT, 200],

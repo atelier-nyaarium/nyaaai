@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.chunk",
+	"name": "chunk-a-line-break-when-no-blank-line-is-past-half",
+	"input": {
+		"text": "aaaa\nbbbb",
+		"maxChars": 8
+	},
+	"expected": {
+		"chunk": "aaaa",
+		"rest": "bbbb"
+	}
+}

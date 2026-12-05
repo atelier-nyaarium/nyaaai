@@ -147,7 +147,8 @@
 							"additionalProperties": false
 						}
 					}
-				}
+				},
+				"max_tokens": 32000
 			},
 			{
 				"model": "openai/gpt-6-luna",
@@ -198,7 +199,8 @@
 							"additionalProperties": false
 						}
 					}
-				}
+				},
+				"max_tokens": 32000
 			},
 			{
 				"model": "openai/gpt-6-luna",
@@ -257,7 +259,8 @@
 							"additionalProperties": false
 						}
 					}
-				}
+				},
+				"max_tokens": 32000
 			}
 		],
 		"result": {

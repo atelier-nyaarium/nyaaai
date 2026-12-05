@@ -991,9 +991,9 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::RotationSummaryCapInput,
             shapes::RotationSummaryCapResult,
         >(input, super::rotation::summary_cap),
-        "rotation.chunks" => run::<shapes::RotationChunksInput, shapes::RotationChunksResult>(
+        "rotation.chunk" => run::<shapes::RotationChunkInput, shapes::RotationChunkResult>(
             input,
-            super::rotation::chunks,
+            super::rotation::chunk,
         ),
         "rotation.cut" => {
             run::<shapes::RotationCutInput, shapes::RotationCutResult>(input, super::rotation::cut)

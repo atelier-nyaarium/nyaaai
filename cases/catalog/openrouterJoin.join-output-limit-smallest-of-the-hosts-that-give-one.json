@@ -1,0 +1,117 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "catalog.openrouterJoin",
+	"name": "join-output-limit-smallest-of-the-hosts-that-give-one",
+	"input": {
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"models": {
+			"data": [
+				{
+					"id": "openai/gpt-6-luna",
+					"supported_parameters": [
+						"tools",
+						"reasoning"
+					],
+					"top_provider": {
+						"max_completion_tokens": 3000
+					}
+				}
+			]
+		},
+		"zdr": {
+			"data": [
+				{
+					"model_id": "openai/gpt-6-luna",
+					"supported_parameters": [
+						"tools",
+						"reasoning"
+					],
+					"tag": "a",
+					"max_completion_tokens": 8000
+				},
+				{
+					"model_id": "openai/gpt-6-luna",
+					"supported_parameters": [
+						"tools",
+						"reasoning"
+					],
+					"tag": "b",
+					"max_completion_tokens": 12000
+				},
+				{
+					"model_id": "openai/gpt-6-luna",
+					"supported_parameters": [
+						"tools",
+						"reasoning"
+					],
+					"tag": "c"
+				}
+			]
+		},
+		"nowMs": 1790337600000,
+		"passes": [
+			{
+				"use": {
+					"name": "chat",
+					"requires": [],
+					"hides": true
+				},
+				"zdrOnly": true
+			},
+			{
+				"use": {
+					"name": "chat",
+					"requires": [],
+					"hides": true
+				},
+				"zdrOnly": false
+			}
+		]
+	},
+	"expected": {
+		"passes": [
+			[
+				{
+					"key": "openai/gpt-6-luna",
+					"status": "ok",
+					"efforts": [],
+					"outputLimit": 8000,
+					"hosts": [
+						"a",
+						"b",
+						"c"
+					],
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
+				}
+			],
+			[
+				{
+					"key": "openai/gpt-6-luna",
+					"status": "ok",
+					"efforts": [],
+					"outputLimit": 3000,
+					"hosts": [
+						"a",
+						"b",
+						"c"
+					],
+					"dataKept": true,
+					"api": {
+						"family": "chat-completions",
+						"structured": false,
+						"choice": [],
+						"strict": false
+					}
+				}
+			]
+		]
+	}
+}

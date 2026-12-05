@@ -1,8 +1,8 @@
-import { budgetOf, floatingTokensOf, TokenEstimator, tightest, windowOf } from "@nyaaai/agentic/conversation/budget";
+import { budgetOf, floatingTokensOf, limitOf, RequestSizer, tightest } from "@nyaaai/agentic/conversation/budget";
 import { cutText, sharedRooms } from "@nyaaai/agentic/conversation/results";
 import {
 	capSummaryToBudget,
-	chunksOf,
+	chunkAt,
 	mergeCoverage,
 	planRotation,
 	sameCoverage,
@@ -18,7 +18,7 @@ import { rotationCases } from "../caseSources/rotation";
 ////////////////////////////////
 //  Shapes
 
-const SizedView = ModelView.pick({ promptLimit: true, price: true });
+const SizedView = ModelView.pick({ promptLimit: true, outputLimit: true, price: true });
 
 const RotationBudget = z.object({
 	poolTokens: z.number(),
@@ -47,8 +47,9 @@ export const rotation = caseGroup("rotation", {
 			z.object({
 				windows: z.array(
 					z.object({
-						promptTokens: z.number(),
 						outputTokens: z.number(),
+						promptTokens: z.number(),
+						targetTokens: z.number(),
 						budget: RotationBudget,
 						floatingTokens: z.number(),
 					}),
@@ -58,7 +59,7 @@ export const rotation = caseGroup("rotation", {
 			({ views }) => {
 				const windows = views.map((view) => {
 					const budget = budgetOf(view ?? undefined);
-					return { ...windowOf(view ?? undefined), budget, floatingTokens: floatingTokensOf(budget) };
+					return { ...limitOf(view ?? undefined), budget, floatingTokens: floatingTokensOf(budget) };
 				});
 				const sized = views.flatMap((view) => (view === null ? [] : [{ view }]));
 				const [first, ...rest] = sized;
@@ -71,12 +72,13 @@ export const rotation = caseGroup("rotation", {
 				};
 			},
 		),
-		/** Estimator defaults to four. */
+		/** The rate defaults to four. */
 		plan: kind(
 			z.object({
 				runs: z.array(HistoryRun),
 				budget: RotationBudget,
-				charsPerToken: z.number().exactOptional(),
+				/** A request this many characters long billed one token. */
+				charsPerToken: z.int().min(1).exactOptional(),
 				current: z.string(),
 				locked: z.array(z.string()).exactOptional(),
 				carried: z.number().exactOptional(),
@@ -84,16 +86,9 @@ export const rotation = caseGroup("rotation", {
 			}),
 			z.object({ rotation: RotationPlan, coverage: Coverage, same: z.boolean() }),
 			(input) => {
-				const estimator = new TokenEstimator();
-				if (input.charsPerToken !== undefined) estimator.observe(input.charsPerToken, 1);
-				const plan = planRotation(
-					input.runs,
-					input.budget,
-					estimator,
-					input.current,
-					input.locked,
-					input.carried,
-				);
+				const sizer = new RequestSizer();
+				if (input.charsPerToken !== undefined) sizer.observe({ chars: input.charsPerToken, tokens: 1 }, 1);
+				const plan = planRotation(input.runs, input.budget, sizer, input.current, input.locked, input.carried);
 				const covers = input.covers ?? NO_COVER;
 				const coverage = mergeCoverage(covers, plan, input.runs, input.current);
 				return { rotation: plan, coverage, same: sameCoverage(covers, coverage) };
@@ -107,10 +102,10 @@ export const rotation = caseGroup("rotation", {
 				return { capped, length: capped.length };
 			},
 		),
-		chunks: kind(
+		chunk: kind(
 			z.object({ text: z.string(), maxChars: z.number() }),
-			z.object({ chunks: z.array(z.string()) }),
-			({ text, maxChars }) => ({ chunks: chunksOf(text, maxChars) }),
+			z.object({ chunk: z.string(), rest: z.string() }),
+			({ text, maxChars }) => chunkAt(text, maxChars),
 		),
 		/** Each result's text held to its room. */
 		cut: kind(

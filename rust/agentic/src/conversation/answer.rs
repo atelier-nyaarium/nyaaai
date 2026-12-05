@@ -2,12 +2,21 @@
 
 use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::shapes::conversation::AnswerSpec;
+use nyaaai_contract::shapes::step::CanonicalRequestSchema;
 use nyaaai_contract::strict_schema::{normalize_schema, schema_problems, validate};
 use nyaaai_contract::text::trim_text;
 
 use crate::prompts::ANSWER_NOT_JSON;
 use crate::schema_projection::without_nulls;
 use crate::tools::render::issue_lines;
+
+/// The schema a request sends for an answer.
+pub fn answer_schema(spec: Option<&AnswerSpec>) -> Option<CanonicalRequestSchema> {
+    spec.map(|spec| CanonicalRequestSchema {
+        name: spec.name.clone(),
+        json: spec.schema.clone(),
+    })
+}
 
 /// The text inside one fenced block around the whole answer, or the text.
 pub fn unfenced(text: &str) -> &str {

@@ -1,15 +1,23 @@
 // One question to a model, with no record kept and no tools.
 
 import type { Ids } from "@nyaaai/contract/id";
-import type { AnswerSpec, LiveFrame, PromptSection, TurnResult } from "@nyaaai/contract/shapes/conversation";
+import type {
+	AnswerSpec,
+	ConversationOptions,
+	LiveFrame,
+	PromptSection,
+	TurnResult,
+} from "@nyaaai/contract/shapes/conversation";
 import type { ModelUse } from "@nyaaai/contract/shapes/model";
 import type { Effort } from "@nyaaai/contract/shapes/step";
 import type { Thread } from "@nyaaai/contract/shapes/thread";
 import type { CallTag } from "@nyaaai/contract/shapes/usage";
 import type { Scheduler } from "@nyaaai/contract/time";
 import { emptyThread } from "../thread/entries";
-import type { TokenEstimator } from "./budget";
+import { answerSchema } from "./answer";
+import type { PromptParts, RequestSizer } from "./budget";
 import { type ConversationEngine, type ConversationHost, open } from "./conversation";
+import { systemOf } from "./front";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -19,7 +27,7 @@ export interface AskDeps {
 	scheduler: Scheduler;
 	ids: Ids;
 	/** Sizes the question's requests; learns into it. */
-	estimator?: TokenEstimator;
+	sizer?: RequestSizer;
 }
 
 export interface Question {
@@ -54,6 +62,24 @@ const NO_HOST: ConversationHost = {
 ////////////////////////////////
 //  Functions & Helpers
 
+const optionsOf = ({ use, tag, system }: Pick<Question, "use" | "tag" | "system">): ConversationOptions => ({
+	use,
+	tag,
+	sections: [],
+	rules: system,
+	tools: [],
+	uncached: true,
+});
+
+/** What a question's first request holds, as its run builds it. */
+export function questionParts(question: Pick<Question, "use" | "tag" | "system" | "text" | "answer">): PromptParts {
+	return {
+		system: systemOf(optionsOf(question)),
+		history: [{ role: "user", text: question.text }],
+		...answerSchema(question.answer),
+	};
+}
+
 /** How it ended, and the record, which holds what every attempt cost. */
 export async function ask(deps: AskDeps, question: Question): Promise<{ result: TurnResult; thread: Thread }> {
 	const { model, effort, use, tag, system, text, answer, deadlineMs, signal, ready, live } = question;
@@ -62,7 +88,7 @@ export async function ask(deps: AskDeps, question: Question): Promise<{ result: 
 		...deps,
 		host: live === undefined ? NO_HOST : { ...NO_HOST, live },
 		thread,
-		options: { use, tag, sections: [], rules: system, tools: [], uncached: true },
+		options: optionsOf({ use, tag, system }),
 		...(ready === undefined ? {} : { ready }),
 	});
 	const stop = () => talk.interrupt();

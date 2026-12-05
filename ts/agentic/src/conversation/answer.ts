@@ -3,6 +3,7 @@
 import { parseJson } from "@nyaaai/contract/json";
 import type { Json } from "@nyaaai/contract/schemaExport";
 import type { AnswerSpec } from "@nyaaai/contract/shapes/conversation";
+import type { CanonicalRequest } from "@nyaaai/contract/shapes/step";
 import { normalizeSchema, schemaProblems, validate } from "@nyaaai/contract/strictSchema";
 import { trimText } from "@nyaaai/contract/text";
 import { answerNotJson } from "../prompts";
@@ -16,6 +17,10 @@ export type CheckedAnswer = { ok: true; answer: unknown } | { ok: false; issues:
 
 ////////////////////////////////
 //  Functions & Helpers
+
+/** The schema a request sends for an answer. */
+export const answerSchema = (spec: AnswerSpec | undefined): Pick<CanonicalRequest, "schema"> =>
+	spec === undefined ? {} : { schema: { name: spec.name, json: spec.schema } };
 
 /** The text inside one fenced block around the whole answer, or the text. */
 export function unfenced(text: string): string {

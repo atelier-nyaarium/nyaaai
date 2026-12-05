@@ -5,7 +5,7 @@ import type { ToolAnswer } from "@nyaaai/contract/shapes/conversation";
 import type { CallEffect } from "@nyaaai/contract/shapes/thread";
 import { headOf, textLength } from "@nyaaai/contract/text";
 import { resultCut } from "../prompts";
-import { type Budget, budgetOf, TokenEstimator } from "./budget";
+import { type Budget, budgetOf, RequestSizer } from "./budget";
 
 ////////////////////////////////
 //  Constants
@@ -17,11 +17,11 @@ export const RESULT_SHARE = 0.25;
 //  Functions & Helpers
 
 /** Characters one step's results may fill. */
-export const stepShareOf = (budget: Pick<Budget, "poolTokens">, estimator: TokenEstimator): number =>
-	estimator.charsOf(Math.floor(budget.poolTokens * RESULT_SHARE));
+export const stepShareOf = (budget: Pick<Budget, "poolTokens">, sizer: Pick<RequestSizer, "charsOf">): number =>
+	sizer.charsOf(Math.floor(budget.poolTokens * RESULT_SHARE));
 
 /** The share of the default window: the room of a result whose model is unknown. */
-export const resultCeiling = (): number => stepShareOf(budgetOf(undefined), new TokenEstimator());
+export const resultCeiling = (): number => stepShareOf(budgetOf(undefined), new RequestSizer());
 
 /** The head that fits `room` with the marker after it; the marker alone when no head fits. `shown` counts the head. */
 export function cutText(text: string, room: number): { text: string; shown: number } {

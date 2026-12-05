@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.chunk",
+	"name": "chunk-the-breaks-at-a-cut-go-to-neither-side",
+	"input": {
+		"text": "\n\n\nabcdefgh",
+		"maxChars": 4
+	},
+	"expected": {
+		"chunk": "",
+		"rest": "abcdefgh"
+	}
+}

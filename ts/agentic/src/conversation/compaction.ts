@@ -1,15 +1,9 @@
 // Folds history that no longer fits into a summary, and runs the reads it still needs again.
 
 import type { Ids } from "@nyaaai/contract/id";
-import { canonicalJson, parseJson, stringifyJson } from "@nyaaai/contract/json";
+import { canonicalJson, parseJson } from "@nyaaai/contract/json";
 import { numberText } from "@nyaaai/contract/number";
-import type {
-	AnswerSpec,
-	CompactionModel,
-	LiveFrame,
-	PromptSection,
-	ToolAnswer,
-} from "@nyaaai/contract/shapes/conversation";
+import type { AnswerSpec, CompactionModel, LiveFrame, ToolAnswer } from "@nyaaai/contract/shapes/conversation";
 import type { Notice } from "@nyaaai/contract/shapes/health";
 import type {
 	History,
@@ -35,15 +29,7 @@ import { headOf, trimText } from "@nyaaai/contract/text";
 import type { Scheduler } from "@nyaaai/contract/time";
 import { type RunRoute, tooLong, tooLongNotice } from "../lifecycle/lifecycle";
 import { COMPACTION } from "../models/uses";
-import {
-	historySummary,
-	notRestored,
-	promptSection,
-	resultElided,
-	summaryInput,
-	summaryRestore,
-	summarySystem,
-} from "../prompts";
+import { historySummary, notRestored, resultElided, summaryInput, summaryRestore, summarySystem } from "../prompts";
 import type { Candidates } from "../provider/resolver";
 import { branchOf } from "../thread/branch";
 import { callsOf, fileKey, visibleFilesOf } from "../thread/effects";
@@ -52,23 +38,23 @@ import { historyOf, lastingOf, lastingText, readTurns, runOrder } from "../threa
 import { added, spendOf } from "../thread/prune";
 import { onBehalfOf } from "../usage/meter";
 import { unfenced } from "./answer";
-import { ask } from "./ask";
+import { ask, questionParts } from "./ask";
 import {
 	type Budget,
 	budgetOf,
-	fitsWindow,
 	fixedTokensOf,
 	floatingTokensOf,
 	historyChars,
+	limitOf,
+	type Measured,
+	type RequestSizer,
 	type SizedView,
-	type TokenEstimator,
 	tightest,
-	windowOf,
 } from "./budget";
 import type { ConversationEngine } from "./conversation";
 import { asked, ended, endedAs, type RunEnded, type RunPort, refused, STOPPED } from "./port";
 import { cutAnswer } from "./results";
-import { capSummaryToBudget, chunksOf, mergeCoverage, planRotation, type Rotation, sameCoverage } from "./rotation";
+import { capSummaryToBudget, chunkAt, mergeCoverage, planRotation, type Rotation, sameCoverage } from "./rotation";
 import { checkedInput, type Tool } from "./tools";
 
 ////////////////////////////////
@@ -80,7 +66,7 @@ export interface SummaryDeps {
 	ids: Ids;
 	/** The conversation's. */
 	tag: CallTag;
-	estimator: Pick<TokenEstimator, "estimate" | "charsOf" | "copy">;
+	sizer: Pick<RequestSizer, "room" | "charsOf" | "copy">;
 	signal: AbortSignal;
 	/** Resolves when the asker is at rest. Every request waits for it. */
 	ready?: () => Promise<void>;
@@ -198,9 +184,12 @@ function summaryIn(answer: unknown): string | undefined {
 
 const orNone = (text: string): string => (text === "" ? NONE : text);
 
+/** The most a slot holding `text` sends. */
+const slotLength = (text: string): number => Math.max(text.length, NONE.length);
+
 /** Asks the compaction model for one summary, in pieces when the turns outgrow its window. */
 export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Summarized> {
-	const { engine, scheduler, ids, estimator, signal, ready, live } = d;
+	const { engine, scheduler, ids, sizer, signal, ready, live } = d;
 	const { model, effort } = work.model;
 	const rows: Summarized["rows"] = [];
 	let spend: Spend | undefined;
@@ -212,52 +201,57 @@ export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Sum
 	if (!routes.ok) return { end: "failed", notice: refused(routes), spend, rows };
 
 	const candidates = work.candidates.map((text, at) => `${numberText(at + 1)}. ${text}`).join("\n");
-	const system = (maxChars: number, last: boolean): PromptSection[] => [
-		{ title: "Summary", body: summarySystem({ budget: numberText(maxChars) }) },
-		...(last && candidates !== "" ? [{ title: "Restore", body: summaryRestore }] : []),
-	];
-	const input = (summary: string, turns: string, last: boolean) =>
-		summaryInput({ summary: orNone(summary), turns: orNone(turns), candidates: orNone(last ? candidates : "") });
-	const answerOf = (last: boolean): AnswerSpec => (last && candidates !== "" ? SUMMARY_AND_READS : SUMMARY);
-
-	let summary = work.previous ?? "";
-	/** A route's summary length, and the turns its window holds beside what every piece sends, as the request check counts it. */
-	const pieceOf = (view: SizedView) => {
-		const window = windowOf(view);
-		const maxChars = estimator.charsOf(Math.min(work.summaryTokens, window.outputTokens));
-		const around =
-			system(maxChars, true).reduce((sum, section) => sum + promptSection(section).length, 0) +
-			input("", "", true).length +
-			stringifyJson(answerOf(true).schema).length +
-			Math.max(summary.length, maxChars);
-		return { maxChars, size: estimator.charsOf(window.promptTokens) - around };
+	const tag = onBehalfOf(d.tag, "summary");
+	/** One piece's question. Empty `turns` leaves its slot empty. */
+	const questionOf = (maxChars: number, summary: string, turns: string, last: boolean) => {
+		const restores = last && candidates !== "";
+		return {
+			use: COMPACTION,
+			tag,
+			system: [
+				{ title: "Summary", body: summarySystem({ budget: numberText(maxChars) }) },
+				...(restores ? [{ title: "Restore", body: summaryRestore }] : []),
+			],
+			text: summaryInput({ summary: orNone(summary), turns, candidates: orNone(last ? candidates : "") }),
+			answer: restores ? SUMMARY_AND_READS : SUMMARY,
+		};
 	};
-	const turns = turnsText(work.runs, work.elided);
-	// A piece shorter than the summary it asks for is no progress, unless the turns need no split.
-	const pieces = engine.lifecycle
+	/** The turns a piece may hold on a route, beside its summary. */
+	const roomOf = (view: SizedView, maxChars: number, summary: string, last: boolean) =>
+		sizer.room(view, questionParts(questionOf(maxChars, summary, "", last)));
+
+	const previous = work.previous ?? "";
+	const turns = trimText(turnsText(work.runs, work.elided));
+	// A route counts when a piece beside the longest summary outgrows the summary it asks for, or holds every turn, and holds an empty slot.
+	const counted = engine.lifecycle
 		.begin()
 		.sizing(routes.candidates)
-		.map(({ view }) => pieceOf(view))
-		.filter((piece) => piece.size >= Math.max(1, Math.min(piece.maxChars, turns.length)));
-	if (pieces.length === 0) return { end: "failed", notice: tooLongNotice(routes.candidates[0]), spend, rows };
-	// Every route that counts carries every piece, and has room for every summary.
-	const size = Math.min(...pieces.map((piece) => piece.size));
-	const maxChars = Math.min(...pieces.map((piece) => piece.maxChars));
-	const chunks = chunksOf(turns, size);
+		.map(({ view }) => ({ view, cap: sizer.charsOf(Math.min(work.summaryTokens, limitOf(view).outputTokens)) }))
+		.filter(
+			({ view, cap }) =>
+				roomOf(view, cap, previous.padEnd(Math.max(cap, NONE.length)), true) >=
+				Math.max(NONE.length, Math.min(cap, turns.length)),
+		);
+	if (counted.length === 0) return { end: "failed", notice: tooLongNotice(routes.candidates[0]), spend, rows };
+	// Every counted route carries every piece, and has room for every summary.
+	const maxChars = Math.min(...counted.map(({ cap }) => cap));
+	const roomFor = (summary: string, last: boolean) =>
+		Math.min(...counted.map(({ view }) => roomOf(view, maxChars, summary, last)));
 
-	for (const [at, chunk] of chunks.entries()) {
-		const last = at === chunks.length - 1;
+	let summary = previous;
+	let rest = turns;
+	for (;;) {
+		// Every counted route holds an empty slot, so the rest runs out on a last piece.
+		const last = slotLength(rest) <= roomFor(summary, true);
+		const cut = last ? { chunk: rest, rest: "" } : chunkAt(rest, roomFor(summary, false));
+		rest = cut.rest;
 		// A copy: the compaction model's tokenizer stays out of the run's estimate.
 		const asking = ask(
-			{ engine, scheduler, ids, estimator: estimator.copy() },
+			{ engine, scheduler, ids, sizer: sizer.copy() },
 			{
 				model,
 				...(effort === undefined ? {} : { effort }),
-				use: COMPACTION,
-				tag: onBehalfOf(d.tag, "summary"),
-				system: system(maxChars, last),
-				text: input(summary, chunk, last),
-				answer: answerOf(last),
+				...questionOf(maxChars, summary, orNone(cut.chunk), last),
 				signal,
 				...(ready === undefined ? {} : { ready }),
 				...(live === undefined ? {} : { live }),
@@ -290,7 +284,6 @@ export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Sum
 		}
 		summary = capSummaryToBudget(text, maxChars);
 	}
-	throw new Error("A summary had no turns.");
 }
 
 /** A call the engine may run again, held to its tool's schema as it is now. */
@@ -361,7 +354,7 @@ async function restoredReads(
 	/** What stays in view. It decides what a host's read answers. */
 	seen: VisibleFile[],
 ): Promise<{ restored: RestoredRead[]; left: Read[]; failure?: { error: unknown } }> {
-	const { estimator } = p;
+	const { sizer } = p;
 	const restored: RestoredRead[] = [];
 	const left: Read[] = [];
 	if (reads.length > 0) {
@@ -379,8 +372,8 @@ async function restoredReads(
 		const room = Math.max(
 			0,
 			(index < pinned
-				? estimator.charsOf(Math.floor(restoreTokens * PINNED_SHARE))
-				: estimator.charsOf(restoreTokens) - historyChars(readTurns(restored))) -
+				? sizer.charsOf(Math.floor(restoreTokens * PINNED_SHARE))
+				: sizer.charsOf(restoreTokens) - historyChars(readTurns(restored))) -
 				tool.length -
 				argumentsText.length,
 		);
@@ -413,7 +406,7 @@ async function restoredReads(
 			isError: result.isError,
 			...(effect === undefined ? {} : { effect }),
 		};
-		const over = estimator.estimate(historyChars(readTurns([...restored, read]))) > restoreTokens;
+		const over = sizer.estimate(historyChars(readTurns([...restored, read]))) > restoreTokens;
 		if (over || shown === 0) left.push(asking);
 		else restored.push(read);
 	}
@@ -444,7 +437,7 @@ async function compact(
 	budget: Budget,
 	tools: ReadonlyMap<string, Tool>,
 ): Promise<RunEnded | undefined> {
-	const { runId, ids, scheduler, estimator, signal } = p;
+	const { runId, ids, scheduler, sizer, signal } = p;
 	const head = history.head === undefined ? {} : { after: history.head };
 	const dropped = async () => {
 		await p.land({ kind: "rotation", id: ids.newId(), runId, at: scheduler.nowMs(), covers, ...head });
@@ -472,7 +465,7 @@ async function compact(
 				scheduler,
 				ids,
 				tag: p.options.tag,
-				estimator,
+				sizer,
 				signal,
 				ready: () => p.quiet(() => {}),
 				live: (frame) => {
@@ -543,28 +536,28 @@ export async function fittedHistory(
 	run: RunRoute,
 	candidates: Candidates,
 	tools: ReadonlyMap<string, Tool>,
-	/** Characters of the system prompt and the tool list. */
-	fixedChars: number,
+	/** The system prompt, the tool list and the answer schema. */
+	fixed: Measured,
 	/** Whether to shed passing reminders at a cold point. */
 	cold: boolean,
 ): Promise<Fitted> {
-	const { runId, estimator } = p;
+	const { runId, sizer } = p;
 	const { thread, history } = await p.quiet(() => ({ thread: p.thread(), history: historyOf(p.thread(), cold) }));
 	const { runs, covers, restored, summary } = history;
 	const sized = run.sizing(candidates);
 	// A window the top alone overflows sizes nothing; the request check leaves its route out.
-	const [first, ...more] = sized.filter(({ view }) => fitsWindow(view, estimator.estimate(fixedChars)));
+	const [first, ...more] = sized.filter(({ view }) => sizer.fits(view, fixed));
 	// No history fits where the top alone does not: end before paying to shrink it.
 	if (first === undefined) return { ended: await endedAs(p, tooLong(candidates[0])) };
 	const view = tightest([first, ...more]);
 	const budget = budgetOf(view);
-	const floatingChars = estimator.charsOf(floatingTokensOf(budget));
+	const floatingChars = sizer.charsOf(floatingTokensOf(budget));
 	const carried =
 		(summary === undefined || summary.text.length === 0 ? 0 : historySummary({ summary: summary.text }).length) +
 		historyChars(readTurns(restored)) +
-		Math.max(0, fixedChars - estimator.charsOf(fixedTokensOf(view))) +
+		Math.max(0, fixed.chars - sizer.charsOf(fixedTokensOf(view))) +
 		floatingChars;
-	const plan = planRotation(runs, budget, estimator, runId, covers.elided, carried);
+	const plan = planRotation(runs, budget, sizer, runId, covers.elided, carried);
 	const next = mergeCoverage(covers, plan, runs, runId);
 	if (sameCoverage(covers, next)) return { history, floatingChars };
 	if (plan.summarize.length > 0) {

@@ -27,7 +27,7 @@ import { VisibleFile } from "@nyaaai/contract/shapes/history";
 import { ModelUse } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
 import { Reminder } from "@nyaaai/contract/shapes/reminder";
-import { Effort, HeaderList } from "@nyaaai/contract/shapes/step";
+import { ApiFamily, Effort, HeaderList } from "@nyaaai/contract/shapes/step";
 import { CallEffect, Slots, Thread } from "@nyaaai/contract/shapes/thread";
 import { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { ToolFailure } from "@nyaaai/contract/shapes/tool";
@@ -65,6 +65,10 @@ const SCRIPTED = {
 	promptLimits: z.record(z.string(), z.int()).exactOptional(),
 	/** Each price tier's first prompt token, keyed as `promptLimits`; a keyed model is priced. */
 	promptTiers: z.record(z.string(), z.array(z.int())).exactOptional(),
+	/** Most tokens a reply may hold, keyed as `promptLimits`. */
+	outputLimits: z.record(z.string(), z.int()).exactOptional(),
+	/** Each binding's API family, keyed as `promptLimits`; unkeyed bindings speak Chat. */
+	apis: z.record(z.string(), ApiFamily).exactOptional(),
 	/** Network replies in order. */
 	exchanges: z.array(ConversationReply),
 };
@@ -244,7 +248,8 @@ function exchangeOf(held: z.infer<typeof ConversationReply>): ScriptedExchange {
 	};
 }
 
-function scriptedEngine(
+/** An engine over the scripted network, which tells `sent` of each request body. */
+export function scriptedEngine(
 	held: z.infer<typeof Scripted>,
 	scheduler: FakeScheduler,
 	sent: (url: string, body: unknown) => void,
@@ -270,13 +275,7 @@ function scriptedEngine(
 		}),
 		zdrOnly: () => true,
 		ids: countedIds("gate-"),
-		kinds: stubbedKinds(
-			registry.rows,
-			() => ({ kind: "ok" }),
-			undefined,
-			new Map(Object.entries(held.promptLimits ?? {})),
-			new Map(Object.entries(held.promptTiers ?? {})),
-		),
+		kinds: stubbedKinds(registry.rows, () => ({ kind: "ok" }), undefined, held),
 	});
 	const close = () => {
 		engine.dispose();

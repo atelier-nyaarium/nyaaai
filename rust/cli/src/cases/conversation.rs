@@ -46,7 +46,7 @@ use nyaaai_testkit::scripted_ports::{
 };
 
 use super::catalog::convert;
-use super::engine::{Script, answer_of, rows_of, stubbed_kinds};
+use super::engine::{Hosted, Script, answer_of, rows_of, stubbed_kinds};
 use super::shapes::*;
 use super::thread::empty;
 
@@ -122,12 +122,6 @@ struct Watched {
 struct Scripted {
     engine: Arc<Engine>,
     played: Arc<ScriptedFetch>,
-}
-
-/// What the hosted catalogs say of each model's window: its limit, and its priced tiers.
-struct Windows {
-    limits: Record<i64>,
-    tiers: Record<Vec<i64>>,
 }
 
 ////////////////////////////////
@@ -693,7 +687,7 @@ impl Scripted {
         entries: &[ProviderEntry],
         keys: &Record<K>,
         rows: &[String],
-        windows: Windows,
+        hosted: Hosted,
         exchanges: &[ConversationReply],
         scheduler: &Arc<FakeScheduler>,
         sent: Sent,
@@ -709,7 +703,7 @@ impl Scripted {
         }
         let registry = Arc::new(ScriptedModelRegistry::empty());
         registry.set_rows(rows_of(rows)?);
-        let script = Script::new(&registry, windows.limits, windows.tiers);
+        let script = Script::new(&registry, hosted);
         let host = KindDeps {
             runtime: runtime(),
             fetch: Arc::new(Watched {
@@ -767,9 +761,11 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
         &input.entries,
         &input.keys,
         &input.rows,
-        Windows {
-            limits: input.prompt_limits.unwrap_or_default(),
-            tiers: input.prompt_tiers.unwrap_or_default(),
+        Hosted {
+            prompt_limits: input.prompt_limits.unwrap_or_default(),
+            prompt_tiers: input.prompt_tiers.unwrap_or_default(),
+            output_limits: input.output_limits.unwrap_or_default(),
+            apis: input.apis.unwrap_or_default(),
         },
         &input.exchanges,
         &scheduler,
@@ -781,7 +777,7 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
             engine: Arc::clone(&scripted.engine) as Arc<dyn ConversationEngine>,
             scheduler,
             ids: Arc::new(CountedIds::new(&input.id_prefix)),
-            estimator: None,
+            sizer: None,
         },
         Question {
             model: question.model,
@@ -870,9 +866,11 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         &input.entries,
         &input.keys,
         &input.rows,
-        Windows {
-            limits: input.prompt_limits.clone().unwrap_or_default(),
-            tiers: input.prompt_tiers.clone().unwrap_or_default(),
+        Hosted {
+            prompt_limits: input.prompt_limits.clone().unwrap_or_default(),
+            prompt_tiers: input.prompt_tiers.clone().unwrap_or_default(),
+            output_limits: input.output_limits.clone().unwrap_or_default(),
+            apis: input.apis.clone().unwrap_or_default(),
         },
         &input.exchanges,
         &scheduler,

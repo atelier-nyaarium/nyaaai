@@ -70,6 +70,7 @@ const OrModel = () =>
 		pricing: OrPricing().nullable(),
 		reasoning: z.object({ supported_efforts: z.array(z.string()).nullable() }).nullable(),
 		supported_parameters: z.array(z.string()).nullable(),
+		top_provider: z.object({ max_completion_tokens: z.number().nullable() }).nullable(),
 	});
 
 const OrEndpoint = () =>
@@ -79,6 +80,7 @@ const OrEndpoint = () =>
 		provider_name: z.string().nullable(),
 		context_length: z.number().nullable(),
 		max_prompt_tokens: z.number().nullable(),
+		max_completion_tokens: z.number().nullable(),
 		supported_parameters: z.array(z.string()).nullable(),
 		pricing: OrPricing().nullable(),
 	});
@@ -363,6 +365,7 @@ export const catalog = caseGroup("catalog", {
 						provider_name: null,
 						context_length: null,
 						max_prompt_tokens: null,
+						max_completion_tokens: null,
 						supported_parameters: host.params,
 						pricing: null,
 					}));

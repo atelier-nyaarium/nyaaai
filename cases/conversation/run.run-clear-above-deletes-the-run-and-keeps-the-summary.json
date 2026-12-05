@@ -286,7 +286,8 @@
 								"additionalProperties": false
 							}
 						}
-					}
+					},
+					"max_tokens": 32000
 				}
 			},
 			{
@@ -478,7 +479,8 @@
 								}
 							}
 						}
-					]
+					],
+					"max_tokens": 250
 				}
 			},
 			{

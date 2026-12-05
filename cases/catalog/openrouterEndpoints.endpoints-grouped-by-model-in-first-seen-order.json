@@ -39,6 +39,7 @@
 						"provider_name": null,
 						"context_length": null,
 						"max_prompt_tokens": null,
+						"max_completion_tokens": null,
 						"supported_parameters": null,
 						"pricing": null
 					},
@@ -48,6 +49,7 @@
 						"provider_name": null,
 						"context_length": null,
 						"max_prompt_tokens": null,
+						"max_completion_tokens": null,
 						"supported_parameters": null,
 						"pricing": null
 					}
@@ -62,6 +64,7 @@
 						"provider_name": null,
 						"context_length": null,
 						"max_prompt_tokens": null,
+						"max_completion_tokens": null,
 						"supported_parameters": null,
 						"pricing": null
 					},
@@ -71,6 +74,7 @@
 						"provider_name": null,
 						"context_length": null,
 						"max_prompt_tokens": null,
+						"max_completion_tokens": null,
 						"supported_parameters": null,
 						"pricing": null
 					}

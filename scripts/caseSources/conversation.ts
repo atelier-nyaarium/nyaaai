@@ -3,7 +3,7 @@
 import type { CaseSource } from "../caseAdapter";
 import { caseOf } from "./catalogKit";
 import { call, finish, type Json, text } from "./codecFixtures";
-import { A, KEY, LUNA, START, sse, USAGE } from "./lifecycleKit";
+import { A, GO, KEY, LUNA, START, sse, USAGE } from "./lifecycleKit";
 import { ran } from "./threadKit";
 import { DONE_TEXT, frame } from "./transportKit";
 
@@ -70,6 +70,12 @@ const VERDICT = {
 const GOOD = '{"good":true,"why":"Short."}';
 const BAD = '{"good":"yes"}';
 
+/** Its reply reserve is a quarter of it. */
+const QUARTERED = 4000;
+
+/** What OpenCode bills from its plan. */
+const BILLED = { cost: 0.001, opencode: { billing_source: "go" } };
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -83,6 +89,51 @@ export const calls = (...each: Array<[string, string]>): Json =>
 	]);
 
 const ends = (reason: string): Json => sse([frame(text("Part of")), frame(finish(reason, USAGE)), DONE_TEXT]);
+
+/** An SSE frame whose `event:` line names its type too. */
+const typed = (type: string, fields: Json = {}): string =>
+	`event: ${type}\ndata: ${JSON.stringify({ type, ...fields })}\n\n`;
+
+/** "Yes." in each API family's stream. */
+const YES_IN: Array<[family: string, reply: Json]> = [
+	["chat-completions", sse([frame(text("Yes.")), frame(finish("stop", { ...USAGE, ...BILLED })), DONE_TEXT])],
+	[
+		"responses",
+		sse([
+			typed("response.output_text.delta", { item_id: "msg_1", delta: "Yes." }),
+			typed("response.completed", {
+				response: {
+					id: "resp_1",
+					status: "completed",
+					usage: { input_tokens: 100, output_tokens: 10, ...BILLED },
+				},
+			}),
+		]),
+	],
+	[
+		"messages",
+		sse([
+			typed("message_start", {
+				message: { id: "msg_1", type: "message", role: "assistant", content: [], usage: { input_tokens: 100 } },
+			}),
+			typed("content_block_start", { index: 0, content_block: { type: "text", text: "" } }),
+			typed("content_block_delta", { index: 0, delta: { type: "text_delta", text: "Yes." } }),
+			typed("content_block_stop", { index: 0 }),
+			typed("message_delta", { delta: { stop_reason: "end_turn" }, usage: { output_tokens: 10, ...BILLED } }),
+			typed("message_stop"),
+		]),
+	],
+	[
+		"generate-content",
+		sse([
+			frame({
+				candidates: [{ content: { role: "model", parts: [{ text: "Yes." }] }, finishReason: "STOP" }],
+				usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 10, ...BILLED },
+				responseId: "resp_1",
+			}),
+		]),
+	],
+];
 
 export const ok = (result: string): Json => ({ kind: "value", value: result });
 
@@ -405,4 +456,22 @@ export const conversationCases: CaseSource[] = [
 	ask("ask-an-answer-in-its-shape", { exchanges: [says(GOOD)] }, { answer: VERDICT }),
 	ask("ask-an-answer-never-in-its-shape", { exchanges: [says(BAD), says(BAD), says(BAD)] }, { answer: VERDICT }),
 	ask("ask-a-plain-question", { exchanges: [says("Yes.")] }, {}),
+	ask(
+		"ask-the-reply-reserve-stops-at-the-models-output-limit",
+		{ outputLimits: { [LUNA]: 500 }, exchanges: [says("Yes.")] },
+		{},
+	),
+	...YES_IN.map(([family, reply]) =>
+		ask(
+			`ask-${family}-sends-the-reply-reserve-as-its-max-tokens`,
+			{
+				entries: [GO],
+				keys: { go: KEY },
+				promptLimits: { [LUNA]: QUARTERED },
+				apis: { [LUNA]: family },
+				exchanges: [reply],
+			},
+			{},
+		),
+	),
 ];

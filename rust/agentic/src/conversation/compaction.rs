@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use nyaaai_contract::cancel::CancelToken;
-use nyaaai_contract::json::{Value, canonical_json, parse_json, stringify_json};
+use nyaaai_contract::json::{Value, canonical_json, parse_json};
 use nyaaai_contract::shapes::conversation::{
     AnswerSpec, CompactionModel, ConversationRefusal, LiveFrame, LiveFrameToolCancelled,
     PromptSection, ToolCall,
@@ -28,24 +28,23 @@ use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::text::{head_of, text_length, trim_text};
 
 use super::answer::unfenced;
-use super::ask::{AskDeps, Live, Question, ask};
+use super::ask::{AskDeps, Live, Question, ask, question_parts};
 use super::budget::{
-    Budget, SizedView, TokenEstimator, budget_of, fits_window, fixed_tokens_of, floating_tokens_of,
-    history_chars, tightest, window_of,
+    Budget, Measured, RequestSizer, SizedView, budget_of, fixed_tokens_of, floating_tokens_of,
+    history_chars, limit_of, tightest,
 };
 use super::conversation::{ConversationError, ConversationHost, Ready, Refused, RunPort};
 use super::port::{RunEnded, STOPPED, asked, ended, ended_as, refused};
 use super::results::cut_answer;
 use super::rotation::{
-    PlanCover, Rotation, cap_summary_to_budget, chunks_of, merge_coverage, plan_rotation,
+    PlanCover, Rotation, cap_summary_to_budget, chunk_at, merge_coverage, plan_rotation,
     same_coverage,
 };
 use super::tools::{CheckedInput, Listed, checked_input};
 use crate::lifecycle::lifecycle::{Ended, RunRoute, empty_notice, too_long, too_long_notice};
 use crate::models::uses::COMPACTION;
 use crate::prompts::{
-    RESULT_ELIDED, SUMMARY_RESTORE, history_summary, not_restored, prompt_section, summary_input,
-    summary_system,
+    RESULT_ELIDED, SUMMARY_RESTORE, history_summary, not_restored, summary_input, summary_system,
 };
 use crate::provider::resolver::{Planned, Resolved};
 use crate::thread::branch::{BranchInit, branch_of};
@@ -65,7 +64,7 @@ pub struct SummaryDeps {
     pub ask: AskDeps,
     /// The conversation's.
     pub tag: CallTag,
-    pub estimator: TokenEstimator,
+    pub sizer: RequestSizer,
     pub signal: CancelToken,
     /// Ready when the asker is at rest. Every request waits for it.
     pub ready: Option<Ready>,
@@ -273,6 +272,19 @@ fn or_none(text: &str) -> &str {
     if text.is_empty() { NONE } else { text }
 }
 
+/// The most a slot holding `text` sends.
+fn slot_length(text: &str) -> usize {
+    text_length(text).max(text_length(NONE))
+}
+
+/// Spaces after `text` up to `length` units.
+fn padded(text: &str, length: usize) -> String {
+    format!(
+        "{text}{}",
+        " ".repeat(length.saturating_sub(text_length(text)))
+    )
+}
+
 /// The view with the smallest pool.
 pub(super) fn tightest_of(run: &RunRoute, candidates: &[Resolved]) -> Option<SizedView> {
     let mut sized: Vec<SizedView> = run
@@ -353,6 +365,9 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
         Some(Planned::Routes(routes)) => routes,
     };
 
+    let Some(first) = routes.candidates.first() else {
+        return SummaryEnd::Threw("A summary had no route.".into());
+    };
     let candidates = work
         .candidates
         .iter()
@@ -360,94 +375,96 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
         .map(|(at, text)| format!("{}. {text}", at + 1))
         .collect::<Vec<_>>()
         .join("\n");
-    let system = |max_chars: usize, last: bool| {
-        let mut sections = vec![PromptSection {
+    let tag = on_behalf_of(&d.tag, "summary");
+    // One piece's question. Empty `turns` leaves its slot empty.
+    let question_of = |max_chars: usize, summary: &str, turns: &str, last: bool| {
+        let restores = last && !candidates.is_empty();
+        let mut system = vec![PromptSection {
             title: "Summary".to_owned(),
             body: summary_system(&max_chars.to_string()),
         }];
-        if last && !candidates.is_empty() {
-            sections.push(PromptSection {
+        if restores {
+            system.push(PromptSection {
                 title: "Restore".to_owned(),
                 body: SUMMARY_RESTORE.to_owned(),
             });
         }
-        sections
-    };
-    let input = |summary: &str, turns: &str, last: bool| {
         let offered = if last { candidates.as_str() } else { "" };
-        summary_input(or_none(summary), or_none(turns), or_none(offered))
-    };
-
-    let answer_of = |last: bool| {
-        if last && !candidates.is_empty() {
+        let answer = if restores {
             &*SUMMARY_AND_READS
         } else {
             &*SUMMARY
-        }
-    };
-
-    let mut summary = work.previous.unwrap_or_default().to_owned();
-    // A route's summary length, and the turns its window holds beside what every piece sends, as the request check counts it.
-    let piece_of = |view: Option<&SizedView>| {
-        let window = window_of(view);
-        let max_chars =
-            d.estimator
-                .chars_of(work.summary_tokens.min(window.output_tokens)) as usize;
-        let around = system(max_chars, true)
-            .iter()
-            .map(|section| text_length(&prompt_section(&section.title, &section.body)))
-            .sum::<usize>()
-            + text_length(&input("", "", true))
-            + text_length(&stringify_json(&Value::Object(
-                answer_of(true).schema.clone(),
-            )))
-            + text_length(&summary).max(max_chars);
-        (
-            max_chars,
-            d.estimator.chars_of(window.prompt_tokens) - around as f64,
-        )
-    };
-    let turns = turns_text(work.runs, work.elided);
-    let turns_length = text_length(&turns);
-    // A piece shorter than the summary it asks for is no progress, unless the turns need no split.
-    let pieces: Vec<(usize, f64)> = engine
-        .begin()
-        .sizing(&routes.candidates)
-        .into_iter()
-        .map(|route| piece_of(Some(&SizedView::from(&route.view))))
-        .filter(|(max_chars, size)| *size >= (*max_chars).min(turns_length).max(1) as f64)
-        .collect();
-    if pieces.is_empty()
-        && let Some(first) = routes.candidates.first()
-    {
-        return SummaryEnd::Failed(Box::new(too_long_notice(first)));
-    }
-    // Every route that counts carries every piece, and has room for every summary.
-    let (max_chars, size) = pieces
-        .into_iter()
-        .reduce(|(least, smallest), (max_chars, size)| (least.min(max_chars), smallest.min(size)))
-        .unwrap_or_else(|| piece_of(None));
-    let chunks = chunks_of(&turns, size);
-
-    for (at, chunk) in chunks.iter().enumerate() {
-        let last = at == chunks.len() - 1;
-        let answer = answer_of(last);
-        let question = Question {
+        };
+        Question {
             model: model.clone(),
             effort: work.model.effort,
             use_: COMPACTION.clone(),
-            tag: on_behalf_of(&d.tag, "summary"),
-            system: system(max_chars, last),
-            text: input(&summary, chunk, last),
+            tag: tag.clone(),
+            system,
+            text: summary_input(or_none(summary), turns, or_none(offered)),
             answer: Some(AnswerSpec::clone(answer)),
             deadline_ms: None,
             signal: Some(d.signal.clone()),
             ready: d.ready.clone(),
             live: d.live.clone(),
+        }
+    };
+    // The turns a piece may hold on a route, beside its summary.
+    let room_of = |view: &SizedView, max_chars: usize, summary: &str, last: bool| {
+        let parts = question_parts(&question_of(max_chars, summary, "", last));
+        d.sizer.room(Some(view), parts.parts())
+    };
+
+    let previous = work.previous.unwrap_or_default();
+    let turns = trim_text(&turns_text(work.runs, work.elided)).to_owned();
+    let turns_length = text_length(&turns);
+    // A route counts when a piece beside the longest summary outgrows the summary it asks for, or holds every turn, and holds an empty slot.
+    let counted: Vec<(SizedView, usize)> = engine
+        .begin()
+        .sizing(&routes.candidates)
+        .into_iter()
+        .map(|route| {
+            let view = SizedView::from(&route.view);
+            let output_tokens = limit_of(Some(&view)).output_tokens;
+            let cap = d.sizer.chars_of(work.summary_tokens.min(output_tokens)) as usize;
+            (view, cap)
+        })
+        .filter(|(view, cap)| {
+            room_of(
+                view,
+                *cap,
+                &padded(previous, (*cap).max(text_length(NONE))),
+                true,
+            ) >= (*cap).min(turns_length).max(text_length(NONE))
+        })
+        .collect();
+    // Every counted route carries every piece, and has room for every summary.
+    let Some(max_chars) = counted.iter().map(|(_, cap)| *cap).min() else {
+        return SummaryEnd::Failed(Box::new(too_long_notice(first)));
+    };
+    let room_for = |summary: &str, last: bool| {
+        counted
+            .iter()
+            .map(|(view, _)| room_of(view, max_chars, summary, last))
+            .min()
+            .unwrap_or_default()
+    };
+
+    let mut summary = previous.to_owned();
+    let mut rest = turns.as_str();
+    loop {
+        // Every counted route holds an empty slot, so the rest runs out on a last piece.
+        let last = slot_length(rest) <= room_for(&summary, true);
+        let (chunk, after) = if last {
+            (rest, "")
+        } else {
+            chunk_at(rest, room_for(&summary, false) as f64)
         };
+        rest = after;
+        let question = question_of(max_chars, &summary, or_none(chunk), last);
         // A copy: the compaction model's tokenizer stays out of the run's estimate.
         let deps = AskDeps {
-            estimator: Some(d.estimator),
+            sizer: Some(d.sizer),
             ..d.ask.clone()
         };
         let answered = match ask(deps, question).await {
@@ -500,7 +517,6 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
         }
         summary = cap_summary_to_budget(&text, max_chars);
     }
-    SummaryEnd::Threw("A summary had no turns.".into())
 }
 
 /// A call the engine may run again, held to its tool's schema as it is now.
@@ -608,7 +624,7 @@ async fn restored_reads<'a>(
     // What stays in view. It decides what a host's read answers.
     seen: &[VisibleFile],
 ) -> Result<Restored<'a>, ConversationError> {
-    let estimator = p.estimator();
+    let sizer = p.sizer();
     let mut made = Restored {
         restored: Vec::new(),
         left: Vec::new(),
@@ -627,9 +643,9 @@ async fn restored_reads<'a>(
         let arguments = canonical_json(&read.input);
         // A pinned read gets its share of the budget; a picked one, what the budget has left. Each less its own call.
         let share = if index < pinned {
-            estimator.chars_of((restore_tokens * PINNED_SHARE).floor())
+            sizer.chars_of((restore_tokens * PINNED_SHARE).floor())
         } else {
-            estimator.chars_of(restore_tokens) - history_chars(&read_turns(&made.restored)) as f64
+            sizer.chars_of(restore_tokens) - history_chars(&read_turns(&made.restored)) as f64
         };
         let room = (share - text_length(&read.tool) as f64 - text_length(&arguments) as f64)
             .max(0.0) as u64;
@@ -681,7 +697,7 @@ async fn restored_reads<'a>(
             effect: answer.effect,
         });
         let chars = history_chars(&read_turns(&made.restored));
-        if estimator.estimate(chars as f64) > restore_tokens || shown == 0 {
+        if sizer.estimate(chars as f64) > restore_tokens || shown == 0 {
             made.restored.pop();
             made.left.push(read);
         }
@@ -890,12 +906,12 @@ pub async fn fitted_history(
     run: &RunRoute,
     candidates: &[Resolved],
     tools: &Listed,
-    // Characters of the system prompt and the tool list.
-    fixed_chars: usize,
+    // The system prompt, the tool list and the answer schema.
+    fixed: &Measured,
     // Apply cold-point reminder shedding.
     cold: bool,
 ) -> Result<Fitted, ConversationError> {
-    let estimator = p.estimator();
+    let sizer = p.sizer();
     let history = p.quiet(|| history_of(&p.thread(), cold)).await?;
     let sized: Vec<SizedView> = run
         .sizing(candidates)
@@ -903,10 +919,9 @@ pub async fn fitted_history(
         .map(|route| SizedView::from(&route.view))
         .collect();
     // A window the top alone overflows sizes nothing; the request check leaves its route out.
-    let top = estimator.estimate(fixed_chars as f64);
     let fits: Vec<&SizedView> = sized
         .iter()
-        .filter(|view| fits_window(Some(view), top))
+        .filter(|view| sizer.fits(Some(view), fixed))
         .collect();
     // No history fits where the top alone does not: end before paying to shrink it.
     if let (true, Some(first)) = (fits.is_empty(), candidates.first()) {
@@ -919,8 +934,8 @@ pub async fn fitted_history(
     };
     let view = tightest(&sizing).map(|at| sizing[at].clone());
     let budget = budget_of(view.as_ref());
-    let floating_chars = estimator.chars_of(floating_tokens_of(&budget));
-    let fixed = fixed_chars as f64 - estimator.chars_of(fixed_tokens_of(view.as_ref()));
+    let floating_chars = sizer.chars_of(floating_tokens_of(&budget));
+    let fixed = fixed.chars as f64 - sizer.chars_of(fixed_tokens_of(view.as_ref()));
     let summary = history
         .summary
         .as_ref()
@@ -933,7 +948,7 @@ pub async fn fitted_history(
     let plan = plan_rotation(
         &history.runs,
         &budget,
-        &estimator,
+        &sizer,
         p.run_id(),
         &history.covers.elided,
         carried,

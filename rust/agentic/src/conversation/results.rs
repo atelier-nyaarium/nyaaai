@@ -8,7 +8,7 @@ use nyaaai_contract::shapes::thread::CallEffect;
 use nyaaai_contract::shapes::thread_event::ThreadEventToolResult;
 use nyaaai_contract::text::{head_of, text_length};
 
-use super::budget::{Budget, TokenEstimator, budget_of};
+use super::budget::{Budget, RequestSizer, budget_of};
 use crate::prompts::result_cut;
 
 ////////////////////////////////
@@ -50,13 +50,13 @@ pub const RESULT_SHARE: f64 = 0.25;
 //  Functions & Helpers
 
 /// Characters one step's results may fill.
-pub fn step_share_of(budget: &Budget, estimator: &TokenEstimator) -> usize {
-    estimator.chars_of((budget.pool_tokens * RESULT_SHARE).floor()) as usize
+pub fn step_share_of(budget: &Budget, sizer: &RequestSizer) -> usize {
+    sizer.chars_of((budget.pool_tokens * RESULT_SHARE).floor()) as usize
 }
 
 /// The share of the default window: the room of a result whose model is unknown.
 pub fn result_ceiling() -> usize {
-    step_share_of(&budget_of(None), &TokenEstimator::new())
+    step_share_of(&budget_of(None), &RequestSizer::new())
 }
 
 /// The head that fits `room` with the marker after it; the marker alone when no head fits.

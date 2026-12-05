@@ -25,7 +25,7 @@ import { applyEvent, applyEvents } from "../thread/apply";
 import { branchOf } from "../thread/branch";
 import { clearable, NO_COVER, redoable, rewindable, uncompactable, workingRun } from "../thread/entries";
 import { answerProblems } from "./answer";
-import { TokenEstimator } from "./budget";
+import { RequestSizer } from "./budget";
 import { summaryThrough } from "./compaction";
 import { type Front, frontOf } from "./front";
 import type { RunEnded, RunPort } from "./port";
@@ -69,7 +69,7 @@ export interface ConversationDeps {
 	/** Resolves when whoever asks this conversation is at rest. Its run waits for that too. */
 	ready?: () => Promise<void>;
 	/** Sizes requests from here; learns into it. */
-	estimator?: TokenEstimator;
+	sizer?: RequestSizer;
 }
 
 export interface SendOptions {
@@ -122,7 +122,7 @@ const ASIDE: ReadonlySet<ThreadEvent["kind"]> = new Set(["usage", "titled", "con
 export class Conversation {
 	private thread: Thread;
 	private options: ConversationOptions;
-	private readonly estimator: TokenEstimator;
+	private readonly sizer: RequestSizer;
 	/** Let go as the item that ends it begins, as `compacting` is: a host that sees the end can act on it. */
 	private working: Working | undefined;
 	/** The compaction made between runs; `begun` once its summary is asked for. */
@@ -143,7 +143,7 @@ export class Conversation {
 	constructor(private readonly d: ConversationDeps) {
 		this.thread = d.thread;
 		this.options = d.options;
-		this.estimator = d.estimator ?? new TokenEstimator();
+		this.sizer = d.sizer ?? new RequestSizer();
 	}
 
 	/** The record as the events so far leave it. */
@@ -347,7 +347,7 @@ export class Conversation {
 		if (this.busy()) return { ok: false, refusal: "busy" };
 		this.unbroken();
 		const { engine, host, ids, scheduler } = this.d;
-		const { estimator, options } = this;
+		const { sizer, options } = this;
 		const stop = new AbortController();
 		const { signal } = stop;
 		const compacting = { stop, begun: false };
@@ -359,7 +359,7 @@ export class Conversation {
 			}
 			compacting.begun = true;
 			return summaryThrough(
-				{ engine, scheduler, ids, tag: options.tag, estimator, signal },
+				{ engine, scheduler, ids, tag: options.tag, sizer, signal },
 				{
 					thread: this.thread,
 					row,
@@ -446,7 +446,7 @@ export class Conversation {
 			},
 			ids,
 			scheduler,
-			estimator: this.estimator,
+			sizer: this.sizer,
 			runId: run.id,
 			signal,
 			ended: () => (run.stopped === "deadline" ? "deadline" : ended()),

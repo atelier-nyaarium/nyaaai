@@ -25,8 +25,8 @@ import { visibleFilesOf } from "../thread/effects";
 import { callKey, knownEntries, runOf } from "../thread/entries";
 import { historyOf, readTurns, turnsOf } from "../thread/fold";
 import { stepCost, wantsLongCache } from "../usage/cost";
-import { checkedAnswer } from "./answer";
-import { budgetOf, fitsWindow, promptChars, tightest, windowTokensOf } from "./budget";
+import { answerSchema, checkedAnswer } from "./answer";
+import { budgetOf, limitOf, type Measured, tightest } from "./budget";
 import { type Drift, drifted, driftOf, driftReminder, reloadAnswer, searchAnswer, staleRefusal } from "./catalog";
 import { type Fitted, fittedHistory } from "./compaction";
 import {
@@ -79,8 +79,6 @@ const NOT_RUN: ToolAnswer = { status: "cancelled", result: { text: notRun, isErr
 
 /** Corrections a run may spend on its answer. */
 const MAX_CORRECTIONS = 2;
-/** A refused request, as a share of the window: at the window itself it would read as a fit. */
-const REFUSED_SHARE = 1.1;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -405,8 +403,8 @@ async function frontedHistory(
 	fixed: { fingerprint: string; lifetimeMs: number },
 	schema: Pick<CanonicalRequest, "schema">,
 ): Promise<{ front: Front; fitted: Fitted }> {
-	const charsOf = (front: Front) =>
-		promptChars({ system: [...front.system], history: [], tools: [...front.tools], ...schema });
+	const fixedOf = (front: Front): Measured =>
+		p.sizer.measure({ system: [...front.system], history: [], tools: [...front.tools], ...schema });
 	const { record, shape } = await p.quiet(() => ({
 		record: frontRecord(p.thread()),
 		shape: historyShape(p.thread()),
@@ -424,12 +422,12 @@ async function frontedHistory(
 		reload: reloaded !== undefined,
 	});
 	let front = cold === undefined && held !== undefined && heldHash === record.standing?.hash ? held : live;
-	let fitted = await fittedHistory(p, run, candidates, front.listed, charsOf(front), cold !== undefined);
+	let fitted = await fittedHistory(p, run, candidates, front.listed, fixedOf(front), cold !== undefined);
 	if ("ended" in fitted) return { front, fitted };
 	if (cold === undefined && (await p.quiet(() => historyShape(p.thread()))) !== shape) {
 		cold = "rewritten";
 		front = live;
-		fitted = await fittedHistory(p, run, candidates, front.listed, charsOf(front), true);
+		fitted = await fittedHistory(p, run, candidates, front.listed, fixedOf(front), true);
 		if ("ended" in fitted) return { front, fitted };
 	}
 	p.fronts.hold(front, reloaded);
@@ -455,7 +453,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		const own = runOf(thread, runId);
 		return { model: own?.model, session: thread.branchedFrom?.root ?? thread.id, effort: effortOf(own) };
 	});
-	const schema = p.answer === undefined ? {} : { schema: { name: p.answer.name, json: p.answer.schema } };
+	const schema = answerSchema(p.answer);
 	const cacheOf = (view: Resolved["view"]): CanonicalRequest["cache"] =>
 		options.uncached === true
 			? { kind: "none" }
@@ -527,19 +525,22 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 				model: route.binding.id,
 				...shared,
 				...(served === undefined ? {} : { effort: served }),
+				// The reserve the check held back.
+				maxTokens: limitOf(view).outputTokens,
 				cache: cacheOf(view),
 				session,
 				zdrOnly: route.zdrOnly,
 			};
 		};
 		// Checked whole, after state and rendering: a route it does not fit is left out.
-		const chars = promptChars(shared);
-		const tokens = p.estimator.estimate(chars);
-		const over = routes.candidates.filter((route) => !fitsWindow(route.view, tokens)).map(({ entry }) => entry.id);
+		const measured = p.sizer.measure(shared);
+		const over = routes.candidates
+			.filter((route) => !p.sizer.fits(route.view, measured))
+			.map(({ entry }) => entry.id);
 		// A rebuilt request no smaller than the refused one is not sent.
 		if (
 			refit !== undefined &&
-			chars >= refit.chars &&
+			measured.chars >= refit.chars &&
 			routes.candidates.some(({ entry }) => entry.id === refit?.entry)
 		)
 			over.push(refit.entry);
@@ -562,12 +563,12 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 			if (refit === undefined) taken--;
 			continue;
 		}
-		// The first refusal in a step teaches the estimator; a second leaves its route out.
+		// The first refusal in a step teaches the sizer; a second leaves its route out.
 		if (!streamed.ok && streamed.failure?.category === "contextLength" && streamed.route !== undefined) {
 			const { entry, view } = streamed.route;
-			if (refit === undefined) p.estimator.observe(chars, Math.ceil(windowTokensOf(view) * REFUSED_SHARE));
+			if (refit === undefined) p.sizer.refused(measured, view);
 			else out.add(entry.id);
-			refit = { stepId, attempts, chars, entry: entry.id };
+			refit = { stepId, attempts, chars: measured.chars, entry: entry.id };
 			continue;
 		}
 		if (!streamed.ok) return endedAs(p, streamed.outcome);
@@ -575,7 +576,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		refit = undefined;
 
 		const { value: result, route } = streamed;
-		if (result.usage !== undefined) p.estimator.observe(chars, result.usage.input);
+		if (result.usage !== undefined) p.sizer.observe(measured, result.usage.input);
 		const generation = result.serving.generationId;
 		await p.land({
 			kind: "stepEnded",
@@ -593,7 +594,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		if (result.finish === "length") return endedAs(p, notice("outputCut"));
 		if (result.finish === "content_filter") return endedAs(p, notice("refused", undefined, route));
 		const calls = replyCalls(result);
-		const share = stepShareOf(budgetOf(tightest(run.sizing(routes.candidates))), p.estimator);
+		const share = stepShareOf(budgetOf(tightest(run.sizing(routes.candidates))), p.sizer);
 		const ended = await runCalls(p, stepId, calls, listed, share);
 		if (ended.kind === "stopped") return STOPPED;
 		if (ended.kind === "parked") {

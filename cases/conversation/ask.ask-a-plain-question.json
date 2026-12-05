@@ -77,7 +77,8 @@
 					"zdr": true,
 					"data_collection": "deny",
 					"require_parameters": true
-				}
+				},
+				"max_tokens": 32000
 			}
 		],
 		"result": {

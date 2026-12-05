@@ -1,19 +1,32 @@
-// How much of a model's window a conversation's history may fill, and its size in characters.
+// How much of a model's window a request may fill, and whether one fits.
 
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { ModelView } from "@nyaaai/contract/shapes/model";
 import type { CanonicalRequest, Turn } from "@nyaaai/contract/shapes/step";
-import { tiersOf } from "../models/view";
+import { tiersOf, usableLimit } from "../models/view";
 
 ////////////////////////////////
 //  Interfaces & Types
 
 /** What sizing reads of a view. */
-export type SizedView = Pick<ModelView, "promptLimit" | "price">;
+export type SizedView = Pick<ModelView, "promptLimit" | "outputLimit" | "price">;
 
-export interface Window {
-	promptTokens: number;
+/** Every part of a request its size counts. */
+export type PromptParts = Pick<CanonicalRequest, "system" | "summary" | "history" | "state" | "tools" | "schema">;
+
+export interface Limit {
+	/** The reply's reserve. A request sends it as `maxTokens`. */
 	outputTokens: number;
+	/** What a request may hold. */
+	promptTokens: number;
+	/** `promptTokens`, stopped below the first priced tier. */
+	targetTokens: number;
+}
+
+/** A request's size, read once for every route. */
+export interface Measured {
+	chars: number;
+	tokens: number;
 }
 
 export interface Budget {
@@ -44,36 +57,38 @@ const KEEP_SHARE = 0.1;
 /** Per-request reminder token cap. */
 const FLOATING_TOKENS = 1000;
 const FLOATING_SHARE = 0.05;
+/** A refused request weighs this share of its window. */
+const REFUSED_SHARE = 1.1;
+/** Most characters a room steps down to undo rounding. */
+const ROUNDING_STEPS = 3;
 
 ////////////////////////////////
 //  Functions & Helpers
 
-export const windowTokensOf = (view: SizedView | undefined): number => view?.promptLimit ?? DEFAULT_WINDOW_TOKENS;
+const windowTokensOf = (view: SizedView | undefined): number => view?.promptLimit ?? DEFAULT_WINDOW_TOKENS;
 
 const reserved = (tokens: number, windowTokens: number): number =>
 	Math.min(tokens, Math.floor(windowTokens * RESERVE_SHARE));
 
-/** The prompt stops below the first priced tier. */
-export function windowOf(view: SizedView | undefined): Window {
+/** The reserve stops at what the model can write. */
+export function limitOf(view: SizedView | undefined): Limit {
 	const windowTokens = windowTokensOf(view);
-	const outputTokens = reserved(
-		windowTokens >= LARGE_WINDOW_TOKENS ? LARGE_OUTPUT_TOKENS : OUTPUT_TOKENS,
-		windowTokens,
+	const outputTokens = Math.min(
+		reserved(windowTokens >= LARGE_WINDOW_TOKENS ? LARGE_OUTPUT_TOKENS : OUTPUT_TOKENS, windowTokens),
+		usableLimit(view?.outputLimit) ?? Number.POSITIVE_INFINITY,
 	);
+	const promptTokens = windowTokens - outputTokens;
 	const tier = tiersOf(view)?.find((candidate) => candidate.minPromptTokens > 0)?.minPromptTokens;
-	return { promptTokens: Math.min(windowTokens - outputTokens, tier ?? Number.POSITIVE_INFINITY), outputTokens };
+	// A prompt of exactly a tier's first token is billed at that tier.
+	return { outputTokens, promptTokens, targetTokens: Math.min(promptTokens, (tier ?? Number.POSITIVE_INFINITY) - 1) };
 }
-
-/** A prompt of `tokens` leaves the window room for the reply. */
-export const fitsWindow = (view: SizedView | undefined, tokens: number): boolean =>
-	tokens + windowOf(view).outputTokens <= windowTokensOf(view);
 
 /** What the pool leaves for rules and tools. */
 export const fixedTokensOf = (view: SizedView | undefined): number => reserved(FIXED_TOKENS, windowTokensOf(view));
 
 export function budgetOf(view: SizedView | undefined): Budget {
-	const { promptTokens, outputTokens } = windowOf(view);
-	const poolTokens = Math.max(0, promptTokens - fixedTokensOf(view));
+	const { targetTokens, outputTokens } = limitOf(view);
+	const poolTokens = Math.max(0, targetTokens - fixedTokensOf(view));
 	return {
 		poolTokens,
 		keepTokens: Math.floor(poolTokens * KEEP_SHARE),
@@ -111,31 +126,58 @@ export function historyChars(turns: readonly Turn[]): number {
 	return chars;
 }
 
-/** What the estimator reads of a request. */
-export function promptChars(
-	request: Pick<CanonicalRequest, "system" | "summary" | "history" | "state" | "tools" | "schema">,
-): number {
+/** A text slot adds its length. */
+function promptChars(parts: PromptParts): number {
 	return (
-		stringifyJson(request.tools ?? []).length +
-		(request.schema === undefined ? 0 : stringifyJson(request.schema.json).length) +
-		request.system.reduce((sum, text) => sum + text.length, 0) +
-		(request.summary?.length ?? 0) +
-		(request.state?.length ?? 0) +
-		historyChars(request.history)
+		stringifyJson(parts.tools ?? []).length +
+		(parts.schema === undefined ? 0 : stringifyJson(parts.schema.json).length) +
+		parts.system.reduce((sum, text) => sum + text.length, 0) +
+		(parts.summary?.length ?? 0) +
+		(parts.state?.length ?? 0) +
+		historyChars(parts.history)
 	);
 }
 
 ////////////////////////////////
 //  Classes
 
-/** Characters per prompt token, from the last request a provider billed. */
-export class TokenEstimator {
+/** The one judge of whether a request fits a route. Its rate is characters per prompt token, from the last request a provider billed. */
+export class RequestSizer {
 	private charsPerToken = DEFAULT_CHARS_PER_TOKEN;
 
-	observe(chars: number, promptTokens: number): void {
-		if (chars > 0 && promptTokens > 0) this.charsPerToken = chars / promptTokens;
+	measure(parts: PromptParts): Measured {
+		const chars = promptChars(parts);
+		return { chars, tokens: this.estimate(chars) };
 	}
 
+	/** The request leaves the window its reply reserve. */
+	fits(view: SizedView | undefined, measured: Measured): boolean {
+		return measured.tokens <= limitOf(view).promptTokens;
+	}
+
+	/** The longest text one empty slot of `around` may take, below the first priced tier. */
+	room(view: SizedView | undefined, around: PromptParts): number {
+		const { targetTokens } = limitOf(view);
+		const base = promptChars(around);
+		let chars = this.charsOf(targetTokens) - base;
+		// Rounding may pass the target by a character or two.
+		for (let step = 0; step < ROUNDING_STEPS && chars > 0 && this.estimate(base + chars) > targetTokens; step++)
+			chars--;
+		return chars > 0 && this.estimate(base + chars) <= targetTokens ? chars : 0;
+	}
+
+	/** Learns from a whole billed token or more. */
+	observe(measured: Measured, inputTokens: number): void {
+		if (measured.chars > 0 && Number.isFinite(inputTokens) && inputTokens >= 1)
+			this.charsPerToken = measured.chars / inputTokens;
+	}
+
+	/** A route refused the request as too long. */
+	refused(measured: Measured, view: SizedView | undefined): void {
+		this.observe(measured, Math.ceil(windowTokensOf(view) * REFUSED_SHARE));
+	}
+
+	/** For a share of a pool. A request is judged by `fits`. */
 	estimate(chars: number): number {
 		return Math.ceil(chars / this.charsPerToken);
 	}
@@ -145,8 +187,8 @@ export class TokenEstimator {
 	}
 
 	/** Learns apart from this one. */
-	copy(): TokenEstimator {
-		const made = new TokenEstimator();
+	copy(): RequestSizer {
+		const made = new RequestSizer();
 		made.charsPerToken = this.charsPerToken;
 		return made;
 	}

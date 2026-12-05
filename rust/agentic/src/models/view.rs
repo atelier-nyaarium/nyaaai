@@ -43,7 +43,7 @@ pub fn tiers_of(view: Option<&ModelView>) -> Option<&[PriceTier]> {
 }
 
 /// A whole limit, capped at the largest safe integer; none if not finite or below one.
-fn usable_limit(limit: f64) -> Option<i64> {
+pub fn usable_limit(limit: f64) -> Option<i64> {
     (limit.is_finite() && limit >= 1.0).then(|| limit.floor().min(9_007_199_254_740_991.0) as i64)
 }
 

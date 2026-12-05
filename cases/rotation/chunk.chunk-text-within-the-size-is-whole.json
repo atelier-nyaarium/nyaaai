@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.chunk",
+	"name": "chunk-text-within-the-size-is-whole",
+	"input": {
+		"text": "abcd",
+		"maxChars": 4
+	},
+	"expected": {
+		"chunk": "abcd",
+		"rest": ""
+	}
+}

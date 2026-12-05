@@ -34,6 +34,9 @@
 							"low",
 							"high"
 						]
+					},
+					"top_provider": {
+						"max_completion_tokens": 16000
 					}
 				}
 			]
@@ -70,7 +73,10 @@
 						"high"
 					]
 				},
-				"supported_parameters": null
+				"supported_parameters": null,
+				"top_provider": {
+					"max_completion_tokens": 16000
+				}
 			}
 		]
 	}

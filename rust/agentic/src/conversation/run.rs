@@ -35,10 +35,8 @@ use nyaaai_contract::shapes::thread_event::{
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::text::{text_length, trim_text};
 
-use super::answer::checked_answer;
-use super::budget::{
-    PromptParts, SizedView, budget_of, fits_window, prompt_chars, window_tokens_of,
-};
+use super::answer::{answer_schema, checked_answer};
+use super::budget::{PromptParts, SizedView, budget_of, limit_of};
 use super::catalog::{
     Drift, drift_of, drift_reminder, drifted, reload_answer, search_answer, stale_refusal,
 };
@@ -117,8 +115,6 @@ struct Refit {
 
 /// Corrections one run may ask for.
 const MAX_CORRECTIONS: u32 = 2;
-/// A refused request, as a share of the window: at the window itself it would read as a fit.
-const REFUSED_SHARE: f64 = 1.1;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -220,8 +216,8 @@ async fn fronted_history(
     fixed: &Fixed,
     schema: Option<&CanonicalRequestSchema>,
 ) -> Result<(Arc<Front>, Fitted), ConversationError> {
-    let chars_of = |front: &Front| {
-        prompt_chars(PromptParts {
+    let fixed_of = |front: &Front| {
+        p.sizer().measure(PromptParts {
             system: &front.system,
             summary: None,
             history: &[],
@@ -260,14 +256,14 @@ async fn fronted_history(
     };
     let shed = cold.is_some();
     let mut fitted =
-        fitted_history(p, run, candidates, &front.listed, chars_of(&front), shed).await?;
+        fitted_history(p, run, candidates, &front.listed, &fixed_of(&front), shed).await?;
     if matches!(fitted, Fitted::Ended(_)) {
         return Ok((front, fitted));
     }
     if cold.is_none() && p.quiet(|| history_shape(&p.thread(), None)).await? != shape {
         cold = Some(ColdReason::Rewritten);
         front = live;
-        fitted = fitted_history(p, run, candidates, &front.listed, chars_of(&front), true).await?;
+        fitted = fitted_history(p, run, candidates, &front.listed, &fixed_of(&front), true).await?;
         if matches!(fitted, Fitted::Ended(_)) {
             return Ok((front, fitted));
         }
@@ -303,7 +299,8 @@ fn request_of(p: &RunPort, shared: &Shared, route: &Resolved) -> CanonicalReques
         schema: shared.schema.clone(),
         effort,
         cache: cache_of(p, route),
-        max_tokens: None,
+        // The reserve the check held back.
+        max_tokens: Some(limit_of(Some(&SizedView::from(view))).output_tokens as i64),
         session: shared.session.clone(),
         zdr_only: route.zdr_only(),
     }
@@ -912,10 +909,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             (model, session, own.and_then(effort_of))
         })
         .await?;
-    let schema = p.answer().map(|answer| CanonicalRequestSchema {
-        name: answer.name.clone(),
-        json: answer.schema.clone(),
-    });
+    let schema = answer_schema(p.answer());
     let run = p.engine().begin();
     let mut steps = p.quiet(|| steps_of(&p.thread(), &run_id)).await?;
     let mut taken: u64 = 0;
@@ -1016,7 +1010,8 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             effort,
         };
         // Checked whole, after state and rendering: a route it does not fit is left out.
-        let chars = prompt_chars(PromptParts {
+        let sizer = p.sizer();
+        let measured = sizer.measure(PromptParts {
             system: &shared.system,
             summary: shared.summary.as_deref(),
             history: &shared.history,
@@ -1024,16 +1019,15 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             tools: shared.tools.as_deref(),
             schema: shared.schema.as_ref().map(|schema| &schema.json),
         });
-        let tokens = p.estimator().estimate(chars as f64);
         let mut over: Vec<String> = routes
             .candidates
             .iter()
-            .filter(|route| !fits_window(Some(&SizedView::from(&route.view)), tokens))
+            .filter(|route| !sizer.fits(Some(&SizedView::from(&route.view)), &measured))
             .map(|route| route.entry.id.clone())
             .collect();
         // A rebuilt request no smaller than the refused one is not sent.
         if let Some(held) = &refit
-            && chars >= held.chars
+            && measured.chars >= held.chars
             && routes
                 .candidates
                 .iter()
@@ -1081,18 +1075,17 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                     }
                     continue;
                 }
-                // The first refusal in a step teaches the estimator; a second leaves its route out.
+                // The first refusal in a step teaches the sizer; a second leaves its route out.
                 if let (Some(FailureCategory::ContextLength), Some(route)) = (category, route) {
                     if refit.is_none() {
-                        let window = window_tokens_of(Some(&SizedView::from(&route.view)));
-                        p.observe(chars as f64, (window * REFUSED_SHARE).ceil());
+                        p.refused(&measured, Some(&SizedView::from(&route.view)));
                     } else {
                         out.insert(route.entry.id.clone());
                     }
                     refit = Some(Refit {
                         step_id,
                         state,
-                        chars,
+                        chars: measured.chars,
                         entry: route.entry.id.clone(),
                     });
                     continue;
@@ -1104,7 +1097,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         refit = None;
 
         if let Some(usage) = &result.usage {
-            p.observe(chars as f64, usage.input);
+            p.observe(&measured, usage.input);
         }
         p.land(ThreadEvent::StepEnded(ThreadEventStepEnded {
             id: step_id.clone(),
@@ -1132,7 +1125,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         let calls = reply_calls(&result);
         let share = step_share_of(
             &budget_of(tightest_of(&run, &routes.candidates).as_ref()),
-            &p.estimator(),
+            &p.sizer(),
         );
         match run_calls(p, &step_id, &calls, &front.listed, share).await? {
             CallsEnded::Ran => {}

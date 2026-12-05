@@ -11,7 +11,7 @@ use nyaaai_contract::text::{
     trim_text,
 };
 
-use super::budget::{Budget, TokenEstimator, history_chars};
+use super::budget::{Budget, RequestSizer, history_chars};
 use crate::thread::effects::stale_reads;
 use crate::thread::entries::call_key;
 use crate::thread::fold::{message_text, step_turn, turns_of};
@@ -187,7 +187,7 @@ fn unique_by<T, K: Hash + Eq>(
 pub fn plan_rotation(
     runs: &[HistoryRun],
     budget: &Budget,
-    estimator: &TokenEstimator,
+    sizer: &RequestSizer,
     current: &str,
     locked: &[String],
     carried_chars: f64,
@@ -195,7 +195,7 @@ pub fn plan_rotation(
     let mut elide = unique_strings(locked.iter().cloned());
     let locked_keys: HashSet<String> = elide.iter().cloned().collect();
     let full_size: i64 = runs.iter().map(|run| run_chars(run, &locked_keys)).sum();
-    if estimator.estimate(full_size as f64 + carried_chars) <= budget.pool_tokens {
+    if sizer.estimate(full_size as f64 + carried_chars) <= budget.pool_tokens {
         return Rotation {
             summarize: Vec::new(),
             keep: runs.to_vec(),
@@ -206,7 +206,7 @@ pub fn plan_rotation(
         };
     }
 
-    let fits = |chars: i64| estimator.estimate(chars as f64) <= budget.keep_tokens;
+    let fits = |chars: i64| sizer.estimate(chars as f64) <= budget.keep_tokens;
     for key in stale_reads(runs, &locked_keys, Some(current)) {
         if !locked_keys.contains(&key) {
             elide.push(key);
@@ -409,29 +409,23 @@ fn hard_cut(text: &str, at: usize) -> usize {
     if cut > 0 { cut } else { cut_after(text, at) }
 }
 
-/// Prefers breaks past half the size. No empty chunk but for empty text.
-pub fn chunks_of(text: &str, max_chars: f64) -> Vec<String> {
+/// The head of `text`, at most `max_chars`, and what follows. Prefers a break past half the size.
+pub fn chunk_at(text: &str, max_chars: f64) -> (&str, &str) {
     let size = 1f64.max(max_chars.floor());
+    if text_length(text) as f64 <= size {
+        return (text, "");
+    }
+    // Below the length, so whole.
+    let limit = size as usize;
     let half = size / 2.0;
-    let mut chunks = Vec::new();
-    let mut rest = text;
-    while text_length(rest) as f64 > size {
-        // Below the length, so whole.
-        let limit = size as usize;
-        let past_half = |found: Option<usize>| found.filter(|at| *at as f64 >= half);
-        let at = past_half(last_index_of_text(rest, "\n\n", limit))
-            .or_else(|| past_half(last_index_of_text(rest, "\n", limit)))
-            .unwrap_or_else(|| hard_cut(rest, limit));
-        let chunk = without_trailing_breaks(slice_text(rest, 0, at));
-        if !chunk.is_empty() {
-            chunks.push(chunk.to_owned());
-        }
-        rest = without_leading_breaks(slice_text(rest, at, usize::MAX));
-    }
-    if !rest.is_empty() || chunks.is_empty() {
-        chunks.push(rest.to_owned());
-    }
-    chunks
+    let past_half = |found: Option<usize>| found.filter(|at| *at as f64 >= half);
+    let at = past_half(last_index_of_text(text, "\n\n", limit))
+        .or_else(|| past_half(last_index_of_text(text, "\n", limit)))
+        .unwrap_or_else(|| hard_cut(text, limit));
+    (
+        without_trailing_breaks(slice_text(text, 0, at)),
+        without_leading_breaks(slice_text(text, at, usize::MAX)),
+    )
 }
 
 fn end_trimmed(text: &str) -> &str {

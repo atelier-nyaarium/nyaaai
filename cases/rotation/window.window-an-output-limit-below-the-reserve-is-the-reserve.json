@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.window",
+	"name": "window-an-output-limit-below-the-reserve-is-the-reserve",
+	"input": {
+		"views": [
+			{
+				"promptLimit": 128000,
+				"outputLimit": 500
+			}
+		]
+	},
+	"expected": {
+		"windows": [
+			{
+				"outputTokens": 500,
+				"promptTokens": 127500,
+				"targetTokens": 127500,
+				"budget": {
+					"poolTokens": 95500,
+					"keepTokens": 9550,
+					"summaryTokens": 500,
+					"restoreTokens": 9550
+				},
+				"floatingTokens": 1000
+			}
+		],
+		"tightest": 0
+	}
+}

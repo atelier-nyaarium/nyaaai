@@ -8,7 +8,7 @@ import type { Thread, TurnEndEntry, TurnOutcome } from "@nyaaai/contract/shapes/
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { Scheduler } from "@nyaaai/contract/time";
 import type { Ended } from "../lifecycle/lifecycle";
-import type { TokenEstimator } from "./budget";
+import type { RequestSizer } from "./budget";
 import type { ConversationEngine, ConversationHost } from "./conversation";
 import type { Front } from "./front";
 
@@ -38,8 +38,8 @@ export interface RunPort {
 	ids: Ids;
 	/** Stamps events. */
 	scheduler: Scheduler;
-	/** Characters per token, from the steps so far. */
-	estimator: TokenEstimator;
+	/** Judges every request's fit. Learns from the steps so far. */
+	sizer: RequestSizer;
 	runId: string;
 	/** Aborted at a stop or the run's deadline. */
 	signal: AbortSignal;

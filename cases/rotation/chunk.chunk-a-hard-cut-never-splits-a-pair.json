@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.chunk",
+	"name": "chunk-a-hard-cut-never-splits-a-pair",
+	"input": {
+		"text": "😀😀😀",
+		"maxChars": 1
+	},
+	"expected": {
+		"chunk": "😀",
+		"rest": "😀😀"
+	}
+}

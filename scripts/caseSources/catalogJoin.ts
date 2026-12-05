@@ -339,6 +339,19 @@ export const catalogJoinCases: CaseSource[] = [
 		data: [host({ tag: "a" })],
 	}),
 	join("join-no-limit-anywhere", [LUNA], listing(one({})), { data: [host({ tag: "a" })] }),
+	join(
+		"join-output-limit-smallest-of-the-hosts-that-give-one",
+		[LUNA],
+		listing(one({ supported_parameters: ["tools", "reasoning"], top_provider: { max_completion_tokens: 3000 } })),
+		{
+			data: [
+				host({ tag: "a", max_completion_tokens: 8000 }),
+				host({ tag: "b", max_completion_tokens: 12_000 }),
+				host({ tag: "c" }),
+			],
+		},
+		[pass("chat", true), pass("chat", false)],
+	),
 	join("join-price-ranges-over-hosts", [LUNA], listing(one({ pricing: PRICES })), {
 		data: [
 			host({ tag: "a", pricing: { prompt: "0.000003", completion: "0.000004" } }),

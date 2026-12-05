@@ -13,8 +13,9 @@
 	"expected": {
 		"windows": [
 			{
-				"promptTokens": 867999,
 				"outputTokens": 32000,
+				"promptTokens": 867999,
+				"targetTokens": 867999,
 				"budget": {
 					"poolTokens": 835999,
 					"keepTokens": 83599,

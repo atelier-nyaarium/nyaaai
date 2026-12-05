@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "rotation.chunk",
+	"name": "chunk-a-hard-cut-when-no-break-is-past-half",
+	"input": {
+		"text": "a\n\nbbbbbbbbbbbb",
+		"maxChars": 8
+	},
+	"expected": {
+		"chunk": "a\n\nbbbbb",
+		"rest": "bbbbbbb"
+	}
+}

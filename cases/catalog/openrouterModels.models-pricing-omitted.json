@@ -21,7 +21,10 @@
 					"supported_parameters": [
 						"tools",
 						"reasoning"
-					]
+					],
+					"top_provider": {
+						"max_completion_tokens": 16000
+					}
 				}
 			]
 		}
@@ -44,7 +47,10 @@
 				"supported_parameters": [
 					"tools",
 					"reasoning"
-				]
+				],
+				"top_provider": {
+					"max_completion_tokens": 16000
+				}
 			}
 		]
 	}

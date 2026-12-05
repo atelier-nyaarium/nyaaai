@@ -22,7 +22,7 @@ use crate::kinds::join::join_settled;
 use crate::kinds::readers::{
     data_list, field_of, fields_of, number_field, object_field, text_field, texts_field,
 };
-use crate::models::view::unknown_view;
+use crate::models::view::{unknown_view, usable_limit};
 use crate::provider::kind::CatalogDeps;
 use crate::transport::{KeyAuth, Transport, TransportError};
 
@@ -71,6 +71,13 @@ pub struct ModelEntry {
     pub pricing: Option<Pricing>,
     pub reasoning: Option<ReasoningEntry>,
     pub supported_parameters: Option<Vec<String>>,
+    /// The listing's own host.
+    pub top_provider: Option<TopProvider>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopProvider {
+    pub max_completion_tokens: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,6 +87,7 @@ pub struct Endpoint {
     pub provider_name: Option<String>,
     pub context_length: Option<f64>,
     pub max_prompt_tokens: Option<f64>,
+    pub max_completion_tokens: Option<f64>,
     pub supported_parameters: Option<Vec<String>>,
     pub pricing: Option<Pricing>,
 }
@@ -335,6 +343,7 @@ pub fn parse_model(item: &Value) -> Option<ModelEntry> {
     let fields = fields_of(item)?;
     let id = text_field(fields, "id")?.to_owned();
     let reasoning = object_field(fields, "reasoning");
+    let top = object_field(fields, "top_provider");
     Some(ModelEntry {
         id,
         name: text_of(fields, "name"),
@@ -346,6 +355,9 @@ pub fn parse_model(item: &Value) -> Option<ModelEntry> {
             supported_efforts: texts_field(held, "supported_efforts"),
         }),
         supported_parameters: texts_field(fields, "supported_parameters"),
+        top_provider: top.map(|held| TopProvider {
+            max_completion_tokens: number_field(held, "max_completion_tokens"),
+        }),
     })
 }
 
@@ -359,6 +371,7 @@ pub fn parse_endpoint(item: &Value) -> Option<Endpoint> {
         provider_name: text_of(fields, "provider_name"),
         context_length: number_field(fields, "context_length"),
         max_prompt_tokens: number_field(fields, "max_prompt_tokens"),
+        max_completion_tokens: number_field(fields, "max_completion_tokens"),
         supported_parameters: texts_field(fields, "supported_parameters"),
         pricing: pricing_of(fields, "pricing"),
     })
@@ -451,6 +464,10 @@ fn listed_host(entry: &ModelEntry) -> Endpoint {
         provider_name: None,
         context_length: entry.context_length,
         max_prompt_tokens: None,
+        max_completion_tokens: entry
+            .top_provider
+            .as_ref()
+            .and_then(|top| top.max_completion_tokens),
         supported_parameters: entry.supported_parameters.clone(),
         pricing: entry.pricing.clone(),
     }
@@ -554,6 +571,12 @@ fn join_row(
                 .or(entry.context_length)
         })
         .collect();
+    // A host with no usable completion limit adds none.
+    let outputs: Vec<f64> = held
+        .iter()
+        .filter_map(|host| host.max_completion_tokens.and_then(usable_limit))
+        .map(|limit| limit as f64)
+        .collect();
     let prompt = range_of(
         &held
             .iter()
@@ -590,6 +613,7 @@ fn join_row(
         toggle: None,
     });
     view.prompt_limit = limits.iter().copied().reduce(f64::min);
+    view.output_limit = outputs.iter().copied().reduce(f64::min);
     if let (Some(prompt), Some(completion)) = (prompt, completion) {
         view.price = Some(ModelViewPrice::Price(Price {
             prompt,

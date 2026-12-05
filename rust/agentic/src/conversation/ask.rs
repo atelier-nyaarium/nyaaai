@@ -12,17 +12,19 @@ use nyaaai_contract::shapes::conversation::{
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
 use nyaaai_contract::shapes::reminder::Reminder;
-use nyaaai_contract::shapes::step::Effort;
+use nyaaai_contract::shapes::step::{CanonicalRequestSchema, Effort, Turn, TurnUser};
 use nyaaai_contract::shapes::thread::Thread;
 use nyaaai_contract::shapes::thread_event::ThreadEvent;
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::time::Scheduler;
 
-use super::budget::TokenEstimator;
+use super::answer::answer_schema;
+use super::budget::{PromptParts, RequestSizer};
 use super::conversation::{
     ConversationDeps, ConversationEngine, ConversationError, ConversationHost, Ready, SendOptions,
     open_sized,
 };
+use super::front::system_of;
 use crate::thread::entries::empty_thread;
 
 ////////////////////////////////
@@ -34,7 +36,7 @@ pub struct AskDeps {
     pub scheduler: Arc<dyn Scheduler>,
     pub ids: Arc<dyn Ids + Send + Sync>,
     /// Sizes the question's requests; learns into it.
-    pub estimator: Option<TokenEstimator>,
+    pub sizer: Option<RequestSizer>,
 }
 
 /// Shown while a question works.
@@ -54,6 +56,27 @@ pub struct Question {
     /// Ready when the asker is at rest. Every request waits for it.
     pub ready: Option<Ready>,
     pub live: Option<Live>,
+}
+
+/// What a question's first request holds, as its run builds it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuestionParts {
+    pub system: Vec<String>,
+    pub history: Vec<Turn>,
+    pub schema: Option<CanonicalRequestSchema>,
+}
+
+impl QuestionParts {
+    pub fn parts(&self) -> PromptParts<'_> {
+        PromptParts {
+            system: &self.system,
+            summary: None,
+            history: &self.history,
+            state: None,
+            tools: None,
+            schema: self.schema.as_ref().map(|held| &held.json),
+        }
+    }
 }
 
 /// How a question ended.
@@ -108,6 +131,36 @@ impl ConversationHost for NoHost {
 ////////////////////////////////
 //  Functions & Helpers
 
+fn options_of(use_: ModelUse, tag: CallTag, system: Vec<PromptSection>) -> ConversationOptions {
+    ConversationOptions {
+        use_,
+        tag,
+        sections: Some(Vec::new()),
+        rules: system,
+        pinned: None,
+        reminders: None,
+        tools: Vec::new(),
+        step_cap: None,
+        uncached: Some(()),
+    }
+}
+
+/// What a question's first request holds, as its run builds it.
+pub fn question_parts(question: &Question) -> QuestionParts {
+    let options = options_of(
+        question.use_.clone(),
+        question.tag.clone(),
+        question.system.clone(),
+    );
+    QuestionParts {
+        system: system_of(&options),
+        history: vec![Turn::User(TurnUser {
+            text: question.text.clone(),
+        })],
+        schema: answer_schema(question.answer.as_ref()),
+    }
+}
+
 /// How it ended, and the record, which holds what every attempt cost.
 pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, ConversationError> {
     let thread = empty_thread(
@@ -116,7 +169,7 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
         Some(question.model),
         question.effort.map(|effort| effort.as_str().to_owned()),
     );
-    let estimator = deps.estimator.unwrap_or_default();
+    let sizer = deps.sizer.unwrap_or_default();
     let talk = open_sized(
         ConversationDeps {
             engine: deps.engine,
@@ -126,20 +179,10 @@ pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, Conversatio
             scheduler: deps.scheduler,
             ids: deps.ids,
             thread,
-            options: ConversationOptions {
-                use_: question.use_,
-                tag: question.tag,
-                sections: Some(Vec::new()),
-                rules: question.system,
-                pinned: None,
-                reminders: None,
-                tools: Vec::new(),
-                step_cap: None,
-                uncached: Some(()),
-            },
+            options: options_of(question.use_, question.tag, question.system),
             ready: question.ready,
         },
-        estimator,
+        sizer,
     );
     let asked = talk.clone();
     let stop: CancelListener = Arc::new(move || asked.interrupt(StopReason::Person));

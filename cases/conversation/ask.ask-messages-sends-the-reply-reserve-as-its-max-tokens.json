@@ -1,0 +1,175 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.ask",
+	"name": "ask-messages-sends-the-reply-reserve-as-its-max-tokens",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "go",
+				"kind": "opencode",
+				"plan": "go",
+				"label": "Go"
+			}
+		],
+		"keys": {
+			"go": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"usage\":{\"input_tokens\":100}}}\n\n",
+					"event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n",
+					"event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Yes.\"}}\n\n",
+					"event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n",
+					"event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":10,\"cost\":0.001,\"opencode\":{\"billing_source\":\"go\"}}}\n\n",
+					"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+				]
+			}
+		],
+		"idPrefix": "x",
+		"question": {
+			"model": "openai/gpt-6-luna",
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"system": [
+				{
+					"title": "Role",
+					"body": "You judge files."
+				}
+			],
+			"text": "Is it good?"
+		},
+		"promptLimits": {
+			"openai/gpt-6-luna": 4000
+		},
+		"apis": {
+			"openai/gpt-6-luna": "messages"
+		}
+	},
+	"expected": {
+		"requests": [
+			{
+				"model": "gpt-6-luna",
+				"max_tokens": 1000,
+				"system": [
+					{
+						"type": "text",
+						"text": "# Role\n\nYou judge files."
+					}
+				],
+				"messages": [
+					{
+						"role": "user",
+						"content": [
+							{
+								"type": "text",
+								"text": "Is it good?"
+							}
+						]
+					}
+				],
+				"stream": true
+			}
+		],
+		"result": {
+			"runId": "x2",
+			"outcome": "done",
+			"finish": "stop"
+		},
+		"thread": {
+			"version": 2,
+			"id": "x1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 1794052800000,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "x2",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x2",
+					"text": "Is it good?",
+					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x2",
+					"front": "3cfb6ef6a9ded204",
+					"fixed": "6dcbb834e0fc59a1",
+					"history": "1f4ab69024a92fff",
+					"lifetimeMs": 3600000
+				},
+				{
+					"kind": "step",
+					"id": "x2.1",
+					"at": 1794052800000,
+					"runId": "x2",
+					"producer": {
+						"entry": "go",
+						"label": "Go",
+						"kind": "opencode",
+						"plan": "go",
+						"model": "gpt-6-luna"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Yes."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "msg_1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x5",
+					"at": 1794052800000,
+					"runId": "x2",
+					"outcome": "done"
+				}
+			]
+		}
+	}
+}

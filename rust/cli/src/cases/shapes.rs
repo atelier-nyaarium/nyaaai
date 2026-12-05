@@ -21291,6 +21291,7 @@ pub struct CatalogOpenrouterModelsResultModelsItem {
     pub pricing: Option<CatalogOpenrouterModelsResultModelsItemPricing>,
     pub reasoning: Option<CatalogOpenrouterModelsResultModelsItemReasoning>,
     pub supported_parameters: Option<Vec<String>>,
+    pub top_provider: Option<CatalogOpenrouterModelsResultModelsItemTopProvider>,
 }
 
 impl Shape for CatalogOpenrouterModelsResultModelsItem {
@@ -21327,6 +21328,13 @@ impl Shape for CatalogOpenrouterModelsResultModelsItem {
             shape::required(object, "supported_parameters", at, |value, at| {
                 shape::nullable(value, at, |value, at| shape::list(value, at, shape::text))
             })?;
+        let top_provider = shape::required(object, "top_provider", at, |value, at| {
+            shape::nullable(
+                value,
+                at,
+                CatalogOpenrouterModelsResultModelsItemTopProvider::decode_at,
+            )
+        })?;
         Ok(Self {
             id,
             name,
@@ -21336,6 +21344,7 @@ impl Shape for CatalogOpenrouterModelsResultModelsItem {
             pricing,
             reasoning,
             supported_parameters,
+            top_provider,
         })
     }
 
@@ -21385,6 +21394,12 @@ impl Shape for CatalogOpenrouterModelsResultModelsItem {
                 .map_or(Value::Null, |held| {
                     Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect())
                 }),
+        );
+        object.insert(
+            "top_provider",
+            self.top_provider
+                .as_ref()
+                .map_or(Value::Null, |held| held.encode()),
         );
         Value::Object(object)
     }
@@ -21465,6 +21480,35 @@ impl Shape for CatalogOpenrouterModelsResultModelsItemReasoning {
             self.supported_efforts.as_ref().map_or(Value::Null, |held| {
                 Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect())
             }),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CatalogOpenrouterModelsResultModelsItemTopProvider {
+    pub max_completion_tokens: Option<f64>,
+}
+
+impl Shape for CatalogOpenrouterModelsResultModelsItemTopProvider {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let max_completion_tokens =
+            shape::required(object, "max_completion_tokens", at, |value, at| {
+                shape::nullable(value, at, shape::number)
+            })?;
+        Ok(Self {
+            max_completion_tokens,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "max_completion_tokens",
+            self.max_completion_tokens
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held)),
         );
         Value::Object(object)
     }
@@ -21600,6 +21644,7 @@ pub struct CatalogOpenrouterEndpointsResultEndpointsItemHostsItem {
     pub provider_name: Option<String>,
     pub context_length: Option<f64>,
     pub max_prompt_tokens: Option<f64>,
+    pub max_completion_tokens: Option<f64>,
     pub supported_parameters: Option<Vec<String>>,
     pub pricing: Option<CatalogOpenrouterEndpointsResultEndpointsItemHostsItemPricing>,
 }
@@ -21620,6 +21665,10 @@ impl Shape for CatalogOpenrouterEndpointsResultEndpointsItemHostsItem {
         let max_prompt_tokens = shape::required(object, "max_prompt_tokens", at, |value, at| {
             shape::nullable(value, at, shape::number)
         })?;
+        let max_completion_tokens =
+            shape::required(object, "max_completion_tokens", at, |value, at| {
+                shape::nullable(value, at, shape::number)
+            })?;
         let supported_parameters =
             shape::required(object, "supported_parameters", at, |value, at| {
                 shape::nullable(value, at, |value, at| shape::list(value, at, shape::text))
@@ -21637,6 +21686,7 @@ impl Shape for CatalogOpenrouterEndpointsResultEndpointsItemHostsItem {
             provider_name,
             context_length,
             max_prompt_tokens,
+            max_completion_tokens,
             supported_parameters,
             pricing,
         })
@@ -21666,6 +21716,12 @@ impl Shape for CatalogOpenrouterEndpointsResultEndpointsItemHostsItem {
         object.insert(
             "max_prompt_tokens",
             self.max_prompt_tokens
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held)),
+        );
+        object.insert(
+            "max_completion_tokens",
+            self.max_completion_tokens
                 .as_ref()
                 .map_or(Value::Null, |held| Value::Number(*held)),
         );
@@ -49902,6 +49958,8 @@ pub struct ConversationRunInput {
     pub rows: Vec<String>,
     pub prompt_limits: Option<Record<i64>>,
     pub prompt_tiers: Option<Record<Vec<i64>>>,
+    pub output_limits: Option<Record<i64>>,
+    pub apis: Option<Record<nyaaai_contract::shapes::step::ApiFamily>>,
     pub exchanges: Vec<ConversationReply>,
     pub thread: ConversationRunInputThread,
     pub options: nyaaai_contract::shapes::conversation::ConversationOptions,
@@ -49937,6 +49995,16 @@ impl Shape for ConversationRunInput {
                 shape::list(value, at, shape::integer)
             })
         })?;
+        let output_limits = shape::optional(object, "outputLimits", at, |value, at| {
+            shape::record(value, at, shape::integer)
+        })?;
+        let apis = shape::optional(object, "apis", at, |value, at| {
+            shape::record(
+                value,
+                at,
+                nyaaai_contract::shapes::step::ApiFamily::decode_at,
+            )
+        })?;
         let exchanges = shape::required(object, "exchanges", at, |value, at| {
             shape::list(value, at, ConversationReply::decode_at)
         })?;
@@ -49965,6 +50033,8 @@ impl Shape for ConversationRunInput {
             rows,
             prompt_limits,
             prompt_tiers,
+            output_limits,
+            apis,
             exchanges,
             thread,
             options,
@@ -50013,6 +50083,15 @@ impl Shape for ConversationRunInput {
                     )
                 }),
             );
+        }
+        if let Some(held) = &self.output_limits {
+            object.insert(
+                "outputLimits",
+                shape::record_value(held, |held| Value::Number(*held as f64)),
+            );
+        }
+        if let Some(held) = &self.apis {
+            object.insert("apis", shape::record_value(held, |held| held.encode()));
         }
         object.insert(
             "exchanges",
@@ -50486,6 +50565,8 @@ pub struct ConversationAskInput {
     pub rows: Vec<String>,
     pub prompt_limits: Option<Record<i64>>,
     pub prompt_tiers: Option<Record<Vec<i64>>>,
+    pub output_limits: Option<Record<i64>>,
+    pub apis: Option<Record<nyaaai_contract::shapes::step::ApiFamily>>,
     pub exchanges: Vec<ConversationReply>,
     pub id_prefix: String,
     pub question: ConversationAskInputQuestion,
@@ -50516,6 +50597,16 @@ impl Shape for ConversationAskInput {
                 shape::list(value, at, shape::integer)
             })
         })?;
+        let output_limits = shape::optional(object, "outputLimits", at, |value, at| {
+            shape::record(value, at, shape::integer)
+        })?;
+        let apis = shape::optional(object, "apis", at, |value, at| {
+            shape::record(
+                value,
+                at,
+                nyaaai_contract::shapes::step::ApiFamily::decode_at,
+            )
+        })?;
         let exchanges = shape::required(object, "exchanges", at, |value, at| {
             shape::list(value, at, ConversationReply::decode_at)
         })?;
@@ -50533,6 +50624,8 @@ impl Shape for ConversationAskInput {
             rows,
             prompt_limits,
             prompt_tiers,
+            output_limits,
+            apis,
             exchanges,
             id_prefix,
             question,
@@ -50576,6 +50669,15 @@ impl Shape for ConversationAskInput {
                     )
                 }),
             );
+        }
+        if let Some(held) = &self.output_limits {
+            object.insert(
+                "outputLimits",
+                shape::record_value(held, |held| Value::Number(*held as f64)),
+            );
+        }
+        if let Some(held) = &self.apis {
+            object.insert("apis", shape::record_value(held, |held| held.encode()));
         }
         object.insert(
             "exchanges",
@@ -52038,6 +52140,7 @@ impl Shape for RotationWindowInput {
 #[derive(Debug, Clone, PartialEq)]
 pub struct RotationWindowInputViewsItem {
     pub prompt_limit: Option<f64>,
+    pub output_limit: Option<f64>,
     pub price: Option<RotationWindowInputViewsItemPrice>,
 }
 
@@ -52045,6 +52148,7 @@ impl Shape for RotationWindowInputViewsItem {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let prompt_limit = shape::optional(object, "promptLimit", at, shape::number)?;
+        let output_limit = shape::optional(object, "outputLimit", at, shape::number)?;
         let price = shape::optional(
             object,
             "price",
@@ -52053,6 +52157,7 @@ impl Shape for RotationWindowInputViewsItem {
         )?;
         Ok(Self {
             prompt_limit,
+            output_limit,
             price,
         })
     }
@@ -52061,6 +52166,9 @@ impl Shape for RotationWindowInputViewsItem {
         let mut object = Object::new();
         if let Some(held) = &self.prompt_limit {
             object.insert("promptLimit", Value::Number(*held));
+        }
+        if let Some(held) = &self.output_limit {
+            object.insert("outputLimit", Value::Number(*held));
         }
         if let Some(held) = &self.price {
             object.insert("price", held.encode());
@@ -52135,8 +52243,9 @@ impl Shape for RotationWindowResult {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RotationWindowResultWindowsItem {
-    pub prompt_tokens: f64,
     pub output_tokens: f64,
+    pub prompt_tokens: f64,
+    pub target_tokens: f64,
     pub budget: RotationWindowResultWindowsItemBudget,
     pub floating_tokens: f64,
 }
@@ -52144,8 +52253,9 @@ pub struct RotationWindowResultWindowsItem {
 impl Shape for RotationWindowResultWindowsItem {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
-        let prompt_tokens = shape::required(object, "promptTokens", at, shape::number)?;
         let output_tokens = shape::required(object, "outputTokens", at, shape::number)?;
+        let prompt_tokens = shape::required(object, "promptTokens", at, shape::number)?;
+        let target_tokens = shape::required(object, "targetTokens", at, shape::number)?;
         let budget = shape::required(
             object,
             "budget",
@@ -52154,8 +52264,9 @@ impl Shape for RotationWindowResultWindowsItem {
         )?;
         let floating_tokens = shape::required(object, "floatingTokens", at, shape::number)?;
         Ok(Self {
-            prompt_tokens,
             output_tokens,
+            prompt_tokens,
+            target_tokens,
             budget,
             floating_tokens,
         })
@@ -52163,8 +52274,9 @@ impl Shape for RotationWindowResultWindowsItem {
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
-        object.insert("promptTokens", Value::Number(self.prompt_tokens));
         object.insert("outputTokens", Value::Number(self.output_tokens));
+        object.insert("promptTokens", Value::Number(self.prompt_tokens));
+        object.insert("targetTokens", Value::Number(self.target_tokens));
         object.insert("budget", self.budget.encode());
         object.insert("floatingTokens", Value::Number(self.floating_tokens));
         Value::Object(object)
@@ -52210,7 +52322,7 @@ impl Shape for RotationWindowResultWindowsItemBudget {
 pub struct RotationPlanInput {
     pub runs: Vec<nyaaai_contract::shapes::history::HistoryRun>,
     pub budget: RotationPlanInputBudget,
-    pub chars_per_token: Option<f64>,
+    pub chars_per_token: Option<u64>,
     pub current: String,
     pub locked: Option<Vec<String>>,
     pub carried: Option<f64>,
@@ -52228,7 +52340,9 @@ impl Shape for RotationPlanInput {
             )
         })?;
         let budget = shape::required(object, "budget", at, RotationPlanInputBudget::decode_at)?;
-        let chars_per_token = shape::optional(object, "charsPerToken", at, shape::number)?;
+        let chars_per_token = shape::optional(object, "charsPerToken", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
         let current = shape::required(object, "current", at, shape::text)?;
         let locked = shape::optional(object, "locked", at, |value, at| {
             shape::list(value, at, shape::text)
@@ -52259,7 +52373,7 @@ impl Shape for RotationPlanInput {
         );
         object.insert("budget", self.budget.encode());
         if let Some(held) = &self.chars_per_token {
-            object.insert("charsPerToken", Value::Number(*held));
+            object.insert("charsPerToken", Value::Number(*held as f64));
         }
         object.insert("current", Value::from(self.current.as_str()));
         if let Some(held) = &self.locked {
@@ -52494,12 +52608,12 @@ impl Shape for RotationSummaryCapResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct RotationChunksInput {
+pub struct RotationChunkInput {
     pub text: String,
     pub max_chars: f64,
 }
 
-impl Shape for RotationChunksInput {
+impl Shape for RotationChunkInput {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let text = shape::required(object, "text", at, shape::text)?;
@@ -52516,30 +52630,23 @@ impl Shape for RotationChunksInput {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct RotationChunksResult {
-    pub chunks: Vec<String>,
+pub struct RotationChunkResult {
+    pub chunk: String,
+    pub rest: String,
 }
 
-impl Shape for RotationChunksResult {
+impl Shape for RotationChunkResult {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
-        let chunks = shape::required(object, "chunks", at, |value, at| {
-            shape::list(value, at, shape::text)
-        })?;
-        Ok(Self { chunks })
+        let chunk = shape::required(object, "chunk", at, shape::text)?;
+        let rest = shape::required(object, "rest", at, shape::text)?;
+        Ok(Self { chunk, rest })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
-        object.insert(
-            "chunks",
-            Value::Array(
-                self.chunks
-                    .iter()
-                    .map(|held| Value::from(held.as_str()))
-                    .collect(),
-            ),
-        );
+        object.insert("chunk", Value::from(self.chunk.as_str()));
+        object.insert("rest", Value::from(self.rest.as_str()));
         Value::Object(object)
     }
 }

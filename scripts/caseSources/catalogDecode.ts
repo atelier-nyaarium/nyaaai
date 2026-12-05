@@ -33,6 +33,7 @@ const MODEL: Json = {
 	pricing: PRICING,
 	reasoning: { supported_efforts: ["low", "high"] },
 	supported_parameters: ["tools", "reasoning"],
+	top_provider: { max_completion_tokens: 16_000 },
 };
 
 const ENDPOINT: Json = {
@@ -41,6 +42,7 @@ const ENDPOINT: Json = {
 	provider_name: "Host A",
 	context_length: 128_000,
 	max_prompt_tokens: 100_000,
+	max_completion_tokens: 16_000,
 	supported_parameters: ["tools", "reasoning"],
 	pricing: PRICING,
 };
@@ -63,6 +65,8 @@ const MODEL_SITES: Site[] = [
 	{ path: ["reasoning"], holds: "object" },
 	{ path: ["reasoning", "supported_efforts"], holds: "list" },
 	{ path: ["supported_parameters"], holds: "list" },
+	{ path: ["top_provider"], holds: "object" },
+	{ path: ["top_provider", "max_completion_tokens"], holds: "number" },
 ];
 
 const ENDPOINT_SITES: Site[] = [
@@ -70,6 +74,7 @@ const ENDPOINT_SITES: Site[] = [
 	{ path: ["provider_name"], holds: "text" },
 	{ path: ["context_length"], holds: "number" },
 	{ path: ["max_prompt_tokens"], holds: "number" },
+	{ path: ["max_completion_tokens"], holds: "number" },
 	{ path: ["supported_parameters"], holds: "list" },
 	{ path: ["pricing"], holds: "object" },
 	{ path: ["pricing", "overrides"], holds: "list" },

@@ -34,7 +34,7 @@ use nyaaai_contract::shapes::provider::{
     Disposition, EntryFields, KeyState, KeyStateOk, Limits, ProviderEntry, ProviderKindName,
     ProviderPlan,
 };
-use nyaaai_contract::shapes::step::{Failure, NormalizedUsage, StepResult};
+use nyaaai_contract::shapes::step::{ApiFacts, ApiFamily, Failure, NormalizedUsage, StepResult};
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::time::Clock;
 use nyaaai_testkit::cases::{Outcome, block_on, runtime};
@@ -150,12 +150,22 @@ impl Fetch for Net {
 ////////////////////////////////
 //  The kinds
 
+/// What the hosted catalogs say of each model, by kind and row key ("opencode openai/gpt-6-luna"), else by row key.
+#[derive(Clone, Default)]
+pub(super) struct Hosted {
+    pub(super) prompt_limits: Record<i64>,
+    /// Each price tier's first prompt token; a keyed model is priced.
+    pub(super) prompt_tiers: Record<Vec<i64>>,
+    pub(super) output_limits: Record<i64>,
+    /// The binding's API family; a keyed model has bare facts.
+    pub(super) apis: Record<ApiFamily>,
+}
+
 /// Every bound row, served as it is; only servers named by URL are listed over the network.
 struct HostedCatalog {
     name: ProviderKindName,
     rows: Arc<ScriptedModelRegistry>,
-    prompt_limits: Record<i64>,
-    prompt_tiers: Record<Vec<i64>>,
+    hosted: Hosted,
 }
 
 /// One and two dollars a million tokens, in every tier.
@@ -190,19 +200,34 @@ impl EntryCatalog for HostedCatalog {
                 .iter()
                 .filter(|row| row.bindings.get(self.name.as_str()).is_some())
                 .map(|row| {
-                    let keyed = format!("{} {}", self.name.as_str(), row.key);
+                    let named = format!("{} {}", self.name.as_str(), row.key);
+                    let hosted = &self.hosted;
+                    let keyed = |of: &Record<i64>| {
+                        of.get(&named)
+                            .or_else(|| of.get(&row.key))
+                            .map(|held| *held as f64)
+                    };
                     ModelView {
                         status: ModelStatus::Ok,
-                        prompt_limit: self
-                            .prompt_limits
-                            .get(&keyed)
-                            .or_else(|| self.prompt_limits.get(&row.key))
-                            .map(|held| *held as f64),
-                        price: self
+                        prompt_limit: keyed(&hosted.prompt_limits),
+                        output_limit: keyed(&hosted.output_limits),
+                        price: hosted
                             .prompt_tiers
-                            .get(&keyed)
-                            .or_else(|| self.prompt_tiers.get(&row.key))
+                            .get(&named)
+                            .or_else(|| hosted.prompt_tiers.get(&row.key))
                             .map(|tiers| priced_at(tiers)),
+                        api: hosted
+                            .apis
+                            .get(&named)
+                            .or_else(|| hosted.apis.get(&row.key))
+                            .map(|family| ApiFacts {
+                                family: *family,
+                                structured: false,
+                                choice: Vec::new(),
+                                strict: false,
+                                reasoning: None,
+                                toggle: None,
+                            }),
                         ..unknown_view(row)
                     }
                 })
@@ -224,25 +249,17 @@ pub(super) struct Script {
     states: Mutex<HashMap<&'static str, KeyState>>,
     catalogs: Mutex<Vec<Arc<dyn EntryCatalog>>>,
     registry: Arc<ScriptedModelRegistry>,
-    /// By kind and row key, else by row key.
-    prompt_limits: Record<i64>,
-    /// Each price tier's first prompt token, keyed as `prompt_limits`.
-    prompt_tiers: Record<Vec<i64>>,
+    hosted: Hosted,
 }
 
 impl Script {
     /// Every check passes until told otherwise.
-    pub(super) fn new(
-        registry: &Arc<ScriptedModelRegistry>,
-        prompt_limits: Record<i64>,
-        prompt_tiers: Record<Vec<i64>>,
-    ) -> Arc<Self> {
+    pub(super) fn new(registry: &Arc<ScriptedModelRegistry>, hosted: Hosted) -> Arc<Self> {
         Arc::new(Self {
             states: Mutex::default(),
             catalogs: Mutex::default(),
             registry: Arc::clone(registry),
-            prompt_limits,
-            prompt_tiers,
+            hosted,
         })
     }
 }
@@ -339,8 +356,7 @@ impl ProviderKind for Kind {
             KindField::Key => Arc::new(HostedCatalog {
                 name: self.real.kind(),
                 rows: Arc::clone(&self.script.registry),
-                prompt_limits: self.script.prompt_limits.clone(),
-                prompt_tiers: self.script.prompt_tiers.clone(),
+                hosted: self.script.hosted.clone(),
             }),
         };
         locked(&self.script.catalogs).push(Arc::clone(&made));
@@ -532,7 +548,7 @@ async fn play(input: EngineRunInput) -> Outcome<EngineRunResult> {
         seen: Mutex::default(),
         hold: Mutex::default(),
     });
-    let script = Script::new(&registry, Record::default(), Record::default());
+    let script = Script::new(&registry, Hosted::default());
     let host = KindDeps {
         runtime: runtime(),
         fetch: net.clone(),

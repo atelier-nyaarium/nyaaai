@@ -20,8 +20,9 @@
 	"expected": {
 		"windows": [
 			{
-				"promptTokens": 936000,
 				"outputTokens": 64000,
+				"promptTokens": 936000,
+				"targetTokens": 936000,
 				"budget": {
 					"poolTokens": 904000,
 					"keepTokens": 90400,
@@ -31,8 +32,9 @@
 				"floatingTokens": 1000
 			},
 			{
-				"promptTokens": 24576,
 				"outputTokens": 8192,
+				"promptTokens": 24576,
+				"targetTokens": 24576,
 				"budget": {
 					"poolTokens": 16384,
 					"keepTokens": 1638,
@@ -42,8 +44,9 @@
 				"floatingTokens": 819
 			},
 			{
-				"promptTokens": 24576,
 				"outputTokens": 8192,
+				"promptTokens": 24576,
+				"targetTokens": 24576,
 				"budget": {
 					"poolTokens": 16384,
 					"keepTokens": 1638,
