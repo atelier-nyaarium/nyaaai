@@ -132,7 +132,8 @@ export class Conversation {
 	private broken: { error: unknown } | undefined;
 	/** Frozen at the last cold point. */
 	private front: Front | undefined;
-	private reloadAsked = false;
+	private reloads = 0;
+	private reloadsTaken = 0;
 
 	constructor(private readonly d: ConversationDeps) {
 		this.thread = d.thread;
@@ -151,7 +152,7 @@ export class Conversation {
 
 	/** Forces a new prefix on the next request. */
 	reload(): void {
-		this.reloadAsked = true;
+		this.reloads += 1;
 	}
 
 	/**
@@ -425,11 +426,11 @@ export class Conversation {
 			fronts: {
 				held: () => this.front,
 				live: () => frontOf(this.options),
-				hold: (front, reloaded) => {
+				hold: (front, seen) => {
 					this.front = front;
-					if (reloaded) this.reloadAsked = false;
+					if (seen !== undefined) this.reloadsTaken = seen;
 				},
-				reloading: () => this.reloadAsked,
+				reloading: () => (this.reloads === this.reloadsTaken ? undefined : this.reloads),
 			},
 			ids,
 			scheduler,

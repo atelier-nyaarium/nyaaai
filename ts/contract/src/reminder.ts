@@ -49,11 +49,11 @@ const isNameUnit = (unit: number) =>
 
 const lowered = (unit: number) => (unit >= 0x41 && unit <= 0x5a ? unit + 0x20 : unit);
 
-/** ASCII case is ignored. `word` is lowercase. */
-function startsWithWord(text: string, at: number, word: string): boolean {
-	if (at + word.length > text.length) return false;
-	for (let i = 0; i < word.length; i++) {
-		if (lowered(text.charCodeAt(at + i)) !== word.charCodeAt(i)) return false;
+/** ASCII case is ignored. `prefix` is lowercase. */
+function hasPrefixAt(text: string, at: number, prefix: string): boolean {
+	if (at + prefix.length > text.length) return false;
+	for (let i = 0; i < prefix.length; i++) {
+		if (lowered(text.charCodeAt(at + i)) !== prefix.charCodeAt(i)) return false;
 	}
 	return true;
 }
@@ -69,7 +69,7 @@ function guardedTagAt(text: string, at: number): boolean {
 	let i = skipSpaces(text, at);
 	if (text.charCodeAt(i) === 0x2f) i = skipSpaces(text, i + 1);
 	return GUARDED_TAGS.some((word) => {
-		if (!startsWithWord(text, i, word)) return false;
+		if (!hasPrefixAt(text, i, word)) return false;
 		const end = i + word.length;
 		return end >= text.length || !isNameUnit(text.charCodeAt(end));
 	});
@@ -106,7 +106,7 @@ export function collapsedLine(text: string): string {
 /** A data line cannot pass as the act or next line. */
 function dataLine(line: string): string {
 	const flat = neutralizeMarkup(collapsedLine(line));
-	return RESERVED_STARTS.some((start) => startsWithWord(flat, 0, start)) ? `data: ${flat}` : flat;
+	return RESERVED_STARTS.some((start) => hasPrefixAt(flat, 0, start)) ? `data: ${flat}` : flat;
 }
 
 /** Of items sharing a key, the last alone stays. */

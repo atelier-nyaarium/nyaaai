@@ -224,7 +224,7 @@ async fn fronted_history(
         fixed: &fixed.fingerprint,
         held: held_hash.as_deref(),
         live: &live_hash,
-        reload: reloaded,
+        reload: reloaded.is_some(),
     });
     let standing = record.standing.as_ref().map(|front| front.hash.as_str());
     let mut front = match held {

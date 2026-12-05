@@ -9,7 +9,7 @@ use std::error::Error;
 use std::fmt;
 use std::future::{Future, poll_fn};
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::{Context, Poll, Wake, Waker};
 
@@ -395,7 +395,8 @@ struct Inner {
     waiters: Arc<Waiters>,
     /// Frozen at the last cold point.
     front: Mutex<Option<Arc<Front>>>,
-    reload_asked: AtomicBool,
+    reloads: AtomicU64,
+    reloads_taken: AtomicU64,
 }
 
 ////////////////////////////////
@@ -925,17 +926,18 @@ impl RunPort {
         Arc::new(front_of(&locked(&self.inner.options)))
     }
 
-    /// Later reloads stay pending.
-    pub fn hold_front(&self, front: Arc<Front>, reloaded: bool) {
+    /// Takes reloads through `seen`.
+    pub fn hold_front(&self, front: Arc<Front>, seen: Option<u64>) {
         *locked(&self.inner.front) = Some(front);
-        if reloaded {
-            self.inner.reload_asked.store(false, Ordering::SeqCst);
+        if let Some(seen) = seen {
+            self.inner.reloads_taken.store(seen, Ordering::SeqCst);
         }
     }
 
-    /// Pending until a hold takes it.
-    pub fn reloading(&self) -> bool {
-        self.inner.reload_asked.load(Ordering::SeqCst)
+    /// Newest pending reload.
+    pub fn reloading(&self) -> Option<u64> {
+        let asked = self.inner.reloads.load(Ordering::SeqCst);
+        (asked != self.inner.reloads_taken.load(Ordering::SeqCst)).then_some(asked)
     }
 
     pub fn new_id(&self) -> String {
@@ -1163,7 +1165,8 @@ pub fn open(deps: ConversationDeps) -> Conversation {
             outbox: Mutex::new(Outbox::default()),
             waiters: Arc::new(Waiters::default()),
             front: Mutex::new(None),
-            reload_asked: AtomicBool::new(false),
+            reloads: AtomicU64::new(0),
+            reloads_taken: AtomicU64::new(0),
         }),
     }
 }
@@ -1181,7 +1184,7 @@ impl Conversation {
 
     /// Reload rebuilds the prefix from host options.
     pub fn reload(&self) {
-        self.inner.reload_asked.store(true, Ordering::SeqCst);
+        self.inner.reloads.fetch_add(1, Ordering::SeqCst);
     }
 
     /// Lands a host's own events, all or none. Between the engine's runs it takes whatever the

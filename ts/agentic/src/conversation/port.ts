@@ -21,10 +21,10 @@ export interface Fronts {
 	held(): Front | undefined;
 	/** From current conversation options. */
 	live(): Front;
-	/** Later reloads stay pending. */
-	hold(front: Front, reloaded: boolean): void;
-	/** Pending until a hold takes it. */
-	reloading(): boolean;
+	/** Takes reloads through `seen`. */
+	hold(front: Front, seen: number | undefined): void;
+	/** Newest pending reload. */
+	reloading(): number | undefined;
 }
 
 /** What a run reads and does through its conversation. */

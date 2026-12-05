@@ -59,11 +59,11 @@ fn is_name_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-'
 }
 
-/// ASCII case is ignored. `word` is lowercase.
-fn starts_with_word(bytes: &[u8], at: usize, word: &str) -> bool {
+/// ASCII case is ignored. `prefix` is lowercase.
+fn has_prefix_at(bytes: &[u8], at: usize, prefix: &str) -> bool {
     bytes
-        .get(at..at + word.len())
-        .is_some_and(|held| held.eq_ignore_ascii_case(word.as_bytes()))
+        .get(at..at + prefix.len())
+        .is_some_and(|held| held.eq_ignore_ascii_case(prefix.as_bytes()))
 }
 
 fn skip_spaces(bytes: &[u8], at: usize) -> usize {
@@ -81,7 +81,7 @@ fn guarded_tag_at(bytes: &[u8], at: usize) -> bool {
         index = skip_spaces(bytes, index + 1);
     }
     GUARDED_TAGS.iter().any(|word| {
-        starts_with_word(bytes, index, word)
+        has_prefix_at(bytes, index, word)
             && !bytes
                 .get(index + word.len())
                 .copied()
@@ -128,7 +128,7 @@ fn data_line(line: &str) -> String {
     let flat = neutralize_markup(&collapsed_line(line));
     if RESERVED_STARTS
         .iter()
-        .any(|start| starts_with_word(flat.as_bytes(), 0, start))
+        .any(|start| has_prefix_at(flat.as_bytes(), 0, start))
     {
         format!("data: {flat}")
     } else {

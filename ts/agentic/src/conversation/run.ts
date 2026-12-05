@@ -376,7 +376,7 @@ async function frontedHistory(
 		fixed: fixed.fingerprint,
 		held: heldHash,
 		live: frontFingerprint(live, fixed.fingerprint),
-		reload: reloaded,
+		reload: reloaded !== undefined,
 	});
 	let front = cold === undefined && held !== undefined && heldHash === record.standing?.hash ? held : live;
 	let fitted = await fittedHistory(p, run, candidates, front.listed, charsOf(front), cold !== undefined);
