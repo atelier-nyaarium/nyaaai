@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
 use nyaaai_process::paths;
-use nyaaai_testkit::cases::{CaseContext, Outcome, failed};
+use nyaaai_testkit::cases::{CaseContext, Outcome, TMP_MARK, failed};
 use nyaaai_testkit::tree::plant;
 
 use super::shapes::*;
@@ -42,4 +42,33 @@ pub fn is_inside(input: PathsIsInsideInput, context: &CaseContext) -> Outcome<Pa
         let _ = std::env::set_current_dir(started);
     }
     Ok(PathsIsInsideResult { results })
+}
+
+pub fn resolve_in(
+    input: PathsResolveInInput,
+    context: &CaseContext,
+) -> Outcome<PathsResolveInResult> {
+    let tmp = context.tmp()?;
+    plant(tmp, &input.tree).map_err(failed)?;
+    let marked = tmp.to_string_lossy();
+    let root = tmp.join(&input.root);
+    let results = input
+        .checks
+        .iter()
+        .map(
+            |raw| match paths::resolve_in(&root, &raw.replace(TMP_MARK, &marked)) {
+                Ok(path) => {
+                    PathsResolveInResultResultsItem::Path(PathsResolveInResultResultsItemPath {
+                        path,
+                    })
+                }
+                Err(why) => PathsResolveInResultResultsItem::Refused(
+                    PathsResolveInResultResultsItemRefused {
+                        why: why.as_str().to_owned(),
+                    },
+                ),
+            },
+        )
+        .collect();
+    Ok(PathsResolveInResult { results })
 }

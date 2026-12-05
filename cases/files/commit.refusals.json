@@ -1,0 +1,184 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.commit",
+	"name": "refusals",
+	"input": {
+		"tree": [
+			{
+				"path": "root/a.txt",
+				"text": "a\n"
+			},
+			{
+				"path": "root/dir/inner.txt",
+				"text": "x"
+			},
+			{
+				"path": "root/src/b.ts",
+				"text": "b\n"
+			},
+			{
+				"path": "root/in",
+				"link": "src"
+			},
+			{
+				"path": "root/out",
+				"link": "../outside"
+			},
+			{
+				"path": "root/mixed.txt",
+				"text": "a\r\nb\n"
+			},
+			{
+				"path": "outside/x.txt",
+				"text": "x"
+			}
+		],
+		"root": "root",
+		"acts": [
+			{
+				"kind": "create",
+				"file": "a.txt",
+				"text": "again"
+			},
+			{
+				"kind": "delete",
+				"file": "gone.txt"
+			},
+			{
+				"kind": "write",
+				"file": "gone.txt",
+				"text": "x"
+			},
+			{
+				"kind": "write",
+				"file": "dir",
+				"text": "x"
+			},
+			{
+				"kind": "create",
+				"file": "dir",
+				"text": "x"
+			},
+			{
+				"kind": "create",
+				"file": "a.txt/under",
+				"text": "x"
+			},
+			{
+				"kind": "write",
+				"file": "in/b.ts",
+				"text": "x"
+			},
+			{
+				"kind": "write",
+				"file": "out/x.txt",
+				"text": "y"
+			},
+			{
+				"kind": "create",
+				"file": "out/new.txt",
+				"text": "y"
+			},
+			{
+				"kind": "write",
+				"file": "mixed.txt",
+				"text": "x\n"
+			},
+			{
+				"kind": "delete",
+				"file": "dir"
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"kind": "refused",
+				"code": "exists"
+			},
+			{
+				"kind": "refused",
+				"code": "missing"
+			},
+			{
+				"kind": "refused",
+				"code": "missing"
+			},
+			{
+				"kind": "refused",
+				"code": "notFile"
+			},
+			{
+				"kind": "refused",
+				"code": "notFile"
+			},
+			{
+				"kind": "refused",
+				"code": "notFolder"
+			},
+			{
+				"kind": "refused",
+				"code": "outsideRoot"
+			},
+			{
+				"kind": "refused",
+				"code": "outsideRoot"
+			},
+			{
+				"kind": "refused",
+				"code": "outsideRoot"
+			},
+			{
+				"kind": "refused",
+				"code": "mixedEndings"
+			},
+			{
+				"kind": "refused",
+				"code": "notFile"
+			}
+		],
+		"tree": [
+			{
+				"path": "outside"
+			},
+			{
+				"path": "outside/x.txt",
+				"text": "x"
+			},
+			{
+				"path": "root"
+			},
+			{
+				"path": "root/a.txt",
+				"text": "a\n"
+			},
+			{
+				"path": "root/dir"
+			},
+			{
+				"path": "root/dir/inner.txt",
+				"text": "x"
+			},
+			{
+				"path": "root/in",
+				"link": "src"
+			},
+			{
+				"path": "root/mixed.txt",
+				"text": "a\r\nb\n"
+			},
+			{
+				"path": "root/out",
+				"link": "../outside"
+			},
+			{
+				"path": "root/src"
+			},
+			{
+				"path": "root/src/b.ts",
+				"text": "b\n"
+			}
+		]
+	}
+}

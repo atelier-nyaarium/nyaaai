@@ -1,0 +1,186 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "read-edit-write-delete",
+	"input": {
+		"tree": [
+			{
+				"path": "src/a.ts",
+				"text": "export const LIMIT = 1;\n\nexport function decide() {\n\treturn 1;\n}\n"
+			},
+			{
+				"path": "src/b.ts",
+				"text": "alpha\nbeta\ngamma\n"
+			}
+		],
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/a.ts",
+					"oldText": "return 1;",
+					"newText": "return 2;"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "src/a.ts",
+					"text": "export const LIMIT = 3;\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "delete_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "delete_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts",
+					"text": "1\texport const LIMIT = 1;\n2\t\n3\texport function decide() {\n4\t\treturn 1;\n5\t}",
+					"lines": {
+						"from": 1,
+						"to": 5,
+						"of": 5
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/a.ts",
+					"from": 1,
+					"to": 5,
+					"whole": true,
+					"end": true,
+					"hash": "15f83efa162382356db155547792f249"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/a.ts"
+					],
+					"views": [
+						{
+							"file": "src/a.ts",
+							"hash": "2bf8f876fe0cb0c079fbf90f0b65d717",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/a.ts"
+					],
+					"views": [
+						{
+							"file": "src/a.ts",
+							"hash": "0a51bc3e685a31f3907f121ad78d31e6",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts",
+					"text": "1\texport const LIMIT = 3;",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/a.ts",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "0a51bc3e685a31f3907f121ad78d31e6"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/a.ts"
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "missing",
+					"message": "src/a.ts does not exist.",
+					"fix": "Use create_file, or check the path with list_folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "missing",
+					"message": "src/a.ts does not exist.",
+					"fix": "Use create_file, or check the path with list_folder."
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "src"
+			},
+			{
+				"path": "src/b.ts",
+				"text": "alpha\nbeta\ngamma\n"
+			}
+		]
+	}
+}

@@ -359,7 +359,6 @@ async function runCalls(
 			left,
 		);
 		let failure: { error: unknown } | undefined;
-		let unseen = false;
 		for (const [offset, member] of group.entries()) {
 			const came = judged.came[offset];
 			const whole = answers[offset];
@@ -367,8 +366,6 @@ async function runCalls(
 			if (answer !== undefined && whole !== undefined) {
 				// A marker alone can pass a room under its length.
 				left = Math.max(0, left - textLength(answer.result.text));
-				// A cut drops what the effect claims was shown.
-				unseen ||= answer.effect !== whole.effect;
 				await p.land({ kind: "toolResult", runId, stepId, index: member.index, ...answer });
 			}
 			// A failure after the stop is the host letting go.
@@ -377,8 +374,8 @@ async function runCalls(
 		}
 		if (failure !== undefined) throw failure.error;
 		if (!judged.live) return { kind: "stopped" };
-		// The host recorded what a cut read showed; the next call must not lean on it.
-		if (unseen && at < calls.length && group.at(-1)?.question === undefined) {
+		// Next calls read ordered ledger state, excluding cut content.
+		if (at < calls.length && group.at(-1)?.question === undefined) {
 			const files = await p.quiet(() => {
 				const history = historyOf(p.thread());
 				return visibleFilesOf(history.runs, new Set(history.covers.elided), history.restored);

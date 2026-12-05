@@ -1012,10 +1012,10 @@ fn flag_set(flags: &str) -> Result<(bool, bool, bool), PatternError> {
             'i' => &mut insensitive,
             'm' => &mut multiline,
             's' => &mut dot_all,
-            _ => return Err(PatternError::new("unsupported flag")),
+            _ => return Err(PatternError::new("unsupported or repeated flag")),
         };
         if *held {
-            return Err(PatternError::new("repeated flag"));
+            return Err(PatternError::new("unsupported or repeated flag"));
         }
         *held = true;
     }

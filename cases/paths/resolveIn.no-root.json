@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "paths.resolveIn",
+	"name": "no-root",
+	"input": {
+		"tree": [],
+		"root": "missing",
+		"checks": [
+			".",
+			"a.txt"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"kind": "refused",
+				"why": "noRoot"
+			},
+			{
+				"kind": "refused",
+				"why": "noRoot"
+			}
+		]
+	}
+}

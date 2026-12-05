@@ -1,0 +1,78 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "walk-cap",
+	"input": {
+		"tree": [
+			{
+				"path": "a/one.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "b/two.txt",
+				"text": "hit\n"
+			}
+		],
+		"caps": {
+			"walkEntries": 3
+		},
+		"calls": [
+			{
+				"tool": "find_files",
+				"input": {
+					"pattern": "*.txt"
+				}
+			},
+			{
+				"tool": "grep",
+				"input": {
+					"pattern": "hit"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"files": [
+						"a/one.txt"
+					],
+					"truncated": true
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"matches": [
+						{
+							"file": "a/one.txt",
+							"line": 1,
+							"column": 1,
+							"text": "hit"
+						}
+					],
+					"scanIncomplete": true
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "a"
+			},
+			{
+				"path": "a/one.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "b"
+			},
+			{
+				"path": "b/two.txt",
+				"text": "hit\n"
+			}
+		]
+	}
+}

@@ -1,0 +1,174 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "caps",
+	"input": {
+		"tree": [
+			{
+				"path": "a/one.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "a/two.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "b/three.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "big.txt",
+				"text": "hit hit hit hit\n"
+			}
+		],
+		"caps": {
+			"fileBytes": 8,
+			"foundFiles": 2,
+			"grepBytes": 9
+		},
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "big.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "a/one.txt"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "a/one.txt",
+					"text": "too long now\n"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "c.txt",
+					"text": "too long now\n"
+				}
+			},
+			{
+				"tool": "find_files",
+				"input": {
+					"pattern": "*.txt"
+				}
+			},
+			{
+				"tool": "grep",
+				"input": {
+					"pattern": "hit"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "refused",
+				"error": {
+					"code": "tooLarge",
+					"message": "big.txt is 16 bytes, over the 8-byte limit.",
+					"fix": "Keep files under the limit."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "a/one.txt",
+					"text": "1\thit",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "a/one.txt",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "74a02f560cc1d8e023280b5f08a1ee72"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "tooLarge",
+					"message": "The text for a/one.txt is 13 bytes, over the 8-byte limit.",
+					"fix": "Keep files under the limit."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "tooLarge",
+					"message": "The text for c.txt is 13 bytes, over the 8-byte limit.",
+					"fix": "Keep files under the limit."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"files": [
+						"big.txt",
+						"a/one.txt"
+					],
+					"truncated": true
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"matches": [
+						{
+							"file": "a/one.txt",
+							"line": 1,
+							"column": 1,
+							"text": "hit"
+						},
+						{
+							"file": "a/two.txt",
+							"line": 1,
+							"column": 1,
+							"text": "hit"
+						}
+					],
+					"scanIncomplete": true
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "a"
+			},
+			{
+				"path": "a/one.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "a/two.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "b"
+			},
+			{
+				"path": "b/three.txt",
+				"text": "hit\n"
+			},
+			{
+				"path": "big.txt",
+				"text": "hit hit hit hit\n"
+			}
+		]
+	}
+}

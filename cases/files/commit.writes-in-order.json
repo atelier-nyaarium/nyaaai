@@ -1,0 +1,54 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.commit",
+	"name": "writes-in-order",
+	"input": {
+		"tree": [
+			{
+				"path": "a.txt",
+				"text": "zero\n"
+			}
+		],
+		"acts": [
+			{
+				"kind": "write",
+				"file": "a.txt",
+				"text": "one\n"
+			},
+			{
+				"kind": "write",
+				"file": "a.txt",
+				"text": "two\n"
+			},
+			{
+				"kind": "write",
+				"file": "a.txt",
+				"text": "three\n"
+			}
+		],
+		"together": true
+	},
+	"expected": {
+		"results": [
+			{
+				"kind": "ok",
+				"saw": "zero\n"
+			},
+			{
+				"kind": "ok",
+				"saw": "one\n"
+			},
+			{
+				"kind": "ok",
+				"saw": "two\n"
+			}
+		],
+		"tree": [
+			{
+				"path": "a.txt",
+				"text": "three\n"
+			}
+		]
+	}
+}

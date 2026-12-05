@@ -1,0 +1,192 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "paths.resolveIn",
+	"name": "containment",
+	"input": {
+		"tree": [
+			{
+				"path": "root/src/a.ts",
+				"text": ""
+			},
+			{
+				"path": "root/file.txt",
+				"text": ""
+			},
+			{
+				"path": "root/in",
+				"link": "src"
+			},
+			{
+				"path": "root/out",
+				"link": "../outside"
+			},
+			{
+				"path": "root/dangling",
+				"link": "nowhere"
+			},
+			{
+				"path": "root/up",
+				"link": ".."
+			},
+			{
+				"path": "root/abs-in",
+				"link": "$TMP/root/src"
+			},
+			{
+				"path": "root/abs-out",
+				"link": "$TMP/outside"
+			},
+			{
+				"path": "outside/x.txt",
+				"text": ""
+			},
+			{
+				"path": "outside/back",
+				"link": "$TMP/root/src"
+			}
+		],
+		"root": "root",
+		"checks": [
+			".",
+			"",
+			"./",
+			"src/a.ts",
+			"src//a.ts",
+			"src/./a.ts",
+			"src/../src/a.ts",
+			"in/a.ts",
+			"in/../file.txt",
+			"abs-in/a.ts",
+			"out/x.txt",
+			"abs-out/x.txt",
+			"up/root/src",
+			"dangling",
+			"dangling/x",
+			"missing/new.ts",
+			"missing/../x",
+			"file.txt/x",
+			"file.txt/",
+			"..",
+			"../outside/back/a.ts",
+			"../root/src/a.ts",
+			"src/../../outside",
+			"$TMP/root/src/a.ts",
+			"$TMP/root",
+			"$TMP/outside/x.txt",
+			"café/new.txt"
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"kind": "path",
+				"path": "."
+			},
+			{
+				"kind": "path",
+				"path": "."
+			},
+			{
+				"kind": "path",
+				"path": "."
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "path",
+				"path": "file.txt"
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "refused",
+				"why": "outside"
+			},
+			{
+				"kind": "refused",
+				"why": "outside"
+			},
+			{
+				"kind": "path",
+				"path": "src"
+			},
+			{
+				"kind": "refused",
+				"why": "dangling"
+			},
+			{
+				"kind": "refused",
+				"why": "dangling"
+			},
+			{
+				"kind": "path",
+				"path": "missing/new.ts"
+			},
+			{
+				"kind": "refused",
+				"why": "up"
+			},
+			{
+				"kind": "path",
+				"path": "file.txt/x"
+			},
+			{
+				"kind": "refused",
+				"why": "unreadable"
+			},
+			{
+				"kind": "refused",
+				"why": "outside"
+			},
+			{
+				"kind": "refused",
+				"why": "outside"
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "refused",
+				"why": "outside"
+			},
+			{
+				"kind": "path",
+				"path": "src/a.ts"
+			},
+			{
+				"kind": "path",
+				"path": "."
+			},
+			{
+				"kind": "refused",
+				"why": "outside"
+			},
+			{
+				"kind": "path",
+				"path": "café/new.txt"
+			}
+		]
+	}
+}

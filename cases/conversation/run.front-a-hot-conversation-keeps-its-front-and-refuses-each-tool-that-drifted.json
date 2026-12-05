@@ -719,6 +719,11 @@
 				}
 			},
 			{
+				"kind": "seen",
+				"runId": "x5",
+				"files": []
+			},
+			{
 				"kind": "store",
 				"event": {
 					"kind": "toolResult",
@@ -736,6 +741,11 @@
 						"isError": true
 					}
 				}
+			},
+			{
+				"kind": "seen",
+				"runId": "x5",
+				"files": []
 			},
 			{
 				"kind": "store",

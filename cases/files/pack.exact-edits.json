@@ -1,0 +1,186 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "exact-edits",
+	"input": {
+		"tree": [
+			{
+				"path": "src/c.ts",
+				"text": "one\r\ntwo\r\none\r\n"
+			}
+		],
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/c.ts"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/c.ts",
+					"oldText": "three",
+					"newText": "3"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/c.ts",
+					"oldText": "one",
+					"newText": "1"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/c.ts",
+					"oldText": "two",
+					"newText": "two"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/c.ts",
+					"oldText": "one",
+					"newText": "1",
+					"replaceAll": true
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/c.ts",
+					"oldText": "two\n1",
+					"newText": "2\n1"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/c.ts",
+					"oldText": "1\r\n2",
+					"newText": "x"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/c.ts",
+					"text": "1\tone\n2\ttwo\n3\tone",
+					"lines": {
+						"from": 1,
+						"to": 3,
+						"of": 3
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/c.ts",
+					"from": 1,
+					"to": 3,
+					"whole": true,
+					"end": true,
+					"hash": "34d4822e29e228c2b71e22710e72dfa5"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "editNotFound",
+					"message": "The old text is not in src/c.ts.",
+					"fix": "Copy it exactly from read_file, without the line numbers."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "editNotUnique",
+					"message": "The old text is in src/c.ts 2 times.",
+					"fix": "Include nearby lines to make it unique, or set replaceAll."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "editNoChange",
+					"message": "The new text for src/c.ts equals the old text.",
+					"fix": "Send the text that should change."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/c.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/c.ts"
+					],
+					"views": [
+						{
+							"file": "src/c.ts",
+							"hash": "94db4fb341246bb62dcc140a19a41d7e",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/c.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/c.ts"
+					],
+					"views": [
+						{
+							"file": "src/c.ts",
+							"hash": "57e50702eb22b4b06cac50993a5cb61d",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/c.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/c.ts"
+					],
+					"views": [
+						{
+							"file": "src/c.ts",
+							"hash": "daff832f802000e645771a60983c76c9",
+							"whole": true
+						}
+					]
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "src"
+			},
+			{
+				"path": "src/c.ts",
+				"text": "x\r\n1\r\n"
+			}
+		]
+	}
+}

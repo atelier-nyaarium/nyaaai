@@ -47,6 +47,29 @@ const UTF8 = new TextEncoder();
 
 export const utf8Length = (text: string): number => UTF8.encode(text).length;
 
+/** Encodes lone surrogates as U+FFFD. */
+export const utf8Bytes = (text: string): Uint8Array => UTF8.encode(text);
+
+/** Strict UTF-8; drops BOM, returns undefined on invalid bytes. */
+export function strictUtf8(bytes: Uint8Array): string | undefined {
+	try {
+		return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+	} catch {
+		return undefined;
+	}
+}
+
+export function hasLoneSurrogate(text: string): boolean {
+	for (let at = 0; at < text.length; at++) {
+		const unit = text.charCodeAt(at);
+		if (isLow(unit)) return true;
+		if (!isHigh(unit)) continue;
+		if (at + 1 >= text.length || !isLow(text.charCodeAt(at + 1))) return true;
+		at += 1;
+	}
+	return false;
+}
+
 /** Preserves UTF-8 boundaries. */
 export function cutUtf8(text: string, maxBytes: number): string {
 	let bytes = 0;

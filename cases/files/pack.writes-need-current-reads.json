@@ -1,0 +1,253 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "writes-need-current-reads",
+	"input": {
+		"tree": [
+			{
+				"path": "src/a.ts",
+				"text": "export const LIMIT = 1;\n\nexport function decide() {\n\treturn 1;\n}\n"
+			},
+			{
+				"path": "src/b.ts",
+				"text": "alpha\nbeta\ngamma\n"
+			}
+		],
+		"calls": [
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "src/a.ts",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/a.ts",
+					"oldText": "return 1",
+					"newText": "return 2"
+				}
+			},
+			{
+				"tool": "delete_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/a.ts",
+					"oldText": "return 1",
+					"newText": "return 2"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/a.ts",
+					"oldText": "return 2",
+					"newText": "return 3"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/a.ts",
+					"oldText": "LIMIT = 1",
+					"newText": "LIMIT = 4"
+				},
+				"plant": [
+					{
+						"path": "src/a.ts",
+						"text": "export const LIMIT = 9;\n\nexport function decide() {\n\treturn 3;\n}\n"
+					}
+				]
+			},
+			{
+				"tool": "delete_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/a.ts"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/a.ts",
+					"oldText": "LIMIT = 9",
+					"newText": "LIMIT = 4"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "refused",
+				"error": {
+					"code": "notRead",
+					"message": "No current read of src/a.ts.",
+					"fix": "Read it with read_file, then retry."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "notRead",
+					"message": "No current read of src/a.ts.",
+					"fix": "Read it with read_file, then retry."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "notRead",
+					"message": "No current read of src/a.ts.",
+					"fix": "Read it with read_file, then retry."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts",
+					"text": "1\texport const LIMIT = 1;\n2\t\n3\texport function decide() {\n4\t\treturn 1;\n5\t}",
+					"lines": {
+						"from": 1,
+						"to": 5,
+						"of": 5
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/a.ts",
+					"from": 1,
+					"to": 5,
+					"whole": true,
+					"end": true,
+					"hash": "15f83efa162382356db155547792f249"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/a.ts"
+					],
+					"views": [
+						{
+							"file": "src/a.ts",
+							"hash": "2bf8f876fe0cb0c079fbf90f0b65d717",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/a.ts"
+					],
+					"views": [
+						{
+							"file": "src/a.ts",
+							"hash": "db09de336e9578415c3c331f5514aa43",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "changedSinceRead",
+					"message": "src/a.ts changed since its last read.",
+					"fix": "Read it again with read_file."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "changedSinceRead",
+					"message": "src/a.ts changed since its last read.",
+					"fix": "Read it again with read_file."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts",
+					"text": "1\texport const LIMIT = 9;\n2\t\n3\texport function decide() {\n4\t\treturn 3;\n5\t}",
+					"lines": {
+						"from": 1,
+						"to": 5,
+						"of": 5
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/a.ts",
+					"from": 1,
+					"to": 5,
+					"whole": true,
+					"end": true,
+					"hash": "6aa410f04e7bad0b511dc1079c878350"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/a.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/a.ts"
+					],
+					"views": [
+						{
+							"file": "src/a.ts",
+							"hash": "1e0b2c31553cb5a0c1edf25b446f55e4",
+							"whole": true
+						}
+					]
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "src"
+			},
+			{
+				"path": "src/a.ts",
+				"text": "export const LIMIT = 4;\n\nexport function decide() {\n\treturn 3;\n}\n"
+			},
+			{
+				"path": "src/b.ts",
+				"text": "alpha\nbeta\ngamma\n"
+			}
+		]
+	}
+}

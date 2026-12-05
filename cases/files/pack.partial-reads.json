@@ -1,0 +1,313 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "partial-reads",
+	"input": {
+		"tree": [
+			{
+				"path": "src/short.ts",
+				"text": "a\nb\nc\n"
+			},
+			{
+				"path": "empty.txt",
+				"text": ""
+			}
+		],
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "empty.txt",
+					"offset": 2
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "empty.txt",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts",
+					"offset": 2,
+					"limit": 1
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "src/short.ts",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/short.ts",
+					"oldText": "b",
+					"newText": "B"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "src/short.ts",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts",
+					"offset": 1,
+					"limit": 2
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts",
+					"offset": 3
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "src/short.ts",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "src/short.ts",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "delete_file",
+				"input": {
+					"file": "src/short.ts"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"file": "empty.txt",
+					"text": "",
+					"lines": {
+						"from": 2,
+						"to": 1,
+						"of": 0
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "empty.txt",
+					"from": 2,
+					"to": 1,
+					"whole": true,
+					"hash": "e3b0c44298fc1c149afbf4c8996fb924"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "empty.txt"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"empty.txt"
+					],
+					"views": [
+						{
+							"file": "empty.txt",
+							"hash": "73cb3858a687a8494ca3323053016282",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "2\tb",
+					"lines": {
+						"from": 2,
+						"to": 2,
+						"of": 3
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 2,
+					"to": 2,
+					"whole": false,
+					"hash": "880553fca8fcea94e325ee2cfb48e5a9"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "partialRead",
+					"message": "This run read only part of src/short.ts.",
+					"fix": "Read it whole with read_file, or change lines with edit_file."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/short.ts"
+					],
+					"views": [
+						{
+							"file": "src/short.ts",
+							"hash": "4c6508965080889a0cd0250e5816021f",
+							"whole": false
+						}
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "partialRead",
+					"message": "This run read only part of src/short.ts.",
+					"fix": "Read it whole with read_file, or change lines with edit_file."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "1\ta\n2\tB",
+					"lines": {
+						"from": 1,
+						"to": 2,
+						"of": 3
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 1,
+					"to": 2,
+					"whole": false,
+					"hash": "4c6508965080889a0cd0250e5816021f"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "3\tc",
+					"lines": {
+						"from": 3,
+						"to": 3,
+						"of": 3
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 3,
+					"to": 3,
+					"whole": false,
+					"end": true,
+					"hash": "4c6508965080889a0cd0250e5816021f"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "partialRead",
+					"message": "This run read only part of src/short.ts.",
+					"fix": "Read it whole with read_file, or change lines with edit_file."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "1\ta\n2\tB\n3\tc",
+					"lines": {
+						"from": 1,
+						"to": 3,
+						"of": 3
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 1,
+					"to": 3,
+					"whole": true,
+					"end": true,
+					"hash": "4c6508965080889a0cd0250e5816021f"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/short.ts"
+					],
+					"views": [
+						{
+							"file": "src/short.ts",
+							"hash": "73cb3858a687a8494ca3323053016282",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/short.ts"
+					]
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "empty.txt",
+				"text": "x\n"
+			},
+			{
+				"path": "src"
+			}
+		]
+	}
+}

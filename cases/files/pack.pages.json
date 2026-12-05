@@ -1,0 +1,389 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "pages",
+	"input": {
+		"tree": [
+			{
+				"path": "src/short.ts",
+				"text": "a\nb\nc\nd\ne\n"
+			},
+			{
+				"path": "empty.txt",
+				"text": ""
+			},
+			{
+				"path": "two.txt",
+				"text": "one\ntwo\n"
+			},
+			{
+				"path": "long.txt",
+				"text": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\n"
+			}
+		],
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts",
+					"offset": 2,
+					"limit": 2
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts",
+					"offset": 9
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "src/short.ts",
+					"oldText": "a",
+					"newText": "A"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts",
+					"offset": 5
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "empty.txt"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "empty.txt",
+					"text": "now\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts",
+					"offset": 1
+				},
+				"room": 140
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "src/short.ts",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "src/short.ts"
+				},
+				"room": 1
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "two.txt"
+				},
+				"room": 1
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "long.txt",
+					"offset": 3
+				},
+				"room": 200
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "long.txt",
+					"oldText": "line 4\n",
+					"newText": "line four\n"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "long.txt",
+					"text": "x\n"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "2\tb\n3\tc",
+					"lines": {
+						"from": 2,
+						"to": 3,
+						"of": 5
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 2,
+					"to": 3,
+					"whole": false,
+					"hash": "86dc03602dcf385217216784784a8ecf"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "",
+					"lines": {
+						"from": 9,
+						"to": 8,
+						"of": 5
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/short.ts"
+					],
+					"views": [
+						{
+							"file": "src/short.ts",
+							"hash": "c208ece63dc6061a76a629fd98813ddd",
+							"whole": false
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "5\te",
+					"lines": {
+						"from": 5,
+						"to": 5,
+						"of": 5
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 5,
+					"to": 5,
+					"whole": false,
+					"end": true,
+					"hash": "c208ece63dc6061a76a629fd98813ddd"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "empty.txt",
+					"text": "",
+					"lines": {
+						"from": 1,
+						"to": 0,
+						"of": 0
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "empty.txt",
+					"from": 1,
+					"to": 0,
+					"whole": true,
+					"hash": "e3b0c44298fc1c149afbf4c8996fb924"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "empty.txt"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"empty.txt"
+					],
+					"views": [
+						{
+							"file": "empty.txt",
+							"hash": "4ebabbd77cf9141d3ec6a774c99442b9",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "1\tA\n2\tb\n3\tc\n4\td\n5\te",
+					"lines": {
+						"from": 1,
+						"to": 5,
+						"of": 5
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 1,
+					"to": 5,
+					"whole": true,
+					"end": true,
+					"hash": "c208ece63dc6061a76a629fd98813ddd"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/short.ts"
+					],
+					"views": [
+						{
+							"file": "src/short.ts",
+							"hash": "73cb3858a687a8494ca3323053016282",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/short.ts",
+					"text": "1\tx",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/short.ts",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "73cb3858a687a8494ca3323053016282"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "two.txt",
+					"text": "1\tone",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 2
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "two.txt",
+					"from": 1,
+					"to": 1,
+					"whole": false,
+					"hash": "c3f9c8c283a2b1f2f1896f27a01cbe3c"
+				},
+				"note": "Stopped at line 1 of 2 to fit. Continue with `offset` 2."
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "long.txt",
+					"text": "3\tline 3\n4\tline 4\n5\tline 5\n6\tline 6\n7\tline 7\n8\tline 8\n9\tline 9",
+					"lines": {
+						"from": 3,
+						"to": 9,
+						"of": 30
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "long.txt",
+					"from": 3,
+					"to": 9,
+					"whole": false,
+					"hash": "a328ec5f9c28d95bf62c6d4376a2fef7"
+				},
+				"note": "Stopped at line 9 of 30 to fit. Continue with `offset` 10."
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "long.txt"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"long.txt"
+					],
+					"views": [
+						{
+							"file": "long.txt",
+							"hash": "ebbad93067bea95f5975c4ec19223498",
+							"whole": false
+						}
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "partialRead",
+					"message": "This run read only part of long.txt.",
+					"fix": "Read it whole with read_file, or change lines with edit_file."
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "empty.txt",
+				"text": "now\n"
+			},
+			{
+				"path": "long.txt",
+				"text": "line 1\nline 2\nline 3\nline four\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\n"
+			},
+			{
+				"path": "src"
+			},
+			{
+				"path": "src/short.ts",
+				"text": "x\n"
+			},
+			{
+				"path": "two.txt",
+				"text": "one\ntwo\n"
+			}
+		]
+	}
+}

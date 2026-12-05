@@ -24,6 +24,10 @@
     "agentic": {
       "name": "@nyaaai/agentic",
       "version": "0.0.0",
+      "dependencies": {
+        "@nyaaai/contract": "workspace:*",
+        "@nyaaai/process": "workspace:*",
+      },
     },
     "cli": {
       "name": "@nyaaai/cli",

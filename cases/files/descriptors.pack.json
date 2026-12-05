@@ -1,0 +1,419 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.descriptors",
+	"name": "pack",
+	"input": {},
+	"expected": {
+		"descriptors": [
+			{
+				"name": "read_file",
+				"description": "Read a file as numbered lines.\n\nLong files: page with `offset` and `limit`.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string",
+							"minLength": 1,
+							"description": "File path."
+						},
+						"offset": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991,
+							"description": "First line, from 1."
+						},
+						"limit": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991,
+							"description": "Line count. Default 2000."
+						}
+					},
+					"required": [
+						"file"
+					]
+				},
+				"concurrent": true,
+				"restores": true,
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string"
+						},
+						"text": {
+							"type": "string"
+						},
+						"lines": {
+							"type": "object",
+							"properties": {
+								"from": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								},
+								"to": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								},
+								"of": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								}
+							},
+							"required": [
+								"from",
+								"to",
+								"of"
+							],
+							"additionalProperties": false
+						}
+					},
+					"required": [
+						"file",
+						"text",
+						"lines"
+					],
+					"additionalProperties": false
+				},
+				"readOnly": true
+			},
+			{
+				"name": "list_folder",
+				"description": "List files and folders.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"folder": {
+							"type": "string",
+							"minLength": 1,
+							"description": "Folder path."
+						}
+					},
+					"required": [
+						"folder"
+					]
+				},
+				"concurrent": true,
+				"restores": true,
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"folder": {
+							"type": "string"
+						},
+						"entries": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string"
+									},
+									"kind": {
+										"type": "string",
+										"enum": [
+											"file",
+											"folder",
+											"link"
+										]
+									}
+								},
+								"required": [
+									"name",
+									"kind"
+								],
+								"additionalProperties": false
+							}
+						},
+						"truncated": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"folder",
+						"entries"
+					],
+					"additionalProperties": false
+				},
+				"readOnly": true
+			},
+			{
+				"name": "find_files",
+				"description": "Find files by name. Names only, never contents.\n\nA plain name matches part of a file name; `*` and `**` make a glob. With a slash, either matches the whole path.\nLetter case is ignored for A to Z.\nSkips `node_modules`. Enters `.git` only when the pattern names it.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"pattern": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256,
+							"description": "Name or glob."
+						}
+					},
+					"required": [
+						"pattern"
+					]
+				},
+				"concurrent": true,
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"files": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"truncated": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"files"
+					],
+					"additionalProperties": false
+				},
+				"readOnly": true
+			},
+			{
+				"name": "grep",
+				"description": "Search file contents.\n\nOne hit per matching line. A pattern never spans lines.\nText is case-sensitive; use `/pattern/i` with `mode: \"regex\"` to ignore case.\nNarrow `path` when `scanIncomplete` is true.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"pattern": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 2000,
+							"description": "Case-sensitive substring, or a `/pattern/flags` regex with `mode: \"regex\"`."
+						},
+						"mode": {
+							"type": "string",
+							"enum": [
+								"text",
+								"regex"
+							],
+							"description": "How `pattern` reads. Default `text`."
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1,
+							"description": "File or folder path, such as src/tools or src/tools/tool.ts."
+						},
+						"limit": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 200,
+							"description": "Matches shown. Default 50."
+						}
+					},
+					"required": [
+						"pattern"
+					]
+				},
+				"concurrent": true,
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"matches": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"file": {
+										"type": "string"
+									},
+									"line": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991
+									},
+									"column": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991
+									},
+									"text": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"file",
+									"line",
+									"column",
+									"text"
+								],
+								"additionalProperties": false
+							}
+						},
+						"truncated": {
+							"type": "boolean",
+							"const": true
+						},
+						"scanIncomplete": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"matches"
+					],
+					"additionalProperties": false
+				},
+				"readOnly": true
+			},
+			{
+				"name": "write_file",
+				"description": "Replace an existing file's whole text. Read it first with `read_file`.\n\nFor a change to some lines, use `edit_file`.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string",
+							"minLength": 1,
+							"description": "File path."
+						},
+						"text": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"file",
+						"text"
+					]
+				},
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"file"
+					],
+					"additionalProperties": false
+				}
+			},
+			{
+				"name": "edit_file",
+				"description": "Replace exact text in a file. Read it first with `read_file`.\n\n`oldText` matches once, without line numbers, unless `replaceAll`.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string",
+							"minLength": 1,
+							"description": "File path."
+						},
+						"oldText": {
+							"type": "string",
+							"minLength": 1,
+							"description": "Exact text to replace."
+						},
+						"newText": {
+							"type": "string"
+						},
+						"replaceAll": {
+							"type": "boolean",
+							"description": "Replace every match."
+						}
+					},
+					"required": [
+						"file",
+						"oldText",
+						"newText"
+					]
+				},
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"file"
+					],
+					"additionalProperties": false
+				}
+			},
+			{
+				"name": "create_file",
+				"description": "Create a file.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string",
+							"minLength": 1,
+							"description": "File path."
+						},
+						"text": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"file",
+						"text"
+					]
+				},
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"file"
+					],
+					"additionalProperties": false
+				}
+			},
+			{
+				"name": "delete_file",
+				"description": "Delete a file. Read it first with `read_file`.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string",
+							"minLength": 1,
+							"description": "File path."
+						}
+					},
+					"required": [
+						"file"
+					]
+				},
+				"source": "files",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"file"
+					],
+					"additionalProperties": false
+				}
+			}
+		]
+	}
+}

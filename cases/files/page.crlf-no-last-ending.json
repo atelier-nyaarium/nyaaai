@@ -1,0 +1,25 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.page",
+	"name": "crlf-no-last-ending",
+	"input": {
+		"text": "a\r\nb\rc\r\nd",
+		"pages": [
+			{}
+		]
+	},
+	"expected": {
+		"pages": [
+			{
+				"text": "1\ta\n2\tb\rc\n3\td",
+				"lines": {
+					"from": 1,
+					"to": 3,
+					"of": 3
+				},
+				"shows": true
+			}
+		]
+	}
+}

@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.commit",
+	"name": "creates-at-once",
+	"input": {
+		"tree": [],
+		"acts": [
+			{
+				"kind": "create",
+				"file": "new/n.txt",
+				"text": "first"
+			},
+			{
+				"kind": "create",
+				"file": "new/n.txt",
+				"text": "second"
+			}
+		],
+		"together": true
+	},
+	"expected": {
+		"results": [
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "refused",
+				"code": "exists"
+			}
+		],
+		"tree": [
+			{
+				"path": "new"
+			},
+			{
+				"path": "new/n.txt",
+				"text": "first"
+			}
+		]
+	}
+}

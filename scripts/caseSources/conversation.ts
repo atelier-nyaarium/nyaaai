@@ -219,6 +219,24 @@ export const conversationCases: CaseSource[] = [
 		],
 		host: { answers: { read: [ok("one"), ok("two")], write: [ok("written")] }, states: [] },
 	}),
+	run("run-pages-read-together-reach-the-ledger-whole-before-a-write", {
+		exchanges: [calls(["read", PATH_A], ["read", PATH_A], ["write", '{"path":"a","text":"t"}']), says("Done.")],
+		host: {
+			answers: {
+				read: [
+					{ ...ok("one"), effect: { kind: "read", file: "a", from: 1, to: 2, hash: "h1" } },
+					{ ...ok("two"), effect: { kind: "read", file: "a", from: 3, to: 4, end: true, hash: "h1" } },
+				],
+				write: [
+					{
+						...ok("written"),
+						effect: { kind: "written", files: ["a"], views: [{ file: "a", hash: "h2", whole: true }] },
+					},
+				],
+			},
+			states: [],
+		},
+	}),
 	run("run-bad-calls-are-refused-and-the-model-is-told", {
 		exchanges: [calls(["nope", "{}"], ["read", "{"], ["read", '{"path":3}']), says("Sorry.")],
 	}),

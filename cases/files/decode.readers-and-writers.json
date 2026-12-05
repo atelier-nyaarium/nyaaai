@@ -1,0 +1,363 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.decode",
+	"name": "readers-and-writers",
+	"input": {
+		"files": [
+			{
+				"base64": "77u/b25lDQp0d28NCg=="
+			},
+			{
+				"base64": "b25lCnR3bwo="
+			},
+			{
+				"base64": "b2vDKA=="
+			},
+			{
+				"base64": "YQBi"
+			},
+			{
+				"base64": "b25lDQp0d28K"
+			},
+			{
+				"base64": "b25lDXR3bw=="
+			},
+			{
+				"base64": "YWJjZGU=",
+				"maxBytes": 4
+			},
+			{
+				"base64": "YWJjZA==",
+				"maxBytes": 4
+			},
+			{
+				"base64": ""
+			},
+			{},
+			{
+				"base64": "bm8gbGluZSBlbmRpbmc="
+			},
+			{
+				"base64": "YQoKYgo="
+			},
+			{
+				"base64": "YQoK"
+			},
+			{
+				"base64": "77u/"
+			},
+			{
+				"base64": "eA0K"
+			},
+			{
+				"base64": "Y2Fmw6kK8J+YgAo="
+			},
+			{
+				"base64": "Ye2ggA=="
+			},
+			{
+				"base64": "wIA="
+			},
+			{
+				"base64": "dGFiCWhlcmUK"
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"read": {
+					"kind": "text",
+					"text": "one\r\ntwo\r\n",
+					"bom": true
+				},
+				"image": {
+					"kind": "image",
+					"hash": "a9a5637007682248b93591487526cc67",
+					"bom": true,
+					"eol": "crlf"
+				},
+				"lines": [
+					"one",
+					"two"
+				],
+				"ending": "crlf",
+				"visibleHash": "c3f9c8c283a2b1f2f1896f27a01cbe3c"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "one\ntwo\n",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "c3f9c8c283a2b1f2f1896f27a01cbe3c",
+					"bom": false,
+					"eol": "lf"
+				},
+				"lines": [
+					"one",
+					"two"
+				],
+				"ending": "lf",
+				"visibleHash": "c3f9c8c283a2b1f2f1896f27a01cbe3c"
+			},
+			{
+				"read": {
+					"kind": "refused",
+					"code": "notUtf8"
+				},
+				"image": {
+					"kind": "refused",
+					"code": "notUtf8"
+				}
+			},
+			{
+				"read": {
+					"kind": "refused",
+					"code": "binary"
+				},
+				"image": {
+					"kind": "refused",
+					"code": "binary"
+				}
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "one\r\ntwo\n",
+					"bom": false
+				},
+				"image": {
+					"kind": "refused",
+					"code": "mixedEndings"
+				},
+				"lines": [
+					"one",
+					"two"
+				],
+				"ending": "mixed",
+				"visibleHash": "c3f9c8c283a2b1f2f1896f27a01cbe3c"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "one\rtwo",
+					"bom": false
+				},
+				"image": {
+					"kind": "refused",
+					"code": "mixedEndings"
+				},
+				"lines": [
+					"one\rtwo"
+				],
+				"ending": "mixed",
+				"visibleHash": "000ca3aaad6840e985fb577a877f9504"
+			},
+			{
+				"read": {
+					"kind": "refused",
+					"code": "tooLarge"
+				},
+				"image": {
+					"kind": "refused",
+					"code": "tooLarge"
+				}
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "abcd",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "88d4266fd4e6338d13b845fcf289579d",
+					"bom": false,
+					"eol": "none"
+				},
+				"lines": [
+					"abcd"
+				],
+				"ending": "none",
+				"visibleHash": "88d4266fd4e6338d13b845fcf289579d"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "e3b0c44298fc1c149afbf4c8996fb924",
+					"bom": false,
+					"eol": "none"
+				},
+				"lines": [],
+				"ending": "none",
+				"visibleHash": "e3b0c44298fc1c149afbf4c8996fb924"
+			},
+			{
+				"read": {
+					"kind": "refused",
+					"code": "missing"
+				},
+				"image": {
+					"kind": "absent"
+				}
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "no line ending",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "b33a10157714e7b0db2bd00da9d6a353",
+					"bom": false,
+					"eol": "none"
+				},
+				"lines": [
+					"no line ending"
+				],
+				"ending": "none",
+				"visibleHash": "b33a10157714e7b0db2bd00da9d6a353"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "a\n\nb\n",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "770423513bd0765c18e500000baec919",
+					"bom": false,
+					"eol": "lf"
+				},
+				"lines": [
+					"a",
+					"",
+					"b"
+				],
+				"ending": "lf",
+				"visibleHash": "770423513bd0765c18e500000baec919"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "a\n\n",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "a7da489976d0047490617adb4f7a1f27",
+					"bom": false,
+					"eol": "lf"
+				},
+				"lines": [
+					"a",
+					""
+				],
+				"ending": "lf",
+				"visibleHash": "a7da489976d0047490617adb4f7a1f27"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "",
+					"bom": true
+				},
+				"image": {
+					"kind": "image",
+					"hash": "f1945cd6c19e56b3c1c78943ef5ec181",
+					"bom": true,
+					"eol": "none"
+				},
+				"lines": [],
+				"ending": "none",
+				"visibleHash": "e3b0c44298fc1c149afbf4c8996fb924"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "x\r\n",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "b35e09fa2ced9ebcad9d16336fb96114",
+					"bom": false,
+					"eol": "crlf"
+				},
+				"lines": [
+					"x"
+				],
+				"ending": "crlf",
+				"visibleHash": "73cb3858a687a8494ca3323053016282"
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "café\n😀\n",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "0f1d006c93f11c642b8c71d4f3764527",
+					"bom": false,
+					"eol": "lf"
+				},
+				"lines": [
+					"café",
+					"😀"
+				],
+				"ending": "lf",
+				"visibleHash": "0f1d006c93f11c642b8c71d4f3764527"
+			},
+			{
+				"read": {
+					"kind": "refused",
+					"code": "notUtf8"
+				},
+				"image": {
+					"kind": "refused",
+					"code": "notUtf8"
+				}
+			},
+			{
+				"read": {
+					"kind": "refused",
+					"code": "notUtf8"
+				},
+				"image": {
+					"kind": "refused",
+					"code": "notUtf8"
+				}
+			},
+			{
+				"read": {
+					"kind": "text",
+					"text": "tab\there\n",
+					"bom": false
+				},
+				"image": {
+					"kind": "image",
+					"hash": "848a61fe59b8a98a825cddeb9ae567e6",
+					"bom": false,
+					"eol": "lf"
+				},
+				"lines": [
+					"tab\there"
+				],
+				"ending": "lf",
+				"visibleHash": "848a61fe59b8a98a825cddeb9ae567e6"
+			}
+		]
+	}
+}

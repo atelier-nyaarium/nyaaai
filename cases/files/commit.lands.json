@@ -1,0 +1,57 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.commit",
+	"name": "lands",
+	"input": {
+		"tree": [
+			{
+				"path": "bom.txt",
+				"base64": "77u/YQ0KYg0K"
+			}
+		],
+		"acts": [
+			{
+				"kind": "write",
+				"file": "bom.txt",
+				"text": "c\nd\n"
+			},
+			{
+				"kind": "create",
+				"file": "deep/er/c.txt",
+				"text": "c"
+			},
+			{
+				"kind": "delete",
+				"file": "deep/er/c.txt"
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"kind": "ok",
+				"saw": "a\r\nb\r\n"
+			},
+			{
+				"kind": "ok"
+			},
+			{
+				"kind": "ok",
+				"saw": "c"
+			}
+		],
+		"tree": [
+			{
+				"path": "bom.txt",
+				"base64": "77u/Yw0KZA0K"
+			},
+			{
+				"path": "deep"
+			},
+			{
+				"path": "deep/er"
+			}
+		]
+	}
+}

@@ -1,0 +1,37 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.page",
+	"name": "empty",
+	"input": {
+		"text": "",
+		"pages": [
+			{},
+			{
+				"offset": 2
+			}
+		]
+	},
+	"expected": {
+		"pages": [
+			{
+				"text": "",
+				"lines": {
+					"from": 1,
+					"to": 0,
+					"of": 0
+				},
+				"shows": true
+			},
+			{
+				"text": "",
+				"lines": {
+					"from": 2,
+					"to": 1,
+					"of": 0
+				},
+				"shows": true
+			}
+		]
+	}
+}

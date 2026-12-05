@@ -7,6 +7,7 @@ pub mod engine;
 pub mod failure;
 #[cfg(feature = "http")]
 pub mod fetch;
+pub mod files;
 pub mod gemini;
 pub mod health;
 pub mod hosts;

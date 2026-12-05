@@ -1,0 +1,99 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.page",
+	"name": "edges",
+	"input": {
+		"text": "a\nb\nc\nd\ne\n",
+		"pages": [
+			{},
+			{
+				"offset": 2,
+				"limit": 2
+			},
+			{
+				"offset": 5
+			},
+			{
+				"offset": 6
+			},
+			{
+				"offset": 9
+			},
+			{
+				"limit": 1
+			},
+			{
+				"offset": 4,
+				"limit": 10
+			}
+		]
+	},
+	"expected": {
+		"pages": [
+			{
+				"text": "1\ta\n2\tb\n3\tc\n4\td\n5\te",
+				"lines": {
+					"from": 1,
+					"to": 5,
+					"of": 5
+				},
+				"shows": true
+			},
+			{
+				"text": "2\tb\n3\tc",
+				"lines": {
+					"from": 2,
+					"to": 3,
+					"of": 5
+				},
+				"shows": true
+			},
+			{
+				"text": "5\te",
+				"lines": {
+					"from": 5,
+					"to": 5,
+					"of": 5
+				},
+				"shows": true
+			},
+			{
+				"text": "",
+				"lines": {
+					"from": 6,
+					"to": 5,
+					"of": 5
+				},
+				"shows": false
+			},
+			{
+				"text": "",
+				"lines": {
+					"from": 9,
+					"to": 8,
+					"of": 5
+				},
+				"shows": false
+			},
+			{
+				"text": "1\ta",
+				"lines": {
+					"from": 1,
+					"to": 1,
+					"of": 5
+				},
+				"shows": true
+			},
+			{
+				"text": "4\td\n5\te",
+				"lines": {
+					"from": 4,
+					"to": 5,
+					"of": 5
+				},
+				"shows": true
+			}
+		]
+	}
+}

@@ -482,6 +482,11 @@
 				}
 			},
 			{
+				"kind": "seen",
+				"runId": "x1",
+				"files": []
+			},
+			{
 				"kind": "tool",
 				"call": {
 					"id": "x1.1/2",

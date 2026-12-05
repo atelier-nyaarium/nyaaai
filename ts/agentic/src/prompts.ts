@@ -31,6 +31,168 @@ export const driftNew = (slots: { count: string }): string => `${slots.count} ne
 /** prompts/agentic/drift-removed.md */
 export const driftRemoved = (slots: { count: string }): string => `${slots.count} removed`;
 
+/** prompts/agentic/file-bad-pattern-fix.md */
+export const fileBadPatternFix = 'Correct it, or search with mode "text".';
+
+/** prompts/agentic/file-bad-pattern.md */
+export const fileBadPattern = (slots: { reason: string }): string => `The pattern is not valid: ${slots.reason}.`;
+
+/** prompts/agentic/file-binary-fix.md */
+export const fileBinaryFix = "Use text files only.";
+
+/** prompts/agentic/file-binary.md */
+export const fileBinary = (slots: { path: string }): string => `${slots.path} is binary.`;
+
+/** prompts/agentic/file-changed-since-read-fix.md */
+export const fileChangedSinceReadFix = "Read it again with read_file.";
+
+/** prompts/agentic/file-changed-since-read.md */
+export const fileChangedSinceRead = (slots: { path: string }): string => `${slots.path} changed since its last read.`;
+
+/** prompts/agentic/file-edit-no-change-fix.md */
+export const fileEditNoChangeFix = "Send the text that should change.";
+
+/** prompts/agentic/file-edit-no-change.md */
+export const fileEditNoChange = (slots: { path: string }): string =>
+	`The new text for ${slots.path} equals the old text.`;
+
+/** prompts/agentic/file-edit-not-found-fix.md */
+export const fileEditNotFoundFix = "Copy it exactly from read_file, without the line numbers.";
+
+/** prompts/agentic/file-edit-not-found.md */
+export const fileEditNotFound = (slots: { path: string }): string => `The old text is not in ${slots.path}.`;
+
+/** prompts/agentic/file-edit-not-unique-fix.md */
+export const fileEditNotUniqueFix = "Include nearby lines to make it unique, or set replaceAll.";
+
+/** prompts/agentic/file-edit-not-unique.md */
+export const fileEditNotUnique = (slots: { path: string; count: string }): string =>
+	`The old text is in ${slots.path} ${slots.count} times.`;
+
+/** prompts/agentic/file-exists-fix.md */
+export const fileExistsFix = "Use write_file to change it.";
+
+/** prompts/agentic/file-exists.md */
+export const fileExists = (slots: { path: string }): string => `${slots.path} already exists.`;
+
+/** prompts/agentic/file-io-failed-fix.md */
+export const fileIoFailedFix = "Check the path and its permissions, then retry.";
+
+/** prompts/agentic/file-io-failed.md */
+export const fileIoFailed = (slots: { path: string; code: string }): string =>
+	`The file system refused ${slots.path}: ${slots.code}.`;
+
+/** prompts/agentic/file-missing-fix.md */
+export const fileMissingFix = "Use create_file, or check the path with list_folder.";
+
+/** prompts/agentic/file-missing.md */
+export const fileMissing = (slots: { path: string }): string => `${slots.path} does not exist.`;
+
+/** prompts/agentic/file-mixed-endings-fix.md */
+export const fileMixedEndingsFix = "Ask the owner to normalize its line endings, then retry.";
+
+/** prompts/agentic/file-mixed-endings.md */
+export const fileMixedEndings = (slots: { path: string }): string => `${slots.path} has mixed line endings.`;
+
+/** prompts/agentic/file-not-file-fix.md */
+export const fileNotFileFix = "List it with list_folder.";
+
+/** prompts/agentic/file-not-file.md */
+export const fileNotFile = (slots: { path: string }): string => `${slots.path} is not a file.`;
+
+/** prompts/agentic/file-not-folder-fix.md */
+export const fileNotFolderFix = "List its parent folder to find the right path.";
+
+/** prompts/agentic/file-not-folder.md */
+export const fileNotFolder = (slots: { path: string }): string => `${slots.path} is not a folder.`;
+
+/** prompts/agentic/file-not-read-fix.md */
+export const fileNotReadFix = "Read it with read_file, then retry.";
+
+/** prompts/agentic/file-not-read.md */
+export const fileNotRead = (slots: { path: string }): string => `No current read of ${slots.path}.`;
+
+/** prompts/agentic/file-not-utf8-fix.md */
+export const fileNotUtf8Fix = "Use UTF-8 text files only.";
+
+/** prompts/agentic/file-not-utf8.md */
+export const fileNotUtf8 = (slots: { path: string }): string => `${slots.path} is not valid UTF-8 text.`;
+
+/** prompts/agentic/file-null-character-fix.md */
+export const fileNullCharacterFix = "Send text without one.";
+
+/** prompts/agentic/file-null-character.md */
+export const fileNullCharacter = (slots: { path: string }): string =>
+	`The text for ${slots.path} has a null character.`;
+
+/** prompts/agentic/file-outside-root-fix.md */
+export const fileOutsideRootFix = "Use a path inside the folder.";
+
+/** prompts/agentic/file-outside-root.md */
+export const fileOutsideRoot = (slots: { path: string }): string => `${slots.path} resolves outside the folder.`;
+
+/** prompts/agentic/file-page-cut.md */
+export const filePageCut = (slots: { to: string; of: string; next: string }): string =>
+	`Stopped at line ${slots.to} of ${slots.of} to fit. Continue with \`offset\` ${slots.next}.`;
+
+/** prompts/agentic/file-partial-read-fix.md */
+export const filePartialReadFix = "Read it whole with read_file, or change lines with edit_file.";
+
+/** prompts/agentic/file-partial-read.md */
+export const filePartialRead = (slots: { path: string }): string => `This run read only part of ${slots.path}.`;
+
+/** prompts/agentic/file-secret-fix.md */
+export const fileSecretFix = "Ask the owner for what you need from it.";
+
+/** prompts/agentic/file-secret.md */
+export const fileSecret = (slots: { path: string }): string => `${slots.path} is kept from this agent.`;
+
+/** prompts/agentic/file-text-too-large.md */
+export const fileTextTooLarge = (slots: { path: string; bytes: string; limit: string }): string =>
+	`The text for ${slots.path} is ${slots.bytes} bytes, over the ${slots.limit}-byte limit.`;
+
+/** prompts/agentic/file-too-large-fix.md */
+export const fileTooLargeFix = "Keep files under the limit.";
+
+/** prompts/agentic/file-too-large.md */
+export const fileTooLarge = (slots: { path: string; bytes: string; limit: string }): string =>
+	`${slots.path} is ${slots.bytes} bytes, over the ${slots.limit}-byte limit.`;
+
+/** prompts/agentic/file-unpaired-surrogates-fix.md */
+export const fileUnpairedSurrogatesFix = "Send valid Unicode text.";
+
+/** prompts/agentic/file-unpaired-surrogates.md */
+export const fileUnpairedSurrogates = (slots: { path: string }): string =>
+	`The text for ${slots.path} has unpaired surrogates.`;
+
+/** prompts/agentic/files-create-file.md */
+export const filesCreateFile = "Create a file.";
+
+/** prompts/agentic/files-delete-file.md */
+export const filesDeleteFile = "Delete a file. Read it first with `read_file`.";
+
+/** prompts/agentic/files-edit-file.md */
+export const filesEditFile =
+	"Replace exact text in a file. Read it first with `read_file`.\n\n`oldText` matches once, without line numbers, unless `replaceAll`.";
+
+/** prompts/agentic/files-find-files.md */
+export const filesFindFiles =
+	"Find files by name. Names only, never contents.\n\nA plain name matches part of a file name; `*` and `**` make a glob. With a slash, either matches the whole path.\nLetter case is ignored for A to Z.\nSkips `node_modules`. Enters `.git` only when the pattern names it.";
+
+/** prompts/agentic/files-grep.md */
+export const filesGrep =
+	'Search file contents.\n\nOne hit per matching line. A pattern never spans lines.\nText is case-sensitive; use `/pattern/i` with `mode: "regex"` to ignore case.\nNarrow `path` when `scanIncomplete` is true.';
+
+/** prompts/agentic/files-list-folder.md */
+export const filesListFolder = "List files and folders.";
+
+/** prompts/agentic/files-read-file.md */
+export const filesReadFile = "Read a file as numbered lines.\n\nLong files: page with `offset` and `limit`.";
+
+/** prompts/agentic/files-write-file.md */
+export const filesWriteFile =
+	"Replace an existing file's whole text. Read it first with `read_file`.\n\nFor a change to some lines, use `edit_file`.";
+
 /** prompts/agentic/history-summary.md */
 export const historySummary = (slots: { summary: string }): string =>
 	`# Summary of Older History

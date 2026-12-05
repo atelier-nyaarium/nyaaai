@@ -3,9 +3,11 @@
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
-	"description": "Child processes and command runs",
+	"description": "Paths, files, path locks and command runs",
 	"exports": {
 		".": "./src/index.ts",
+		"./folder": "./src/folder.ts",
+		"./locks": "./src/locks.ts",
 		"./paths": "./src/paths.ts",
 		"./shell": "./src/shell.ts"
 	}

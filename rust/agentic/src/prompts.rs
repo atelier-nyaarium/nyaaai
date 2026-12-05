@@ -44,6 +44,231 @@ pub fn drift_removed(count: &str) -> String {
     ["", count, " removed"].concat()
 }
 
+/// prompts/agentic/file-bad-pattern-fix.md
+pub const FILE_BAD_PATTERN_FIX: &str = "Correct it, or search with mode \"text\".";
+
+/// prompts/agentic/file-bad-pattern.md
+pub fn file_bad_pattern(reason: &str) -> String {
+    ["The pattern is not valid: ", reason, "."].concat()
+}
+
+/// prompts/agentic/file-binary-fix.md
+pub const FILE_BINARY_FIX: &str = "Use text files only.";
+
+/// prompts/agentic/file-binary.md
+pub fn file_binary(path: &str) -> String {
+    ["", path, " is binary."].concat()
+}
+
+/// prompts/agentic/file-changed-since-read-fix.md
+pub const FILE_CHANGED_SINCE_READ_FIX: &str = "Read it again with read_file.";
+
+/// prompts/agentic/file-changed-since-read.md
+pub fn file_changed_since_read(path: &str) -> String {
+    ["", path, " changed since its last read."].concat()
+}
+
+/// prompts/agentic/file-edit-no-change-fix.md
+pub const FILE_EDIT_NO_CHANGE_FIX: &str = "Send the text that should change.";
+
+/// prompts/agentic/file-edit-no-change.md
+pub fn file_edit_no_change(path: &str) -> String {
+    ["The new text for ", path, " equals the old text."].concat()
+}
+
+/// prompts/agentic/file-edit-not-found-fix.md
+pub const FILE_EDIT_NOT_FOUND_FIX: &str =
+    "Copy it exactly from read_file, without the line numbers.";
+
+/// prompts/agentic/file-edit-not-found.md
+pub fn file_edit_not_found(path: &str) -> String {
+    ["The old text is not in ", path, "."].concat()
+}
+
+/// prompts/agentic/file-edit-not-unique-fix.md
+pub const FILE_EDIT_NOT_UNIQUE_FIX: &str =
+    "Include nearby lines to make it unique, or set replaceAll.";
+
+/// prompts/agentic/file-edit-not-unique.md
+pub fn file_edit_not_unique(path: &str, count: &str) -> String {
+    ["The old text is in ", path, " ", count, " times."].concat()
+}
+
+/// prompts/agentic/file-exists-fix.md
+pub const FILE_EXISTS_FIX: &str = "Use write_file to change it.";
+
+/// prompts/agentic/file-exists.md
+pub fn file_exists(path: &str) -> String {
+    ["", path, " already exists."].concat()
+}
+
+/// prompts/agentic/file-io-failed-fix.md
+pub const FILE_IO_FAILED_FIX: &str = "Check the path and its permissions, then retry.";
+
+/// prompts/agentic/file-io-failed.md
+pub fn file_io_failed(path: &str, code: &str) -> String {
+    ["The file system refused ", path, ": ", code, "."].concat()
+}
+
+/// prompts/agentic/file-missing-fix.md
+pub const FILE_MISSING_FIX: &str = "Use create_file, or check the path with list_folder.";
+
+/// prompts/agentic/file-missing.md
+pub fn file_missing(path: &str) -> String {
+    ["", path, " does not exist."].concat()
+}
+
+/// prompts/agentic/file-mixed-endings-fix.md
+pub const FILE_MIXED_ENDINGS_FIX: &str = "Ask the owner to normalize its line endings, then retry.";
+
+/// prompts/agentic/file-mixed-endings.md
+pub fn file_mixed_endings(path: &str) -> String {
+    ["", path, " has mixed line endings."].concat()
+}
+
+/// prompts/agentic/file-not-file-fix.md
+pub const FILE_NOT_FILE_FIX: &str = "List it with list_folder.";
+
+/// prompts/agentic/file-not-file.md
+pub fn file_not_file(path: &str) -> String {
+    ["", path, " is not a file."].concat()
+}
+
+/// prompts/agentic/file-not-folder-fix.md
+pub const FILE_NOT_FOLDER_FIX: &str = "List its parent folder to find the right path.";
+
+/// prompts/agentic/file-not-folder.md
+pub fn file_not_folder(path: &str) -> String {
+    ["", path, " is not a folder."].concat()
+}
+
+/// prompts/agentic/file-not-read-fix.md
+pub const FILE_NOT_READ_FIX: &str = "Read it with read_file, then retry.";
+
+/// prompts/agentic/file-not-read.md
+pub fn file_not_read(path: &str) -> String {
+    ["No current read of ", path, "."].concat()
+}
+
+/// prompts/agentic/file-not-utf8-fix.md
+pub const FILE_NOT_UTF8_FIX: &str = "Use UTF-8 text files only.";
+
+/// prompts/agentic/file-not-utf8.md
+pub fn file_not_utf8(path: &str) -> String {
+    ["", path, " is not valid UTF-8 text."].concat()
+}
+
+/// prompts/agentic/file-null-character-fix.md
+pub const FILE_NULL_CHARACTER_FIX: &str = "Send text without one.";
+
+/// prompts/agentic/file-null-character.md
+pub fn file_null_character(path: &str) -> String {
+    ["The text for ", path, " has a null character."].concat()
+}
+
+/// prompts/agentic/file-outside-root-fix.md
+pub const FILE_OUTSIDE_ROOT_FIX: &str = "Use a path inside the folder.";
+
+/// prompts/agentic/file-outside-root.md
+pub fn file_outside_root(path: &str) -> String {
+    ["", path, " resolves outside the folder."].concat()
+}
+
+/// prompts/agentic/file-page-cut.md
+pub fn file_page_cut(to: &str, of: &str, next: &str) -> String {
+    [
+        "Stopped at line ",
+        to,
+        " of ",
+        of,
+        " to fit. Continue with `offset` ",
+        next,
+        ".",
+    ]
+    .concat()
+}
+
+/// prompts/agentic/file-partial-read-fix.md
+pub const FILE_PARTIAL_READ_FIX: &str =
+    "Read it whole with read_file, or change lines with edit_file.";
+
+/// prompts/agentic/file-partial-read.md
+pub fn file_partial_read(path: &str) -> String {
+    ["This run read only part of ", path, "."].concat()
+}
+
+/// prompts/agentic/file-secret-fix.md
+pub const FILE_SECRET_FIX: &str = "Ask the owner for what you need from it.";
+
+/// prompts/agentic/file-secret.md
+pub fn file_secret(path: &str) -> String {
+    ["", path, " is kept from this agent."].concat()
+}
+
+/// prompts/agentic/file-text-too-large.md
+pub fn file_text_too_large(path: &str, bytes: &str, limit: &str) -> String {
+    [
+        "The text for ",
+        path,
+        " is ",
+        bytes,
+        " bytes, over the ",
+        limit,
+        "-byte limit.",
+    ]
+    .concat()
+}
+
+/// prompts/agentic/file-too-large-fix.md
+pub const FILE_TOO_LARGE_FIX: &str = "Keep files under the limit.";
+
+/// prompts/agentic/file-too-large.md
+pub fn file_too_large(path: &str, bytes: &str, limit: &str) -> String {
+    [
+        "",
+        path,
+        " is ",
+        bytes,
+        " bytes, over the ",
+        limit,
+        "-byte limit.",
+    ]
+    .concat()
+}
+
+/// prompts/agentic/file-unpaired-surrogates-fix.md
+pub const FILE_UNPAIRED_SURROGATES_FIX: &str = "Send valid Unicode text.";
+
+/// prompts/agentic/file-unpaired-surrogates.md
+pub fn file_unpaired_surrogates(path: &str) -> String {
+    ["The text for ", path, " has unpaired surrogates."].concat()
+}
+
+/// prompts/agentic/files-create-file.md
+pub const FILES_CREATE_FILE: &str = "Create a file.";
+
+/// prompts/agentic/files-delete-file.md
+pub const FILES_DELETE_FILE: &str = "Delete a file. Read it first with `read_file`.";
+
+/// prompts/agentic/files-edit-file.md
+pub const FILES_EDIT_FILE: &str = "Replace exact text in a file. Read it first with `read_file`.\u{a}\u{a}`oldText` matches once, without line numbers, unless `replaceAll`.";
+
+/// prompts/agentic/files-find-files.md
+pub const FILES_FIND_FILES: &str = "Find files by name. Names only, never contents.\u{a}\u{a}A plain name matches part of a file name; `*` and `**` make a glob. With a slash, either matches the whole path.\u{a}Letter case is ignored for A to Z.\u{a}Skips `node_modules`. Enters `.git` only when the pattern names it.";
+
+/// prompts/agentic/files-grep.md
+pub const FILES_GREP: &str = "Search file contents.\u{a}\u{a}One hit per matching line. A pattern never spans lines.\u{a}Text is case-sensitive; use `/pattern/i` with `mode: \"regex\"` to ignore case.\u{a}Narrow `path` when `scanIncomplete` is true.";
+
+/// prompts/agentic/files-list-folder.md
+pub const FILES_LIST_FOLDER: &str = "List files and folders.";
+
+/// prompts/agentic/files-read-file.md
+pub const FILES_READ_FILE: &str =
+    "Read a file as numbered lines.\u{a}\u{a}Long files: page with `offset` and `limit`.";
+
+/// prompts/agentic/files-write-file.md
+pub const FILES_WRITE_FILE: &str = "Replace an existing file's whole text. Read it first with `read_file`.\u{a}\u{a}For a change to some lines, use `edit_file`.";
+
 /// prompts/agentic/history-summary.md
 pub fn history_summary(summary: &str) -> String {
     ["# Summary of Older History\u{a}\u{a}", summary, ""].concat()

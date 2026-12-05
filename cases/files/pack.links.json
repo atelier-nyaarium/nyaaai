@@ -1,0 +1,414 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "links",
+	"input": {
+		"tree": [
+			{
+				"path": "root/src/sub/c.ts",
+				"text": "c\n"
+			},
+			{
+				"path": "root/src/b.ts",
+				"text": "b\n"
+			},
+			{
+				"path": "root/in",
+				"link": "src/sub"
+			},
+			{
+				"path": "root/out",
+				"link": "../outside"
+			},
+			{
+				"path": "root/dangling",
+				"link": "nowhere"
+			},
+			{
+				"path": "root/whole",
+				"link": "$TMP/root"
+			},
+			{
+				"path": "outside/x.txt",
+				"text": "x"
+			}
+		],
+		"root": "root",
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "in/c.ts"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "in/../b.ts"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "out/x.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "dangling"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "dangling/x.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "whole/src/b.ts"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "../outside/x.txt"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "."
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "in"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "out"
+				}
+			},
+			{
+				"tool": "find_files",
+				"input": {
+					"pattern": "c.ts"
+				}
+			},
+			{
+				"tool": "grep",
+				"input": {
+					"pattern": "x",
+					"path": "out"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "in/c.ts",
+					"oldText": "c",
+					"newText": "d"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "out/new.txt",
+					"text": "x"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "dangling",
+					"text": "x"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "in/new.ts",
+					"text": "n"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/sub/c.ts",
+					"text": "1\tc",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/sub/c.ts",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "a3a5e715f0cc574a73c3f9bebb6bc24f"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/b.ts",
+					"text": "1\tb",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/b.ts",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "0263829989b6fd954f72baaf2fc64bc2"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "out/x.txt resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "dangling resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "dangling/x.txt resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/b.ts",
+					"text": "1\tb",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "src/b.ts",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "0263829989b6fd954f72baaf2fc64bc2"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "../outside/x.txt resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"folder": ".",
+					"entries": [
+						{
+							"name": "dangling",
+							"kind": "link"
+						},
+						{
+							"name": "in",
+							"kind": "link"
+						},
+						{
+							"name": "out",
+							"kind": "link"
+						},
+						{
+							"name": "src",
+							"kind": "folder"
+						},
+						{
+							"name": "whole",
+							"kind": "link"
+						}
+					]
+				},
+				"effect": {
+					"kind": "resource",
+					"key": "folder::."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"folder": "src/sub",
+					"entries": [
+						{
+							"name": "c.ts",
+							"kind": "file"
+						}
+					]
+				},
+				"effect": {
+					"kind": "resource",
+					"key": "folder::src/sub"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "out resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"files": [
+						"src/sub/c.ts"
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "out resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/sub/c.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/sub/c.ts"
+					],
+					"views": [
+						{
+							"file": "src/sub/c.ts",
+							"hash": "8d74beec1be996322ad76813bafb92d4",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "out/new.txt resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "dangling resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "src/sub/new.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"src/sub/new.ts"
+					],
+					"views": [
+						{
+							"file": "src/sub/new.ts",
+							"hash": "1b16b1df538ba12dc3f97edbb85caa70",
+							"whole": true
+						}
+					]
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "outside"
+			},
+			{
+				"path": "outside/x.txt",
+				"text": "x"
+			},
+			{
+				"path": "root"
+			},
+			{
+				"path": "root/dangling",
+				"link": "nowhere"
+			},
+			{
+				"path": "root/in",
+				"link": "src/sub"
+			},
+			{
+				"path": "root/out",
+				"link": "../outside"
+			},
+			{
+				"path": "root/src"
+			},
+			{
+				"path": "root/src/b.ts",
+				"text": "b\n"
+			},
+			{
+				"path": "root/src/sub"
+			},
+			{
+				"path": "root/src/sub/c.ts",
+				"text": "d\n"
+			},
+			{
+				"path": "root/src/sub/new.ts",
+				"text": "n"
+			},
+			{
+				"path": "root/whole",
+				"link": "$TMP/root"
+			}
+		]
+	}
+}

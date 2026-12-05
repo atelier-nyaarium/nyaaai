@@ -1,0 +1,154 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "lists",
+	"input": {
+		"tree": [
+			{
+				"path": "src/b.ts",
+				"text": "b"
+			},
+			{
+				"path": "src/A.ts",
+				"text": "a"
+			},
+			{
+				"path": "src/sub/c.ts",
+				"text": "c"
+			},
+			{
+				"path": "src/link",
+				"link": "sub"
+			}
+		],
+		"calls": [
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "src"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "src/b.ts"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "missing"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "src/link"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": ".."
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"folder": "src",
+					"entries": [
+						{
+							"name": "A.ts",
+							"kind": "file"
+						},
+						{
+							"name": "b.ts",
+							"kind": "file"
+						},
+						{
+							"name": "link",
+							"kind": "link"
+						},
+						{
+							"name": "sub",
+							"kind": "folder"
+						}
+					]
+				},
+				"effect": {
+					"kind": "resource",
+					"key": "folder::src"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "notFolder",
+					"message": "src/b.ts is not a folder.",
+					"fix": "List its parent folder to find the right path."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "missing",
+					"message": "missing does not exist.",
+					"fix": "Use create_file, or check the path with list_folder."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"folder": "src/sub",
+					"entries": [
+						{
+							"name": "c.ts",
+							"kind": "file"
+						}
+					]
+				},
+				"effect": {
+					"kind": "resource",
+					"key": "folder::src/sub"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": ".. resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "src"
+			},
+			{
+				"path": "src/A.ts",
+				"text": "a"
+			},
+			{
+				"path": "src/b.ts",
+				"text": "b"
+			},
+			{
+				"path": "src/link",
+				"link": "sub"
+			},
+			{
+				"path": "src/sub"
+			},
+			{
+				"path": "src/sub/c.ts",
+				"text": "c"
+			}
+		]
+	}
+}

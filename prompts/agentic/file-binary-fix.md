@@ -1,0 +1,1 @@
+Use text files only.

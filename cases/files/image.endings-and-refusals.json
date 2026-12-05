@@ -1,0 +1,115 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.image",
+	"name": "endings-and-refusals",
+	"input": {
+		"edits": [
+			{
+				"text": "one\nthree\n",
+				"like": "77u/b25lDQp0d28NCg=="
+			},
+			{
+				"text": "one\r\ntwo\n"
+			},
+			{
+				"text": "a\u0000b"
+			},
+			{
+				"text": "abcde",
+				"maxBytes": 4
+			},
+			{
+				"text": "abcd",
+				"maxBytes": 4
+			},
+			{
+				"text": "x\n",
+				"like": "YQpiCg=="
+			},
+			{
+				"text": "x\r\ny\r\n",
+				"like": "YQpiCg=="
+			},
+			{
+				"text": "x\ny",
+				"like": "YQ0KYg=="
+			},
+			{
+				"text": "new"
+			},
+			{
+				"text": "x\n",
+				"like": "YWJj"
+			},
+			{
+				"text": "café",
+				"like": "77u/YWJj"
+			},
+			{
+				"text": "x\n",
+				"like": "YQ0KYgo="
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			{
+				"kind": "bytes",
+				"base64": "77u/b25lDQp0aHJlZQ0K",
+				"hash": "3fb1a92badd2672fd65484561e9e5c30"
+			},
+			{
+				"kind": "refused",
+				"code": "mixedEndings"
+			},
+			{
+				"kind": "refused",
+				"code": "nullCharacter"
+			},
+			{
+				"kind": "refused",
+				"code": "tooLarge"
+			},
+			{
+				"kind": "bytes",
+				"base64": "YWJjZA==",
+				"hash": "88d4266fd4e6338d13b845fcf289579d"
+			},
+			{
+				"kind": "bytes",
+				"base64": "eAo=",
+				"hash": "73cb3858a687a8494ca3323053016282"
+			},
+			{
+				"kind": "bytes",
+				"base64": "eAp5Cg==",
+				"hash": "09834d488008f5f1ef589a2d7cedc524"
+			},
+			{
+				"kind": "bytes",
+				"base64": "eA0KeQ==",
+				"hash": "b81d54de3d39c210c9579f8b7f4c0cf6"
+			},
+			{
+				"kind": "bytes",
+				"base64": "bmV3",
+				"hash": "11507a0e2f5e69d5dfa40a62a1bd7b6e"
+			},
+			{
+				"kind": "bytes",
+				"base64": "eAo=",
+				"hash": "73cb3858a687a8494ca3323053016282"
+			},
+			{
+				"kind": "bytes",
+				"base64": "77u/Y2Fmw6k=",
+				"hash": "8236b2d43f17df6d2b0756436e79b8f6"
+			},
+			{
+				"kind": "refused",
+				"code": "mixedEndings"
+			}
+		]
+	}
+}

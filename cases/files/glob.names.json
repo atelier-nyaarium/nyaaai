@@ -1,0 +1,104 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.glob",
+	"name": "names",
+	"input": {
+		"checks": [
+			{
+				"name": true,
+				"pattern": "foo",
+				"path": "src/foo.ts"
+			},
+			{
+				"name": true,
+				"pattern": "foo",
+				"path": "foo/bar.ts"
+			},
+			{
+				"name": true,
+				"pattern": "FOO",
+				"path": "src/foo.ts"
+			},
+			{
+				"name": true,
+				"pattern": "*.ts",
+				"path": "src/a.ts"
+			},
+			{
+				"name": true,
+				"pattern": "*.ts",
+				"path": "src/a.tsx"
+			},
+			{
+				"name": true,
+				"pattern": "a*",
+				"path": "src/ba.ts"
+			},
+			{
+				"name": true,
+				"pattern": "src/a",
+				"path": "src/a.ts"
+			},
+			{
+				"name": true,
+				"pattern": "src/a",
+				"path": "x/src/a.ts"
+			},
+			{
+				"name": true,
+				"pattern": "src/*.ts",
+				"path": "src/a.ts"
+			},
+			{
+				"name": true,
+				"pattern": "src/*.ts",
+				"path": "x/src/a.ts"
+			},
+			{
+				"name": true,
+				"pattern": "**/a.ts",
+				"path": "x/src/a.ts"
+			},
+			{
+				"name": true,
+				"pattern": "café",
+				"path": "notes/café.txt"
+			},
+			{
+				"name": true,
+				"pattern": "CAFÉ",
+				"path": "notes/café.txt"
+			},
+			{
+				"name": true,
+				"pattern": ".git",
+				"path": ".git/config"
+			},
+			{
+				"name": true,
+				"pattern": "config",
+				"path": ".git/config"
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			true,
+			false,
+			true,
+			true,
+			false,
+			false,
+			true,
+			true,
+			true,
+			false,
+			true,
+			true,
+			false,
+			false,
+			true
+		]
+	}
+}

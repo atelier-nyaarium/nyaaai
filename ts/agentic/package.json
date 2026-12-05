@@ -27,6 +27,16 @@
 		"./engine": "./src/engine.ts",
 		"./failure": "./src/failure.ts",
 		"./fetch": "./src/fetch.ts",
+		"./files/commit": "./src/files/commit.ts",
+		"./files/glob": "./src/files/glob.ts",
+		"./files/grep": "./src/files/grep.ts",
+		"./files/pack": "./src/files/pack.ts",
+		"./files/page": "./src/files/page.ts",
+		"./files/refusals": "./src/files/refusals.ts",
+		"./files/rules": "./src/files/rules.ts",
+		"./files/seen": "./src/files/seen.ts",
+		"./files/text": "./src/files/text.ts",
+		"./files/walk": "./src/files/walk.ts",
 		"./gemini/codec": "./src/gemini/codec.ts",
 		"./gemini/wire": "./src/gemini/wire.ts",
 		"./health/gate": "./src/health/gate.ts",
@@ -105,5 +115,9 @@
 		"./usage/stats": "./src/usage/stats.ts",
 		"./usage/text": "./src/usage/text.ts",
 		"./usage/view": "./src/usage/view.ts"
+	},
+	"dependencies": {
+		"@nyaaai/contract": "workspace:*",
+		"@nyaaai/process": "workspace:*"
 	}
 }

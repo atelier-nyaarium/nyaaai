@@ -5985,6 +5985,1347 @@ impl Shape for PathsIsInsideResultResultsItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct PathsResolveInInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub root: String,
+    pub checks: Vec<String>,
+}
+
+impl Shape for PathsResolveInInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let root = shape::required(object, "root", at, shape::text)?;
+        let checks = shape::required(object, "checks", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { tree, root, checks })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("root", Value::from(self.root.as_str()));
+        object.insert(
+            "checks",
+            Value::Array(
+                self.checks
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PathsResolveInResult {
+    pub results: Vec<PathsResolveInResultResultsItem>,
+}
+
+impl Shape for PathsResolveInResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let results = shape::required(object, "results", at, |value, at| {
+            shape::list(value, at, PathsResolveInResultResultsItem::decode_at)
+        })?;
+        Ok(Self { results })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "results",
+            Value::Array(self.results.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum PathsResolveInResultResultsItem {
+    Path(PathsResolveInResultResultsItemPath),
+    Refused(PathsResolveInResultResultsItemRefused),
+}
+
+impl Shape for PathsResolveInResultResultsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "path" => PathsResolveInResultResultsItemPath::decode_at(value, at).map(Self::Path),
+            "refused" => {
+                PathsResolveInResultResultsItemRefused::decode_at(value, at).map(Self::Refused)
+            }
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Path(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PathsResolveInResultResultsItemPath {
+    pub path: String,
+}
+
+impl Shape for PathsResolveInResultResultsItemPath {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "path")
+        })?;
+        let path = shape::required(object, "path", at, shape::text)?;
+        Ok(Self { path })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("path"));
+        object.insert("path", Value::from(self.path.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PathsResolveInResultResultsItemRefused {
+    pub why: String,
+}
+
+impl Shape for PathsResolveInResultResultsItemRefused {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refused")
+        })?;
+        let why = shape::required(object, "why", at, shape::text)?;
+        Ok(Self { why })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refused"));
+        object.insert("why", Value::from(self.why.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FilesEnding {
+    Lf,
+    Crlf,
+    Mixed,
+    None,
+}
+
+impl FilesEnding {
+    pub const ALL: [Self; 4] = [Self::Lf, Self::Crlf, Self::Mixed, Self::None];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Lf => "lf",
+            Self::Crlf => "crlf",
+            Self::Mixed => "mixed",
+            Self::None => "none",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for FilesEnding {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesRefused {
+    pub code: String,
+}
+
+impl Shape for FilesRefused {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refused")
+        })?;
+        let code = shape::required(object, "code", at, shape::text)?;
+        Ok(Self { code })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refused"));
+        object.insert("code", Value::from(self.code.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum FilesRead {
+    Text(FilesReadText),
+    Refused(FilesRefused),
+}
+
+impl Shape for FilesRead {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "text" => FilesReadText::decode_at(value, at).map(Self::Text),
+            "refused" => FilesRefused::decode_at(value, at).map(Self::Refused),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Text(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesReadText {
+    pub text: String,
+    pub bom: bool,
+}
+
+impl Shape for FilesReadText {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "text")
+        })?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let bom = shape::required(object, "bom", at, shape::flag)?;
+        Ok(Self { text, bom })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("text"));
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("bom", Value::Bool(self.bom));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum FilesImage {
+    Absent(FilesImageAbsent),
+    Image(FilesImageImage),
+    Refused(FilesRefused),
+}
+
+impl Shape for FilesImage {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "absent" => FilesImageAbsent::decode_at(value, at).map(Self::Absent),
+            "image" => FilesImageImage::decode_at(value, at).map(Self::Image),
+            "refused" => FilesRefused::decode_at(value, at).map(Self::Refused),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Absent(held) => held.encode(),
+            Self::Image(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesImageAbsent {}
+
+impl Shape for FilesImageAbsent {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "absent")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("absent"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesImageImage {
+    pub hash: String,
+    pub bom: bool,
+    pub eol: FilesEnding,
+}
+
+impl Shape for FilesImageImage {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "image")
+        })?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        let bom = shape::required(object, "bom", at, shape::flag)?;
+        let eol = shape::required(object, "eol", at, FilesEnding::decode_at)?;
+        Ok(Self { hash, bom, eol })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("image"));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        object.insert("bom", Value::Bool(self.bom));
+        object.insert("eol", self.eol.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesDecoded {
+    pub read: FilesRead,
+    pub image: FilesImage,
+    pub lines: Option<Vec<String>>,
+    pub ending: Option<FilesEnding>,
+    pub visible_hash: Option<String>,
+}
+
+impl Shape for FilesDecoded {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let read = shape::required(object, "read", at, FilesRead::decode_at)?;
+        let image = shape::required(object, "image", at, FilesImage::decode_at)?;
+        let lines = shape::optional(object, "lines", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let ending = shape::optional(object, "ending", at, FilesEnding::decode_at)?;
+        let visible_hash = shape::optional(object, "visibleHash", at, shape::text)?;
+        Ok(Self {
+            read,
+            image,
+            lines,
+            ending,
+            visible_hash,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("read", self.read.encode());
+        object.insert("image", self.image.encode());
+        if let Some(held) = &self.lines {
+            object.insert(
+                "lines",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.ending {
+            object.insert("ending", held.encode());
+        }
+        if let Some(held) = &self.visible_hash {
+            object.insert("visibleHash", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum FilesMade {
+    Bytes(FilesMadeBytes),
+    Refused(FilesRefused),
+}
+
+impl Shape for FilesMade {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "bytes" => FilesMadeBytes::decode_at(value, at).map(Self::Bytes),
+            "refused" => FilesRefused::decode_at(value, at).map(Self::Refused),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Bytes(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesMadeBytes {
+    pub base64: String,
+    pub hash: String,
+}
+
+impl Shape for FilesMadeBytes {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "bytes")
+        })?;
+        let base64 = shape::required(object, "base64", at, shape::text)?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        Ok(Self { base64, hash })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("bytes"));
+        object.insert("base64", Value::from(self.base64.as_str()));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesPage {
+    pub text: String,
+    pub lines: FilesPageLines,
+    pub shows: bool,
+}
+
+impl Shape for FilesPage {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let lines = shape::required(object, "lines", at, FilesPageLines::decode_at)?;
+        let shows = shape::required(object, "shows", at, shape::flag)?;
+        Ok(Self { text, lines, shows })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("lines", self.lines.encode());
+        object.insert("shows", Value::Bool(self.shows));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesPageLines {
+    pub from: i64,
+    pub to: i64,
+    pub of: i64,
+}
+
+impl Shape for FilesPageLines {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let from = shape::required(object, "from", at, shape::integer)?;
+        let to = shape::required(object, "to", at, shape::integer)?;
+        let of = shape::required(object, "of", at, shape::integer)?;
+        Ok(Self { from, to, of })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("from", Value::Number(self.from as f64));
+        object.insert("to", Value::Number(self.to as f64));
+        object.insert("of", Value::Number(self.of as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesAct {
+    pub kind: FilesActKind,
+    pub file: String,
+    pub text: Option<String>,
+}
+
+impl Shape for FilesAct {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let kind = shape::required(object, "kind", at, FilesActKind::decode_at)?;
+        let file = shape::required(object, "file", at, shape::text)?;
+        let text = shape::optional(object, "text", at, shape::text)?;
+        Ok(Self { kind, file, text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", self.kind.encode());
+        object.insert("file", Value::from(self.file.as_str()));
+        if let Some(held) = &self.text {
+            object.insert("text", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FilesActKind {
+    Write,
+    Create,
+    Delete,
+}
+
+impl FilesActKind {
+    pub const ALL: [Self; 3] = [Self::Write, Self::Create, Self::Delete];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Write => "write",
+            Self::Create => "create",
+            Self::Delete => "delete",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for FilesActKind {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum FilesCommitted {
+    Ok(FilesCommittedOk),
+    Refused(FilesCommittedRefused),
+}
+
+impl Shape for FilesCommitted {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "ok" => FilesCommittedOk::decode_at(value, at).map(Self::Ok),
+            "refused" => FilesCommittedRefused::decode_at(value, at).map(Self::Refused),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Ok(held) => held.encode(),
+            Self::Refused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesCommittedOk {
+    pub saw: Option<String>,
+}
+
+impl Shape for FilesCommittedOk {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "ok")
+        })?;
+        let saw = shape::optional(object, "saw", at, shape::text)?;
+        Ok(Self { saw })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("ok"));
+        if let Some(held) = &self.saw {
+            object.insert("saw", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesCommittedRefused {
+    pub code: String,
+    pub touched: Option<()>,
+}
+
+impl Shape for FilesCommittedRefused {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "refused")
+        })?;
+        let code = shape::required(object, "code", at, shape::text)?;
+        let touched = shape::optional(object, "touched", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self { code, touched })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("refused"));
+        object.insert("code", Value::from(self.code.as_str()));
+        if self.touched.is_some() {
+            object.insert("touched", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FilesClass {
+    Plain,
+    Redact,
+    Omit,
+    Unanswered,
+}
+
+impl FilesClass {
+    pub const ALL: [Self; 4] = [Self::Plain, Self::Redact, Self::Omit, Self::Unanswered];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Plain => "plain",
+            Self::Redact => "redact",
+            Self::Omit => "omit",
+            Self::Unanswered => "unanswered",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for FilesClass {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesCaps {
+    pub file_bytes: Option<u64>,
+    pub walk_entries: Option<u64>,
+    pub found_files: Option<u64>,
+    pub grep_bytes: Option<u64>,
+}
+
+impl Shape for FilesCaps {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let file_bytes = shape::optional(object, "fileBytes", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let walk_entries = shape::optional(object, "walkEntries", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let found_files = shape::optional(object, "foundFiles", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let grep_bytes = shape::optional(object, "grepBytes", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self {
+            file_bytes,
+            walk_entries,
+            found_files,
+            grep_bytes,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.file_bytes {
+            object.insert("fileBytes", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.walk_entries {
+            object.insert("walkEntries", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.found_files {
+            object.insert("foundFiles", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.grep_bytes {
+            object.insert("grepBytes", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesCall {
+    pub tool: String,
+    pub input: Value,
+    pub room: Option<u64>,
+    pub plant: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+}
+
+impl Shape for FilesCall {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tool = shape::required(object, "tool", at, shape::text)?;
+        let input = shape::required(object, "input", at, shape::any)?;
+        let room = shape::optional(object, "room", at, shape::natural)?;
+        let plant = shape::optional(object, "plant", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        Ok(Self {
+            tool,
+            input,
+            room,
+            plant,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("tool", Value::from(self.tool.as_str()));
+        object.insert("input", self.input.clone());
+        if let Some(held) = &self.room {
+            object.insert("room", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.plant {
+            object.insert(
+                "plant",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesSha256Input {
+    pub inputs: Vec<String>,
+}
+
+impl Shape for FilesSha256Input {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let inputs = shape::required(object, "inputs", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { inputs })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "inputs",
+            Value::Array(
+                self.inputs
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesSha256Result {
+    pub hashes: Vec<String>,
+}
+
+impl Shape for FilesSha256Result {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let hashes = shape::required(object, "hashes", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { hashes })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "hashes",
+            Value::Array(
+                self.hashes
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesDecodeInput {
+    pub files: Vec<FilesDecodeInputFilesItem>,
+}
+
+impl Shape for FilesDecodeInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(value, at, FilesDecodeInputFilesItem::decode_at)
+        })?;
+        Ok(Self { files })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "files",
+            Value::Array(self.files.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesDecodeInputFilesItem {
+    pub base64: Option<String>,
+    pub max_bytes: Option<u64>,
+}
+
+impl Shape for FilesDecodeInputFilesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let base64 = shape::optional(object, "base64", at, shape::text)?;
+        let max_bytes = shape::optional(object, "maxBytes", at, shape::natural)?;
+        Ok(Self { base64, max_bytes })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.base64 {
+            object.insert("base64", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.max_bytes {
+            object.insert("maxBytes", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesDecodeResult {
+    pub results: Vec<FilesDecoded>,
+}
+
+impl Shape for FilesDecodeResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let results = shape::required(object, "results", at, |value, at| {
+            shape::list(value, at, FilesDecoded::decode_at)
+        })?;
+        Ok(Self { results })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "results",
+            Value::Array(self.results.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesImageInput {
+    pub edits: Vec<FilesImageInputEditsItem>,
+}
+
+impl Shape for FilesImageInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let edits = shape::required(object, "edits", at, |value, at| {
+            shape::list(value, at, FilesImageInputEditsItem::decode_at)
+        })?;
+        Ok(Self { edits })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "edits",
+            Value::Array(self.edits.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesImageInputEditsItem {
+    pub text: String,
+    pub like: Option<String>,
+    pub max_bytes: Option<u64>,
+}
+
+impl Shape for FilesImageInputEditsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let like = shape::optional(object, "like", at, shape::text)?;
+        let max_bytes = shape::optional(object, "maxBytes", at, shape::natural)?;
+        Ok(Self {
+            text,
+            like,
+            max_bytes,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        if let Some(held) = &self.like {
+            object.insert("like", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.max_bytes {
+            object.insert("maxBytes", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesImageResult {
+    pub results: Vec<FilesMade>,
+}
+
+impl Shape for FilesImageResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let results = shape::required(object, "results", at, |value, at| {
+            shape::list(value, at, FilesMade::decode_at)
+        })?;
+        Ok(Self { results })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "results",
+            Value::Array(self.results.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesGlobInput {
+    pub checks: Vec<FilesGlobInputChecksItem>,
+}
+
+impl Shape for FilesGlobInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let checks = shape::required(object, "checks", at, |value, at| {
+            shape::list(value, at, FilesGlobInputChecksItem::decode_at)
+        })?;
+        Ok(Self { checks })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "checks",
+            Value::Array(self.checks.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesGlobInputChecksItem {
+    pub pattern: String,
+    pub path: String,
+    pub name: Option<()>,
+}
+
+impl Shape for FilesGlobInputChecksItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let pattern = shape::required(object, "pattern", at, shape::text)?;
+        let path = shape::required(object, "path", at, shape::text)?;
+        let name = shape::optional(object, "name", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            pattern,
+            path,
+            name,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("pattern", Value::from(self.pattern.as_str()));
+        object.insert("path", Value::from(self.path.as_str()));
+        if self.name.is_some() {
+            object.insert("name", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesGlobResult {
+    pub results: Vec<bool>,
+}
+
+impl Shape for FilesGlobResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let results = shape::required(object, "results", at, |value, at| {
+            shape::list(value, at, shape::flag)
+        })?;
+        Ok(Self { results })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "results",
+            Value::Array(self.results.iter().map(|held| Value::Bool(*held)).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesPageInput {
+    pub text: String,
+    pub pages: Vec<FilesPageInputPagesItem>,
+}
+
+impl Shape for FilesPageInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let pages = shape::required(object, "pages", at, |value, at| {
+            shape::list(value, at, FilesPageInputPagesItem::decode_at)
+        })?;
+        Ok(Self { text, pages })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert(
+            "pages",
+            Value::Array(self.pages.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesPageInputPagesItem {
+    pub offset: Option<u64>,
+    pub limit: Option<u64>,
+}
+
+impl Shape for FilesPageInputPagesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let offset = shape::optional(object, "offset", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let limit = shape::optional(object, "limit", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { offset, limit })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.offset {
+            object.insert("offset", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.limit {
+            object.insert("limit", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesPageResult {
+    pub pages: Vec<FilesPage>,
+}
+
+impl Shape for FilesPageResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let pages = shape::required(object, "pages", at, |value, at| {
+            shape::list(value, at, FilesPage::decode_at)
+        })?;
+        Ok(Self { pages })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "pages",
+            Value::Array(self.pages.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesCommitInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub root: Option<String>,
+    pub acts: Vec<FilesAct>,
+    pub together: Option<()>,
+}
+
+impl Shape for FilesCommitInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let root = shape::optional(object, "root", at, shape::text)?;
+        let acts = shape::required(object, "acts", at, |value, at| {
+            shape::list(value, at, FilesAct::decode_at)
+        })?;
+        let together = shape::optional(object, "together", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            tree,
+            root,
+            acts,
+            together,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.root {
+            object.insert("root", Value::from(held.as_str()));
+        }
+        object.insert(
+            "acts",
+            Value::Array(self.acts.iter().map(|held| held.encode()).collect()),
+        );
+        if self.together.is_some() {
+            object.insert("together", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesCommitResult {
+    pub results: Vec<FilesCommitted>,
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+}
+
+impl Shape for FilesCommitResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let results = shape::required(object, "results", at, |value, at| {
+            shape::list(value, at, FilesCommitted::decode_at)
+        })?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        Ok(Self { results, tree })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "results",
+            Value::Array(self.results.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesPackInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub root: Option<String>,
+    pub classes: Option<Record<FilesClass>>,
+    pub ignored: Option<Vec<String>>,
+    pub caps: Option<FilesCaps>,
+    pub calls: Vec<FilesCall>,
+}
+
+impl Shape for FilesPackInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let root = shape::optional(object, "root", at, shape::text)?;
+        let classes = shape::optional(object, "classes", at, |value, at| {
+            shape::record(value, at, FilesClass::decode_at)
+        })?;
+        let ignored = shape::optional(object, "ignored", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let caps = shape::optional(object, "caps", at, FilesCaps::decode_at)?;
+        let calls = shape::required(object, "calls", at, |value, at| {
+            shape::list(value, at, FilesCall::decode_at)
+        })?;
+        Ok(Self {
+            tree,
+            root,
+            classes,
+            ignored,
+            caps,
+            calls,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.root {
+            object.insert("root", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.classes {
+            object.insert("classes", shape::record_value(held, |held| held.encode()));
+        }
+        if let Some(held) = &self.ignored {
+            object.insert(
+                "ignored",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.caps {
+            object.insert("caps", held.encode());
+        }
+        object.insert(
+            "calls",
+            Value::Array(self.calls.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesPackResult {
+    pub answers: Vec<nyaaai_contract::shapes::tool::ToolOutcome>,
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+}
+
+impl Shape for FilesPackResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let answers = shape::required(object, "answers", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::tool::ToolOutcome::decode_at,
+            )
+        })?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        Ok(Self { answers, tree })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "answers",
+            Value::Array(self.answers.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesDescriptorsInput {}
+
+impl Shape for FilesDescriptorsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        shape::object(value, at)?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        Value::Object(Object::new())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesDescriptorsResult {
+    pub descriptors: Vec<nyaaai_contract::shapes::tool::ToolDescriptor>,
+}
+
+impl Shape for FilesDescriptorsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let descriptors = shape::required(object, "descriptors", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::tool::ToolDescriptor::decode_at,
+            )
+        })?;
+        Ok(Self { descriptors })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "descriptors",
+            Value::Array(self.descriptors.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ShellLineInput {
     pub program: String,
     pub args: Vec<String>,

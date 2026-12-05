@@ -85,6 +85,16 @@ pub fn utf8_length(text: &str) -> usize {
     text.len()
 }
 
+pub fn utf8_bytes(text: &str) -> Vec<u8> {
+    text.as_bytes().to_vec()
+}
+
+/// Valid UTF-8 only; drops BOM, returns `None` otherwise.
+pub fn strict_utf8(bytes: &[u8]) -> Option<&str> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    Some(text.strip_prefix('\u{FEFF}').unwrap_or(text))
+}
+
 /// Preserves UTF-8 boundaries.
 pub fn cut_utf8(text: &str, max_bytes: usize) -> &str {
     let mut end = max_bytes.min(text.len());

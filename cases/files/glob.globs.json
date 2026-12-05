@@ -1,0 +1,174 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.glob",
+	"name": "globs",
+	"input": {
+		"checks": [
+			{
+				"pattern": "*.ts",
+				"path": "a.ts"
+			},
+			{
+				"pattern": "*.ts",
+				"path": "src/a.ts"
+			},
+			{
+				"pattern": "**/*.ts",
+				"path": "a.ts"
+			},
+			{
+				"pattern": "**/*.ts",
+				"path": "src/a.ts"
+			},
+			{
+				"pattern": "**/*.ts",
+				"path": "src/deep/a.ts"
+			},
+			{
+				"pattern": "src/**",
+				"path": "src"
+			},
+			{
+				"pattern": "src/**",
+				"path": "src/a.ts"
+			},
+			{
+				"pattern": "src/**",
+				"path": "src/deep/a.ts"
+			},
+			{
+				"pattern": "src/**",
+				"path": "srcs/a.ts"
+			},
+			{
+				"pattern": "src/**/x.ts",
+				"path": "src/x.ts"
+			},
+			{
+				"pattern": "src/**/x.ts",
+				"path": "src/a/b/x.ts"
+			},
+			{
+				"pattern": "src/*/x",
+				"path": "src/a/x"
+			},
+			{
+				"pattern": "src/*/x",
+				"path": "src/a/b/x"
+			},
+			{
+				"pattern": "a*b",
+				"path": "ab"
+			},
+			{
+				"pattern": "a*b",
+				"path": "axxb"
+			},
+			{
+				"pattern": "a*b",
+				"path": "a/b"
+			},
+			{
+				"pattern": "**",
+				"path": "any/deep/path"
+			},
+			{
+				"pattern": "**",
+				"path": ""
+			},
+			{
+				"pattern": "*.TS",
+				"path": "a.ts"
+			},
+			{
+				"pattern": "É.ts",
+				"path": "é.ts"
+			},
+			{
+				"pattern": "a?c",
+				"path": "abc"
+			},
+			{
+				"pattern": "a?c",
+				"path": "a?c"
+			},
+			{
+				"pattern": "a.ts",
+				"path": "abts"
+			},
+			{
+				"pattern": "a[b].ts",
+				"path": "a[b].ts"
+			},
+			{
+				"pattern": "**/node",
+				"path": "node"
+			},
+			{
+				"pattern": "**/node",
+				"path": "a/b/node"
+			},
+			{
+				"pattern": "**/node",
+				"path": "a/b/xnode"
+			},
+			{
+				"pattern": "a/**/b/**/c",
+				"path": "a/b/c"
+			},
+			{
+				"pattern": "a/**/b/**/c",
+				"path": "a/x/b/y/z/c"
+			},
+			{
+				"pattern": "*",
+				"path": ""
+			},
+			{
+				"pattern": "***",
+				"path": "a/b"
+			},
+			{
+				"pattern": "a/",
+				"path": "a"
+			}
+		]
+	},
+	"expected": {
+		"results": [
+			true,
+			false,
+			true,
+			true,
+			true,
+			true,
+			true,
+			true,
+			false,
+			true,
+			true,
+			true,
+			false,
+			true,
+			true,
+			false,
+			true,
+			true,
+			true,
+			false,
+			false,
+			true,
+			false,
+			true,
+			true,
+			true,
+			false,
+			true,
+			true,
+			true,
+			true,
+			false
+		]
+	}
+}

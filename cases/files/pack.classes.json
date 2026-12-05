@@ -1,0 +1,406 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "classes",
+	"input": {
+		"tree": [
+			{
+				"path": "plain.txt",
+				"text": "token here\n"
+			},
+			{
+				"path": "redact.txt",
+				"text": "token here\n"
+			},
+			{
+				"path": "omit.txt",
+				"text": "token here\n"
+			},
+			{
+				"path": "unanswered.txt",
+				"text": "token here\n"
+			},
+			{
+				"path": "seen.txt",
+				"link": "omit.txt"
+			}
+		],
+		"classes": {
+			"redact.txt": "redact",
+			"omit.txt": "omit",
+			"unanswered.txt": "unanswered",
+			"new.txt": "redact"
+		},
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "seen.txt"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "omit.txt"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "new.txt"
+				}
+			},
+			{
+				"tool": "list_folder",
+				"input": {
+					"folder": "."
+				}
+			},
+			{
+				"tool": "find_files",
+				"input": {
+					"pattern": "*.txt"
+				}
+			},
+			{
+				"tool": "grep",
+				"input": {
+					"pattern": "token"
+				}
+			},
+			{
+				"tool": "grep",
+				"input": {
+					"pattern": "token",
+					"path": "redact.txt"
+				}
+			},
+			{
+				"tool": "grep",
+				"input": {
+					"pattern": "token",
+					"path": "new.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "new.txt"
+				}
+			},
+			{
+				"tool": "delete_file",
+				"input": {
+					"file": "new.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "plain.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "redact.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "omit.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "unanswered.txt"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "missing.txt"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "redact.txt",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "omit.txt",
+					"oldText": "token",
+					"newText": "t"
+				}
+			},
+			{
+				"tool": "delete_file",
+				"input": {
+					"file": "unanswered.txt"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "new.txt",
+					"text": "x"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "other.txt",
+					"text": "x"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "seen.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "omit.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "new.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"folder": ".",
+					"entries": [
+						{
+							"name": "plain.txt",
+							"kind": "file"
+						},
+						{
+							"name": "redact.txt",
+							"kind": "file"
+						},
+						{
+							"name": "seen.txt",
+							"kind": "link"
+						},
+						{
+							"name": "unanswered.txt",
+							"kind": "file"
+						}
+					]
+				},
+				"effect": {
+					"kind": "resource",
+					"key": "folder::."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"files": [
+						"plain.txt",
+						"redact.txt",
+						"unanswered.txt"
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"matches": [
+						{
+							"file": "plain.txt",
+							"line": 1,
+							"column": 1,
+							"text": "token here"
+						}
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "redact.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "new.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "new.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "new.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "plain.txt",
+					"text": "1\ttoken here",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "plain.txt",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "36311b4ade94c33b3412b4b2b22514ed"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "redact.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "omit.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "unanswered.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "missing",
+					"message": "missing.txt does not exist.",
+					"fix": "Use create_file, or check the path with list_folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "redact.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "omit.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "unanswered.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "secretFile",
+					"message": "new.txt is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "other.txt"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"other.txt"
+					],
+					"views": [
+						{
+							"file": "other.txt",
+							"hash": "2d711642b726b04401627ca9fbac32f5",
+							"whole": true
+						}
+					]
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "omit.txt",
+				"text": "token here\n"
+			},
+			{
+				"path": "other.txt",
+				"text": "x"
+			},
+			{
+				"path": "plain.txt",
+				"text": "token here\n"
+			},
+			{
+				"path": "redact.txt",
+				"text": "token here\n"
+			},
+			{
+				"path": "seen.txt",
+				"link": "omit.txt"
+			},
+			{
+				"path": "unanswered.txt",
+				"text": "token here\n"
+			}
+		]
+	}
+}

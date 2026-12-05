@@ -281,6 +281,42 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             root,
             super::paths::is_inside,
         ),
+        "paths.resolveIn" => run_with::<shapes::PathsResolveInInput, shapes::PathsResolveInResult>(
+            input,
+            root,
+            super::paths::resolve_in,
+        ),
+        "files.sha256" => {
+            run::<shapes::FilesSha256Input, shapes::FilesSha256Result>(input, super::files::sha256)
+        }
+        "files.decode" => {
+            run::<shapes::FilesDecodeInput, shapes::FilesDecodeResult>(input, super::files::decode)
+        }
+        "files.image" => {
+            run::<shapes::FilesImageInput, shapes::FilesImageResult>(input, super::files::image)
+        }
+        "files.glob" => {
+            run::<shapes::FilesGlobInput, shapes::FilesGlobResult>(input, super::files::glob)
+        }
+        "files.page" => {
+            run::<shapes::FilesPageInput, shapes::FilesPageResult>(input, super::files::page)
+        }
+        "files.commit" => run_with::<shapes::FilesCommitInput, shapes::FilesCommitResult>(
+            input,
+            root,
+            super::files::commit,
+        ),
+        "files.pack" => run_with::<shapes::FilesPackInput, shapes::FilesPackResult>(
+            input,
+            root,
+            super::files::pack,
+        ),
+        "files.descriptors" => {
+            run::<shapes::FilesDescriptorsInput, shapes::FilesDescriptorsResult>(
+                input,
+                super::files::descriptors,
+            )
+        }
         "shell.line" => {
             run::<shapes::ShellLineInput, shapes::ShellLineResult>(input, super::shell::line)
         }

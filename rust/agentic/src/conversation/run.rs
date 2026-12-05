@@ -836,16 +836,12 @@ async fn run_calls(
             .collect();
         let rooms = shared_rooms(&lengths, left);
         let mut failure = None;
-        let mut unseen = false;
         for (member, room) in group.into_iter().zip(rooms) {
             match (member.own, member.came) {
                 (Some(whole), _) | (None, Some(Ok(whole))) => {
-                    let had = whole.effect.clone();
                     let (answer, _) = cut_answer(whole, room);
                     // A marker alone can pass a room under its length.
                     left = left.saturating_sub(text_length(&answer.result.text));
-                    // A cut drops what the effect claims was shown.
-                    unseen |= answer.effect != had;
                     p.land(tool_result(p, step_id, member.index, answer))
                         .await?;
                 }
@@ -867,8 +863,8 @@ async fn run_calls(
         if !live {
             return Ok(CallsEnded::Stopped);
         }
-        // The host recorded what a cut read showed; the next call must not lean on it.
-        if unseen && at < calls.len() && question.is_none() {
+        // Landed results enter the ledger in call order.
+        if at < calls.len() && question.is_none() {
             let files = p
                 .quiet(|| {
                     let history = history_of(&p.thread(), false);

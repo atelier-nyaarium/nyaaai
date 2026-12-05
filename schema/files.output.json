@@ -1,0 +1,337 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "files.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"ReadFileInput": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string",
+					"minLength": 1
+				},
+				"offset": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"limit": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"file"
+			],
+			"additionalProperties": false
+		},
+		"PageLines": {
+			"type": "object",
+			"properties": {
+				"from": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"to": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"of": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"from",
+				"to",
+				"of"
+			],
+			"additionalProperties": false
+		},
+		"ReadFileOutput": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"lines": {
+					"$ref": "#/$defs/PageLines"
+				}
+			},
+			"required": [
+				"file",
+				"text",
+				"lines"
+			],
+			"additionalProperties": false
+		},
+		"ListFolderInput": {
+			"type": "object",
+			"properties": {
+				"folder": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"folder"
+			],
+			"additionalProperties": false
+		},
+		"ListedKind": {
+			"type": "string",
+			"enum": [
+				"file",
+				"folder",
+				"link"
+			]
+		},
+		"ListedEntry": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"kind": {
+					"$ref": "#/$defs/ListedKind"
+				}
+			},
+			"required": [
+				"name",
+				"kind"
+			],
+			"additionalProperties": false
+		},
+		"ListFolderOutput": {
+			"type": "object",
+			"properties": {
+				"folder": {
+					"type": "string"
+				},
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ListedEntry"
+					}
+				},
+				"truncated": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"folder",
+				"entries"
+			],
+			"additionalProperties": false
+		},
+		"FindFilesInput": {
+			"type": "object",
+			"properties": {
+				"pattern": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"pattern"
+			],
+			"additionalProperties": false
+		},
+		"FindFilesOutput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"truncated": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"files"
+			],
+			"additionalProperties": false
+		},
+		"GrepMode": {
+			"type": "string",
+			"enum": [
+				"text",
+				"regex"
+			]
+		},
+		"GrepInput": {
+			"type": "object",
+			"properties": {
+				"pattern": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 2000
+				},
+				"mode": {
+					"$ref": "#/$defs/GrepMode"
+				},
+				"path": {
+					"type": "string",
+					"minLength": 1
+				},
+				"limit": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 200
+				}
+			},
+			"required": [
+				"pattern"
+			],
+			"additionalProperties": false
+		},
+		"GrepMatch": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string"
+				},
+				"line": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"column": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"file",
+				"line",
+				"column",
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"GrepOutput": {
+			"type": "object",
+			"properties": {
+				"matches": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/GrepMatch"
+					}
+				},
+				"truncated": {
+					"type": "boolean",
+					"const": true
+				},
+				"scanIncomplete": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"matches"
+			],
+			"additionalProperties": false
+		},
+		"WriteFileInput": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string",
+					"minLength": 1
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"file",
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"EditFileInput": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string",
+					"minLength": 1
+				},
+				"oldText": {
+					"type": "string",
+					"minLength": 1
+				},
+				"newText": {
+					"type": "string"
+				},
+				"replaceAll": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"file",
+				"oldText",
+				"newText"
+			],
+			"additionalProperties": false
+		},
+		"CreateFileInput": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string",
+					"minLength": 1
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"file",
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"DeleteFileInput": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"file"
+			],
+			"additionalProperties": false
+		},
+		"WrittenOutput": {
+			"type": "object",
+			"properties": {
+				"file": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"file"
+			],
+			"additionalProperties": false
+		}
+	}
+}

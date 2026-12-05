@@ -19,6 +19,7 @@ pub mod effort;
 pub mod engine;
 pub mod entry;
 pub mod failure;
+pub mod files;
 pub mod gate;
 pub mod handoff;
 pub mod headers;

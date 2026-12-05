@@ -569,6 +569,7 @@ name = "nyaaai-agentic"
 version = "0.0.0"
 dependencies = [
  "nyaaai-contract",
+ "nyaaai-process",
  "nyaaai-testkit",
  "reqwest",
  "tokio",

@@ -1,5 +1,7 @@
+import path from "node:path";
 import { z } from "@nyaaai/contract/shape";
-import { isInside } from "@nyaaai/process/paths";
+import { isInside, resolveIn } from "@nyaaai/process/paths";
+import { TMP_MARK } from "@nyaaai/testkit/caseContext";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { plant, TreeEntry } from "@nyaaai/testkit/tree";
 import { pathCases } from "../caseSources/paths";
@@ -48,6 +50,34 @@ export const paths = caseGroup("paths", {
 						}
 					}),
 				};
+			},
+			{ context: true },
+		),
+
+		/** `$TMP` checks are absolute. */
+		resolveIn: kind(
+			z.object({ tree: z.array(TreeEntry), root: z.string(), checks: z.array(z.string()) }),
+			z.object({
+				results: z.array(
+					z.discriminatedUnion("kind", [
+						z.object({ kind: z.literal("path"), path: z.string() }),
+						z.object({ kind: z.literal("refused"), why: z.string() }),
+					]),
+				),
+			}),
+			async (input, context) => {
+				const tmp = context.tmp();
+				plant(tmp, input.tree);
+				const results = [];
+				for (const raw of input.checks) {
+					const held = await resolveIn(path.join(tmp, input.root), raw.replaceAll(TMP_MARK, tmp));
+					results.push(
+						held.ok
+							? { kind: "path" as const, path: held.path }
+							: { kind: "refused" as const, why: held.why },
+					);
+				}
+				return { results };
 			},
 			{ context: true },
 		),

@@ -8,6 +8,7 @@ import { CONTRACT_VERSION } from "@nyaaai/contract/shape";
 import * as strict from "@nyaaai/contract/strictSchema";
 import * as httpDates from "@nyaaai/contract/time";
 import "@nyaaai/contract/shapes/conversation";
+import "@nyaaai/contract/shapes/files";
 import "@nyaaai/contract/shapes/handoff";
 import "@nyaaai/contract/shapes/health";
 import "@nyaaai/contract/shapes/history";
@@ -42,6 +43,7 @@ import { effort } from "./scripts/caseGroups/effort";
 import { engine } from "./scripts/caseGroups/engine";
 import { entry } from "./scripts/caseGroups/entry";
 import { failure } from "./scripts/caseGroups/failure";
+import { files } from "./scripts/caseGroups/files";
 import { gate } from "./scripts/caseGroups/gate";
 import { handoff } from "./scripts/caseGroups/handoff";
 import { headers } from "./scripts/caseGroups/headers";
@@ -236,6 +238,7 @@ export default project({
 			module: "shapes::reminder",
 			file: "rust/contract/src/shapes/reminder.rs",
 		},
+		files: { crate: "nyaaai_contract", module: "shapes::files", file: "rust/contract/src/shapes/files.rs" },
 		lifecycle: {
 			crate: "nyaaai_contract",
 			module: "shapes::lifecycle",
@@ -267,6 +270,7 @@ export default project({
 		thread,
 		sessions,
 		paths,
+		files,
 		shell,
 		claude,
 		testkit,

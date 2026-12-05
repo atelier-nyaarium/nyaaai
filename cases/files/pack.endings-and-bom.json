@@ -1,0 +1,233 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "endings-and-bom",
+	"input": {
+		"tree": [
+			{
+				"path": "bom.ts",
+				"base64": "77u/b25lDQp0d28NCg=="
+			},
+			{
+				"path": "mixed.ts",
+				"text": "one\r\ntwo\n"
+			},
+			{
+				"path": "bare.ts",
+				"text": "one"
+			}
+		],
+		"calls": [
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "bom.ts"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "bom.ts",
+					"oldText": "two",
+					"newText": "three"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "bom.ts",
+					"text": "a\nb\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "mixed.ts"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "mixed.ts",
+					"oldText": "two",
+					"newText": "2"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "mixed.ts",
+					"text": "fixed\n"
+				}
+			},
+			{
+				"tool": "read_file",
+				"input": {
+					"file": "bare.ts"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "bare.ts",
+					"text": "one\ntwo\n"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"file": "bom.ts",
+					"text": "1\tone\n2\ttwo",
+					"lines": {
+						"from": 1,
+						"to": 2,
+						"of": 2
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "bom.ts",
+					"from": 1,
+					"to": 2,
+					"whole": true,
+					"end": true,
+					"hash": "c3f9c8c283a2b1f2f1896f27a01cbe3c"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "bom.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"bom.ts"
+					],
+					"views": [
+						{
+							"file": "bom.ts",
+							"hash": "c9b0fb1fa00b3a5ce714c876c35bb18f",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "bom.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"bom.ts"
+					],
+					"views": [
+						{
+							"file": "bom.ts",
+							"hash": "911169ddaaf146aff539f58c26c489af",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "mixed.ts",
+					"text": "1\tone\n2\ttwo",
+					"lines": {
+						"from": 1,
+						"to": 2,
+						"of": 2
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "mixed.ts",
+					"from": 1,
+					"to": 2,
+					"whole": true,
+					"end": true,
+					"hash": "c3f9c8c283a2b1f2f1896f27a01cbe3c"
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "mixedEndings",
+					"message": "mixed.ts has mixed line endings.",
+					"fix": "Ask the owner to normalize its line endings, then retry."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "mixedEndings",
+					"message": "mixed.ts has mixed line endings.",
+					"fix": "Ask the owner to normalize its line endings, then retry."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "bare.ts",
+					"text": "1\tone",
+					"lines": {
+						"from": 1,
+						"to": 1,
+						"of": 1
+					}
+				},
+				"effect": {
+					"kind": "read",
+					"file": "bare.ts",
+					"from": 1,
+					"to": 1,
+					"whole": true,
+					"end": true,
+					"hash": "7692c3ad3540bb803c020b3aee66cd88"
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "bare.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"bare.ts"
+					],
+					"views": [
+						{
+							"file": "bare.ts",
+							"hash": "c3f9c8c283a2b1f2f1896f27a01cbe3c",
+							"whole": true
+						}
+					]
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "bare.ts",
+				"text": "one\ntwo\n"
+			},
+			{
+				"path": "bom.ts",
+				"base64": "77u/YQ0KYg0K"
+			},
+			{
+				"path": "mixed.ts",
+				"text": "one\r\ntwo\n"
+			}
+		]
+	}
+}

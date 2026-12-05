@@ -22,6 +22,7 @@ pub mod provider_list;
 pub mod random;
 pub mod reminder;
 pub mod secret;
+pub mod sha256;
 pub mod shape;
 pub mod shapes;
 pub mod strict_policy;

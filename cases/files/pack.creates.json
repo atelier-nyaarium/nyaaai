@@ -1,0 +1,246 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.pack",
+	"name": "creates",
+	"input": {
+		"tree": [
+			{
+				"path": "a.txt",
+				"text": "a\n"
+			},
+			{
+				"path": "dir/inner.txt",
+				"text": "x"
+			}
+		],
+		"calls": [
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "new/deep/c.ts",
+					"text": "c\n"
+				}
+			},
+			{
+				"tool": "edit_file",
+				"input": {
+					"file": "new/deep/c.ts",
+					"oldText": "c",
+					"newText": "d"
+				}
+			},
+			{
+				"tool": "write_file",
+				"input": {
+					"file": "new/deep/c.ts",
+					"text": "e\n"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "new/deep/c.ts",
+					"text": "again"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "a.txt/under.txt",
+					"text": "x"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "dir",
+					"text": "x"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "../escape.txt",
+					"text": "x"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "bad.txt",
+					"text": "a\r\nb\n"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "nul.txt",
+					"text": "a\u0000b"
+				}
+			},
+			{
+				"tool": "create_file",
+				"input": {
+					"file": "empty.txt",
+					"text": ""
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"file": "new/deep/c.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"new/deep/c.ts"
+					],
+					"views": [
+						{
+							"file": "new/deep/c.ts",
+							"hash": "a3a5e715f0cc574a73c3f9bebb6bc24f",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "new/deep/c.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"new/deep/c.ts"
+					],
+					"views": [
+						{
+							"file": "new/deep/c.ts",
+							"hash": "8d74beec1be996322ad76813bafb92d4",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "new/deep/c.ts"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"new/deep/c.ts"
+					],
+					"views": [
+						{
+							"file": "new/deep/c.ts",
+							"hash": "a2bbdb2de53523b8099b37013f251546",
+							"whole": true
+						}
+					]
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "exists",
+					"message": "new/deep/c.ts already exists.",
+					"fix": "Use write_file to change it."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "notFolder",
+					"message": "a.txt is not a folder.",
+					"fix": "List its parent folder to find the right path."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "notFile",
+					"message": "dir is not a file.",
+					"fix": "List it with list_folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "../escape.txt resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "mixedEndings",
+					"message": "bad.txt has mixed line endings.",
+					"fix": "Ask the owner to normalize its line endings, then retry."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "nullCharacter",
+					"message": "The text for nul.txt has a null character.",
+					"fix": "Send text without one."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"file": "empty.txt"
+				},
+				"effect": {
+					"kind": "written",
+					"files": [
+						"empty.txt"
+					],
+					"views": [
+						{
+							"file": "empty.txt",
+							"hash": "e3b0c44298fc1c149afbf4c8996fb924",
+							"whole": true
+						}
+					]
+				}
+			}
+		],
+		"tree": [
+			{
+				"path": "a.txt",
+				"text": "a\n"
+			},
+			{
+				"path": "dir"
+			},
+			{
+				"path": "dir/inner.txt",
+				"text": "x"
+			},
+			{
+				"path": "empty.txt",
+				"text": ""
+			},
+			{
+				"path": "new"
+			},
+			{
+				"path": "new/deep"
+			},
+			{
+				"path": "new/deep/c.ts",
+				"text": "e\n"
+			}
+		]
+	}
+}

@@ -3292,6 +3292,758 @@
 			],
 			"additionalProperties": false
 		},
+		"PathsResolveInInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				},
+				"root": {
+					"type": "string"
+				},
+				"checks": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"tree",
+				"root",
+				"checks"
+			],
+			"additionalProperties": false
+		},
+		"PathsResolveInResult": {
+			"type": "object",
+			"properties": {
+				"results": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "path"
+									},
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"kind",
+									"path"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"const": "refused"
+									},
+									"why": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"kind",
+									"why"
+								],
+								"additionalProperties": false
+							}
+						],
+						"x-tag": "kind"
+					}
+				}
+			},
+			"required": [
+				"results"
+			],
+			"additionalProperties": false
+		},
+		"FilesEnding": {
+			"type": "string",
+			"enum": [
+				"lf",
+				"crlf",
+				"mixed",
+				"none"
+			]
+		},
+		"FilesRefused": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "refused"
+				},
+				"code": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"code"
+			],
+			"additionalProperties": false
+		},
+		"FilesRead": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "text"
+						},
+						"text": {
+							"type": "string"
+						},
+						"bom": {
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"kind",
+						"text",
+						"bom"
+					],
+					"additionalProperties": false
+				},
+				{
+					"$ref": "#/$defs/FilesRefused"
+				}
+			],
+			"x-tag": "kind"
+		},
+		"FilesImage": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "absent"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "image"
+						},
+						"hash": {
+							"type": "string"
+						},
+						"bom": {
+							"type": "boolean"
+						},
+						"eol": {
+							"$ref": "#/$defs/FilesEnding"
+						}
+					},
+					"required": [
+						"kind",
+						"hash",
+						"bom",
+						"eol"
+					],
+					"additionalProperties": false
+				},
+				{
+					"$ref": "#/$defs/FilesRefused"
+				}
+			],
+			"x-tag": "kind"
+		},
+		"FilesDecoded": {
+			"type": "object",
+			"properties": {
+				"read": {
+					"$ref": "#/$defs/FilesRead"
+				},
+				"image": {
+					"$ref": "#/$defs/FilesImage"
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"ending": {
+					"$ref": "#/$defs/FilesEnding"
+				},
+				"visibleHash": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"read",
+				"image"
+			],
+			"additionalProperties": false
+		},
+		"FilesMade": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "bytes"
+						},
+						"base64": {
+							"type": "string"
+						},
+						"hash": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"base64",
+						"hash"
+					],
+					"additionalProperties": false
+				},
+				{
+					"$ref": "#/$defs/FilesRefused"
+				}
+			],
+			"x-tag": "kind"
+		},
+		"FilesPage": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"lines": {
+					"type": "object",
+					"properties": {
+						"from": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"to": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"of": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"from",
+						"to",
+						"of"
+					],
+					"additionalProperties": false
+				},
+				"shows": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"text",
+				"lines",
+				"shows"
+			],
+			"additionalProperties": false
+		},
+		"FilesAct": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"enum": [
+						"write",
+						"create",
+						"delete"
+					]
+				},
+				"file": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"file"
+			],
+			"additionalProperties": false
+		},
+		"FilesCommitted": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "ok"
+						},
+						"saw": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "refused"
+						},
+						"code": {
+							"type": "string"
+						},
+						"touched": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"kind",
+						"code"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"FilesClass": {
+			"type": "string",
+			"enum": [
+				"plain",
+				"redact",
+				"omit",
+				"unanswered"
+			]
+		},
+		"FilesCaps": {
+			"type": "object",
+			"properties": {
+				"fileBytes": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"walkEntries": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"foundFiles": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"grepBytes": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			},
+			"additionalProperties": false
+		},
+		"FilesCall": {
+			"type": "object",
+			"properties": {
+				"tool": {
+					"type": "string"
+				},
+				"input": {},
+				"room": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"plant": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"tool",
+				"input"
+			],
+			"additionalProperties": false
+		},
+		"FilesSha256Input": {
+			"type": "object",
+			"properties": {
+				"inputs": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"inputs"
+			],
+			"additionalProperties": false
+		},
+		"FilesSha256Result": {
+			"type": "object",
+			"properties": {
+				"hashes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"hashes"
+			],
+			"additionalProperties": false
+		},
+		"FilesDecodeInput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"base64": {
+								"type": "string"
+							},
+							"maxBytes": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							}
+						},
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"files"
+			],
+			"additionalProperties": false
+		},
+		"FilesDecodeResult": {
+			"type": "object",
+			"properties": {
+				"results": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/FilesDecoded"
+					}
+				}
+			},
+			"required": [
+				"results"
+			],
+			"additionalProperties": false
+		},
+		"FilesImageInput": {
+			"type": "object",
+			"properties": {
+				"edits": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"text": {
+								"type": "string"
+							},
+							"like": {
+								"type": "string"
+							},
+							"maxBytes": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							}
+						},
+						"required": [
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"edits"
+			],
+			"additionalProperties": false
+		},
+		"FilesImageResult": {
+			"type": "object",
+			"properties": {
+				"results": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/FilesMade"
+					}
+				}
+			},
+			"required": [
+				"results"
+			],
+			"additionalProperties": false
+		},
+		"FilesGlobInput": {
+			"type": "object",
+			"properties": {
+				"checks": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"pattern": {
+								"type": "string"
+							},
+							"path": {
+								"type": "string"
+							},
+							"name": {
+								"type": "boolean",
+								"const": true
+							}
+						},
+						"required": [
+							"pattern",
+							"path"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"checks"
+			],
+			"additionalProperties": false
+		},
+		"FilesGlobResult": {
+			"type": "object",
+			"properties": {
+				"results": {
+					"type": "array",
+					"items": {
+						"type": "boolean"
+					}
+				}
+			},
+			"required": [
+				"results"
+			],
+			"additionalProperties": false
+		},
+		"FilesPageInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"pages": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"offset": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 9007199254740991
+							},
+							"limit": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 9007199254740991
+							}
+						},
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"text",
+				"pages"
+			],
+			"additionalProperties": false
+		},
+		"FilesPageResult": {
+			"type": "object",
+			"properties": {
+				"pages": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/FilesPage"
+					}
+				}
+			},
+			"required": [
+				"pages"
+			],
+			"additionalProperties": false
+		},
+		"FilesCommitInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				},
+				"root": {
+					"type": "string"
+				},
+				"acts": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/FilesAct"
+					}
+				},
+				"together": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"tree",
+				"acts"
+			],
+			"additionalProperties": false
+		},
+		"FilesCommitResult": {
+			"type": "object",
+			"properties": {
+				"results": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/FilesCommitted"
+					}
+				},
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"results",
+				"tree"
+			],
+			"additionalProperties": false
+		},
+		"FilesPackInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				},
+				"root": {
+					"type": "string"
+				},
+				"classes": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"$ref": "#/$defs/FilesClass"
+					}
+				},
+				"ignored": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"caps": {
+					"$ref": "#/$defs/FilesCaps"
+				},
+				"calls": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/FilesCall"
+					}
+				}
+			},
+			"required": [
+				"tree",
+				"calls"
+			],
+			"additionalProperties": false
+		},
+		"FilesPackResult": {
+			"type": "object",
+			"properties": {
+				"answers": {
+					"type": "array",
+					"items": {
+						"$ref": "tool.output.json#/$defs/ToolOutcome"
+					}
+				},
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"answers",
+				"tree"
+			],
+			"additionalProperties": false
+		},
+		"FilesDescriptorsInput": {
+			"type": "object",
+			"properties": {},
+			"additionalProperties": false
+		},
+		"FilesDescriptorsResult": {
+			"type": "object",
+			"properties": {
+				"descriptors": {
+					"type": "array",
+					"items": {
+						"$ref": "tool.output.json#/$defs/ToolDescriptor"
+					}
+				}
+			},
+			"required": [
+				"descriptors"
+			],
+			"additionalProperties": false
+		},
 		"ShellLineInput": {
 			"type": "object",
 			"properties": {
