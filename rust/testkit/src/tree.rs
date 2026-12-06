@@ -4,10 +4,14 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path};
 
-use nyaaai_contract::base64::base64_decode;
+use nyaaai_contract::base64::{base64_decode, base64_encode};
+use nyaaai_contract::order::compare_text;
+use nyaaai_contract::text::strict_utf8;
 
 use crate::cases::TMP_MARK;
 use crate::tree_shapes::TreeEntry;
+
+const BOM: [u8; 3] = [0xef, 0xbb, 0xbf];
 
 #[cfg(unix)]
 fn link(target: &str, at: &Path) -> io::Result<()> {
@@ -61,6 +65,52 @@ pub fn plant(folder: &Path, entries: &[TreeEntry]) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Depth-first; siblings are `compare_text`-sorted.
+pub fn dumped(root: &Path, under: &str) -> io::Result<Vec<TreeEntry>> {
+    let marked = root.to_string_lossy();
+    let mut names: Vec<String> = fs::read_dir(root.join(under))?
+        .map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()))
+        .collect::<Result<_, _>>()?;
+    names.sort_by(|left, right| compare_text(left, right));
+    let mut entries = Vec::new();
+    for name in names {
+        let at = if under.is_empty() {
+            name
+        } else {
+            format!("{under}/{name}")
+        };
+        let full = root.join(&at);
+        let held = fs::symlink_metadata(&full)?;
+        let mut entry = TreeEntry {
+            path: at.clone(),
+            text: None,
+            base64: None,
+            link: None,
+        };
+        if held.is_symlink() {
+            let target = fs::read_link(&full)?;
+            entry.link = Some(target.to_string_lossy().replace(&*marked, TMP_MARK));
+            entries.push(entry);
+        } else if held.is_dir() {
+            entries.push(entry);
+            entries.extend(dumped(root, &at)?);
+        } else {
+            let bytes = fs::read(&full)?;
+            let text = if bytes.starts_with(&BOM) {
+                None
+            } else {
+                strict_utf8(&bytes)
+            };
+            match text {
+                Some(text) => entry.text = Some(text.to_owned()),
+                None => entry.base64 = Some(base64_encode(&bytes)),
+            }
+            entries.push(entry);
+        }
+    }
+    Ok(entries)
 }
 
 #[cfg(all(test, unix))]

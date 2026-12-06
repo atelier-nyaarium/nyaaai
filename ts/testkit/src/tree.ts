@@ -1,9 +1,11 @@
 // Case folder tree.
 
-import { lstatSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { base64Decode } from "@nyaaai/contract/base64";
+import { base64Decode, base64Encode } from "@nyaaai/contract/base64";
+import { compareText } from "@nyaaai/contract/order";
 import { shapeSet, z } from "@nyaaai/contract/shape";
+import { strictUtf8 } from "@nyaaai/contract/text";
 import { TMP_MARK } from "./caseContext";
 
 ////////////////////////////////
@@ -21,6 +23,11 @@ export const TreeEntry = z.object({
 export type TreeEntry = z.infer<typeof TreeEntry>;
 
 export const treeSet = shapeSet("tree", { TreeEntry });
+
+////////////////////////////////
+//  Constants
+
+const BOM = [0xef, 0xbb, 0xbf];
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -48,4 +55,25 @@ export function plant(folder: string, entries: TreeEntry[]): void {
 			writeFileSync(at, bytes);
 		} else if (entry.text !== undefined) writeFileSync(at, entry.text);
 	}
+}
+
+const hasBom = (bytes: Uint8Array): boolean => BOM.every((byte, at) => bytes[at] === byte);
+
+/** Depth-first, `compareText` order. */
+export function dumped(root: string, under = ""): TreeEntry[] {
+	const entries: TreeEntry[] = [];
+	const names = readdirSync(path.join(root, under)).sort(compareText);
+	for (const name of names) {
+		const at = under === "" ? name : `${under}/${name}`;
+		const full = path.join(root, at);
+		const held = lstatSync(full);
+		if (held.isSymbolicLink()) entries.push({ path: at, link: readlinkSync(full).replaceAll(root, TMP_MARK) });
+		else if (held.isDirectory()) entries.push({ path: at }, ...dumped(root, at));
+		else {
+			const bytes = new Uint8Array(readFileSync(full));
+			const text = hasBom(bytes) ? undefined : strictUtf8(bytes);
+			entries.push(text === undefined ? { path: at, base64: base64Encode(bytes) } : { path: at, text });
+		}
+	}
+	return entries;
 }

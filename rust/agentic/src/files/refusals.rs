@@ -126,6 +126,14 @@ pub fn null_character(path: &str) -> ToolFailure {
     )
 }
 
+pub fn unpaired_surrogates(path: &str) -> ToolFailure {
+    failure(
+        "unpairedSurrogates",
+        file_unpaired_surrogates(path),
+        FILE_UNPAIRED_SURROGATES_FIX,
+    )
+}
+
 pub fn bad_pattern(reason: &str) -> ToolFailure {
     failure("badPattern", file_bad_pattern(reason), FILE_BAD_PATTERN_FIX)
 }

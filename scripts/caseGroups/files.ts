@@ -1,4 +1,3 @@
-import { lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import path from "node:path";
 import { commit, type FileAct } from "@nyaaai/agentic/files/commit";
 import { globMatcher, nameMatcher } from "@nyaaai/agentic/files/glob";
@@ -19,19 +18,16 @@ import {
 	visibleHash,
 } from "@nyaaai/agentic/files/text";
 import type { FileClass } from "@nyaaai/agentic/files/walk";
-import { ToolHost } from "@nyaaai/agentic/tools/host";
 import { base64Decode, base64Encode } from "@nyaaai/contract/base64";
-import { compareText } from "@nyaaai/contract/order";
 import { sha256Hex } from "@nyaaai/contract/sha256";
 import { z } from "@nyaaai/contract/shape";
-import { ToolDescriptor, ToolOutcome } from "@nyaaai/contract/shapes/tool";
-import { strictUtf8 } from "@nyaaai/contract/text";
+import { ToolDescriptor, ToolFailure, ToolOutcome } from "@nyaaai/contract/shapes/tool";
 import { diskFolder } from "@nyaaai/process/folder";
 import { PathLocks } from "@nyaaai/process/locks";
-import { TMP_MARK } from "@nyaaai/testkit/caseContext";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
-import { plant, TreeEntry } from "@nyaaai/testkit/tree";
+import { dumped, plant, TreeEntry } from "@nyaaai/testkit/tree";
 import { fileCases } from "../caseSources/files";
+import { mountedPack, packDescriptors } from "./toolHost";
 
 ////////////////////////////////
 //  Shapes
@@ -93,7 +89,19 @@ const FilesCaps = z.object({
 	fileBytes: z.int().min(1).exactOptional(),
 	walkEntries: z.int().min(1).exactOptional(),
 	foundFiles: z.int().min(1).exactOptional(),
+	listedEntries: z.int().min(1).exactOptional(),
 	grepBytes: z.int().min(1).exactOptional(),
+	grepMs: z.int().min(1).exactOptional(),
+});
+
+/** Every refusal's slots. */
+const FilesRefusalSlots = z.object({
+	path: z.string(),
+	count: z.int().min(0),
+	bytes: z.int().min(0),
+	limit: z.int().min(0),
+	reason: z.string(),
+	code: z.string(),
 });
 
 /** Plants before the call. */
@@ -119,27 +127,33 @@ function bytesOf(text: string): Uint8Array {
 const mountedAt = (root: string, under: string | undefined): string =>
 	under === undefined ? root : path.join(root, under);
 
-const BOM = [0xef, 0xbb, 0xbf];
-
-const hasBom = (bytes: Uint8Array): boolean => BOM.every((byte, at) => bytes[at] === byte);
-
-/** Depth-first, `compareText` order. */
-function dumped(root: string, under = ""): TreeEntry[] {
-	const entries: TreeEntry[] = [];
-	const names = readdirSync(path.join(root, under)).sort(compareText);
-	for (const name of names) {
-		const at = under === "" ? name : `${under}/${name}`;
-		const full = path.join(root, at);
-		const held = lstatSync(full);
-		if (held.isSymbolicLink()) entries.push({ path: at, link: readlinkSync(full).replaceAll(root, TMP_MARK) });
-		else if (held.isDirectory()) entries.push({ path: at }, ...dumped(root, at));
-		else {
-			const bytes = new Uint8Array(readFileSync(full));
-			const text = hasBom(bytes) ? undefined : strictUtf8(bytes);
-			entries.push(text === undefined ? { path: at, base64: base64Encode(bytes) } : { path: at, text });
-		}
-	}
-	return entries;
+/** Each refusal of the pack, in `FILE_REFUSALS` order. */
+function refusalsOf(slots: z.infer<typeof FilesRefusalSlots>): Record<keyof typeof FILE_REFUSALS, ToolFailure> {
+	const { path: file, count, bytes, limit, reason, code } = slots;
+	const made = FILE_REFUSALS;
+	return {
+		missing: made.missing(file),
+		exists: made.exists(file),
+		notFile: made.notFile(file),
+		notFolder: made.notFolder(file),
+		outsideRoot: made.outsideRoot(file),
+		secretFile: made.secretFile(file),
+		notRead: made.notRead(file),
+		changedSinceRead: made.changedSinceRead(file),
+		partialRead: made.partialRead(file),
+		editNotFound: made.editNotFound(file),
+		editNotUnique: made.editNotUnique(file, count),
+		editNoChange: made.editNoChange(file),
+		mixedEndings: made.mixedEndings(file),
+		tooLarge: made.tooLarge(file, bytes, limit),
+		textTooLarge: made.textTooLarge(file, bytes, limit),
+		binary: made.binary(file),
+		notUtf8: made.notUtf8(file),
+		nullCharacter: made.nullCharacter(file),
+		unpairedSurrogates: made.unpairedSurrogates(file),
+		badPattern: made.badPattern(reason),
+		ioFailed: made.ioFailed(file, code),
+	};
 }
 
 /** Writes use the current image and report prior text. */
@@ -331,17 +345,8 @@ export const files = caseGroup("files", {
 			z.object({ answers: z.array(ToolOutcome), tree: z.array(TreeEntry) }),
 			async (input, context) => {
 				const root = context.tmp();
-				plant(root, input.tree);
 				const seen = new SeenFiles();
 				const { classes, ignored } = input;
-				const host = new ToolHost<string, string>({
-					resolve: async () => ({ ok: true, bound: { context: "case" } }),
-					maxInputBytes: filesInputBytes(input.caps?.fileBytes),
-					settled: async (_call, outcome) => {
-						seen.record(outcome.effect, outcome.status === "ok");
-						return outcome;
-					},
-				});
 				const classify =
 					classes === undefined
 						? {}
@@ -362,44 +367,39 @@ export const files = caseGroup("files", {
 								ignored: async (paths: readonly string[]) =>
 									new Set(paths.filter((at) => ignored.includes(at))),
 							};
-				const mounted = host.mount({
+				return mountedPack({
+					folder: root,
+					tree: input.tree,
 					source: "files",
-					tools: filesPack({
-						folder: await diskFolder(mountedAt(root, input.root)),
-						seen: () => seen,
-						...classify,
-						...ignoring,
-						...(input.caps === undefined ? {} : { caps: input.caps }),
-					}),
+					tools: async () =>
+						filesPack({
+							folder: await diskFolder(mountedAt(root, input.root)),
+							seen: () => seen,
+							...classify,
+							...ignoring,
+							...(input.caps === undefined ? {} : { caps: input.caps }),
+						}),
+					settled: (outcome) => seen.record(outcome.effect, outcome.status === "ok"),
+					maxInputBytes: filesInputBytes(input.caps?.fileBytes),
+					calls: input.calls,
 				});
-				if (!mounted.ok) throw new Error("the pack did not mount");
-				const answers: ToolOutcome[] = [];
-				for (const [index, call] of input.calls.entries()) {
-					if (call.plant !== undefined) plant(root, call.plant);
-					const room = call.room === undefined ? {} : { room: call.room };
-					const envelope = {
-						caller: "case",
-						id: `call-${index}`,
-						tool: call.tool,
-						input: call.input,
-						...room,
-					};
-					answers.push(await host.call(envelope, new AbortController().signal));
-				}
-				return { answers, tree: dumped(root) };
 			},
 			{ context: true },
 		),
 
 		descriptors: kind(z.object({}), z.object({ descriptors: z.array(ToolDescriptor) }), async () => {
-			const host = new ToolHost<string, string>({
-				resolve: async () => ({ ok: true, bound: { context: "case" } }),
-			});
 			const folder = await diskFolder(".");
-			const mounted = host.mount({ source: "files", tools: filesPack({ folder, seen: () => new SeenFiles() }) });
-			if (!mounted.ok) throw new Error("the pack did not mount");
-			return { descriptors: host.descriptors() };
+			return { descriptors: packDescriptors("files", filesPack({ folder, seen: () => new SeenFiles() })) };
 		}),
+
+		/** Every refusal, from the same slots. */
+		refusals: kind(
+			FilesRefusalSlots,
+			z.object({ refusals: z.array(z.object({ name: z.string(), failure: ToolFailure })) }),
+			(input) => ({
+				refusals: Object.entries(refusalsOf(input)).map(([name, failure]) => ({ name, failure })),
+			}),
+		),
 	},
 	sources: casesFor("files", fileCases),
 });

@@ -6639,7 +6639,9 @@ pub struct FilesCaps {
     pub file_bytes: Option<u64>,
     pub walk_entries: Option<u64>,
     pub found_files: Option<u64>,
+    pub listed_entries: Option<u64>,
     pub grep_bytes: Option<u64>,
+    pub grep_ms: Option<u64>,
 }
 
 impl Shape for FilesCaps {
@@ -6654,14 +6656,22 @@ impl Shape for FilesCaps {
         let found_files = shape::optional(object, "foundFiles", at, |value, at| {
             shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
         })?;
+        let listed_entries = shape::optional(object, "listedEntries", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
         let grep_bytes = shape::optional(object, "grepBytes", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let grep_ms = shape::optional(object, "grepMs", at, |value, at| {
             shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
         })?;
         Ok(Self {
             file_bytes,
             walk_entries,
             found_files,
+            listed_entries,
             grep_bytes,
+            grep_ms,
         })
     }
 
@@ -6676,8 +6686,14 @@ impl Shape for FilesCaps {
         if let Some(held) = &self.found_files {
             object.insert("foundFiles", Value::Number(*held as f64));
         }
+        if let Some(held) = &self.listed_entries {
+            object.insert("listedEntries", Value::Number(*held as f64));
+        }
         if let Some(held) = &self.grep_bytes {
             object.insert("grepBytes", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.grep_ms {
+            object.insert("grepMs", Value::Number(*held as f64));
         }
         Value::Object(object)
     }
@@ -7321,6 +7337,98 @@ impl Shape for FilesDescriptorsResult {
             "descriptors",
             Value::Array(self.descriptors.iter().map(|held| held.encode()).collect()),
         );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesRefusalsInput {
+    pub path: String,
+    pub count: u64,
+    pub bytes: u64,
+    pub limit: u64,
+    pub reason: String,
+    pub code: String,
+}
+
+impl Shape for FilesRefusalsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let path = shape::required(object, "path", at, shape::text)?;
+        let count = shape::required(object, "count", at, shape::natural)?;
+        let bytes = shape::required(object, "bytes", at, shape::natural)?;
+        let limit = shape::required(object, "limit", at, shape::natural)?;
+        let reason = shape::required(object, "reason", at, shape::text)?;
+        let code = shape::required(object, "code", at, shape::text)?;
+        Ok(Self {
+            path,
+            count,
+            bytes,
+            limit,
+            reason,
+            code,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("path", Value::from(self.path.as_str()));
+        object.insert("count", Value::Number(self.count as f64));
+        object.insert("bytes", Value::Number(self.bytes as f64));
+        object.insert("limit", Value::Number(self.limit as f64));
+        object.insert("reason", Value::from(self.reason.as_str()));
+        object.insert("code", Value::from(self.code.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesRefusalsResult {
+    pub refusals: Vec<FilesRefusalsResultRefusalsItem>,
+}
+
+impl Shape for FilesRefusalsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let refusals = shape::required(object, "refusals", at, |value, at| {
+            shape::list(value, at, FilesRefusalsResultRefusalsItem::decode_at)
+        })?;
+        Ok(Self { refusals })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "refusals",
+            Value::Array(self.refusals.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesRefusalsResultRefusalsItem {
+    pub name: String,
+    pub failure: nyaaai_contract::shapes::tool::ToolFailure,
+}
+
+impl Shape for FilesRefusalsResultRefusalsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let failure = shape::required(
+            object,
+            "failure",
+            at,
+            nyaaai_contract::shapes::tool::ToolFailure::decode_at,
+        )?;
+        Ok(Self { name, failure })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("failure", self.failure.encode());
         Value::Object(object)
     }
 }

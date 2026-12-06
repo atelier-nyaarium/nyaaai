@@ -1,13 +1,11 @@
 //! Eight filesystem tools.
 
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
-use nyaaai_contract::future::BoxFuture;
-use nyaaai_contract::json::{Object, Record, Value, parse_json};
+use nyaaai_contract::json::Value;
 use nyaaai_contract::number::number_text;
 use nyaaai_contract::order::compare_text;
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::conversation::ToolListing;
 use nyaaai_contract::shapes::files::{
     CreateFileInput, DeleteFileInput, EditFileInput, FindFilesInput, FindFilesOutput, GrepInput,
     GrepMatch, GrepOutput, ListFolderInput, ListFolderOutput, ListedEntry, ListedKind, PageLines,
@@ -26,6 +24,7 @@ use nyaaai_process::paths::Unresolved;
 
 use super::commit::{CommitPorts, Committed, FileAct, Unlanded, commit, fault_refusal};
 use super::grep::{GrepMode, GrepPorts, GrepScan, grep, line_finder};
+use super::listings;
 use super::page::{Page, READ_LINES, fitted_page, page_span, paged, shows};
 use super::refusals;
 use super::rules::{EditAsk, exact_edit, removal, whole_write};
@@ -38,8 +37,9 @@ use crate::prompts::{
     FILES_CREATE_FILE, FILES_DELETE_FILE, FILES_EDIT_FILE, FILES_FIND_FILES, FILES_GREP,
     FILES_LIST_FOLDER, FILES_READ_FILE, FILES_WRITE_FILE, file_page_cut,
 };
+use crate::tools::declare::{READER, RESTORED, WRITER, pack_table};
 use crate::tools::render::rendered;
-use crate::tools::tool::{Declared, Invocation, Ran, Thrown, Tool};
+use crate::tools::tool::{Invocation, Ran, Thrown, Tool};
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -83,38 +83,11 @@ pub struct FilesPorts<C> {
     pub scheduler: Arc<dyn Scheduler>,
 }
 
-/// Tool listings.
-pub struct FilesDescriptors {
-    pub read_file: Declared,
-    pub list_folder: Declared,
-    pub find_files: Declared,
-    pub grep: Declared,
-    pub write_file: Declared,
-    pub edit_file: Declared,
-    pub create_file: Declared,
-    pub delete_file: Declared,
-}
-
-#[derive(Debug, Clone, Copy, Default)]
-struct Traits {
-    read_only: bool,
-    concurrent: bool,
-    restores: bool,
-}
-
 struct Pack<C> {
     ports: FilesPorts<C>,
     file_bytes: usize,
     commit_ports: CommitPorts,
     walk_ports: WalkPorts,
-}
-
-type Handler<C> = fn(Arc<Pack<C>>, Value, Invocation<C>) -> BoxFuture<'static, Result<Ran, Thrown>>;
-
-struct FileTool<C> {
-    descriptor: &'static Declared,
-    pack: Arc<Pack<C>>,
-    handler: Handler<C>,
 }
 
 ////////////////////////////////
@@ -125,204 +98,24 @@ pub const LIST_ENTRIES: usize = 1000;
 /// Extra input bytes.
 const INPUT_OVERHEAD: usize = 64 * 1024;
 
-const READER: Traits = Traits {
-    read_only: true,
-    concurrent: true,
-    restores: false,
-};
-
-const RESTORED: Traits = Traits {
-    read_only: true,
-    concurrent: true,
-    restores: true,
-};
-
-const WRITER: Traits = Traits {
-    read_only: false,
-    concurrent: false,
-    restores: false,
-};
-
-const FILE_PATH: &str = r#"{"type":"string","minLength":1}"#;
-
-const LINE_NUMBER: &str = r#"{"type":"integer","minimum":1,"maximum":9007199254740991}"#;
-
-const OUT_INTEGER: &str =
-    r#"{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}"#;
-
-const TRUNCATED: &str = r#"{"type":"boolean","const":true}"#;
-
-pub static FILES_DESCRIPTORS: LazyLock<FilesDescriptors> = LazyLock::new(|| {
-    let read_lines = number_text(READ_LINES as f64);
-    let limit = format!("Line count. Default {read_lines}.");
-    let field_texts: [(&str, &str); 7] = [
-        ("file", "File path."),
-        ("folder", "Folder path."),
-        ("offset", "First line, from 1."),
-        ("limit", &limit),
-        ("pattern", "Name or glob."),
-        ("oldText", "Exact text to replace."),
-        ("replaceAll", "Replace every match."),
-    ];
-    let grep_texts: [(&str, &str); 4] = [
-        (
-            "pattern",
-            "Case-sensitive substring, or a `/pattern/flags` regex with `mode: \"regex\"`.",
-        ),
-        ("mode", "How `pattern` reads. Default `text`."),
-        (
-            "path",
-            "File or folder path, such as src/tools or src/tools/tool.ts.",
-        ),
-        ("limit", "Matches shown. Default 50."),
-    ];
-    let written = r#"{"type":"object","properties":{"file":{"type":"string"}},"required":["file"],"additionalProperties":false}"#;
-    let path_and_text = format!(
-        r#"{{"type":"object","properties":{{"file":{FILE_PATH},"text":{{"type":"string"}}}},"required":["file","text"]}}"#
-    );
-    FilesDescriptors {
-        read_file: declared(
-            "read_file",
-            FILES_READ_FILE,
-            &format!(
-                r#"{{"type":"object","properties":{{"file":{FILE_PATH},"offset":{LINE_NUMBER},"limit":{LINE_NUMBER}}},"required":["file"]}}"#
-            ),
-            &format!(
-                r#"{{"type":"object","properties":{{"file":{{"type":"string"}},"text":{{"type":"string"}},"lines":{{"type":"object","properties":{{"from":{OUT_INTEGER},"to":{OUT_INTEGER},"of":{OUT_INTEGER}}},"required":["from","to","of"],"additionalProperties":false}}}},"required":["file","text","lines"],"additionalProperties":false}}"#
-            ),
-            &field_texts,
-            RESTORED,
-        ),
-        list_folder: declared(
-            "list_folder",
-            FILES_LIST_FOLDER,
-            &format!(
-                r#"{{"type":"object","properties":{{"folder":{FILE_PATH}}},"required":["folder"]}}"#
-            ),
-            &format!(
-                r#"{{"type":"object","properties":{{"folder":{{"type":"string"}},"entries":{{"type":"array","items":{{"type":"object","properties":{{"name":{{"type":"string"}},"kind":{{"type":"string","enum":["file","folder","link"]}}}},"required":["name","kind"],"additionalProperties":false}}}},"truncated":{TRUNCATED}}},"required":["folder","entries"],"additionalProperties":false}}"#
-            ),
-            &field_texts,
-            RESTORED,
-        ),
-        find_files: declared(
-            "find_files",
-            FILES_FIND_FILES,
-            r#"{"type":"object","properties":{"pattern":{"type":"string","minLength":1,"maxLength":256}},"required":["pattern"]}"#,
-            &format!(
-                r#"{{"type":"object","properties":{{"files":{{"type":"array","items":{{"type":"string"}}}},"truncated":{TRUNCATED}}},"required":["files"],"additionalProperties":false}}"#
-            ),
-            &field_texts,
-            READER,
-        ),
-        grep: declared(
-            "grep",
-            FILES_GREP,
-            &format!(
-                r#"{{"type":"object","properties":{{"pattern":{{"type":"string","minLength":1,"maxLength":2000}},"mode":{{"type":"string","enum":["text","regex"]}},"path":{FILE_PATH},"limit":{{"type":"integer","minimum":1,"maximum":200}}}},"required":["pattern"]}}"#
-            ),
-            &format!(
-                r#"{{"type":"object","properties":{{"matches":{{"type":"array","items":{{"type":"object","properties":{{"file":{{"type":"string"}},"line":{OUT_INTEGER},"column":{OUT_INTEGER},"text":{{"type":"string"}}}},"required":["file","line","column","text"],"additionalProperties":false}}}},"truncated":{TRUNCATED},"scanIncomplete":{TRUNCATED}}},"required":["matches"],"additionalProperties":false}}"#
-            ),
-            &grep_texts,
-            READER,
-        ),
-        write_file: declared(
-            "write_file",
-            FILES_WRITE_FILE,
-            &path_and_text,
-            written,
-            &field_texts,
-            WRITER,
-        ),
-        edit_file: declared(
-            "edit_file",
-            FILES_EDIT_FILE,
-            &format!(
-                r#"{{"type":"object","properties":{{"file":{FILE_PATH},"oldText":{{"type":"string","minLength":1}},"newText":{{"type":"string"}},"replaceAll":{{"type":"boolean"}}}},"required":["file","oldText","newText"]}}"#
-            ),
-            written,
-            &field_texts,
-            WRITER,
-        ),
-        create_file: declared(
-            "create_file",
-            FILES_CREATE_FILE,
-            &path_and_text,
-            written,
-            &field_texts,
-            WRITER,
-        ),
-        delete_file: declared(
-            "delete_file",
-            FILES_DELETE_FILE,
-            &format!(
-                r#"{{"type":"object","properties":{{"file":{FILE_PATH}}},"required":["file"]}}"#
-            ),
-            written,
-            &field_texts,
-            WRITER,
-        ),
-    }
-});
+pack_table! {
+    /// Tool listings.
+    pub struct FilesDescriptors;
+    static FILES_DESCRIPTORS;
+    fn files_tools(Pack);
+    listings listings;
+    read_file => read_file(ReadFileInput), FILES_READ_FILE, RESTORED;
+    list_folder => list_folder(ListFolderInput), FILES_LIST_FOLDER, RESTORED;
+    find_files => find_files(FindFilesInput), FILES_FIND_FILES, READER;
+    grep => grep_files(GrepInput), FILES_GREP, READER;
+    write_file => write_file(WriteFileInput), FILES_WRITE_FILE, WRITER;
+    edit_file => edit_file(EditFileInput), FILES_EDIT_FILE, WRITER;
+    create_file => create_file(CreateFileInput), FILES_CREATE_FILE, WRITER;
+    delete_file => delete_file(DeleteFileInput), FILES_DELETE_FILE, WRITER;
+}
 
 ////////////////////////////////
 //  Functions & Helpers
-
-fn schema(text: &str) -> Object {
-    match parse_json(text) {
-        Some(Value::Object(object)) => object,
-        _ => panic!("a files schema is a JSON object"),
-    }
-}
-
-/// Adds supplied property descriptions.
-fn described(mut schema: Object, texts: &[(&str, &str)]) -> Object {
-    let Some(Value::Object(properties)) = schema.get("properties") else {
-        return schema;
-    };
-    let mut held = Record::new();
-    for (name, property) in properties.iter() {
-        let text = texts.iter().find(|(field, _)| *field == name);
-        let property = match (text, property) {
-            (Some((_, text)), Value::Object(object)) => {
-                let mut object = object.clone();
-                object.insert("description", Value::from(*text));
-                Value::Object(object)
-            }
-            _ => property.clone(),
-        };
-        held.insert(name, property);
-    }
-    schema.insert("properties", Value::Object(held));
-    schema
-}
-
-fn declared(
-    name: &str,
-    description: &str,
-    input: &str,
-    output: &str,
-    texts: &[(&str, &str)],
-    traits: Traits,
-) -> Declared {
-    Declared {
-        listing: ToolListing {
-            name: name.to_owned(),
-            description: description.to_owned(),
-            input_schema: described(schema(input), texts),
-            concurrent: traits.concurrent.then_some(()),
-            parks: None,
-            restores: traits.restores.then_some(()),
-            pinned: None,
-            searches: None,
-            reloads: None,
-        },
-        output_schema: schema(output),
-        read_only: traits.read_only.then_some(()),
-        slots: None,
-    }
-}
 
 /// Input cap: file cap plus overhead.
 pub fn files_input_bytes(file_bytes: Option<usize>) -> usize {
@@ -353,10 +146,6 @@ fn answered(value: Value, effect: Option<CallEffect>) -> Ran {
         note: None,
         slots: None,
     }
-}
-
-fn decoded<T: Shape>(input: &Value) -> Result<T, Thrown> {
-    T::decode(input).map_err(|refusal| refusal.to_string().into())
 }
 
 fn counted(value: usize) -> String {
@@ -735,46 +524,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
     }
 }
 
-impl<C: Clone + Send + Sync + 'static> Tool<C> for FileTool<C> {
-    fn descriptor(&self) -> &Declared {
-        self.descriptor
-    }
-
-    fn run(&self, input: Value, call: Invocation<C>) -> BoxFuture<'static, Result<Ran, Thrown>> {
-        (self.handler)(Arc::clone(&self.pack), input, call)
-    }
-}
-
-macro_rules! handler {
-    ($name:ident, $input:ty) => {
-        handler!(@ $name, $input, Ok);
-    };
-    (throws $name:ident, $input:ty) => {
-        handler!(@ $name, $input, std::convert::identity);
-    };
-    (@ $name:ident, $input:ty, $then:expr) => {
-        fn $name<C: Clone + Send + Sync + 'static>(
-            pack: Arc<Pack<C>>,
-            input: Value,
-            call: Invocation<C>,
-        ) -> BoxFuture<'static, Result<Ran, Thrown>> {
-            Box::pin(async move {
-                let input = decoded::<$input>(&input)?;
-                $then(pack.$name(input, &call).await)
-            })
-        }
-    };
-}
-
-handler!(read_file, ReadFileInput);
-handler!(list_folder, ListFolderInput);
-handler!(find_files, FindFilesInput);
-handler!(grep_files, GrepInput);
-handler!(throws write_file, WriteFileInput);
-handler!(throws edit_file, EditFileInput);
-handler!(throws create_file, CreateFileInput);
-handler!(throws delete_file, DeleteFileInput);
-
 pub fn files_pack<C: Clone + Send + Sync + 'static>(ports: FilesPorts<C>) -> Vec<Arc<dyn Tool<C>>> {
     let caps = ports.caps;
     let file_bytes = caps.file_bytes.unwrap_or(MAX_FILE_BYTES);
@@ -789,32 +538,10 @@ pub fn files_pack<C: Clone + Send + Sync + 'static>(ports: FilesPorts<C>) -> Vec
         classify: ports.classify.clone(),
         max_entries: caps.walk_entries,
     };
-    let pack = Arc::new(Pack {
+    files_tools(Arc::new(Pack {
         ports,
         file_bytes,
         commit_ports,
         walk_ports,
-    });
-    let descriptors = &*FILES_DESCRIPTORS;
-    let tools: [(&'static Declared, Handler<C>); 8] = [
-        (&descriptors.read_file, read_file),
-        (&descriptors.list_folder, list_folder),
-        (&descriptors.find_files, find_files),
-        (&descriptors.grep, grep_files),
-        (&descriptors.write_file, write_file),
-        (&descriptors.edit_file, edit_file),
-        (&descriptors.create_file, create_file),
-        (&descriptors.delete_file, delete_file),
-    ];
-    tools
-        .into_iter()
-        .map(|(descriptor, handler)| {
-            let tool = FileTool {
-                descriptor,
-                pack: Arc::clone(&pack),
-                handler,
-            };
-            Arc::new(tool) as Arc<dyn Tool<C>>
-        })
-        .collect()
+    }))
 }

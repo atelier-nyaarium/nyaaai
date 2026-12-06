@@ -1,4 +1,5 @@
 use std::future::{poll_fn, ready};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::Poll;
@@ -15,8 +16,10 @@ use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::Value;
 use nyaaai_contract::shapes::thread::CallEffect;
-use nyaaai_contract::shapes::tool::{ToolFailure, ToolOutcome};
-use nyaaai_testkit::cases::{Outcome, block_on};
+use nyaaai_contract::shapes::tool::{ToolDescriptor, ToolFailure, ToolOutcome};
+use nyaaai_testkit::cases::{Outcome, block_on, failed};
+use nyaaai_testkit::tree::{dumped, plant};
+use nyaaai_testkit::tree_shapes::TreeEntry;
 
 use super::shapes::*;
 
@@ -360,4 +363,116 @@ pub fn run(input: ToolHostRunInput) -> Outcome<ToolHostRunResult> {
         listings: host.listings(),
         calls,
     })
+}
+
+/// A call that plants its entries first.
+pub struct PackCall {
+    pub tool: String,
+    pub input: Value,
+    pub room: Option<u64>,
+    pub plant: Option<Vec<TreeEntry>>,
+}
+
+/// Told each outcome as it settles.
+pub type Settle = Box<dyn Fn(&ToolOutcome) + Send + Sync>;
+
+/// A mounted pack's run.
+pub struct PackRun<'a> {
+    pub folder: &'a Path,
+    pub tree: &'a [TreeEntry],
+    pub source: &'a str,
+    pub settle: Settle,
+    pub max_input_bytes: Option<usize>,
+    pub calls: Vec<PackCall>,
+}
+
+pub struct PackAnswers {
+    pub answers: Vec<ToolOutcome>,
+    pub tree: Vec<TreeEntry>,
+}
+
+/// Binds every call; settles through the run's callback.
+struct PackPorts(Option<Settle>);
+
+impl HostPorts<String, String> for PackPorts {
+    fn resolve(
+        &self,
+        _envelope: &Envelope<String>,
+    ) -> BoxFuture<'static, Result<Resolved<String>, Thrown>> {
+        Box::pin(ready(Ok(Resolved::Bound(Bound {
+            context: "case".to_owned(),
+            cancel: None,
+            release: None,
+        }))))
+    }
+
+    fn settled(
+        &self,
+        _call: &Settled<String, String>,
+        outcome: ToolOutcome,
+    ) -> BoxFuture<'static, Result<ToolOutcome, Thrown>> {
+        if let Some(settle) = &self.0 {
+            settle(&outcome);
+        }
+        Box::pin(ready(Ok(outcome)))
+    }
+}
+
+fn pack_host(
+    ports: PackPorts,
+    max_input_bytes: Option<usize>,
+    source: &str,
+    tools: Vec<Arc<dyn Tool<String>>>,
+) -> Outcome<ToolHost<String, String>> {
+    let host = ToolHost::new(HostOptions {
+        ports: Arc::new(ports),
+        max_input_bytes,
+        on_change: None,
+    });
+    host.mount(Mount {
+        source: source.to_owned(),
+        tools,
+        answered: Vec::new(),
+        read_only: false,
+    })
+    .map_err(|_| "the pack did not mount".to_owned())?;
+    Ok(host)
+}
+
+/// One pack run: its answers and the planted tree. Calls run one at a time.
+pub fn mounted_pack(
+    run: PackRun<'_>,
+    tools: impl FnOnce() -> Outcome<Vec<Arc<dyn Tool<String>>>>,
+) -> Outcome<PackAnswers> {
+    plant(run.folder, run.tree).map_err(failed)?;
+    let ports = PackPorts(Some(run.settle));
+    let host = pack_host(ports, run.max_input_bytes, run.source, tools()?)?;
+    let mut answers = Vec::new();
+    for (index, call) in run.calls.into_iter().enumerate() {
+        if let Some(entries) = &call.plant {
+            plant(run.folder, entries).map_err(failed)?;
+        }
+        let envelope = Envelope {
+            caller: "case".to_owned(),
+            id: format!("call-{index}"),
+            tool: call.tool,
+            input: call.input,
+            restores: false,
+            room: call.room,
+            expects: None,
+        };
+        answers.push(block_on(host.call(envelope, &CancelToken::new()))?);
+    }
+    Ok(PackAnswers {
+        answers,
+        tree: dumped(run.folder, "").map_err(failed)?,
+    })
+}
+
+/// A pack's descriptors, as a host lists them.
+pub fn pack_descriptors(
+    source: &str,
+    tools: Vec<Arc<dyn Tool<String>>>,
+) -> Outcome<Vec<ToolDescriptor>> {
+    Ok(pack_host(PackPorts(None), None, source, tools)?.descriptors())
 }

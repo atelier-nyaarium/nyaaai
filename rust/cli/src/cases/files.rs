@@ -1,7 +1,6 @@
 //! Files pack cases.
 
 use std::collections::{HashMap, HashSet};
-use std::fs;
 use std::future::{Future, ready};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -19,41 +18,24 @@ use nyaaai_agentic::files::text::{
     line_ending_of, lines_of, readable, visible_hash,
 };
 use nyaaai_agentic::files::walk::{Classify, FileClass, Ignored};
-use nyaaai_agentic::tools::host::ToolHost;
-use nyaaai_agentic::tools::tool::{
-    Bound, Envelope, HostOptions, HostPorts, Mount, Resolved, Settled, Thrown,
-};
 use nyaaai_contract::base64::{base64_decode, base64_encode};
-use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::Record;
-use nyaaai_contract::order::compare_text;
 use nyaaai_contract::sha256::sha256_hex;
 use nyaaai_contract::shapes::thread::CallStatus;
 use nyaaai_contract::shapes::tool::ToolOutcome;
-use nyaaai_contract::text::strict_utf8;
 use nyaaai_contract::time::SystemScheduler;
 use nyaaai_process::folder::{Folder, disk_folder};
 use nyaaai_process::locks::PathLocks;
-use nyaaai_testkit::cases::{CaseContext, Outcome, TMP_MARK, block_on, failed, runtime};
-use nyaaai_testkit::tree::plant;
-use nyaaai_testkit::tree_shapes::TreeEntry;
+use nyaaai_testkit::cases::{CaseContext, Outcome, block_on, failed, runtime};
+use nyaaai_testkit::tree::{dumped, plant};
 
 use super::shapes::FilesCaps as CaseCaps;
 use super::shapes::*;
-
-////////////////////////////////
-//  Interfaces & Types
-
-/// Settled effects enter ledger.
-struct Ports {
-    seen: Arc<Mutex<SeenFiles>>,
-}
+use super::tool_host::{PackCall, PackRun, mounted_pack, pack_descriptors};
 
 ////////////////////////////////
 //  Constants
-
-const BOM: [u8; 3] = [0xef, 0xbb, 0xbf];
 
 const CASE_FILE: &str = "a.txt";
 
@@ -83,54 +65,6 @@ fn refused(code: String) -> FilesRefused {
 
 fn mounted_at(root: &Path, under: Option<&str>) -> PathBuf {
     under.map_or_else(|| root.to_owned(), |under| root.join(under))
-}
-
-/// Depth-first; siblings are `compare_text`-sorted.
-fn dumped(root: &Path, under: &str) -> Outcome<Vec<TreeEntry>> {
-    let marked = root.to_string_lossy();
-    let mut names: Vec<String> = fs::read_dir(root.join(under))
-        .map_err(failed)?
-        .map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()))
-        .collect::<Result<_, _>>()
-        .map_err(failed)?;
-    names.sort_by(|left, right| compare_text(left, right));
-    let mut entries = Vec::new();
-    for name in names {
-        let at = if under.is_empty() {
-            name
-        } else {
-            format!("{under}/{name}")
-        };
-        let full = root.join(&at);
-        let held = fs::symlink_metadata(&full).map_err(failed)?;
-        let mut entry = TreeEntry {
-            path: at.clone(),
-            text: None,
-            base64: None,
-            link: None,
-        };
-        if held.is_symlink() {
-            let target = fs::read_link(&full).map_err(failed)?;
-            entry.link = Some(target.to_string_lossy().replace(&*marked, TMP_MARK));
-            entries.push(entry);
-        } else if held.is_dir() {
-            entries.push(entry);
-            entries.extend(dumped(root, &at)?);
-        } else {
-            let bytes = fs::read(&full).map_err(failed)?;
-            let text = if bytes.starts_with(&BOM) {
-                None
-            } else {
-                strict_utf8(&bytes)
-            };
-            match text {
-                Some(text) => entry.text = Some(text.to_owned()),
-                None => entry.base64 = Some(base64_encode(&bytes)),
-            }
-            entries.push(entry);
-        }
-    }
-    Ok(entries)
 }
 
 fn folder_at(root: &Path) -> Outcome<Arc<dyn Folder>> {
@@ -171,32 +105,6 @@ fn act_of(act: &FilesAct, saw: Arc<Mutex<Option<String>>>) -> FileAct {
                 Ok(RuledImage { image, view })
             }),
         },
-    }
-}
-
-impl HostPorts<String, String> for Ports {
-    fn resolve(
-        &self,
-        _envelope: &Envelope<String>,
-    ) -> BoxFuture<'static, Result<Resolved<String>, Thrown>> {
-        Box::pin(ready(Ok(Resolved::Bound(Bound {
-            context: "case".to_owned(),
-            cancel: None,
-            release: None,
-        }))))
-    }
-
-    fn settled(
-        &self,
-        _call: &Settled<String, String>,
-        outcome: ToolOutcome,
-    ) -> BoxFuture<'static, Result<ToolOutcome, Thrown>> {
-        let ok = outcome.status == CallStatus::Ok;
-        self.seen
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .record(outcome.effect.as_ref(), ok);
-        Box::pin(ready(Ok(outcome)))
     }
 }
 
@@ -353,7 +261,7 @@ pub fn commit(input: FilesCommitInput, context: &CaseContext) -> Outcome<FilesCo
     };
     Ok(FilesCommitResult {
         results,
-        tree: dumped(root, "")?,
+        tree: dumped(root, "").map_err(failed)?,
     })
 }
 
@@ -418,74 +326,64 @@ fn caps_of(caps: Option<&CaseCaps>) -> FilesCaps {
         file_bytes: wide(caps.file_bytes),
         walk_entries: wide(caps.walk_entries),
         found_files: wide(caps.found_files),
-        listed_entries: None,
+        listed_entries: wide(caps.listed_entries),
         grep_bytes: wide(caps.grep_bytes),
-        grep_ms: None,
+        grep_ms: caps.grep_ms.map(|held| held as i64),
     })
 }
 
 /// Calls serialize; settled results enter ledger.
 pub fn pack(input: FilesPackInput, context: &CaseContext) -> Outcome<FilesPackResult> {
     let root = context.tmp()?;
-    plant(root, &input.tree).map_err(failed)?;
     let seen = Arc::new(Mutex::new(SeenFiles::new()));
     let caps = caps_of(input.caps.as_ref());
-    let host = ToolHost::new(HostOptions {
-        ports: Arc::new(Ports {
-            seen: Arc::clone(&seen),
-        }),
-        max_input_bytes: Some(files_input_bytes(caps.file_bytes)),
-        on_change: None,
+    let recorded = Arc::clone(&seen);
+    let settle = Box::new(move |outcome: &ToolOutcome| {
+        let ok = outcome.status == CallStatus::Ok;
+        recorded
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .record(outcome.effect.as_ref(), ok);
     });
-    let held: Arc<dyn SeenRead> = seen;
-    let tools = files_pack(FilesPorts {
-        folder: folder_at(&mounted_at(root, input.root.as_deref()))?,
-        locks: None,
-        seen: Arc::new(move |_: &String| Arc::clone(&held)),
-        scope: None,
-        ignored: input.ignored.map(ignored_of),
-        classify: input.classes.map(classify_of),
-        caps,
-        scheduler: Arc::new(SystemScheduler::new(runtime())),
-    });
-    host.mount(Mount {
-        source: "files".to_owned(),
-        tools,
-        answered: Vec::new(),
-        read_only: false,
-    })
-    .map_err(|_| "the pack did not mount".to_owned())?;
-    let mut answers = Vec::new();
-    for (index, call) in input.calls.into_iter().enumerate() {
-        if let Some(entries) = &call.plant {
-            plant(root, entries).map_err(failed)?;
-        }
-        let envelope = Envelope {
-            caller: "case".to_owned(),
-            id: format!("call-{index}"),
+    let calls = input
+        .calls
+        .into_iter()
+        .map(|call| PackCall {
             tool: call.tool,
             input: call.input,
-            restores: false,
             room: call.room,
-            expects: None,
-        };
-        answers.push(block_on(host.call(envelope, &CancelToken::new()))?);
-    }
+            plant: call.plant,
+        })
+        .collect();
+    let run = PackRun {
+        folder: root,
+        tree: &input.tree,
+        source: "files",
+        settle,
+        max_input_bytes: Some(files_input_bytes(caps.file_bytes)),
+        calls,
+    };
+    let held: Arc<dyn SeenRead> = seen;
+    let answered = mounted_pack(run, || {
+        Ok(files_pack(FilesPorts {
+            folder: folder_at(&mounted_at(root, input.root.as_deref()))?,
+            locks: None,
+            seen: Arc::new(move |_: &String| Arc::clone(&held)),
+            scope: None,
+            ignored: input.ignored.map(ignored_of),
+            classify: input.classes.map(classify_of),
+            caps,
+            scheduler: Arc::new(SystemScheduler::new(runtime())),
+        }))
+    })?;
     Ok(FilesPackResult {
-        answers,
-        tree: dumped(root, "")?,
+        answers: answered.answers,
+        tree: answered.tree,
     })
 }
 
 /// Host-visible tool listings.
 pub fn descriptors(_input: FilesDescriptorsInput) -> Outcome<FilesDescriptorsResult> {
-    let host = ToolHost::new(HostOptions {
-        ports: Arc::new(Ports {
-            seen: Arc::new(Mutex::new(SeenFiles::new())),
-        }),
-        max_input_bytes: None,
-        on_change: None,
-    });
     let seen: Arc<dyn SeenRead> = Arc::new(SeenFiles::new());
     let tools = files_pack(FilesPorts {
         folder: folder_at(Path::new("."))?,
@@ -497,14 +395,44 @@ pub fn descriptors(_input: FilesDescriptorsInput) -> Outcome<FilesDescriptorsRes
         caps: FilesCaps::default(),
         scheduler: Arc::new(SystemScheduler::new(runtime())),
     });
-    host.mount(Mount {
-        source: "files".to_owned(),
-        tools,
-        answered: Vec::new(),
-        read_only: false,
-    })
-    .map_err(|_| "the pack did not mount".to_owned())?;
     Ok(FilesDescriptorsResult {
-        descriptors: host.descriptors(),
+        descriptors: pack_descriptors("files", tools)?,
     })
+}
+
+/// Every refusal, in TypeScript's order.
+pub fn refusals(input: FilesRefusalsInput) -> Outcome<FilesRefusalsResult> {
+    let file = input.path.as_str();
+    let (count, bytes, limit) = (input.count as usize, input.bytes, input.limit);
+    let made = [
+        ("missing", refusals::missing(file)),
+        ("exists", refusals::exists(file)),
+        ("notFile", refusals::not_file(file)),
+        ("notFolder", refusals::not_folder(file)),
+        ("outsideRoot", refusals::outside_root(file)),
+        ("secretFile", refusals::secret_file(file)),
+        ("notRead", refusals::not_read(file)),
+        ("changedSinceRead", refusals::changed_since_read(file)),
+        ("partialRead", refusals::partial_read(file)),
+        ("editNotFound", refusals::edit_not_found(file)),
+        ("editNotUnique", refusals::edit_not_unique(file, count)),
+        ("editNoChange", refusals::edit_no_change(file)),
+        ("mixedEndings", refusals::mixed_endings(file)),
+        ("tooLarge", refusals::too_large(file, bytes, limit)),
+        ("textTooLarge", refusals::text_too_large(file, bytes, limit)),
+        ("binary", refusals::binary(file)),
+        ("notUtf8", refusals::not_utf8(file)),
+        ("nullCharacter", refusals::null_character(file)),
+        ("unpairedSurrogates", refusals::unpaired_surrogates(file)),
+        ("badPattern", refusals::bad_pattern(&input.reason)),
+        ("ioFailed", refusals::io_failed(file, &input.code)),
+    ];
+    let refusals = made
+        .into_iter()
+        .map(|(name, failure)| FilesRefusalsResultRefusalsItem {
+            name: name.to_owned(),
+            failure,
+        })
+        .collect();
+    Ok(FilesRefusalsResult { refusals })
 }

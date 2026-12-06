@@ -1,5 +1,6 @@
 {
 	"contract": [
+		"rust/agentic/src/files/listings.rs",
 		"rust/agentic/src/models/curated_table.rs",
 		"rust/agentic/src/prompts.rs",
 		"rust/agentic/src/thread/kind_rules.rs",
@@ -3449,6 +3450,7 @@
 		"cases/files/page.default-limit.json",
 		"cases/files/page.edges.json",
 		"cases/files/page.empty.json",
+		"cases/files/refusals.every.json",
 		"cases/files/sha256.vectors.json",
 		"cases/gate/run.a-cancelled-probe-keeps-the-pause-count.json",
 		"cases/gate/run.a-cooled-gate-does-not-count-toward-giving-up.json",

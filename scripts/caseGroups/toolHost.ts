@@ -2,14 +2,26 @@ import { shapeOf } from "@nyaaai/agentic/conversation/tools";
 import { ToolHost } from "@nyaaai/agentic/tools/host";
 import { rendered } from "@nyaaai/agentic/tools/render";
 import { type Scripted as ScriptedRan, scriptedTool } from "@nyaaai/agentic/tools/scripted";
-import type { HostPorts, Next, Tool } from "@nyaaai/agentic/tools/tool";
+import type { HostPorts, Next, Resolved, Tool } from "@nyaaai/agentic/tools/tool";
 import type { Json } from "@nyaaai/contract/schemaExport";
 import { z } from "@nyaaai/contract/shape";
 import { ToolListing } from "@nyaaai/contract/shapes/conversation";
 import { CallEffect, Slots } from "@nyaaai/contract/shapes/thread";
 import { ToolDescriptor, ToolFailure, ToolOutcome } from "@nyaaai/contract/shapes/tool";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
+import { dumped, plant, type TreeEntry } from "@nyaaai/testkit/tree";
 import { toolHostCases } from "../caseSources/toolHost";
+
+////////////////////////////////
+//  Interfaces & Types
+
+/** A call that plants its entries first. */
+export interface PackCall {
+	tool: string;
+	input: unknown;
+	room?: number;
+	plant?: TreeEntry[];
+}
 
 ////////////////////////////////
 //  Shapes
@@ -151,6 +163,50 @@ function wiped(outcome: ToolOutcome): ToolOutcome {
 	const { effect, ...rest } = outcome;
 	if (effect?.kind === "written") effect.files.length = 0;
 	return rest;
+}
+
+const bound = async (): Promise<Resolved<string>> => ({ ok: true, bound: { context: "case" } });
+
+function mountedOn(host: ToolHost<string, string>, source: string, tools: readonly Tool<string>[]): void {
+	if (!host.mount({ source, tools }).ok) throw new Error("the pack did not mount");
+}
+
+/** One pack run: its answers and the planted tree. Calls run one at a time. */
+export async function mountedPack(run: {
+	folder: string;
+	tree: TreeEntry[];
+	source: string;
+	/** Made once the tree is planted. */
+	tools(): Promise<Tool<string>[]>;
+	settled(outcome: ToolOutcome): void;
+	maxInputBytes?: number;
+	calls: readonly PackCall[];
+}): Promise<{ answers: ToolOutcome[]; tree: TreeEntry[] }> {
+	plant(run.folder, run.tree);
+	const host = new ToolHost<string, string>({
+		resolve: bound,
+		...(run.maxInputBytes === undefined ? {} : { maxInputBytes: run.maxInputBytes }),
+		settled: async (_call, outcome) => {
+			run.settled(outcome);
+			return outcome;
+		},
+	});
+	mountedOn(host, run.source, await run.tools());
+	const answers: ToolOutcome[] = [];
+	for (const [index, call] of run.calls.entries()) {
+		if (call.plant !== undefined) plant(run.folder, call.plant);
+		const room = call.room === undefined ? {} : { room: call.room };
+		const envelope = { caller: "case", id: `call-${index}`, tool: call.tool, input: call.input, ...room };
+		answers.push(await host.call(envelope, new AbortController().signal));
+	}
+	return { answers, tree: dumped(run.folder) };
+}
+
+/** A pack's descriptors, as a host lists them. */
+export function packDescriptors(source: string, tools: readonly Tool<string>[]): ToolDescriptor[] {
+	const host = new ToolHost<string, string>({ resolve: bound });
+	mountedOn(host, source, tools);
+	return host.descriptors();
 }
 
 ////////////////////////////////

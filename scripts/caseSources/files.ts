@@ -563,6 +563,14 @@ function list(folder: string) {
 
 const descriptors: CaseSource[] = [{ kind: "files.descriptors", name: "pack", input: {} }];
 
+const refusals: CaseSource[] = [
+	{
+		kind: "files.refusals",
+		name: "every",
+		input: { path: "src/a.ts", count: 3, bytes: 5000000, limit: 4194304, reason: "Unclosed group.", code: "EIO" },
+	},
+];
+
 export const fileCases: CaseSource[] = [
 	...sha256,
 	...decode,
@@ -572,4 +580,5 @@ export const fileCases: CaseSource[] = [
 	...commit,
 	...packs,
 	...descriptors,
+	...refusals,
 ];

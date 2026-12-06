@@ -317,6 +317,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
                 super::files::descriptors,
             )
         }
+        "files.refusals" => run::<shapes::FilesRefusalsInput, shapes::FilesRefusalsResult>(
+            input,
+            super::files::refusals,
+        ),
         "shell.line" => {
             run::<shapes::ShellLineInput, shapes::ShellLineResult>(input, super::shell::line)
         }

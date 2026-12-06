@@ -1,7 +1,6 @@
 import { numberText } from "@nyaaai/contract/number";
 import { compareText } from "@nyaaai/contract/order";
 import type { Json } from "@nyaaai/contract/schemaExport";
-import type { AnyShape } from "@nyaaai/contract/shape";
 import {
 	CreateFileInput,
 	DeleteFileInput,
@@ -20,7 +19,6 @@ import {
 } from "@nyaaai/contract/shapes/files";
 import type { CallEffect } from "@nyaaai/contract/shapes/thread";
 import type { ToolFailure } from "@nyaaai/contract/shapes/tool";
-import { strictSchemaOf } from "@nyaaai/contract/strictSchema";
 import { textLength } from "@nyaaai/contract/text";
 import type { Scheduler } from "@nyaaai/contract/time";
 import type { Folder } from "@nyaaai/process/folder";
@@ -37,6 +35,7 @@ import {
 	filesReadFile,
 	filesWriteFile,
 } from "../prompts";
+import { declared, READER } from "../tools/declare";
 import { rendered } from "../tools/render";
 import type { Declared, Invocation, Ran, Tool } from "../tools/tool";
 import { type Committed, commit, type FileAct, faultRefusal } from "./commit";
@@ -106,8 +105,6 @@ const GREP_TEXTS = {
 	limit: "Matches shown. Default 50.",
 } as const;
 
-const READER = { readOnly: true, concurrent: true } as const;
-
 export const FILES_DESCRIPTORS = {
 	read_file: declared("read_file", filesReadFile, ReadFileInput, ReadFileOutput, FIELD_TEXTS, {
 		...READER,
@@ -127,38 +124,6 @@ export const FILES_DESCRIPTORS = {
 
 ////////////////////////////////
 //  Functions & Helpers
-
-function described(schema: Json, texts: Readonly<Record<string, string>>): Json {
-	if (typeof schema !== "object" || schema === null || Array.isArray(schema)) return schema;
-	const properties = schema["properties"];
-	if (typeof properties !== "object" || properties === null || Array.isArray(properties)) return schema;
-	const held: Record<string, Json> = {};
-	for (const [name, property] of Object.entries(properties)) {
-		const text = texts[name];
-		const isObject = typeof property === "object" && property !== null && !Array.isArray(property);
-		held[name] = text !== undefined && isObject ? { ...property, description: text } : property;
-	}
-	return { ...schema, properties: held };
-}
-
-function declared(
-	name: string,
-	description: string,
-	input: AnyShape,
-	output: AnyShape,
-	texts: Readonly<Record<string, string>>,
-	traits: { readOnly?: true; concurrent?: true; restores?: true },
-): Declared {
-	return {
-		name,
-		description,
-		inputSchema: described(strictSchemaOf(input), texts) as Record<string, Json>,
-		...(traits.concurrent === undefined ? {} : { concurrent: true }),
-		...(traits.restores === undefined ? {} : { restores: true }),
-		outputSchema: strictSchemaOf(output, "output") as Record<string, Json>,
-		...(traits.readOnly === undefined ? {} : { readOnly: true }),
-	};
-}
 
 /** File cap plus overhead. */
 export const filesInputBytes = (fileBytes: number = MAX_FILE_BYTES): number => fileBytes + INPUT_OVERHEAD;

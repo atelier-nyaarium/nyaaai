@@ -104,6 +104,7 @@
 		"./thread/fold": "./src/thread/fold.ts",
 		"./thread/handoff": "./src/thread/handoff.ts",
 		"./thread/kindRules": "./src/thread/kindRules.ts",
+		"./tools/declare": "./src/tools/declare.ts",
 		"./tools/host": "./src/tools/host.ts",
 		"./tools/render": "./src/tools/render.ts",
 		"./tools/scripted": "./src/tools/scripted.ts",

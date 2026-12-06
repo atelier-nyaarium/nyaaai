@@ -1,0 +1,186 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "files.refusals",
+	"name": "every",
+	"input": {
+		"path": "src/a.ts",
+		"count": 3,
+		"bytes": 5000000,
+		"limit": 4194304,
+		"reason": "Unclosed group.",
+		"code": "EIO"
+	},
+	"expected": {
+		"refusals": [
+			{
+				"name": "missing",
+				"failure": {
+					"code": "missing",
+					"message": "src/a.ts does not exist.",
+					"fix": "Use create_file, or check the path with list_folder."
+				}
+			},
+			{
+				"name": "exists",
+				"failure": {
+					"code": "exists",
+					"message": "src/a.ts already exists.",
+					"fix": "Use write_file to change it."
+				}
+			},
+			{
+				"name": "notFile",
+				"failure": {
+					"code": "notFile",
+					"message": "src/a.ts is not a file.",
+					"fix": "List it with list_folder."
+				}
+			},
+			{
+				"name": "notFolder",
+				"failure": {
+					"code": "notFolder",
+					"message": "src/a.ts is not a folder.",
+					"fix": "List its parent folder to find the right path."
+				}
+			},
+			{
+				"name": "outsideRoot",
+				"failure": {
+					"code": "outsideRoot",
+					"message": "src/a.ts resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"name": "secretFile",
+				"failure": {
+					"code": "secretFile",
+					"message": "src/a.ts is kept from this agent.",
+					"fix": "Ask the owner for what you need from it."
+				}
+			},
+			{
+				"name": "notRead",
+				"failure": {
+					"code": "notRead",
+					"message": "No current read of src/a.ts.",
+					"fix": "Read it with read_file, then retry."
+				}
+			},
+			{
+				"name": "changedSinceRead",
+				"failure": {
+					"code": "changedSinceRead",
+					"message": "src/a.ts changed since its last read.",
+					"fix": "Read it again with read_file."
+				}
+			},
+			{
+				"name": "partialRead",
+				"failure": {
+					"code": "partialRead",
+					"message": "This run read only part of src/a.ts.",
+					"fix": "Read it whole with read_file, or change lines with edit_file."
+				}
+			},
+			{
+				"name": "editNotFound",
+				"failure": {
+					"code": "editNotFound",
+					"message": "The old text is not in src/a.ts.",
+					"fix": "Copy it exactly from read_file, without the line numbers."
+				}
+			},
+			{
+				"name": "editNotUnique",
+				"failure": {
+					"code": "editNotUnique",
+					"message": "The old text is in src/a.ts 3 times.",
+					"fix": "Include nearby lines to make it unique, or set replaceAll."
+				}
+			},
+			{
+				"name": "editNoChange",
+				"failure": {
+					"code": "editNoChange",
+					"message": "The new text for src/a.ts equals the old text.",
+					"fix": "Send the text that should change."
+				}
+			},
+			{
+				"name": "mixedEndings",
+				"failure": {
+					"code": "mixedEndings",
+					"message": "src/a.ts has mixed line endings.",
+					"fix": "Ask the owner to normalize its line endings, then retry."
+				}
+			},
+			{
+				"name": "tooLarge",
+				"failure": {
+					"code": "tooLarge",
+					"message": "src/a.ts is 5000000 bytes, over the 4194304-byte limit.",
+					"fix": "Keep files under the limit."
+				}
+			},
+			{
+				"name": "textTooLarge",
+				"failure": {
+					"code": "tooLarge",
+					"message": "The text for src/a.ts is 5000000 bytes, over the 4194304-byte limit.",
+					"fix": "Keep files under the limit."
+				}
+			},
+			{
+				"name": "binary",
+				"failure": {
+					"code": "binary",
+					"message": "src/a.ts is binary.",
+					"fix": "Use text files only."
+				}
+			},
+			{
+				"name": "notUtf8",
+				"failure": {
+					"code": "notUtf8",
+					"message": "src/a.ts is not valid UTF-8 text.",
+					"fix": "Use UTF-8 text files only."
+				}
+			},
+			{
+				"name": "nullCharacter",
+				"failure": {
+					"code": "nullCharacter",
+					"message": "The text for src/a.ts has a null character.",
+					"fix": "Send text without one."
+				}
+			},
+			{
+				"name": "unpairedSurrogates",
+				"failure": {
+					"code": "unpairedSurrogates",
+					"message": "The text for src/a.ts has unpaired surrogates.",
+					"fix": "Send valid Unicode text."
+				}
+			},
+			{
+				"name": "badPattern",
+				"failure": {
+					"code": "badPattern",
+					"message": "The pattern is not valid: Unclosed group..",
+					"fix": "Correct it, or search with mode \"text\"."
+				}
+			},
+			{
+				"name": "ioFailed",
+				"failure": {
+					"code": "ioFailed",
+					"message": "The file system refused src/a.ts: EIO.",
+					"fix": "Check the path and its permissions, then retry."
+				}
+			}
+		]
+	}
+}

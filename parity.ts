@@ -91,6 +91,7 @@ import { usage } from "./scripts/caseGroups/usage";
 import { view } from "./scripts/caseGroups/view";
 import { adapterCases } from "./scripts/caseSources/adapter";
 import { curatedTableRust } from "./scripts/curatedTable";
+import { packListingsRust } from "./scripts/packListings";
 import { kindRulesRust, rustModule, rustNamedWholes, rustText, rustTexts, rustWhole } from "./scripts/rustConstants";
 import { converse, crash, crashBlocking, misfit, spin, spinBlocking } from "./scripts/testCommands";
 
@@ -354,5 +355,6 @@ export default project({
 				["rust/agentic/src/models/curated_table.rs", curatedTableRust()],
 				["rust/agentic/src/thread/kind_rules.rs", kindRulesRust()],
 			]),
+		packListingsRust,
 	],
 });
