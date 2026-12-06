@@ -26,7 +26,7 @@ use nyaaai_process::paths::Unresolved;
 
 use super::commit::{CommitPorts, Committed, FileAct, Unlanded, commit, fault_refusal};
 use super::grep::{GrepMode, GrepPorts, GrepScan, grep, line_finder};
-use super::page::{Page, READ_LINES, fitted_page, paged, shows};
+use super::page::{Page, READ_LINES, fitted_page, page_span, paged, shows};
 use super::refusals;
 use super::rules::{EditAsk, exact_edit, removal, whole_write};
 use super::seen::SeenRead;
@@ -508,15 +508,10 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 slots: None,
             };
         }
-        let lines = page.lines;
         let effect = CallEffect::Read(CallEffectRead {
-            file: real,
-            from: lines.from as f64,
-            to: lines.to as f64,
-            whole: Some(lines.of == 0 || (lines.from == 1 && lines.to == lines.of)),
-            end: (lines.to == lines.of && lines.of > 0).then_some(()),
             hash: Some(visible_hash(&text.text)),
             scope: self.scope(&call.context),
+            ..page_span(real, page.lines)
         });
         Ran::Value {
             value,

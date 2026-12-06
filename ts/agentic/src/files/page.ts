@@ -36,6 +36,15 @@ function pageOf(all: readonly string[], offset: number, count: number): Page {
 /** Empty files count as shown; past-end pages do not. */
 export const shows = (page: Page): boolean => page.lines.to >= page.lines.from || page.lines.of === 0;
 
+/** Read effect span. */
+export const pageSpan = (file: string, { from, to, of }: PageLines) => ({
+	file,
+	from,
+	to,
+	whole: of === 0 || (from === 1 && to === of),
+	...(to === of && of > 0 ? { end: true as const } : {}),
+});
+
 /** Offset is one-based. */
 export const paged = (text: string, offset = 1, limit: number = READ_LINES): Page =>
 	pageOf(linesOf(text), offset, limit);

@@ -41,7 +41,7 @@ import { rendered } from "../tools/render";
 import type { Declared, Invocation, Ran, Tool } from "../tools/tool";
 import { type Committed, commit, type FileAct, faultRefusal } from "./commit";
 import { grep, lineFinder } from "./grep";
-import { fittedPage, type Page, paged, READ_LINES, shows } from "./page";
+import { fittedPage, type Page, paged, pageSpan, READ_LINES, shows } from "./page";
 import { FILE_REFUSALS } from "./refusals";
 import { exactEdit, removal, wholeWrite } from "./rules";
 import type { SeenRead } from "./seen";
@@ -257,16 +257,11 @@ export function filesPack<C>(ports: FilesPorts<C>): Tool<C>[] {
 				room === undefined
 					? paged(text.text, offset, limit)
 					: fittedPage(text.text, offset, Math.min(limit, Math.max(1, room)), fits);
-			const { from, to, of } = page.lines;
 			const answer = { ok: true as const, value: pageValue(page), ...noteOf(page) };
 			if (!shows(page)) return answer;
 			const effect: CallEffect = {
 				kind: "read",
-				file: real.path,
-				from,
-				to,
-				whole: of === 0 || (from === 1 && to === of),
-				...(to === of && of > 0 ? { end: true as const } : {}),
+				...pageSpan(real.path, page.lines),
 				hash: visibleHash(text.text),
 				...scoped(ports.scope?.(call.context)),
 			};

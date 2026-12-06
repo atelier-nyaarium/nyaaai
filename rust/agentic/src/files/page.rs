@@ -1,6 +1,7 @@
 //! Numbered file-text pages.
 
 use nyaaai_contract::number::number_text;
+use nyaaai_contract::shapes::thread::CallEffectRead;
 
 use super::text::lines_of;
 
@@ -53,6 +54,19 @@ fn page_of(all: &[&str], offset: usize, count: usize) -> Page {
 /// Empty files show; nonempty past-EOF pages do not.
 pub fn shows(page: &Page) -> bool {
     page.lines.to >= page.lines.from || page.lines.of == 0
+}
+
+/// Read effect span; callers add the hash.
+pub fn page_span(file: String, lines: PageLines) -> CallEffectRead {
+    CallEffectRead {
+        file,
+        from: lines.from as f64,
+        to: lines.to as f64,
+        whole: Some(lines.of == 0 || (lines.from == 1 && lines.to == lines.of)),
+        end: (lines.to == lines.of && lines.of > 0).then_some(()),
+        hash: None,
+        scope: None,
+    }
 }
 
 /// 1-based `offset`.
