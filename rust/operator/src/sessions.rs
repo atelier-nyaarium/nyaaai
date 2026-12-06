@@ -9,10 +9,11 @@ use nyaaai_contract::shapes::sessions::{
     CliName, InstalledCli, SessionInfo, SessionMessage, SessionRead, SessionRefusal,
     SessionRefused, SessionWritten,
 };
+use nyaaai_process::threads::on_thread;
 
 pub use crate::claude::sessions::CompactTarget;
 use crate::claude::sessions::{ClaudeSessions, claude_messages, compact_claude};
-use crate::cli_run::{Env, on_thread};
+use crate::cli_run::Env;
 pub use crate::cli_sessions::SessionAt;
 use crate::cli_sessions::{
     CliSessions, Failure, OpenTarget, SessionContext, WriteTarget, installed_cli, needed_cli,

@@ -1,14 +1,9 @@
 //! One run of an agent CLI.
 
-use std::collections::BTreeMap;
 use std::fs::{self, DirBuilder, File, OpenOptions};
-use std::future::Future;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::pin::Pin;
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
-use std::task::{Context, Poll, Waker};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -17,12 +12,11 @@ use nyaaai_contract::id::{Ids, RandomIds};
 use nyaaai_contract::number::number_text;
 use nyaaai_contract::secret::{scrub_spellings, secret_spellings};
 use nyaaai_contract::text::{tail_of, trim_text};
+pub use nyaaai_process::env::Env;
 
 const SAID_CHARS: usize = 2000;
 /// A child is asked this often.
 const POLL: Duration = Duration::from_millis(10);
-
-pub type Env = BTreeMap<String, String>;
 
 pub struct CliRunOptions<'a> {
     pub program: &'a str,
@@ -243,58 +237,4 @@ pub fn run_cli(options: &CliRunOptions<'_>) -> io::Result<CliRan> {
         err: read_text(&err)?,
         note,
     })
-}
-
-/// One thread's answer.
-struct Answer<T> {
-    state: Mutex<(Option<T>, Option<Waker>)>,
-}
-
-struct Joined<T> {
-    answer: Arc<Answer<T>>,
-}
-
-impl<T> Future for Joined<T> {
-    type Output = T;
-
-    fn poll(self: Pin<&mut Self>, waker: &mut Context<'_>) -> Poll<Self::Output> {
-        let mut state = self
-            .answer
-            .state
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        let (value, held) = &mut *state;
-        if let Some(answer) = value.take() {
-            return Poll::Ready(answer);
-        }
-        *held = Some(waker.waker().clone());
-        Poll::Pending
-    }
-}
-
-/// Runs blocking work on its own thread, awaited.
-pub async fn on_thread<T: Send + 'static>(
-    work: impl FnOnce() -> T + Send + 'static,
-) -> io::Result<T> {
-    let answer = Arc::new(Answer {
-        state: Mutex::new((None, None)),
-    });
-    let held = Arc::clone(&answer);
-    thread::Builder::new()
-        .name("nyaaai-cli".to_owned())
-        .spawn(move || {
-            let value = work();
-            let waker = {
-                let mut state = held
-                    .state
-                    .lock()
-                    .unwrap_or_else(|poison| poison.into_inner());
-                state.0 = Some(value);
-                state.1.take()
-            };
-            if let Some(waker) = waker {
-                waker.wake();
-            }
-        })?;
-    Ok(Joined { answer }.await)
 }

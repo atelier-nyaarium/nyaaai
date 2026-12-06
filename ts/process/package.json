@@ -6,9 +6,16 @@
 	"description": "Paths, files, path locks and command runs",
 	"exports": {
 		".": "./src/index.ts",
+		"./env": "./src/env.ts",
 		"./folder": "./src/folder.ts",
+		"./jobs": "./src/jobs.ts",
 		"./locks": "./src/locks.ts",
 		"./paths": "./src/paths.ts",
-		"./shell": "./src/shell.ts"
+		"./shell": "./src/shell.ts",
+		"./spawn": "./src/spawn.ts",
+		"./spool": "./src/spool.ts"
+	},
+	"dependencies": {
+		"@nyaaai/contract": "workspace:*"
 	}
 }

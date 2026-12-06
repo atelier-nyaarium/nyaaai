@@ -3,9 +3,10 @@
 use std::io;
 
 use nyaaai_contract::cancel::CancelToken;
+use nyaaai_process::threads::on_thread;
 
 use super::session_summary::CompactRun;
-use crate::cli_run::{CliRunOptions, Env, on_thread, run_cli};
+use crate::cli_run::{CliRunOptions, Env, run_cli};
 
 /// Ten minutes.
 const COMPACT_WAIT_MS: u64 = 600_000;
