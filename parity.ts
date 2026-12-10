@@ -19,6 +19,7 @@ import "@nyaaai/contract/shapes/reminder";
 import "@nyaaai/contract/shapes/sessionCut";
 import "@nyaaai/contract/shapes/sessions";
 import "@nyaaai/contract/shapes/settings";
+import "@nyaaai/contract/shapes/shell";
 import "@nyaaai/contract/shapes/step";
 import "@nyaaai/contract/shapes/thread";
 import "@nyaaai/contract/shapes/threadEvent";
@@ -244,6 +245,7 @@ export default project({
 			file: "rust/contract/src/shapes/reminder.rs",
 		},
 		files: { crate: "nyaaai_contract", module: "shapes::files", file: "rust/contract/src/shapes/files.rs" },
+		shell: { crate: "nyaaai_contract", module: "shapes::shell", file: "rust/contract/src/shapes/shell.rs" },
 		lifecycle: {
 			crate: "nyaaai_contract",
 			module: "shapes::lifecycle",

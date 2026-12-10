@@ -23,7 +23,6 @@ import { textLength } from "@nyaaai/contract/text";
 import type { Scheduler } from "@nyaaai/contract/time";
 import type { Folder } from "@nyaaai/process/folder";
 import { PathLocks } from "@nyaaai/process/locks";
-import type { Unresolved } from "@nyaaai/process/paths";
 import {
 	filePageCut,
 	filesCreateFile,
@@ -36,6 +35,7 @@ import {
 	filesWriteFile,
 } from "../prompts";
 import { declared, READER } from "../tools/declare";
+import { unresolvedRefusal } from "../tools/paths";
 import { rendered } from "../tools/render";
 import type { Declared, Invocation, Ran, Tool } from "../tools/tool";
 import { type Committed, commit, type FileAct, faultRefusal } from "./commit";
@@ -128,18 +128,6 @@ export const FILES_DESCRIPTORS = {
 /** File cap plus overhead. */
 export const filesInputBytes = (fileBytes: number = MAX_FILE_BYTES): number => fileBytes + INPUT_OVERHEAD;
 
-/** Maps failures to refusals. */
-function unresolved(raw: string, why: Unresolved): ToolFailure {
-	switch (why) {
-		case "noRoot":
-			return FILE_REFUSALS.missing(raw);
-		case "unreadable":
-			return FILE_REFUSALS.ioFailed(raw, why);
-		default:
-			return FILE_REFUSALS.outsideRoot(raw);
-	}
-}
-
 const scoped = (scope: string | undefined): { scope?: string } => (scope === undefined ? {} : { scope });
 
 /** Partial writes hide views. */
@@ -174,7 +162,7 @@ export function filesPack<C>(ports: FilesPorts<C>): Tool<C>[] {
 
 	const resolved = async (raw: string): Promise<Resolved> => {
 		const held = await folder.resolve(raw);
-		return held.ok ? held : { ok: false, error: unresolved(raw, held.why) };
+		return held.ok ? held : { ok: false, error: unresolvedRefusal(raw, held.why) };
 	};
 	/** Refuse before file access; names `raw`, not a link's target. */
 	const sealed = async (real: string, raw: string): Promise<ToolFailure | undefined> =>

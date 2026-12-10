@@ -307,6 +307,71 @@ export const searchRemoved = (slots: { names: string }): string => `Removed: ${s
 export const searchTools =
 	"# Search Tools\n\nYour tool list can fall behind: tools get added, changed or removed while you work. This shows the current ones.\n\n- Call it with nothing: every current tool, one line each. New and changed ones are marked.\n- Call it with `names`: the full description and input schema of those tools.\n\nA new or changed tool can be called after `reload_tools`.";
 
+/** prompts/agentic/shell-end-exited.md */
+export const shellEndExited = (slots: { code: string }): string => `exited with code ${slots.code}`;
+
+/** prompts/agentic/shell-end-lost.md */
+export const shellEndLost = "ended unseen";
+
+/** prompts/agentic/shell-end-signaled.md */
+export const shellEndSignaled = (slots: { signal: string }): string => `ended on signal ${slots.signal}`;
+
+/** prompts/agentic/shell-end-stopped.md */
+export const shellEndStopped = "was stopped";
+
+/** prompts/agentic/shell-job-ended.md */
+export const shellJobEnded = (slots: { job: string; end: string; command: string }): string =>
+	`Job ${slots.job} ${slots.end}: ${slots.command}`;
+
+/** prompts/agentic/shell-launch-failed-fix.md */
+export const shellLaunchFailedFix = "Check `cwd`, then retry.";
+
+/** prompts/agentic/shell-launch-failed.md */
+export const shellLaunchFailed = "The command could not start.";
+
+/** prompts/agentic/shell-list-jobs.md */
+export const shellListJobs = "List your jobs, running and ended.";
+
+/** prompts/agentic/shell-read-job.md */
+export const shellReadJob =
+	"Read a job's output from `cursor`.\n\nPass `next` as the next `cursor`. `dropped` counts bytes lost before it.\nNever waits: an empty `output` means nothing new.";
+
+/** prompts/agentic/shell-run-command.md */
+export const shellRunCommand = (slots: { shell: string; timeout: string; maxTimeout: string }): string =>
+	`Run a ${slots.shell} command and wait for it to end.
+
+No stdin. Output over the limit keeps its start and its end.
+Stopped at \`timeout\` seconds: default ${slots.timeout}, at most ${slots.maxTimeout}.
+For a server or a long build, use \`start_job\`.`;
+
+/** prompts/agentic/shell-start-job.md */
+export const shellStartJob = (slots: { shell: string }): string =>
+	`Start a ${slots.shell} command in the background.
+
+Read its output with \`read_job\`. You are told when it ends.
+It stops when the host closes.`;
+
+/** prompts/agentic/shell-stop-job.md */
+export const shellStopJob = "Stop a job and everything it started.";
+
+/** prompts/agentic/shell-too-many-jobs-fix.md */
+export const shellTooManyJobsFix = "Stop one with stop_job, or wait for one to end.";
+
+/** prompts/agentic/shell-too-many-jobs.md */
+export const shellTooManyJobs = (slots: { count: string }): string => `${slots.count} jobs are already running.`;
+
+/** prompts/agentic/shell-uncontained-fix.md */
+export const shellUncontainedFix = "Tell the user. Do not retry.";
+
+/** prompts/agentic/shell-uncontained.md */
+export const shellUncontained = "Commands cannot run here: nothing would stop them with the host.";
+
+/** prompts/agentic/shell-unknown-job-fix.md */
+export const shellUnknownJobFix = "List jobs with list_jobs. Jobs end when the host restarts.";
+
+/** prompts/agentic/shell-unknown-job.md */
+export const shellUnknownJob = (slots: { job: string }): string => `No job ${slots.job}.`;
+
 /** prompts/agentic/summary-input.md */
 export const summaryInput = (slots: { summary: string; turns: string; candidates: string }): string =>
 	`<current_summary>

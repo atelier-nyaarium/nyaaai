@@ -422,6 +422,76 @@ pub fn search_removed(names: &str) -> String {
 /// prompts/agentic/search-tools.md
 pub const SEARCH_TOOLS: &str = "# Search Tools\u{a}\u{a}Your tool list can fall behind: tools get added, changed or removed while you work. This shows the current ones.\u{a}\u{a}- Call it with nothing: every current tool, one line each. New and changed ones are marked.\u{a}- Call it with `names`: the full description and input schema of those tools.\u{a}\u{a}A new or changed tool can be called after `reload_tools`.";
 
+/// prompts/agentic/shell-end-exited.md
+pub fn shell_end_exited(code: &str) -> String {
+    ["exited with code ", code, ""].concat()
+}
+
+/// prompts/agentic/shell-end-lost.md
+pub const SHELL_END_LOST: &str = "ended unseen";
+
+/// prompts/agentic/shell-end-signaled.md
+pub fn shell_end_signaled(signal: &str) -> String {
+    ["ended on signal ", signal, ""].concat()
+}
+
+/// prompts/agentic/shell-end-stopped.md
+pub const SHELL_END_STOPPED: &str = "was stopped";
+
+/// prompts/agentic/shell-job-ended.md
+pub fn shell_job_ended(job: &str, end: &str, command: &str) -> String {
+    ["Job ", job, " ", end, ": ", command, ""].concat()
+}
+
+/// prompts/agentic/shell-launch-failed-fix.md
+pub const SHELL_LAUNCH_FAILED_FIX: &str = "Check `cwd`, then retry.";
+
+/// prompts/agentic/shell-launch-failed.md
+pub const SHELL_LAUNCH_FAILED: &str = "The command could not start.";
+
+/// prompts/agentic/shell-list-jobs.md
+pub const SHELL_LIST_JOBS: &str = "List your jobs, running and ended.";
+
+/// prompts/agentic/shell-read-job.md
+pub const SHELL_READ_JOB: &str = "Read a job's output from `cursor`.\u{a}\u{a}Pass `next` as the next `cursor`. `dropped` counts bytes lost before it.\u{a}Never waits: an empty `output` means nothing new.";
+
+/// prompts/agentic/shell-run-command.md
+pub fn shell_run_command(shell: &str, timeout: &str, max_timeout: &str) -> String {
+    ["Run a ", shell, " command and wait for it to end.\u{a}\u{a}No stdin. Output over the limit keeps its start and its end.\u{a}Stopped at `timeout` seconds: default ", timeout, ", at most ", max_timeout, ".\u{a}For a server or a long build, use `start_job`."].concat()
+}
+
+/// prompts/agentic/shell-start-job.md
+pub fn shell_start_job(shell: &str) -> String {
+    ["Start a ", shell, " command in the background.\u{a}\u{a}Read its output with `read_job`. You are told when it ends.\u{a}It stops when the host closes."].concat()
+}
+
+/// prompts/agentic/shell-stop-job.md
+pub const SHELL_STOP_JOB: &str = "Stop a job and everything it started.";
+
+/// prompts/agentic/shell-too-many-jobs-fix.md
+pub const SHELL_TOO_MANY_JOBS_FIX: &str = "Stop one with stop_job, or wait for one to end.";
+
+/// prompts/agentic/shell-too-many-jobs.md
+pub fn shell_too_many_jobs(count: &str) -> String {
+    ["", count, " jobs are already running."].concat()
+}
+
+/// prompts/agentic/shell-uncontained-fix.md
+pub const SHELL_UNCONTAINED_FIX: &str = "Tell the user. Do not retry.";
+
+/// prompts/agentic/shell-uncontained.md
+pub const SHELL_UNCONTAINED: &str =
+    "Commands cannot run here: nothing would stop them with the host.";
+
+/// prompts/agentic/shell-unknown-job-fix.md
+pub const SHELL_UNKNOWN_JOB_FIX: &str =
+    "List jobs with list_jobs. Jobs end when the host restarts.";
+
+/// prompts/agentic/shell-unknown-job.md
+pub fn shell_unknown_job(job: &str) -> String {
+    ["No job ", job, "."].concat()
+}
+
 /// prompts/agentic/summary-input.md
 pub fn summary_input(summary: &str, turns: &str, candidates: &str) -> String {
     [

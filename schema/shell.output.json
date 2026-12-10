@@ -1,0 +1,282 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "shell.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"CommandEnd": {
+			"type": "string",
+			"enum": [
+				"exited",
+				"signaled",
+				"timedOut",
+				"cancelled"
+			]
+		},
+		"JobEndKind": {
+			"type": "string",
+			"enum": [
+				"exited",
+				"signaled",
+				"stopped",
+				"lost"
+			]
+		},
+		"JobStateKind": {
+			"type": "string",
+			"enum": [
+				"running",
+				"stopping",
+				"ended"
+			]
+		},
+		"RunCommandInput": {
+			"type": "object",
+			"properties": {
+				"command": {
+					"type": "string",
+					"minLength": 1
+				},
+				"cwd": {
+					"type": "string",
+					"minLength": 1
+				},
+				"timeout": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"command"
+			],
+			"additionalProperties": false
+		},
+		"RunCommandOutput": {
+			"type": "object",
+			"properties": {
+				"end": {
+					"$ref": "#/$defs/CommandEnd"
+				},
+				"code": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"signal": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"output": {
+					"type": "string"
+				},
+				"omitted": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"tail": {
+					"type": "string"
+				},
+				"changed": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"status": {
+					"type": "string",
+					"const": "unread"
+				}
+			},
+			"required": [
+				"end",
+				"output"
+			],
+			"additionalProperties": false
+		},
+		"StartJobInput": {
+			"type": "object",
+			"properties": {
+				"command": {
+					"type": "string",
+					"minLength": 1
+				},
+				"cwd": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"command"
+			],
+			"additionalProperties": false
+		},
+		"StartJobOutput": {
+			"type": "object",
+			"properties": {
+				"job": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"job"
+			],
+			"additionalProperties": false
+		},
+		"ReadJobInput": {
+			"type": "object",
+			"properties": {
+				"job": {
+					"type": "string",
+					"minLength": 1
+				},
+				"cursor": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"job"
+			],
+			"additionalProperties": false
+		},
+		"ReadJobOutput": {
+			"type": "object",
+			"properties": {
+				"state": {
+					"$ref": "#/$defs/JobStateKind"
+				},
+				"end": {
+					"$ref": "#/$defs/JobEndKind"
+				},
+				"code": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"signal": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"output": {
+					"type": "string"
+				},
+				"next": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"dropped": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"more": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"state",
+				"output",
+				"next"
+			],
+			"additionalProperties": false
+		},
+		"StopJobInput": {
+			"type": "object",
+			"properties": {
+				"job": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"job"
+			],
+			"additionalProperties": false
+		},
+		"StopJobOutput": {
+			"type": "object",
+			"properties": {
+				"end": {
+					"$ref": "#/$defs/JobEndKind"
+				},
+				"code": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"signal": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"end"
+			],
+			"additionalProperties": false
+		},
+		"ListJobsInput": {
+			"type": "object",
+			"properties": {},
+			"additionalProperties": false
+		},
+		"ListedJob": {
+			"type": "object",
+			"properties": {
+				"job": {
+					"type": "string"
+				},
+				"command": {
+					"type": "string"
+				},
+				"cwd": {
+					"type": "string"
+				},
+				"state": {
+					"$ref": "#/$defs/JobStateKind"
+				},
+				"end": {
+					"$ref": "#/$defs/JobEndKind"
+				},
+				"code": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"signal": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"job",
+				"command",
+				"cwd",
+				"state"
+			],
+			"additionalProperties": false
+		},
+		"ListJobsOutput": {
+			"type": "object",
+			"properties": {
+				"jobs": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ListedJob"
+					}
+				}
+			},
+			"required": [
+				"jobs"
+			],
+			"additionalProperties": false
+		}
+	}
+}

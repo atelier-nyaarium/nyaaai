@@ -17,24 +17,16 @@ import {
 	fileEditNotUniqueFix,
 	fileExists,
 	fileExistsFix,
-	fileIoFailed,
-	fileIoFailedFix,
-	fileMissing,
-	fileMissingFix,
 	fileMixedEndings,
 	fileMixedEndingsFix,
 	fileNotFile,
 	fileNotFileFix,
-	fileNotFolder,
-	fileNotFolderFix,
 	fileNotRead,
 	fileNotReadFix,
 	fileNotUtf8,
 	fileNotUtf8Fix,
 	fileNullCharacter,
 	fileNullCharacterFix,
-	fileOutsideRoot,
-	fileOutsideRootFix,
 	filePartialRead,
 	filePartialReadFix,
 	fileSecret,
@@ -45,6 +37,7 @@ import {
 	fileUnpairedSurrogates,
 	fileUnpairedSurrogatesFix,
 } from "../prompts";
+import { PATH_REFUSALS } from "../tools/paths";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -62,11 +55,9 @@ const sized = (path: string, bytes: number, limit: number) => ({
 
 /** Raw or resolved path. */
 export const FILE_REFUSALS = {
-	missing: (path: string) => failure("missing", fileMissing({ path }), fileMissingFix),
+	...PATH_REFUSALS,
 	exists: (path: string) => failure("exists", fileExists({ path }), fileExistsFix),
 	notFile: (path: string) => failure("notFile", fileNotFile({ path }), fileNotFileFix),
-	notFolder: (path: string) => failure("notFolder", fileNotFolder({ path }), fileNotFolderFix),
-	outsideRoot: (path: string) => failure("outsideRoot", fileOutsideRoot({ path }), fileOutsideRootFix),
 	secretFile: (path: string) => failure("secretFile", fileSecret({ path }), fileSecretFix),
 	notRead: (path: string) => failure("notRead", fileNotRead({ path }), fileNotReadFix),
 	changedSinceRead: (path: string) =>
@@ -87,6 +78,4 @@ export const FILE_REFUSALS = {
 	unpairedSurrogates: (path: string) =>
 		failure("unpairedSurrogates", fileUnpairedSurrogates({ path }), fileUnpairedSurrogatesFix),
 	badPattern: (reason: string) => failure("badPattern", fileBadPattern({ reason }), fileBadPatternFix),
-	/** Filesystem error code. */
-	ioFailed: (path: string, code: string) => failure("ioFailed", fileIoFailed({ path, code }), fileIoFailedFix),
 } as const;

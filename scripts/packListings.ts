@@ -1,6 +1,7 @@
 // Each tool pack's listing schemas as Rust constants.
 
 import { FILES_DESCRIPTORS } from "@nyaaai/agentic/files/pack";
+import { SHELL_DESCRIPTORS } from "@nyaaai/agentic/shell/pack";
 import type { Declared } from "@nyaaai/agentic/tools/tool";
 import { stringifyJson } from "@nyaaai/contract/json";
 import { snake } from "@nyaaai/testkit/rustNames";
@@ -22,6 +23,7 @@ interface Pack {
 /** One entry a pack. */
 const PACKS: readonly Pack[] = [
 	{ name: "files", descriptors: FILES_DESCRIPTORS, file: "rust/agentic/src/files/listings.rs" },
+	{ name: "shell", descriptors: SHELL_DESCRIPTORS, file: "rust/agentic/src/shell/listings.rs" },
 ];
 
 ////////////////////////////////
