@@ -63,7 +63,9 @@ export type JobRefused =
 	/** Nothing would end it with the host. */
 	| { refused: "uncontained" }
 	/** Disposed. */
-	| { refused: "closed" };
+	| { refused: "closed" }
+	/** The journal could not record it. */
+	| { refused: "journalFailed" };
 
 export interface JobRead extends SpoolRead {
 	/** Offset of the first kept byte. */
@@ -154,7 +156,14 @@ export class Jobs {
 		this.starting.set(owner, starting + 1);
 		let marker: string | undefined;
 		try {
-			marker = journal === undefined ? this.ports.ids.newId() : await journal.reserve();
+			if (journal === undefined) marker = this.ports.ids.newId();
+			else {
+				try {
+					marker = await journal.reserve();
+				} catch {
+					return { refused: "journalFailed" };
+				}
+			}
 			if (this.closed) return { refused: "closed" };
 			const spool = new Spool(this.caps.outputBytes);
 			const child = (this.ports.launch ?? launch)({
