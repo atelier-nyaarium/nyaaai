@@ -172,6 +172,85 @@ struct Held {
     ended_at: Mutex<Option<u64>>,
 }
 
+/// One start, from its owner's slot to its settle thread. Dropped, it undoes what it still holds: kill, retire, answer, release.
+struct Starting<'a> {
+    inner: &'a Inner,
+    owner: String,
+    /// Counted against the cap until listed.
+    slot: bool,
+    marker: Option<String>,
+    held: Option<Arc<Held>>,
+}
+
+impl<'a> Starting<'a> {
+    /// The owner's slot, or a refusal.
+    fn take(inner: &'a Inner, owner: &str) -> Result<Self, JobRefused> {
+        let mut state = lock(&inner.state);
+        if state.closed {
+            return Err(JobRefused::Closed);
+        }
+        let starting = state.starting.get(owner).copied().unwrap_or(0);
+        let unended = inner
+            .of(&state, owner)
+            .iter()
+            .filter(|held| lock(&held.job).state != JobState::Ended)
+            .count();
+        if unended + starting >= inner.caps.running {
+            return Err(JobRefused::TooMany);
+        }
+        state.starting.insert(owner.to_owned(), starting + 1);
+        Ok(Self {
+            inner,
+            owner: owner.to_owned(),
+            slot: true,
+            marker: None,
+            held: None,
+        })
+    }
+
+    /// Lists the job and frees its slot in one step, so it never counts twice.
+    fn admit(&mut self) -> Result<(), JobRefused> {
+        let mut state = lock(&self.inner.state);
+        // Disposed while it launched.
+        if state.closed {
+            return Err(JobRefused::Closed);
+        }
+        if let Some(held) = &self.held {
+            state.held.push(Arc::clone(held));
+        }
+        release(&mut state, &self.owner);
+        self.slot = false;
+        Ok(())
+    }
+
+    /// Its settle thread owns the end now.
+    fn keep(&mut self) {
+        self.marker = None;
+        self.held = None;
+    }
+}
+
+impl Drop for Starting<'_> {
+    fn drop(&mut self) {
+        if let Some(held) = &self.held {
+            lock(&self.inner.state)
+                .held
+                .retain(|kept| !Arc::ptr_eq(kept, held));
+            held.child.signal(Signal::Kill);
+            held.child.exit().wait();
+        }
+        if let (Some(journal), Some(marker)) = (&self.inner.ports.journal, &self.marker) {
+            journal.retire(marker);
+        }
+        if let Some(held) = &self.held {
+            held.done.set(());
+        }
+        if self.slot {
+            release(&mut lock(&self.inner.state), &self.owner);
+        }
+    }
+}
+
 /// Retires the marker, then answers the waiters, when dropped.
 struct Settling<'a> {
     journal: Option<&'a dyn JobJournal>,
@@ -251,6 +330,18 @@ fn end_of(exit: &Exit) -> JobEnd {
     }
 }
 
+/// One start of the owner's is over.
+fn release(state: &mut State, owner: &str) {
+    match state.starting.get(owner).copied().unwrap_or(1) {
+        0 | 1 => {
+            state.starting.remove(owner);
+        }
+        left => {
+            state.starting.insert(owner.to_owned(), left - 1);
+        }
+    }
+}
+
 fn snapshot(held: &Held) -> Job {
     let mut job = lock(&held.job).clone();
     {
@@ -301,6 +392,12 @@ impl Inner {
 
     /// Records the end once the child is gone.
     fn settle(self: &Arc<Self>, held: &Arc<Held>) {
+        // After the report, and on any way out.
+        let _settling = Settling {
+            journal: self.ports.journal.as_deref(),
+            marker: lock(&held.job).marker.clone(),
+            done: &held.done,
+        };
         let exit = held.child.exit().wait();
         let told = {
             let mut job = lock(&held.job);
@@ -330,12 +427,6 @@ impl Inner {
             state.ends += 1;
         }
         self.forget(&told.who.owner);
-        // After the report, and even when the listener panics.
-        let _settling = Settling {
-            journal: self.ports.journal.as_deref(),
-            marker: told.marker.clone(),
-            done: &held.done,
-        };
         if let Some(ended) = &self.ports.ended {
             ended(told);
         }
@@ -380,34 +471,13 @@ impl Jobs {
 
     /// Blocks while the journal records it.
     pub fn start(&self, spec: JobStart) -> Result<Job, JobRefused> {
-        let inner = &self.inner;
-        let owner = spec.who.owner.clone();
-        {
-            let mut state = lock(&inner.state);
-            if state.closed {
-                return Err(JobRefused::Closed);
-            }
-            let starting = state.starting.get(&owner).copied().unwrap_or(0);
-            let unended = inner
-                .of(&state, &owner)
-                .iter()
-                .filter(|held| lock(&held.job).state != JobState::Ended)
-                .count();
-            if unended + starting >= inner.caps.running {
-                return Err(JobRefused::TooMany);
-            }
-            state.starting.insert(owner.clone(), starting + 1);
-        }
-        let started = self.launched(spec);
-        let mut state = lock(&inner.state);
-        match state.starting.get(&owner).copied().unwrap_or(1) {
-            0 | 1 => state.starting.remove(&owner),
-            left => state.starting.insert(owner, left - 1),
-        };
-        started
+        let mut starting = Starting::take(&self.inner, &spec.who.owner)?;
+        let job = self.launched(spec, &mut starting)?;
+        starting.keep();
+        Ok(job)
     }
 
-    fn launched(&self, spec: JobStart) -> Result<Job, JobRefused> {
+    fn launched(&self, spec: JobStart, starting: &mut Starting<'_>) -> Result<Job, JobRefused> {
         let inner = &self.inner;
         let journal = inner.ports.journal.as_ref();
         let id = inner.ports.ids.new_id();
@@ -415,14 +485,9 @@ impl Jobs {
             Some(journal) => journal.reserve().map_err(|_| JobRefused::JournalFailed)?,
             None => id.clone(),
         };
-        let retired = |refused: JobRefused| {
-            if let Some(journal) = journal {
-                journal.retire(&marker);
-            }
-            Err(refused)
-        };
+        starting.marker = Some(marker.clone());
         if lock(&inner.state).closed {
-            return retired(JobRefused::Closed);
+            return Err(JobRefused::Closed);
         }
         let spool = Arc::new(Mutex::new(Spool::new(inner.caps.output_bytes)));
         let stamp = Arc::new(Mutex::new(None));
@@ -449,15 +514,12 @@ impl Jobs {
             None => launch(launch_spec),
         };
         let Some(pid) = child.pid() else {
-            return retired(match child.exit().wait() {
+            return Err(match child.exit().wait() {
                 Exit::Uncontained => JobRefused::Uncontained,
                 Exit::Failed(message) => JobRefused::LaunchFailed(message),
                 Exit::Ended { .. } => JobRefused::LaunchFailed(String::new()),
             });
         };
-        if let Some(journal) = journal {
-            journal.bind(&marker, pid);
-        }
         let job = Job {
             id,
             who: spec.who,
@@ -482,33 +544,14 @@ impl Jobs {
             done: Answer::new(),
             ended_at: Mutex::new(None),
         });
-        // Killed and unrecorded: it never counts as started.
-        let dropped = |refused: JobRefused| {
-            held.child.signal(Signal::Kill);
-            held.child.exit().wait();
-            held.done.set(());
-            if let Some(journal) = journal {
-                journal.retire(&job.marker);
-            }
-            Err(refused)
-        };
-        {
-            let mut state = lock(&inner.state);
-            // Disposed while it launched.
-            if state.closed {
-                drop(state);
-                return dropped(JobRefused::Closed);
-            }
-            state.held.push(Arc::clone(&held));
+        starting.held = Some(Arc::clone(&held));
+        if let Some(journal) = journal {
+            journal.bind(&job.marker, pid);
         }
-        let (waiter, waited) = (Arc::clone(inner), Arc::clone(&held));
-        if start(move || waiter.settle(&waited)).is_err() {
-            // Nothing would record its end.
-            lock(&inner.state)
-                .held
-                .retain(|kept| !Arc::ptr_eq(kept, &held));
-            return dropped(JobRefused::LaunchFailed(String::new()));
-        }
+        starting.admit()?;
+        let waiter = Arc::clone(inner);
+        // Without it nothing would record the end.
+        start(move || waiter.settle(&held)).map_err(|_| JobRefused::LaunchFailed(String::new()))?;
         Ok(job)
     }
 

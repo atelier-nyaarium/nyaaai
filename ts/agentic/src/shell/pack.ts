@@ -97,7 +97,7 @@ export interface ShellPack<C> {
 	ended(job: Job): void;
 }
 
-type Placed = { ok: true; folder: string } | { ok: false; error: ToolFailure };
+type Placed = { ok: true; path: string } | { ok: false; error: ToolFailure };
 
 type Drift = { changed?: string[]; status?: "unread" };
 
@@ -267,16 +267,16 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	/** `cwd` as a real folder in the root. */
 	const placed = async (raw: string | undefined): Promise<Placed> => {
 		const asked = raw ?? ".";
-		const held = await folder.resolve(asked);
-		if (!held.ok) return { ok: false, error: unresolvedRefusal(asked, held.why) };
-		const probe = await folder.list(held.path, 0);
+		const real = await folder.resolve(asked);
+		if (!real.ok) return { ok: false, error: unresolvedRefusal(asked, real.why) };
+		const probe = await folder.list(real.path, 0);
 		if (!probe.ok) {
 			if (probe.why === "notFolder" || probe.why === "notFile")
 				return { ok: false, error: PATH_REFUSALS.notFolder(asked) };
 			if (probe.why === "failed") return { ok: false, error: PATH_REFUSALS.ioFailed(asked, probe.code) };
 			return { ok: false, error: PATH_REFUSALS.missing(asked) };
 		}
-		return { ok: true, folder: held.path === "." ? root : `${under}${held.path}` };
+		return { ok: true, path: real.path === "." ? root : `${under}${real.path}` };
 	};
 	/** A job this caller owns. */
 	const owned = (id: string, call: Invocation<C>): Job | undefined => {
@@ -382,7 +382,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const started = await jobs.start({
 				...who,
 				command,
-				folder: place.folder,
+				folder: place.path,
 				program: shell.program,
 				args: [...shell.args, command],
 				env: ports.env(call.context),

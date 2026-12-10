@@ -184,7 +184,9 @@ export class Jobs {
 		const unended = this.of(owner).filter(({ job }) => job.state !== "ended").length;
 		if (unended + starting >= this.caps.running) return { refused: "tooMany" };
 		this.starting.set(owner, starting + 1);
+		// Undone in `finally` unless held: kill, retire, release.
 		let marker: string | undefined;
+		let unheld: Launched | undefined;
 		try {
 			const id = this.ports.ids.newId();
 			if (journal === undefined) marker = id;
@@ -213,6 +215,7 @@ export class Jobs {
 					finish: (stream) => spool.finish(stream),
 				},
 			});
+			unheld = child;
 			const { pid } = child;
 			if (pid === undefined) {
 				const exit = await child.exited;
@@ -220,11 +223,7 @@ export class Jobs {
 				return { refused: "launchFailed", message: "unstarted" in exit ? exit.message : "" };
 			}
 			// Disposed while it launched.
-			if (this.closed) {
-				child.signal("kill");
-				await child.exited;
-				return { refused: "closed" };
-			}
+			if (this.closed) return { refused: "closed" };
 			const job: Recorded = {
 				id,
 				owner,
@@ -246,13 +245,14 @@ export class Jobs {
 				spool,
 				child,
 				stamp,
-				done: child.exited.then((exit) => {
+				done: child.exited.then(async (exit) => {
 					job.end = job.state === "stopping" ? { how: "stopped" } : endOf(exit);
 					job.state = "ended";
 					if (job.input !== undefined) job.input = "closed";
 					job.endedMs = this.ports.clock.nowMs();
 					held.endedAt = this.ends++;
-					void bound.then(() => journal?.retire(kept)).catch(() => {});
+					// Begun before the report, done before the waits end.
+					const retired = bound.then(() => journal?.retire(kept)).catch(() => {});
 					const told = viewed(held);
 					this.forget(owner);
 					try {
@@ -260,16 +260,22 @@ export class Jobs {
 					} catch {
 						// A listener's failure ends no wait.
 					}
+					await retired;
 				}),
 			};
 			this.held.set(job.id, held);
 			marker = undefined;
+			unheld = undefined;
 			return { job: viewed(held) };
 		} finally {
+			if (unheld !== undefined) {
+				unheld.signal("kill");
+				await unheld.exited;
+			}
+			if (marker !== undefined) await journal?.retire(marker).catch(() => {});
 			const left = (this.starting.get(owner) ?? 1) - 1;
 			if (left > 0) this.starting.set(owner, left);
 			else this.starting.delete(owner);
-			if (marker !== undefined) void journal?.retire(marker).catch(() => {});
 		}
 	}
 
