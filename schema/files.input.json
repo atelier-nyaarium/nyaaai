@@ -157,13 +157,6 @@
 				"files"
 			]
 		},
-		"GrepMode": {
-			"type": "string",
-			"enum": [
-				"text",
-				"regex"
-			]
-		},
 		"GrepInput": {
 			"type": "object",
 			"properties": {
@@ -171,9 +164,6 @@
 					"type": "string",
 					"minLength": 1,
 					"maxLength": 2000
-				},
-				"mode": {
-					"$ref": "#/$defs/GrepMode"
 				},
 				"path": {
 					"type": "string",

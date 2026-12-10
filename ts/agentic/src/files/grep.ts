@@ -9,8 +9,6 @@ import { linesOf, MAX_FILE_BYTES } from "./text";
 ////////////////////////////////
 //  Interfaces & Types
 
-export type GrepMode = "text" | "regex";
-
 /** One-based line, UTF-16 column. */
 export type GrepHit = {
 	file: string;
@@ -98,17 +96,8 @@ function regexParts(pattern: string): { source: string; flags: string } {
 	return { source: pattern.slice(1, close), flags };
 }
 
-/** Text mode is case-sensitive. */
-export function lineFinder(pattern: string, mode: GrepMode): Finder {
-	if (mode === "text") {
-		return {
-			ok: true,
-			find: (line) => {
-				const at = line.indexOf(pattern);
-				return at < 0 ? undefined : at;
-			},
-		};
-	}
+/** Regex, bare or `/source/flags`. */
+export function lineFinder(pattern: string): Finder {
 	const { source, flags } = regexParts(pattern);
 	try {
 		const compiled = Pattern.compile(source, flags);

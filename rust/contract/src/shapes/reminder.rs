@@ -108,6 +108,7 @@ pub struct StoredReminder {
     pub act: Option<()>,
     pub next: Option<String>,
     pub lines: Vec<String>,
+    pub verbatim: Option<()>,
     pub lifetime: StoredLifetime,
 }
 
@@ -122,12 +123,16 @@ impl Shape for StoredReminder {
         let lines = shape::required(object, "lines", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
+        let verbatim = shape::optional(object, "verbatim", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         let lifetime = shape::required(object, "lifetime", at, StoredLifetime::decode_at)?;
         Ok(Self {
             key,
             act,
             next,
             lines,
+            verbatim,
             lifetime,
         })
     }
@@ -152,6 +157,9 @@ impl Shape for StoredReminder {
                     .collect(),
             ),
         );
+        if self.verbatim.is_some() {
+            object.insert("verbatim", Value::Bool(true));
+        }
         object.insert("lifetime", self.lifetime.encode());
         Value::Object(object)
     }

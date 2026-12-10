@@ -32,7 +32,7 @@ export const driftNew = (slots: { count: string }): string => `${slots.count} ne
 export const driftRemoved = (slots: { count: string }): string => `${slots.count} removed`;
 
 /** prompts/agentic/file-bad-pattern-fix.md */
-export const fileBadPatternFix = 'Correct it, or search with mode "text".';
+export const fileBadPatternFix = "Correct the regex.";
 
 /** prompts/agentic/file-bad-pattern.md */
 export const fileBadPattern = (slots: { reason: string }): string => `Invalid pattern: ${slots.reason}.`;
@@ -181,7 +181,7 @@ export const filesFindFiles =
 
 /** prompts/agentic/files-grep.md */
 export const filesGrep =
-	'Search file contents.\n\nOne hit per matching line. A pattern never spans lines.\nText is case-sensitive; use `/pattern/i` with `mode: "regex"` to ignore case.\nNarrow `path` when `scanIncomplete` is true.';
+	"Search file contents.\n\nOne hit per matching line. A pattern never spans lines.\nPatterns are regex, bare or `/source/flags`; add `i` to ignore case.\nNarrow `path` when `scanIncomplete` is true.";
 
 /** prompts/agentic/files-list-folder.md */
 export const filesListFolder = "List files and folders.";

@@ -42,15 +42,13 @@
 			{
 				"tool": "grep",
 				"input": {
-					"pattern": "/ALPHA/i",
-					"mode": "regex"
+					"pattern": "/ALPHA/i"
 				}
 			},
 			{
 				"tool": "grep",
 				"input": {
 					"pattern": "al.ha",
-					"mode": "regex",
 					"path": "src"
 				}
 			},
@@ -78,8 +76,7 @@
 			{
 				"tool": "grep",
 				"input": {
-					"pattern": "needle",
-					"mode": "regex"
+					"pattern": "needle"
 				}
 			},
 			{
@@ -91,8 +88,7 @@
 			{
 				"tool": "grep",
 				"input": {
-					"pattern": "(",
-					"mode": "regex"
+					"pattern": "("
 				}
 			},
 			{
@@ -105,8 +101,7 @@
 			{
 				"tool": "grep",
 				"input": {
-					"pattern": "/a/q",
-					"mode": "regex"
+					"pattern": "/a/q"
 				}
 			}
 		]
@@ -129,7 +124,8 @@
 							"column": 5,
 							"text": "😀x alpha"
 						}
-					]
+					],
+					"scanIncomplete": true
 				}
 			},
 			{
@@ -142,7 +138,8 @@
 							"column": 7,
 							"text": "const Alpha = 1;"
 						}
-					]
+					],
+					"scanIncomplete": true
 				}
 			},
 			{
@@ -214,7 +211,8 @@
 							"text": "alpha beta alpha"
 						}
 					],
-					"truncated": true
+					"truncated": true,
+					"scanIncomplete": true
 				}
 			},
 			{
@@ -233,7 +231,8 @@
 							"column": 5,
 							"text": "😀x alpha"
 						}
-					]
+					],
+					"scanIncomplete": true
 				}
 			},
 			{
@@ -256,17 +255,12 @@
 					"matches": [
 						{
 							"file": "long.txt",
-							"line": 1,
-							"column": 10051,
-							"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxneedle"
-						},
-						{
-							"file": "long.txt",
 							"line": 2,
 							"column": 401,
 							"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyneedlezzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
 						}
-					]
+					],
+					"scanIncomplete": true
 				}
 			},
 			{
@@ -274,7 +268,7 @@
 				"error": {
 					"code": "badPattern",
 					"message": "Invalid pattern: unbalanced group.",
-					"fix": "Correct it, or search with mode \"text\"."
+					"fix": "Correct the regex."
 				}
 			},
 			{
@@ -290,7 +284,7 @@
 				"error": {
 					"code": "badPattern",
 					"message": "Invalid pattern: unsupported or repeated flag.",
-					"fix": "Correct it, or search with mode \"text\"."
+					"fix": "Correct the regex."
 				}
 			}
 		],

@@ -99,8 +99,7 @@ const FIELD_TEXTS = {
 } as const;
 
 const GREP_TEXTS = {
-	pattern: 'Case-sensitive substring, or a `/pattern/flags` regex with `mode: "regex"`.',
-	mode: "How `pattern` reads. Default `text`.",
+	pattern: "Regex, bare or `/pattern/flags`.",
 	path: "File or folder path, such as src/tools or src/tools/tool.ts.",
 	limit: "Matches shown. Default 50.",
 } as const;
@@ -255,8 +254,8 @@ export function filesPack<C>(ports: FilesPorts<C>): Tool<C>[] {
 		}),
 
 		tool(FILES_DESCRIPTORS.grep, async (input, call): Promise<Ran> => {
-			const { pattern, mode = "text", path, limit } = input as GrepInput;
-			const finder = lineFinder(pattern, mode);
+			const { pattern, path, limit } = input as GrepInput;
+			const finder = lineFinder(pattern);
 			if (!finder.ok) return finder;
 			let under = ".";
 			let files: string[] | undefined;

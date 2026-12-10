@@ -127,6 +127,8 @@ interface Held {
 	/** Order of ending. */
 	endedAt?: number;
 	stamp: { outputMs?: number };
+	/** The grace of the stop in effect, once one began. */
+	graceMs?: number;
 }
 
 ////////////////////////////////
@@ -334,6 +336,11 @@ export class Jobs {
 		if (held === undefined) return undefined;
 		if (held.job.state === "running") {
 			held.job.state = "stopping";
+			held.graceMs = graceMs;
+			void stop(held.child, graceMs);
+		} else if (held.job.state === "stopping" && graceMs < (held.graceMs ?? Number.POSITIVE_INFINITY)) {
+			// A shorter grace begins a second stop; a second TERM is harmless.
+			held.graceMs = graceMs;
 			void stop(held.child, graceMs);
 		}
 		await held.done;

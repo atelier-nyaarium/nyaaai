@@ -11,7 +11,6 @@ use nyaaai_agentic::shell::pack::{
 };
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
-use nyaaai_contract::shapes::files::GrepMode;
 use nyaaai_contract::shapes::tool::ToolOutcome;
 use nyaaai_contract::time::{Clock, Scheduled, Scheduler, Slept, SteppedClock, SystemScheduler};
 use nyaaai_process::env::Env;
@@ -189,7 +188,7 @@ pub fn refusals(input: ShellRefusalsInput) -> Outcome<ShellRefusalsResult> {
 pub fn lines(input: ShellLinesInput) -> Outcome<ShellLinesResult> {
     let finder: Option<LineFinder> = match &input.pattern {
         None => None,
-        Some(pattern) => match line_finder(pattern, GrepMode::Regex) {
+        Some(pattern) => match line_finder(pattern) {
             Ok(finder) => Some(finder),
             Err(_) => return Err("bad pattern".to_owned()),
         },

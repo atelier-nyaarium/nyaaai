@@ -16,7 +16,7 @@ pub mod find_files {
 }
 
 pub mod grep {
-    pub const INPUT: &str = "{\"type\":\"object\",\"properties\":{\"pattern\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":2000,\"description\":\"Case-sensitive substring, or a `/pattern/flags` regex with `mode: \\\"regex\\\"`.\"},\"mode\":{\"type\":\"string\",\"enum\":[\"text\",\"regex\"],\"description\":\"How `pattern` reads. Default `text`.\"},\"path\":{\"type\":\"string\",\"minLength\":1,\"description\":\"File or folder path, such as src/tools or src/tools/tool.ts.\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":200,\"description\":\"Matches shown. Default 50.\"}},\"required\":[\"pattern\"]}";
+    pub const INPUT: &str = "{\"type\":\"object\",\"properties\":{\"pattern\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":2000,\"description\":\"Regex, bare or `/pattern/flags`.\"},\"path\":{\"type\":\"string\",\"minLength\":1,\"description\":\"File or folder path, such as src/tools or src/tools/tool.ts.\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":200,\"description\":\"Matches shown. Default 50.\"}},\"required\":[\"pattern\"]}";
     pub const OUTPUT: &str = "{\"type\":\"object\",\"properties\":{\"matches\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"file\":{\"type\":\"string\"},\"line\":{\"type\":\"integer\",\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"column\":{\"type\":\"integer\",\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"text\":{\"type\":\"string\"}},\"required\":[\"file\",\"line\",\"column\",\"text\"],\"additionalProperties\":false}},\"truncated\":{\"type\":\"boolean\",\"const\":true},\"scanIncomplete\":{\"type\":\"boolean\",\"const\":true}},\"required\":[\"matches\"],\"additionalProperties\":false}";
 }
 

@@ -45,7 +45,7 @@ pub fn drift_removed(count: &str) -> String {
 }
 
 /// prompts/agentic/file-bad-pattern-fix.md
-pub const FILE_BAD_PATTERN_FIX: &str = "Correct it, or search with mode \"text\".";
+pub const FILE_BAD_PATTERN_FIX: &str = "Correct the regex.";
 
 /// prompts/agentic/file-bad-pattern.md
 pub fn file_bad_pattern(reason: &str) -> String {
@@ -257,7 +257,7 @@ pub const FILES_EDIT_FILE: &str = "Replace exact text in a file. Read it first w
 pub const FILES_FIND_FILES: &str = "Find files by name. Names only, never contents.\u{a}\u{a}A plain name matches part of a file name; `*` and `**` make a glob. With a slash, either matches the whole path.\u{a}Letter case is ignored for A to Z.\u{a}Skips `node_modules`. Enters `.git` only when the pattern names it.";
 
 /// prompts/agentic/files-grep.md
-pub const FILES_GREP: &str = "Search file contents.\u{a}\u{a}One hit per matching line. A pattern never spans lines.\u{a}Text is case-sensitive; use `/pattern/i` with `mode: \"regex\"` to ignore case.\u{a}Narrow `path` when `scanIncomplete` is true.";
+pub const FILES_GREP: &str = "Search file contents.\u{a}\u{a}One hit per matching line. A pattern never spans lines.\u{a}Patterns are regex, bare or `/source/flags`; add `i` to ignore case.\u{a}Narrow `path` when `scanIncomplete` is true.";
 
 /// prompts/agentic/files-list-folder.md
 pub const FILES_LIST_FOLDER: &str = "List files and folders.";

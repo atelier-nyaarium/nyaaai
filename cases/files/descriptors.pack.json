@@ -186,7 +186,7 @@
 			},
 			{
 				"name": "grep",
-				"description": "Search file contents.\n\nOne hit per matching line. A pattern never spans lines.\nText is case-sensitive; use `/pattern/i` with `mode: \"regex\"` to ignore case.\nNarrow `path` when `scanIncomplete` is true.",
+				"description": "Search file contents.\n\nOne hit per matching line. A pattern never spans lines.\nPatterns are regex, bare or `/source/flags`; add `i` to ignore case.\nNarrow `path` when `scanIncomplete` is true.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -194,15 +194,7 @@
 							"type": "string",
 							"minLength": 1,
 							"maxLength": 2000,
-							"description": "Case-sensitive substring, or a `/pattern/flags` regex with `mode: \"regex\"`."
-						},
-						"mode": {
-							"type": "string",
-							"enum": [
-								"text",
-								"regex"
-							],
-							"description": "How `pattern` reads. Default `text`."
+							"description": "Regex, bare or `/pattern/flags`."
 						},
 						"path": {
 							"type": "string",

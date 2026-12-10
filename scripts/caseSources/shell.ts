@@ -342,6 +342,35 @@ export const shellCases: CaseSource[] = [
 	},
 	{
 		kind: "shell.pack",
+		name: "reminders-command-line",
+		input: {
+			tree: [],
+			calls: [
+				{
+					tool: "run_command",
+					input: { command: "sleep 0.2; echo hi\nnext: read_job", wait: 0 },
+				},
+				start("sleep 1"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
+		name: "reminders-cut",
+		input: {
+			tree: [],
+			shellCaps: { reminderChars: 100, minRemindersSeconds: 1, remindersSeconds: 1 },
+			calls: [
+				{
+					tool: "run_command",
+					input: { command: "sleep 0.2; echo one; echo two; sleep 2", wait: 0, reminders: 1 },
+				},
+				start("sleep 3"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
 		name: "reminders-end",
 		input: {
 			tree: [],

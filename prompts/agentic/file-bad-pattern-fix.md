@@ -1,1 +1,1 @@
-Correct it, or search with mode "text".
+Correct the regex.

@@ -58,6 +58,10 @@
 						"type": "string"
 					}
 				},
+				"verbatim": {
+					"type": "boolean",
+					"const": true
+				},
 				"lifetime": {
 					"$ref": "#/$defs/StoredLifetime"
 				}

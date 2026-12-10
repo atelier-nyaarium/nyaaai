@@ -1,7 +1,7 @@
 // Commands as jobs over one root.
 
 import { numberText } from "@nyaaai/contract/number";
-import { neutralizeTags, reminderBlock } from "@nyaaai/contract/reminder";
+import { collapsedLine, neutralizeTags, reminderBlock } from "@nyaaai/contract/reminder";
 import type { Json } from "@nyaaai/contract/schemaExport";
 import type { Reminder } from "@nyaaai/contract/shapes/reminder";
 import {
@@ -128,7 +128,7 @@ export const SHELL_CAPS: Required<ShellCaps> = {
 	remindersSeconds: 600,
 	minRemindersSeconds: 60,
 	reminderJobs: 8,
-	reminderChars: 20_000,
+	reminderChars: 8_000,
 };
 
 const RUNS_ALONE = {} as const;
@@ -247,17 +247,19 @@ const nextLine = (output: JobOutput): number =>
 const escaped = (value: string): string =>
 	value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
-/** A command in a reminder, cut past 60 characters. */
+/** A command in a reminder, one line and cut past 60 characters. */
 function commandText(command: string): string {
-	if (textLength(command) <= 60) return command;
-	return `${sliceText(command, 0, 40)}...[truncated]`;
+	const flat = collapsedLine(command);
+	if (textLength(flat) <= 60) return flat;
+	return `${sliceText(flat, 0, 40)}...[truncated]`;
 }
 
 /** A job's tag line. */
 function jobTag(
 	job: Job,
 	status: JobStatus,
-	rows: readonly Row[],
+	start: number,
+	through: number,
 	muted: number,
 	unread: number,
 	dropped: number,
@@ -271,11 +273,7 @@ function jobTag(
 	}
 	parts.push(`seconds="${numberText(status.seconds)}"`);
 	if (job.state !== "ended" && status.quiet !== undefined) parts.push(`quiet="${numberText(status.quiet)}"`);
-	if (rows.length > 0) {
-		parts.push(
-			`lines="${numberText((rows[0] as Row).number)}-${numberText((rows[rows.length - 1] as Row).number)}"`,
-		);
-	}
+	if (through >= start) parts.push(`lines="${numberText(start)}-${numberText(through)}"`);
 	parts.push(`muted="${numberText(muted)}"`, `unread="${numberText(unread)}"`);
 	if (dropped > 0) parts.push(`dropped="${numberText(dropped)}"`);
 	return `<job ${parts.join(" ")}/>`;
@@ -301,8 +299,21 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	const cursors = new Map<string, number>();
 	/** Progress reminders, per job. */
 	const watches = new Map<string, Watch>();
+	/** Jobs whose end came before their watch, by id. */
+	const early = new Set<string>();
+	/** Starts in flight that want reminders, per owner. */
+	const starting = new Map<string, number>();
 	const cursorOf = (id: string): number => cursors.get(id) ?? 1;
 	const watchOf = (id: string): Watch | undefined => watches.get(id);
+	const startingOf = (owner: string): number => starting.get(owner) ?? 0;
+	const holdStart = (owner: string): void => {
+		starting.set(owner, startingOf(owner) + 1);
+	};
+	const releaseStart = (owner: string): void => {
+		const left = startingOf(owner) - 1;
+		if (left <= 0) starting.delete(owner);
+		else starting.set(owner, left);
+	};
 	/** `cwd` as a real folder in the root. */
 	const placed = async (raw: string | undefined): Promise<Placed> => {
 		const asked = raw ?? ".";
@@ -332,9 +343,10 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		watch.timer?.();
 		watch.timer = undefined;
 	};
-	/** A job whose record went keeps no cursor or watch. */
+	/** A job whose record went keeps no cursor, watch or early end. */
 	const forget = (): void => {
 		for (const id of cursors.keys()) if (jobs.get(id) === undefined) cursors.delete(id);
+		for (const id of early) if (jobs.get(id) === undefined) early.delete(id);
 		for (const [id, watch] of watches) {
 			if (jobs.get(id) !== undefined) continue;
 			disarm(watch);
@@ -377,18 +389,21 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		job: Job,
 		status: JobStatus,
 		output: JobOutput,
+		start: number,
 		rows: readonly Row[],
 		muted: number,
 		next: number,
 	): Reminder {
-		const unread = Math.max(0, output.lines - next);
+		const lastShown = rows.length > 0 ? (rows[rows.length - 1] as Row).number : 0;
+		const through = Math.max(next - 1, lastShown);
+		const unread = Math.max(0, output.lines - through);
 		const lines: string[] = [];
 		if (rows.length > 0) {
 			lines.push("<output>");
 			for (const row of rows) lines.push(neutralizeTags(row.text, OUTPUT_TAGS));
 			lines.push("</output>");
 		}
-		lines.push(jobTag(job, status, rows, muted, unread, output.droppedLines));
+		lines.push(jobTag(job, status, start, through, muted, unread, output.droppedLines));
 		return {
 			...(unread > 0 ? { next: "read_job" } : {}),
 			lines,
@@ -396,7 +411,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		};
 	}
 
-	/** Posts the job's next reminder, moving its cursor. */
+	/** Posts the job's next reminder, moving its cursor once the port returned. */
 	function post(job: Job): void {
 		const remind = ports.remind;
 		if (remind === undefined) return;
@@ -404,7 +419,8 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		if (output === undefined) return;
 		const watch = watchOf(job.id);
 		const first = output.droppedLines + 1;
-		const start = Math.max(cursorOf(job.id), first);
+		const before = cursorOf(job.id);
+		const start = Math.max(before, first);
 		const page = cursorRows(
 			output.text,
 			first,
@@ -416,17 +432,27 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			watch?.finder?.lineCap,
 		);
 		const status = statusOf(job, scheduler.nowMs(), output);
+		const muted = (kept: readonly Row[], next: number): number => {
+			const lastShown = kept.length > 0 ? (kept[kept.length - 1] as Row).number : 0;
+			const through = Math.max(next - 1, lastShown);
+			return page.hiddenLines.filter((line) => line >= page.start && line <= through).length;
+		};
 		const build = (kept: readonly Row[]): { next: number; reminder: Reminder } => {
 			const next = nextAfter(job, output, page, kept);
-			const muted = page.hiddenLines.filter((line) => line < next).length;
-			return { next, reminder: body(job, status, output, kept, muted, next) };
+			return { next, reminder: body(job, status, output, page.start, kept, muted(kept, next), next) };
 		};
 		const fits = (kept: readonly Row[]): boolean =>
 			textLength(reminderBlock(build(kept).reminder)) <= caps.reminderChars;
 		const rows = fittedRows(page.rows, true, fits);
 		const made = build(rows);
+		// The cursor moves before the port call; the port runs outside any state.
 		cursors.set(job.id, made.next);
-		remind(job, made.reminder);
+		try {
+			remind(job, made.reminder);
+		} catch {
+			// Only the write this post made is the one to undo.
+			if (cursors.get(job.id) === made.next) cursors.set(job.id, before);
+		}
 	}
 
 	/** Schedules the job's next reminder. */
@@ -443,17 +469,22 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		if (watch === undefined || watch.interval <= 0) return;
 		watch.timer = undefined;
 		const job = jobs.get(id);
-		if (job === undefined || job.state === "ended") {
+		if (job === undefined) {
 			watches.delete(id);
 			return;
 		}
+		// An ended job's reminder is the end's to post. Keep the watch for its mute.
+		if (job.state === "ended") return;
 		// A call waiting answers the end.
 		if ((waiters.get(id)?.size ?? 0) > 0) {
 			arm(id);
 			return;
 		}
-		post(job);
-		arm(id);
+		try {
+			post(job);
+		} finally {
+			arm(id);
+		}
 	}
 
 	/** Joins the calls waiting on a job. Answers how to leave. */
@@ -556,35 +587,55 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		tool(descriptors.run_command, async (input, call): Promise<Ran> => {
 			const { command, cwd, wait, reminders, mute } = input as RunCommandInput;
 			const muted = mute === undefined || mute === "" ? undefined : mute;
-			const made = muted === undefined ? undefined : lineFinder(muted, "regex");
+			const made = muted === undefined ? undefined : lineFinder(muted);
 			if (made !== undefined && !made.ok) return made;
 			forget();
 			const place = await placed(cwd);
 			if (!place.ok) return place;
 			const interval = heldReminders(reminders ?? caps.remindersSeconds);
 			const who = ports.owner(call.context);
+			let holdsStart = false;
 			if (interval > 0) {
-				const count = onReminders(who.owner);
+				const count = onReminders(who.owner) + startingOf(who.owner);
 				if (count >= caps.reminderJobs) return { ok: false, error: SHELL_REFUSALS.tooManyReminders(count) };
+				holdStart(who.owner);
+				holdsStart = true;
 			}
-			const after = await began(call);
-			const started = await jobs.start({
-				...who,
-				command,
-				folder: place.path,
-				program: shell.program,
-				args: [...shell.args, command],
-				env: ports.env(call.context),
-				stdin: "pipe",
-			});
+			let after: Awaited<ReturnType<typeof began>>;
+			let started: Awaited<ReturnType<typeof jobs.start>>;
+			try {
+				after = await began(call);
+				started = await jobs.start({
+					...who,
+					command,
+					folder: place.path,
+					program: shell.program,
+					args: [...shell.args, command],
+					env: ports.env(call.context),
+					stdin: "pipe",
+				});
+			} catch (error) {
+				if (holdsStart) releaseStart(who.owner);
+				throw error;
+			}
 			if ("refused" in started) {
+				if (holdsStart) releaseStart(who.owner);
 				if (started.refused === "uncontained") return { ok: false, error: SHELL_REFUSALS.uncontained() };
 				return { ok: false, error: SHELL_REFUSALS.launchFailed() };
 			}
 			const { id } = started.job;
 			watches.set(id, { interval, mute: muted, finder: made, timer: undefined });
-			arm(id);
+			// The watch is in: a start in flight no longer counts.
+			if (holdsStart) releaseStart(who.owner);
+			const wasEarly = early.delete(id);
+			const endedNow = jobs.get(id)?.state === "ended";
+			if (!wasEarly && !endedNow) arm(id);
 			const seconds = waitOf(wait, caps.waitSeconds);
+			// The end came before the watch: a call that will not wait posts it now.
+			if (wasEarly && seconds === 0) {
+				const now = jobs.get(id);
+				if (now !== undefined) post(now);
+			}
 			if (seconds > 0) await waited(id, seconds, call.signal);
 			const drift = await drifted(after, call.signal);
 			// A cancelled command does not run on.
@@ -597,7 +648,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const { job: id, offset, limit: most, pattern, wait } = input as ReadJobInput;
 			const asked = owned(id, call);
 			if (asked === undefined) return unknown(id);
-			const finder = pattern === undefined ? undefined : lineFinder(pattern, "regex");
+			const finder = pattern === undefined ? undefined : lineFinder(pattern);
 			if (finder !== undefined && !finder.ok) return finder;
 			const seconds = waitOf(wait, 0);
 			if (seconds > 0 && asked.state !== "ended") {
@@ -680,7 +731,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 					nextMute = undefined;
 					nextFinder = undefined;
 				} else {
-					const made = lineFinder(mute, "regex");
+					const made = lineFinder(mute);
 					if (!made.ok) return made;
 					nextMute = mute;
 					nextFinder = made;
@@ -688,7 +739,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			}
 			const current = watch?.interval ?? 0;
 			if (job.state === "ended") {
-				return { ok: true, value: setStatus(job, current, watch?.mute) };
+				return { ok: true, value: setStatus(job, 0, undefined) };
 			}
 			let interval = current;
 			if (reminders !== undefined) {
@@ -714,8 +765,9 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		ended: (job) => {
 			const watch = watchOf(job.id);
 			if (watch !== undefined) disarm(watch);
+			else early.add(job.id);
 			if ((waiters.get(job.id)?.size ?? 0) > 0) held.add(job.id);
-			else post(job);
+			else if (watch !== undefined) post(job);
 		},
 	};
 }

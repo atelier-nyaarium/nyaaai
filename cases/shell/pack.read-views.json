@@ -145,7 +145,7 @@
 				"error": {
 					"code": "badPattern",
 					"message": "Invalid pattern: unbalanced class.",
-					"fix": "Correct it, or search with mode \"text\"."
+					"fix": "Correct the regex."
 				}
 			},
 			{

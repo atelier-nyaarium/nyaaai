@@ -14,13 +14,12 @@ const block = {
 	next: z.string().exactOptional(),
 	/** One data line each. */
 	lines: z.array(z.string()),
+	/** Lines keep their spacing and empty lines. */
+	verbatim: z.literal(true).exactOptional(),
 };
 
 /** What one block holds. */
-export const Reminder = z.object({
-	...block,
-	/** Lines keep their spacing and empty lines. */ verbatim: z.literal(true).exactOptional(),
-});
+export const Reminder = z.object(block);
 export type Reminder = z.infer<typeof Reminder>;
 
 /** `passing` sheds at a cold point. `lasting` stays and reaches a summary. */

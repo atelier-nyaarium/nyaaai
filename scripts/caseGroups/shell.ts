@@ -149,7 +149,7 @@ export const shell = caseGroup("shell", {
 				scanIncomplete: z.literal(true).exactOptional(),
 			}),
 			(input) => {
-				const finder = input.pattern === undefined ? undefined : lineFinder(input.pattern, "regex");
+				const finder = input.pattern === undefined ? undefined : lineFinder(input.pattern);
 				if (finder !== undefined && !finder.ok) throw new Error("bad pattern");
 				const page = cursorRows(
 					input.text,

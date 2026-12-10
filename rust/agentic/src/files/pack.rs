@@ -22,7 +22,7 @@ use nyaaai_process::folder::{EntryKind, Folder, FolderFault};
 use nyaaai_process::locks::PathLocks;
 
 use super::commit::{CommitPorts, Committed, FileAct, Unlanded, commit, fault_refusal};
-use super::grep::{GrepMode, GrepPorts, GrepScan, grep, line_finder};
+use super::grep::{GrepPorts, GrepScan, grep, line_finder};
 use super::listings;
 use super::page::{Page, READ_LINES, fitted_page, page_span, paged, shows};
 use super::refusals;
@@ -368,7 +368,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
     }
 
     async fn grep_files(&self, input: GrepInput, call: &Invocation<C>) -> Ran {
-        let finder = match line_finder(&input.pattern, input.mode.unwrap_or(GrepMode::Text)) {
+        let finder = match line_finder(&input.pattern) {
             Ok(finder) => finder,
             Err(error) => return refused(error),
         };

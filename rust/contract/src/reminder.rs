@@ -36,7 +36,7 @@ impl From<&StoredReminder> for Reminder {
             act: held.act,
             next: held.next.clone(),
             lines: held.lines.clone(),
-            verbatim: None,
+            verbatim: held.verbatim,
         }
     }
 }

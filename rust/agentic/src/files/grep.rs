@@ -4,9 +4,8 @@ use std::sync::Arc;
 
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::pattern::Pattern;
-pub use nyaaai_contract::shapes::files::GrepMode;
 use nyaaai_contract::shapes::tool::ToolFailure;
-use nyaaai_contract::text::{head_of, index_of_text, slice_text, strict_utf8, text_length};
+use nyaaai_contract::text::{head_of, slice_text, strict_utf8, text_length};
 use nyaaai_contract::time::Scheduler;
 use nyaaai_process::folder::{Folder, FolderFault};
 
@@ -36,10 +35,7 @@ pub struct GrepAnswer {
 
 /// First match's UTF-16 offset.
 #[derive(Debug)]
-pub enum LineFinder {
-    Text(String),
-    Regex(Pattern),
-}
+pub struct LineFinder(Pattern);
 
 pub type Finder = Result<LineFinder, ToolFailure>;
 
@@ -122,29 +118,20 @@ fn regex_parts(pattern: &str) -> (&str, &str) {
 
 impl LineFinder {
     pub fn find(&self, line: &str) -> Option<usize> {
-        match self {
-            Self::Text(pattern) => index_of_text(line, pattern, 0),
-            Self::Regex(compiled) => compiled.find(line, 0).map(|found| found.start),
-        }
+        self.0.find(line, 0).map(|found| found.start)
     }
 
     /// Regex input cap.
     pub fn line_cap(&self) -> Option<usize> {
-        match self {
-            Self::Text(_) => None,
-            Self::Regex(_) => Some(GREP_PATTERN_LINE),
-        }
+        Some(GREP_PATTERN_LINE)
     }
 }
 
-/// Text literal; regex compiles.
-pub fn line_finder(pattern: &str, mode: GrepMode) -> Finder {
-    if mode == GrepMode::Text {
-        return Ok(LineFinder::Text(pattern.to_owned()));
-    }
+/// Regex, bare or `/source/flags`.
+pub fn line_finder(pattern: &str) -> Finder {
     let (source, flags) = regex_parts(pattern);
     Pattern::compile(source, flags)
-        .map(LineFinder::Regex)
+        .map(LineFinder)
         .map_err(|error| refusals::bad_pattern(&error.to_string()))
 }
 

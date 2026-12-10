@@ -52,12 +52,8 @@ export const FindFilesOutput = z.object({
 });
 export type FindFilesOutput = z.infer<typeof FindFilesOutput>;
 
-export const GrepMode = z.enum(["text", "regex"]);
-export type GrepMode = z.infer<typeof GrepMode>;
-
 export const GrepInput = z.object({
 	pattern: z.string().min(1).max(2000),
-	mode: GrepMode.exactOptional(),
 	path: filePath.exactOptional(),
 	limit: z.int().min(1).max(200).exactOptional(),
 });
@@ -110,7 +106,6 @@ export const filesSet = shapeSet("files", {
 	ListFolderOutput,
 	FindFilesInput,
 	FindFilesOutput,
-	GrepMode,
 	GrepInput,
 	GrepMatch,
 	GrepOutput,

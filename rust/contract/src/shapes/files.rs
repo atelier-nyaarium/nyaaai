@@ -272,44 +272,9 @@ impl Shape for FindFilesOutput {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum GrepMode {
-    Text,
-    Regex,
-}
-
-impl GrepMode {
-    pub const ALL: [Self; 2] = [Self::Text, Self::Regex];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Text => "text",
-            Self::Regex => "regex",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for GrepMode {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct GrepInput {
     pub pattern: String,
-    pub mode: Option<GrepMode>,
     pub path: Option<String>,
     pub limit: Option<u64>,
 }
@@ -320,7 +285,6 @@ impl Shape for GrepInput {
         let pattern = shape::required(object, "pattern", at, |value, at| {
             shape::text_within(value, at, Some(1), Some(2000))
         })?;
-        let mode = shape::optional(object, "mode", at, GrepMode::decode_at)?;
         let path = shape::optional(object, "path", at, |value, at| {
             shape::text_within(value, at, Some(1), None)
         })?;
@@ -331,7 +295,6 @@ impl Shape for GrepInput {
         })?;
         Ok(Self {
             pattern,
-            mode,
             path,
             limit,
         })
@@ -340,9 +303,6 @@ impl Shape for GrepInput {
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("pattern", Value::from(self.pattern.as_str()));
-        if let Some(held) = &self.mode {
-            object.insert("mode", held.encode());
-        }
         if let Some(held) = &self.path {
             object.insert("path", Value::from(held.as_str()));
         }
@@ -568,7 +528,6 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "ListFolderOutput" => ListFolderOutput::decode_at(value, at).map(|held| held.encode()),
         "FindFilesInput" => FindFilesInput::decode_at(value, at).map(|held| held.encode()),
         "FindFilesOutput" => FindFilesOutput::decode_at(value, at).map(|held| held.encode()),
-        "GrepMode" => GrepMode::decode_at(value, at).map(|held| held.encode()),
         "GrepInput" => GrepInput::decode_at(value, at).map(|held| held.encode()),
         "GrepMatch" => GrepMatch::decode_at(value, at).map(|held| held.encode()),
         "GrepOutput" => GrepOutput::decode_at(value, at).map(|held| held.encode()),

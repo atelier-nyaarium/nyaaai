@@ -33,8 +33,7 @@ const create = (file: string, text: string) => call("create_file", { file, text 
 
 const remove = (file: string) => call("delete_file", { file });
 
-const grep = (pattern: string, more: { mode?: "text" | "regex"; path?: string; limit?: number } = {}) =>
-	call("grep", { pattern, ...more });
+const grep = (pattern: string, more: { path?: string; limit?: number } = {}) => call("grep", { pattern, ...more });
 
 const pack = (name: string, input: Record<string, unknown>): CaseSource => ({ kind: "files.pack", name, input });
 
@@ -489,16 +488,16 @@ const packs: CaseSource[] = [
 		calls: [
 			grep("alpha"),
 			grep("Alpha"),
-			grep("/ALPHA/i", { mode: "regex" }),
-			grep("al.ha", { mode: "regex", path: "src" }),
+			grep("/ALPHA/i"),
+			grep("al.ha", { path: "src" }),
 			grep("x alpha", { path: "src/a.ts" }),
 			grep("alpha", { limit: 1 }),
 			grep("alpha", { limit: 2 }),
-			grep("needle", { mode: "regex" }),
 			grep("needle"),
-			grep("(", { mode: "regex" }),
+			grep("needle"),
+			grep("("),
 			grep("alpha", { path: "missing" }),
-			grep("/a/q", { mode: "regex" }),
+			grep("/a/q"),
 		],
 	}),
 	pack("caps", {

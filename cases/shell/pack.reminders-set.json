@@ -139,7 +139,7 @@
 						"<output>",
 						"keep",
 						"</output>",
-						"<job id=\"case-1\" command=\"sleep 0.2; echo keep; echo noise; sleep 1.2; echo last\" state=\"running\" seconds=\"0\" quiet=\"0\" lines=\"1-1\" muted=\"1\" unread=\"0\"/>"
+						"<job id=\"case-1\" command=\"sleep 0.2; echo keep; echo noise; sleep 1.2; echo last\" state=\"running\" seconds=\"0\" quiet=\"0\" lines=\"1-2\" muted=\"1\" unread=\"0\"/>"
 					],
 					"verbatim": true
 				}

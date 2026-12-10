@@ -169,9 +169,11 @@ struct Held {
     done: Arc<Answer<()>>,
     /// Order of ending.
     ended_at: Mutex<Option<u64>>,
+    /// The grace of the stop in effect, once one began.
+    grace: Mutex<Option<Duration>>,
 }
 
-/// One start, from its owner's slot to its settle thread. Dropped, it undoes what it still holds: kill, retire, answer, release.
+/// One start, from its marker to its settle thread. Dropped, it undoes what it still holds: unlist, kill, retire, answer.
 struct Starting<'a> {
     inner: &'a Inner,
     marker: Option<String>,
@@ -306,7 +308,6 @@ fn end_of(exit: &Exit) -> JobEnd {
     }
 }
 
-/// One start of the owner's is over.
 fn snapshot(held: &Held) -> Job {
     let mut job = lock(&held.job).clone();
     {
@@ -398,12 +399,23 @@ impl Inner {
     }
 
     /// Starts the stop on its own thread; the end comes through `settle`.
+    /// A stop already running takes a shorter grace; a second TERM is harmless.
     fn begin_stop(&self, held: &Arc<Held>, grace: Duration) {
         let mut job = lock(&held.job);
-        if job.state != JobState::Running {
-            return;
+        match job.state {
+            JobState::Ended => return,
+            JobState::Stopping => {
+                let mut in_effect = lock(&held.grace);
+                if in_effect.is_some_and(|held| held <= grace) {
+                    return;
+                }
+                *in_effect = Some(grace);
+            }
+            JobState::Running => {
+                job.state = JobState::Stopping;
+                *lock(&held.grace) = Some(grace);
+            }
         }
-        job.state = JobState::Stopping;
         drop(job);
         let stopped = Arc::clone(held);
         if start(move || {
@@ -513,6 +525,7 @@ impl Jobs {
             child,
             done: Answer::new(),
             ended_at: Mutex::new(None),
+            grace: Mutex::new(None),
         });
         starting.held = Some(Arc::clone(&held));
         if let Some(journal) = journal {
