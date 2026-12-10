@@ -56,6 +56,10 @@ pub struct Spool {
     to: u64,
     feeds: u64,
     shed_feeds: u64,
+    /// The last byte is no line feed.
+    open: bool,
+    /// A line lost its start and its end has not come: the rest of it is dropped as it comes.
+    cut: bool,
     /// Each stream's unfinished character.
     pending: [Vec<u8>; 2],
 }
@@ -126,6 +130,8 @@ impl Spool {
             to: 0,
             feeds: 0,
             shed_feeds: 0,
+            open: false,
+            cut: false,
             pending: [Vec::new(), Vec::new()],
         }
     }
@@ -140,14 +146,14 @@ impl Spool {
         self.to
     }
 
-    /// Line feeds so far.
+    /// Lines so far, an unfinished last one counted.
     pub fn lines(&self) -> u64 {
-        self.feeds
+        self.feeds + u64::from(self.open)
     }
 
-    /// Line feeds among the dropped bytes.
+    /// Whole lines among the dropped bytes, the line still under a cut counted once.
     pub fn dropped_lines(&self) -> u64 {
-        self.shed_feeds
+        self.shed_feeds + u64::from(self.cut)
     }
 
     pub fn push(&mut self, stream: Stream, bytes: &[u8]) {
@@ -175,7 +181,7 @@ impl Spool {
             let end = offset + text.len() as u64;
             if end > at {
                 let begin = start_from(text, (at - offset) as usize);
-                let most = text.len().min(begin + left);
+                let most = text.len().min(begin.saturating_add(left));
                 let stop = if most < text.len() {
                     start_up_to(text, most)
                 } else {
@@ -214,32 +220,70 @@ impl Spool {
         }
         self.to += text.len() as u64;
         self.feeds += line_feeds(&text);
+        self.open = !text.ends_with('\n');
         self.chunks.push_back(Chunk { stream, text });
         self.shed();
     }
 
-    /// Drops the head past the cap.
+    /// Drops the head past the cap, then the rest of the line that cut. A line longer than the cap is dropped whole.
     fn shed(&mut self) {
+        if self.cut {
+            self.cut = !self.drop_line();
+        }
         let kept = (self.to - self.from) as usize;
-        let mut over = kept.saturating_sub(self.cap_bytes);
-        while over > 0 {
+        let Some(over) = kept.checked_sub(self.cap_bytes) else {
+            return;
+        };
+        if over == 0 || self.drop(over) == Some(b'\n') {
+            return;
+        }
+        self.cut = !self.drop_line();
+    }
+
+    /// Drops through the first line feed kept, or everything when none is. True when one was.
+    fn drop_line(&mut self) -> bool {
+        let rest = self.through_feed();
+        let count = rest.unwrap_or((self.to - self.from) as usize);
+        self.drop(count);
+        rest.is_some()
+    }
+
+    /// Drops `count` bytes from the head, up to a character's end. Answers the last one dropped.
+    fn drop(&mut self, count: usize) -> Option<u8> {
+        let mut left = count;
+        let mut last = None;
+        while left > 0 {
             let Some(head) = self.chunks.front_mut() else {
-                return;
+                break;
             };
-            let cut = if head.text.len() <= over {
+            let cut = if head.text.len() <= left {
                 head.text.len()
             } else {
-                start_from(&head.text, over)
+                start_from(&head.text, left)
             };
             self.shed_feeds += line_feeds(&head.text[..cut]);
+            last = head.text.as_bytes().get(cut - 1).copied();
             if cut == head.text.len() {
                 self.chunks.pop_front();
             } else {
                 head.text.drain(..cut);
             }
             self.from += cut as u64;
-            over = over.saturating_sub(cut);
+            left = left.saturating_sub(cut);
         }
+        last
+    }
+
+    /// Bytes up to and with the first line feed kept.
+    fn through_feed(&self) -> Option<usize> {
+        let mut count = 0;
+        for Chunk { text, .. } in &self.chunks {
+            if let Some(at) = text.bytes().position(|byte| byte == b'\n') {
+                return Some(count + at + 1);
+            }
+            count += text.len();
+        }
+        None
     }
 }
 

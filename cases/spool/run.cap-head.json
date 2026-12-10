@@ -26,16 +26,13 @@
 	"expected": {
 		"entries": [
 			{
-				"parts": [
-					{
-						"stream": "out",
-						"text": "def"
-					}
-				],
+				"parts": [],
 				"next": 6,
-				"dropped": 3,
-				"start": 3,
-				"end": 6
+				"dropped": 6,
+				"start": 6,
+				"end": 6,
+				"lines": 1,
+				"droppedLines": 1
 			}
 		]
 	}

@@ -34,7 +34,9 @@
 				"next": 5,
 				"dropped": 2,
 				"start": 0,
-				"end": 5
+				"end": 5,
+				"lines": 1,
+				"droppedLines": 0
 			}
 		]
 	}

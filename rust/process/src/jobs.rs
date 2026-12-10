@@ -9,7 +9,7 @@ use nyaaai_contract::time::Clock;
 
 use crate::env::Env;
 use crate::spawn::{Exit, LaunchSpec, Launched, Signal, Stdin, launch, stop};
-use crate::spool::{Spool, SpoolRead};
+use crate::spool::{Sink, Spool, SpoolRead, Stream};
 use crate::threads::{Answer, lock, start};
 
 ////////////////////////////////
@@ -45,6 +45,8 @@ pub struct JobStart {
     pub args: Vec<String>,
     /// The marker is added last.
     pub env: Env,
+    /// Stays open for `write`. Default: no input.
+    pub stdin: Option<Stdin>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +54,12 @@ pub enum JobState {
     Running,
     Stopping,
     Ended,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputState {
+    Open,
+    Closed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,6 +88,13 @@ pub struct Job {
     pub state: JobState,
     pub end: Option<JobEnd>,
     pub ended_ms: Option<i64>,
+    /// Of a job started with a pipe.
+    pub input: Option<InputState>,
+    /// Of output so far, an unfinished last line counted.
+    pub lines: u64,
+    pub bytes: u64,
+    /// When output last came.
+    pub output_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,6 +116,17 @@ pub struct JobRead {
     pub start: u64,
     /// Offset past the last byte.
     pub end: u64,
+}
+
+/// A job's kept output, streams merged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobOutput {
+    pub text: String,
+    /// Whole lines the cap dropped. The text starts in the next.
+    pub dropped_lines: u64,
+    /// As a `Job` counts them, at this read.
+    pub lines: u64,
+    pub bytes: u64,
 }
 
 /// What a later host kills after a crash. Blocks.
@@ -137,11 +163,33 @@ struct Caps {
 struct Held {
     job: Mutex<Job>,
     spool: Arc<Mutex<Spool>>,
+    /// When output last came.
+    stamp: Arc<Mutex<Option<i64>>>,
     child: Launched,
-    /// Set once the end is recorded.
+    /// Set once the end is recorded and told.
     done: Arc<Answer<()>>,
     /// Order of ending.
     ended_at: Mutex<Option<u64>>,
+}
+
+/// Stamps output as it arrives.
+struct StampingSink {
+    spool: Arc<Mutex<Spool>>,
+    stamp: Arc<Mutex<Option<i64>>>,
+    clock: Arc<dyn Clock + Send + Sync>,
+}
+
+impl Sink for StampingSink {
+    fn push(&self, stream: Stream, bytes: &[u8]) {
+        if !bytes.is_empty() {
+            *lock(&self.stamp) = Some(self.clock.now_ms());
+        }
+        lock(&self.spool).push(stream, bytes);
+    }
+
+    fn finish(&self, stream: Stream) {
+        lock(&self.spool).finish(stream);
+    }
 }
 
 #[derive(Default)]
@@ -188,7 +236,14 @@ fn end_of(exit: &Exit) -> JobEnd {
 }
 
 fn snapshot(held: &Held) -> Job {
-    lock(&held.job).clone()
+    let mut job = lock(&held.job).clone();
+    {
+        let spool = lock(&held.spool);
+        job.lines = spool.lines();
+        job.bytes = spool.end();
+    }
+    job.output_ms = *lock(&held.stamp);
+    job
 }
 
 ////////////////////////////////
@@ -231,7 +286,7 @@ impl Inner {
     /// Records the end once the child is gone.
     fn settle(self: &Arc<Self>, held: &Arc<Held>) {
         let exit = held.child.exit().wait();
-        let job = {
+        let told = {
             let mut job = lock(&held.job);
             job.end = Some(if job.state == JobState::Stopping {
                 JobEnd::Stopped
@@ -239,8 +294,19 @@ impl Inner {
                 end_of(&exit)
             });
             job.state = JobState::Ended;
+            if job.input.is_some() {
+                job.input = Some(InputState::Closed);
+            }
             job.ended_ms = Some(self.ports.clock.now_ms());
-            job.clone()
+            let mut told = job.clone();
+            drop(job);
+            {
+                let spool = lock(&held.spool);
+                told.lines = spool.lines();
+                told.bytes = spool.end();
+            }
+            told.output_ms = *lock(&held.stamp);
+            told
         };
         {
             let mut state = lock(&self.state);
@@ -248,11 +314,11 @@ impl Inner {
             state.ends += 1;
         }
         if let Some(journal) = &self.ports.journal {
-            journal.retire(&job.marker);
+            journal.retire(&told.marker);
         }
-        self.forget(&job.who.owner);
+        self.forget(&told.who.owner);
         if let Some(ended) = &self.ports.ended {
-            ended(job);
+            ended(told);
         }
         held.done.set(());
     }
@@ -326,9 +392,10 @@ impl Jobs {
     fn launched(&self, spec: JobStart) -> Result<Job, JobRefused> {
         let inner = &self.inner;
         let journal = inner.ports.journal.as_ref();
+        let id = inner.ports.ids.new_id();
         let marker = match journal {
             Some(journal) => journal.reserve().map_err(|_| JobRefused::JournalFailed)?,
-            None => inner.ports.ids.new_id(),
+            None => id.clone(),
         };
         let retired = |refused: JobRefused| {
             if let Some(journal) = journal {
@@ -340,6 +407,12 @@ impl Jobs {
             return retired(JobRefused::Closed);
         }
         let spool = Arc::new(Mutex::new(Spool::new(inner.caps.output_bytes)));
+        let stamp = Arc::new(Mutex::new(None));
+        let sink: Arc<dyn Sink> = Arc::new(StampingSink {
+            spool: Arc::clone(&spool),
+            stamp: Arc::clone(&stamp),
+            clock: Arc::clone(&inner.ports.clock),
+        });
         let mut env = spec.env;
         if let Some(name) = &inner.ports.marker_name {
             env.insert(name.clone(), marker.clone());
@@ -349,9 +422,9 @@ impl Jobs {
             args: spec.args,
             cwd: spec.folder.clone(),
             env,
-            stdin: Stdin::None,
+            stdin: spec.stdin.unwrap_or(Stdin::None),
             lifeline: true,
-            sink: Some(spool.clone()),
+            sink: Some(sink),
         };
         let child = match &inner.ports.launch {
             Some(custom) => custom(launch_spec),
@@ -368,7 +441,7 @@ impl Jobs {
             journal.bind(&marker, pid);
         }
         let job = Job {
-            id: inner.ports.ids.new_id(),
+            id,
             who: spec.who,
             command: spec.command,
             folder: spec.folder,
@@ -378,10 +451,15 @@ impl Jobs {
             state: JobState::Running,
             end: None,
             ended_ms: None,
+            input: spec.stdin.map(|_| InputState::Open),
+            lines: 0,
+            bytes: 0,
+            output_ms: None,
         };
         let held = Arc::new(Held {
             job: Mutex::new(job.clone()),
             spool,
+            stamp,
             child,
             done: Answer::new(),
             ended_at: Mutex::new(None),
@@ -419,6 +497,59 @@ impl Jobs {
             start: spool.start(),
             end: spool.end(),
         })
+    }
+
+    /// Its kept output, both streams merged.
+    pub fn output(&self, id: &str) -> Option<JobOutput> {
+        let held = self.inner.find(id)?;
+        let spool = lock(&held.spool);
+        Some(JobOutput {
+            text: spool.read(spool.start(), usize::MAX).text(),
+            dropped_lines: spool.dropped_lines(),
+            lines: spool.lines(),
+            bytes: spool.end(),
+        })
+    }
+
+    /// To its stdin. False once its input closed.
+    pub fn write(&self, id: &str, text: &str) -> Option<bool> {
+        let held = self.inner.find(id)?;
+        let mut job = lock(&held.job);
+        if job.input != Some(InputState::Open) {
+            return Some(false);
+        }
+        if held.child.write(text.as_bytes()) {
+            return Some(true);
+        }
+        job.input = Some(InputState::Closed);
+        Some(false)
+    }
+
+    /// Ends its input.
+    pub fn close_input(&self, id: &str) {
+        let Some(held) = self.inner.find(id) else {
+            return;
+        };
+        let mut job = lock(&held.job);
+        if job.input != Some(InputState::Open) {
+            return;
+        }
+        held.child.close_input();
+        job.input = Some(InputState::Closed);
+    }
+
+    /// Answers once it ended and `ended` was told.
+    pub fn wait(&self, id: &str) -> Option<Job> {
+        let held = self.inner.find(id)?;
+        held.done.wait();
+        Some(snapshot(&held))
+    }
+
+    /// Answers once it ended and `ended` was told, or at the timeout.
+    pub fn wait_for(&self, id: &str, timeout: Duration) -> Option<Job> {
+        let held = self.inner.find(id)?;
+        held.done.wait_for(timeout);
+        Some(snapshot(&held))
     }
 
     /// `Term`, then `Kill` after the grace period. Blocks until it ended.

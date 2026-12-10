@@ -25,6 +25,8 @@ const SpoolEntry = z.object({
 	dropped: z.int().min(0),
 	start: z.int().min(0),
 	end: z.int().min(0),
+	lines: z.int().min(0),
+	droppedLines: z.int().min(0),
 });
 
 ////////////////////////////////
@@ -48,6 +50,8 @@ export const spool = caseGroup("spool", {
 							...spool.read(step.read, step.max),
 							start: spool.start,
 							end: spool.end,
+							lines: spool.lines,
+							droppedLines: spool.droppedLines,
 						});
 				}
 				return { entries };

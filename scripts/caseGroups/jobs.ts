@@ -1,7 +1,9 @@
 // Job manager cases: background commands a host owns.
 
 import { z } from "@nyaaai/contract/shape";
+import { steppedClock } from "@nyaaai/contract/time";
 import { type Job, type JobEnd, type JobJournal, type JobRead, Jobs } from "@nyaaai/process/jobs";
+import { CASE_NOW_MS } from "@nyaaai/testkit/caseContext";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { jobsCases } from "../caseSources/jobs";
 
@@ -32,6 +34,10 @@ const JobView = z.object({
 	end: JobEndView.exactOptional(),
 	startedMs: z.int(),
 	endedMs: z.int().exactOptional(),
+	lines: z.int().min(0),
+	bytes: z.int().min(0),
+	input: z.enum(["open", "closed"]).exactOptional(),
+	outputStamped: z.boolean(),
 });
 
 const JobReadView = z.object({
@@ -42,12 +48,28 @@ const JobReadView = z.object({
 	end: z.int().min(0),
 });
 
+const JobOutputView = z.object({
+	text: z.string(),
+	droppedLines: z.int().min(0),
+	lines: z.int().min(0),
+	bytes: z.int().min(0),
+});
+
 const JobRefusal = z.enum(["tooMany", "launchFailed", "uncontained", "closed", "journalFailed"]);
 
 const JobStep = z.union([
-	z.object({ start: z.object({ owner: z.string(), command: z.string() }) }),
+	z.object({
+		start: z.object({
+			owner: z.string(),
+			command: z.string(),
+			stdin: z.literal("pipe").exactOptional(),
+		}),
+	}),
 	z.object({ wait: z.string() }),
 	z.object({ read: z.string(), cursor: z.int().min(0), max: z.int().min(0) }),
+	z.object({ output: z.string() }),
+	z.object({ write: z.string(), text: z.string() }),
+	z.object({ closeInput: z.string() }),
 	z.object({ stop: z.string() }),
 	z.object({ stopWhere: z.string() }),
 	z.object({ list: z.string() }),
@@ -59,6 +81,9 @@ const JobOutcome = z.union([
 	z.object({ started: z.union([JobView, z.object({ refused: JobRefusal })]) }),
 	z.object({ waited: z.string() }),
 	z.object({ read: z.union([JobReadView, z.literal("unknown")]) }),
+	z.object({ output: z.union([JobOutputView, z.literal("unknown")]) }),
+	z.object({ written: z.union([z.boolean(), z.literal("unknown")]) }),
+	z.object({ closedInput: z.union([z.string(), z.literal("unknown")]) }),
 	z.object({ stopped: z.union([JobView, z.literal("unknown")]) }),
 	z.object({ stopWhere: z.array(JobView) }),
 	z.object({ list: z.array(JobView) }),
@@ -80,6 +105,10 @@ function view(job: Job): z.infer<typeof JobView> {
 		...(job.end === undefined ? {} : { end: job.end }),
 		startedMs: job.startedMs,
 		...(job.endedMs === undefined ? {} : { endedMs: job.endedMs }),
+		lines: job.lines,
+		bytes: job.bytes,
+		...(job.input === undefined ? {} : { input: job.input }),
+		outputStamped: job.outputMs !== undefined,
 	};
 }
 
@@ -137,7 +166,7 @@ export const jobs = caseGroup("jobs", {
 					},
 				};
 				const jobs = new Jobs({
-					clock: context.clock,
+					clock: steppedClock(CASE_NOW_MS),
 					ids: context.ids,
 					...(input.caps === undefined ? {} : { caps: input.caps }),
 					markerName: "CASE_MARKER",
@@ -168,6 +197,7 @@ export const jobs = caseGroup("jobs", {
 							program: "/bin/sh",
 							args: ["-c", step.start.command],
 							env: { PATH: process.env["PATH"] ?? "" },
+							...(step.start.stdin === undefined ? {} : { stdin: step.start.stdin }),
 						});
 						steps.push(
 							"job" in answer ? { started: view(answer.job) } : { started: { refused: answer.refused } },
@@ -178,6 +208,15 @@ export const jobs = caseGroup("jobs", {
 					} else if ("read" in step) {
 						const read = jobs.read(step.read, step.cursor, step.max);
 						steps.push({ read: read === undefined ? "unknown" : readView(read) });
+					} else if ("output" in step) {
+						const output = jobs.output(step.output);
+						steps.push({ output: output === undefined ? "unknown" : output });
+					} else if ("write" in step) {
+						const written = jobs.write(step.write, step.text);
+						steps.push({ written: written === undefined ? "unknown" : written });
+					} else if ("closeInput" in step) {
+						jobs.closeInput(step.closeInput);
+						steps.push({ closedInput: step.closeInput });
 					} else if ("stop" in step) {
 						const job = await jobs.stop(step.stop);
 						steps.push({ stopped: job === undefined ? "unknown" : view(job) });

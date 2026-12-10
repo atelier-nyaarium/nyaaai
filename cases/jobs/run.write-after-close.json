@@ -1,0 +1,87 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "jobs.run",
+	"name": "write-after-close",
+	"input": {
+		"steps": [
+			{
+				"start": {
+					"owner": "a",
+					"command": "cat",
+					"stdin": "pipe"
+				}
+			},
+			{
+				"write": "case-1",
+				"text": "held\n"
+			},
+			{
+				"closeInput": "case-1"
+			},
+			{
+				"write": "case-1",
+				"text": "late\n"
+			},
+			{
+				"wait": "case-1"
+			},
+			{
+				"output": "case-1"
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"started": {
+					"id": "case-1",
+					"owner": "a",
+					"command": "cat",
+					"folder": "$TMP",
+					"marker": "m1",
+					"state": "running",
+					"startedMs": 1794535200000,
+					"lines": 0,
+					"bytes": 0,
+					"input": "open",
+					"outputStamped": false
+				}
+			},
+			{
+				"written": true
+			},
+			{
+				"closedInput": "case-1"
+			},
+			{
+				"written": false
+			},
+			{
+				"waited": "case-1"
+			},
+			{
+				"output": {
+					"text": "held\n",
+					"droppedLines": 0,
+					"lines": 1,
+					"bytes": 5
+				}
+			}
+		],
+		"journal": [
+			"reserve m1",
+			"bind m1",
+			"retire m1"
+		],
+		"ended": [
+			{
+				"id": "case-1",
+				"end": {
+					"how": "exited",
+					"code": 0
+				}
+			}
+		]
+	}
+}

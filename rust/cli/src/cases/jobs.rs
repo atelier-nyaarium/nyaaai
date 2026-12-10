@@ -7,12 +7,13 @@ use nyaaai_contract::id::{CountedIds, Ids};
 use nyaaai_contract::time::{Clock, SteppedClock};
 use nyaaai_process::env::Env;
 use nyaaai_process::jobs::{
-    Job, JobCaps, JobEnd, JobJournal, JobOwner, JobRead, JobRefused, JobStart, JobState, Jobs,
-    JobsPorts,
+    InputState, Job, JobCaps, JobEnd, JobJournal, JobOwner, JobRead, JobRefused, JobStart,
+    JobState, Jobs, JobsPorts,
 };
+use nyaaai_process::spawn::Stdin;
 use nyaaai_process::spool::Stream;
 use nyaaai_process::threads::lock;
-use nyaaai_testkit::cases::{CASE_ID_PREFIX, CASE_NOW_MS, CASE_STEP_MS, CaseContext, Outcome};
+use nyaaai_testkit::cases::{CASE_ID_PREFIX, CASE_NOW_MS, CaseContext, Outcome};
 
 use super::shapes::*;
 
@@ -99,6 +100,13 @@ fn state_view(state: JobState) -> JobViewState {
     }
 }
 
+fn input_view(input: InputState) -> JobViewInput {
+    match input {
+        InputState::Open => JobViewInput::Open,
+        InputState::Closed => JobViewInput::Closed,
+    }
+}
+
 fn end_view(end: JobEnd) -> JobEndView {
     match end {
         JobEnd::Exited { code } => JobEndView::Object1(JobEndViewObject1 {
@@ -123,6 +131,10 @@ fn view(job: &Job) -> JobView {
         end: job.end.map(end_view),
         started_ms: job.started_ms,
         ended_ms: job.ended_ms,
+        lines: job.lines,
+        bytes: job.bytes,
+        input: job.input.map(input_view),
+        output_stamped: job.output_ms.is_some(),
     }
 }
 
@@ -182,8 +194,7 @@ pub fn run(input: JobsRunInput, context: &CaseContext) -> Outcome<JobsRunResult>
     env.insert("PATH".to_owned(), std::env::var("PATH").unwrap_or_default());
     let folder = context.tmp()?.to_string_lossy().into_owned();
     let jobs = Jobs::new(JobsPorts {
-        clock: Arc::new(SteppedClock::new(CASE_NOW_MS, CASE_STEP_MS))
-            as Arc<dyn Clock + Send + Sync>,
+        clock: Arc::new(SteppedClock::new(CASE_NOW_MS, 0)) as Arc<dyn Clock + Send + Sync>,
         ids: Arc::new(CountedIds::new(CASE_ID_PREFIX)) as Arc<dyn Ids + Send + Sync>,
         caps,
         marker_name: Some("CASE_MARKER".to_owned()),
@@ -206,6 +217,7 @@ pub fn run(input: JobsRunInput, context: &CaseContext) -> Outcome<JobsRunResult>
                     program: "/bin/sh".to_owned(),
                     args: vec!["-c".to_owned(), command],
                     env: env.clone(),
+                    stdin: held.start.stdin.map(|()| Stdin::Pipe),
                 });
                 let answer = match started {
                     Ok(job) => JobOutcomeObject1Started::JobView(view(&job)),
@@ -230,35 +242,64 @@ pub fn run(input: JobsRunInput, context: &CaseContext) -> Outcome<JobsRunResult>
                 steps.push(JobOutcome::Object3(JobOutcomeObject3 { read: answer }));
             }
             JobStep::Object4(held) => {
-                let answer = match jobs.stop(&held.stop) {
-                    Some(job) => JobOutcomeObject4Stopped::JobView(view(&job)),
-                    None => JobOutcomeObject4Stopped::Unknown,
+                let output = jobs.output(&held.output);
+                let answer = match output {
+                    Some(output) => {
+                        JobOutcomeObject4Output::Object(JobOutcomeObject4OutputObject {
+                            text: output.text,
+                            dropped_lines: output.dropped_lines,
+                            lines: output.lines,
+                            bytes: output.bytes,
+                        })
+                    }
+                    None => JobOutcomeObject4Output::Unknown,
                 };
-                steps.push(JobOutcome::Object4(JobOutcomeObject4 { stopped: answer }));
+                steps.push(JobOutcome::Object4(JobOutcomeObject4 { output: answer }));
             }
             JobStep::Object5(held) => {
-                let owner = held.stop_where;
-                let stopped = jobs.stop_where(|job| job.who.owner == owner);
-                steps.push(JobOutcome::Object5(JobOutcomeObject5 {
-                    stop_where: stopped.iter().map(view).collect(),
-                }));
+                let written = jobs.write(&held.write, &held.text);
+                let answer = match written {
+                    Some(written) => JobOutcomeObject5Written::Flag(written),
+                    None => JobOutcomeObject5Written::Unknown,
+                };
+                steps.push(JobOutcome::Object5(JobOutcomeObject5 { written: answer }));
             }
             JobStep::Object6(held) => {
-                let list = jobs.list(&held.list);
+                jobs.close_input(&held.close_input);
                 steps.push(JobOutcome::Object6(JobOutcomeObject6 {
-                    list: list.iter().map(view).collect(),
+                    closed_input: JobOutcomeObject6ClosedInput::Text(held.close_input),
                 }));
             }
             JobStep::Object7(held) => {
-                let answer = match jobs.get(&held.get) {
-                    Some(job) => JobOutcomeObject7Get::JobView(view(&job)),
-                    None => JobOutcomeObject7Get::Unknown,
+                let answer = match jobs.stop(&held.stop) {
+                    Some(job) => JobOutcomeObject7Stopped::JobView(view(&job)),
+                    None => JobOutcomeObject7Stopped::Unknown,
                 };
-                steps.push(JobOutcome::Object7(JobOutcomeObject7 { get: answer }));
+                steps.push(JobOutcome::Object7(JobOutcomeObject7 { stopped: answer }));
             }
-            JobStep::Object8(_) => {
+            JobStep::Object8(held) => {
+                let owner = held.stop_where;
+                let stopped = jobs.stop_where(|job| job.who.owner == owner);
+                steps.push(JobOutcome::Object8(JobOutcomeObject8 {
+                    stop_where: stopped.iter().map(view).collect(),
+                }));
+            }
+            JobStep::Object9(held) => {
+                let list = jobs.list(&held.list);
+                steps.push(JobOutcome::Object9(JobOutcomeObject9 {
+                    list: list.iter().map(view).collect(),
+                }));
+            }
+            JobStep::Object10(held) => {
+                let answer = match jobs.get(&held.get) {
+                    Some(job) => JobOutcomeObject10Get::JobView(view(&job)),
+                    None => JobOutcomeObject10Get::Unknown,
+                };
+                steps.push(JobOutcome::Object10(JobOutcomeObject10 { get: answer }));
+            }
+            JobStep::Object11(_) => {
                 jobs.dispose();
-                steps.push(JobOutcome::Object8(JobOutcomeObject8 {}));
+                steps.push(JobOutcome::Object11(JobOutcomeObject11 {}));
             }
         }
     }

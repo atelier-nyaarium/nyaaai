@@ -4184,6 +4184,16 @@
 					"type": "integer",
 					"minimum": 0,
 					"maximum": 9007199254740991
+				},
+				"lines": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"droppedLines": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
 				}
 			},
 			"required": [
@@ -4191,7 +4201,9 @@
 				"next",
 				"dropped",
 				"start",
-				"end"
+				"end",
+				"lines",
+				"droppedLines"
 			]
 		},
 		"SpoolRunInput": {
@@ -4480,6 +4492,26 @@
 					"type": "integer",
 					"minimum": -9007199254740991,
 					"maximum": 9007199254740991
+				},
+				"lines": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"bytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"input": {
+					"type": "string",
+					"enum": [
+						"open",
+						"closed"
+					]
+				},
+				"outputStamped": {
+					"type": "boolean"
 				}
 			},
 			"required": [
@@ -4489,7 +4521,10 @@
 				"folder",
 				"marker",
 				"state",
-				"startedMs"
+				"startedMs",
+				"lines",
+				"bytes",
+				"outputStamped"
 			]
 		},
 		"JobReadView": {
@@ -4569,6 +4604,10 @@
 								},
 								"command": {
 									"type": "string"
+								},
+								"stdin": {
+									"type": "string",
+									"const": "pipe"
 								}
 							},
 							"required": [
@@ -4613,6 +4652,43 @@
 						"read",
 						"cursor",
 						"max"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"output": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"output"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"write": {
+							"type": "string"
+						},
+						"text": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"write",
+						"text"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"closeInput": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"closeInput"
 					]
 				},
 				{
@@ -4729,6 +4805,89 @@
 					},
 					"required": [
 						"read"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"output": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"text": {
+											"type": "string"
+										},
+										"droppedLines": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991
+										},
+										"lines": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991
+										},
+										"bytes": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"text",
+										"droppedLines",
+										"lines",
+										"bytes"
+									]
+								},
+								{
+									"type": "string",
+									"const": "unknown"
+								}
+							]
+						}
+					},
+					"required": [
+						"output"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"written": {
+							"anyOf": [
+								{
+									"type": "boolean"
+								},
+								{
+									"type": "string",
+									"const": "unknown"
+								}
+							]
+						}
+					},
+					"required": [
+						"written"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"closedInput": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "string",
+									"const": "unknown"
+								}
+							]
+						}
+					},
+					"required": [
+						"closedInput"
 					]
 				},
 				{

@@ -1,0 +1,69 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "unfinished-line",
+	"input": {
+		"cap": 1000,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					111,
+					110,
+					101,
+					10,
+					116,
+					119,
+					111
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			},
+			{
+				"push": "out",
+				"bytes": [
+					10
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "one\ntwo"
+					}
+				],
+				"next": 7,
+				"dropped": 0,
+				"start": 0,
+				"end": 7,
+				"lines": 2,
+				"droppedLines": 0
+			},
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "one\ntwo\n"
+					}
+				],
+				"next": 8,
+				"dropped": 0,
+				"start": 0,
+				"end": 8,
+				"lines": 2,
+				"droppedLines": 0
+			}
+		]
+	}
+}

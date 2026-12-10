@@ -1,0 +1,39 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "cut-line-end-kept",
+	"input": {
+		"cap": 3,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					97,
+					10,
+					98,
+					99,
+					100,
+					10
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [],
+				"next": 6,
+				"dropped": 6,
+				"start": 6,
+				"end": 6,
+				"lines": 2,
+				"droppedLines": 2
+			}
+		]
+	}
+}

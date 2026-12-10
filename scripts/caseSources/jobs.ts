@@ -99,4 +99,56 @@ export const jobsCases: CaseSource[] = [
 			steps: [{ get: "nowhere" }, { stop: "nowhere" }, { dispose: true }],
 		},
 	},
+	{
+		kind: "jobs.run",
+		name: "cat-input",
+		input: {
+			steps: [
+				{ start: { owner: "a", command: "cat", stdin: "pipe" } },
+				// one, line feed, two, line feed
+				{ write: "case-1", text: "one\ntwo\n" },
+				{ closeInput: "case-1" },
+				{ wait: "case-1" },
+				{ output: "case-1" },
+			],
+		},
+	},
+	{
+		kind: "jobs.run",
+		name: "write-no-pipe",
+		input: {
+			steps: [
+				{ start: { owner: "a", command: "sleep 30" } },
+				{ write: "case-1", text: "hi" },
+				{ closeInput: "case-1" },
+				{ stop: "case-1" },
+			],
+		},
+	},
+	{
+		kind: "jobs.run",
+		name: "write-after-close",
+		input: {
+			steps: [
+				{ start: { owner: "a", command: "cat", stdin: "pipe" } },
+				{ write: "case-1", text: "held\n" },
+				{ closeInput: "case-1" },
+				{ write: "case-1", text: "late\n" },
+				{ wait: "case-1" },
+				{ output: "case-1" },
+			],
+		},
+	},
+	{
+		kind: "jobs.run",
+		name: "output-cap-lines",
+		input: {
+			caps: { outputBytes: 20 },
+			steps: [
+				{ start: { owner: "a", command: "i=0; while [ $i -lt 20 ]; do echo $i; i=$((i+1)); done" } },
+				{ wait: "case-1" },
+				{ output: "case-1" },
+			],
+		},
+	},
 ];

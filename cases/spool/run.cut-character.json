@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "cut-character",
+	"input": {
+		"cap": 3,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					97,
+					195,
+					169,
+					98,
+					99
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [],
+				"next": 5,
+				"dropped": 5,
+				"start": 5,
+				"end": 5,
+				"lines": 1,
+				"droppedLines": 1
+			}
+		]
+	}
+}

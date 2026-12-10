@@ -1,0 +1,119 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "cap-cut-line",
+	"input": {
+		"cap": 10,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					97,
+					98,
+					99,
+					10,
+					100,
+					101,
+					102
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			},
+			{
+				"push": "out",
+				"bytes": [
+					103,
+					104,
+					105,
+					106,
+					107,
+					108,
+					109,
+					110,
+					111,
+					112
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			},
+			{
+				"push": "out",
+				"bytes": [
+					120,
+					10
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			},
+			{
+				"push": "out",
+				"bytes": [
+					121,
+					122,
+					10
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "abc\ndef"
+					}
+				],
+				"next": 7,
+				"dropped": 0,
+				"start": 0,
+				"end": 7,
+				"lines": 2,
+				"droppedLines": 0
+			},
+			{
+				"parts": [],
+				"next": 17,
+				"dropped": 17,
+				"start": 17,
+				"end": 17,
+				"lines": 2,
+				"droppedLines": 2
+			},
+			{
+				"parts": [],
+				"next": 19,
+				"dropped": 19,
+				"start": 19,
+				"end": 19,
+				"lines": 2,
+				"droppedLines": 2
+			},
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "yz\n"
+					}
+				],
+				"next": 22,
+				"dropped": 19,
+				"start": 19,
+				"end": 22,
+				"lines": 3,
+				"droppedLines": 2
+			}
+		]
+	}
+}

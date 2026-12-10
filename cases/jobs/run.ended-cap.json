@@ -50,7 +50,10 @@
 					"folder": "$TMP",
 					"marker": "m1",
 					"state": "running",
-					"startedMs": 1794535200000
+					"startedMs": 1794535200000,
+					"lines": 0,
+					"bytes": 0,
+					"outputStamped": false
 				}
 			},
 			{
@@ -64,7 +67,10 @@
 					"folder": "$TMP",
 					"marker": "m2",
 					"state": "running",
-					"startedMs": 1794535202000
+					"startedMs": 1794535200000,
+					"lines": 0,
+					"bytes": 0,
+					"outputStamped": false
 				}
 			},
 			{
@@ -78,7 +84,10 @@
 					"folder": "$TMP",
 					"marker": "m3",
 					"state": "running",
-					"startedMs": 1794535204000
+					"startedMs": 1794535200000,
+					"lines": 0,
+					"bytes": 0,
+					"outputStamped": false
 				}
 			},
 			{
@@ -97,8 +106,11 @@
 							"how": "exited",
 							"code": 0
 						},
-						"startedMs": 1794535202000,
-						"endedMs": 1794535203000
+						"startedMs": 1794535200000,
+						"endedMs": 1794535200000,
+						"lines": 1,
+						"bytes": 4,
+						"outputStamped": true
 					},
 					{
 						"id": "case-3",
@@ -111,8 +123,11 @@
 							"how": "exited",
 							"code": 0
 						},
-						"startedMs": 1794535204000,
-						"endedMs": 1794535205000
+						"startedMs": 1794535200000,
+						"endedMs": 1794535200000,
+						"lines": 1,
+						"bytes": 6,
+						"outputStamped": true
 					}
 				]
 			}

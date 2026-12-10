@@ -34,7 +34,10 @@
 					"folder": "$TMP",
 					"marker": "m1",
 					"state": "running",
-					"startedMs": 1794535200000
+					"startedMs": 1794535200000,
+					"lines": 0,
+					"bytes": 0,
+					"outputStamped": false
 				}
 			},
 			{
@@ -42,15 +45,10 @@
 			},
 			{
 				"read": {
-					"parts": [
-						{
-							"stream": "out",
-							"text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-						}
-					],
+					"parts": [],
 					"next": 200,
-					"dropped": 136,
-					"start": 136,
+					"dropped": 200,
+					"start": 200,
 					"end": 200
 				}
 			}

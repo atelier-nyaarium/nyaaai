@@ -1,0 +1,68 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "jobs.run",
+	"name": "output-cap-lines",
+	"input": {
+		"caps": {
+			"outputBytes": 20
+		},
+		"steps": [
+			{
+				"start": {
+					"owner": "a",
+					"command": "i=0; while [ $i -lt 20 ]; do echo $i; i=$((i+1)); done"
+				}
+			},
+			{
+				"wait": "case-1"
+			},
+			{
+				"output": "case-1"
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"started": {
+					"id": "case-1",
+					"owner": "a",
+					"command": "i=0; while [ $i -lt 20 ]; do echo $i; i=$((i+1)); done",
+					"folder": "$TMP",
+					"marker": "m1",
+					"state": "running",
+					"startedMs": 1794535200000,
+					"lines": 0,
+					"bytes": 0,
+					"outputStamped": false
+				}
+			},
+			{
+				"waited": "case-1"
+			},
+			{
+				"output": {
+					"text": "14\n15\n16\n17\n18\n19\n",
+					"droppedLines": 14,
+					"lines": 20,
+					"bytes": 50
+				}
+			}
+		],
+		"journal": [
+			"reserve m1",
+			"bind m1",
+			"retire m1"
+		],
+		"ended": [
+			{
+				"id": "case-1",
+				"end": {
+					"how": "exited",
+					"code": 0
+				}
+			}
+		]
+	}
+}

@@ -36,7 +36,10 @@
 					"folder": "$TMP",
 					"marker": "m1",
 					"state": "running",
-					"startedMs": 1794535200000
+					"startedMs": 1794535200000,
+					"lines": 0,
+					"bytes": 0,
+					"outputStamped": false
 				}
 			},
 			{

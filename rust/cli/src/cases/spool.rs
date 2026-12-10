@@ -45,6 +45,8 @@ pub fn run(input: SpoolRunInput) -> Outcome<SpoolRunResult> {
                     dropped: read.dropped,
                     start: spool.start(),
                     end: spool.end(),
+                    lines: spool.lines(),
+                    dropped_lines: spool.dropped_lines(),
                 });
             }
         }

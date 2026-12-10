@@ -1,0 +1,72 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "cut-line-continued",
+	"input": {
+		"cap": 3,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					97,
+					98,
+					99
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					100,
+					101,
+					102
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			},
+			{
+				"push": "out",
+				"bytes": [
+					120,
+					10,
+					121,
+					122,
+					10
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [],
+				"next": 6,
+				"dropped": 6,
+				"start": 6,
+				"end": 6,
+				"lines": 1,
+				"droppedLines": 1
+			},
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "yz\n"
+					}
+				],
+				"next": 11,
+				"dropped": 8,
+				"start": 8,
+				"end": 11,
+				"lines": 2,
+				"droppedLines": 1
+			}
+		]
+	}
+}
