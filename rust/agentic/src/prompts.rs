@@ -439,21 +439,16 @@ pub fn shell_end_signaled(signal: &str) -> String {
 pub const SHELL_END_STOPPED: &str = "was stopped";
 
 /// prompts/agentic/shell-job-ended.md
-pub fn shell_job_ended(job: &str, end: &str, seconds: &str, lines: &str, command: &str) -> String {
+pub fn shell_job_ended(job: &str, end: &str, seconds: &str, command: &str) -> String {
     [
-        "Job ",
-        job,
-        " ",
-        end,
-        " after ",
-        seconds,
-        " s, with ",
-        lines,
-        " lines of output: ",
-        command,
-        "",
+        "Job ", job, " ", end, " after ", seconds, " s: ", command, "",
     ]
     .concat()
+}
+
+/// prompts/agentic/shell-job-output.md
+pub fn shell_job_output(lines: &str) -> String {
+    ["Output lines: ", lines, ""].concat()
 }
 
 /// prompts/agentic/shell-launch-failed-fix.md

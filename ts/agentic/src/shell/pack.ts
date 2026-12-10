@@ -29,6 +29,7 @@ import {
 	shellEndSignaled,
 	shellEndStopped,
 	shellJobEnded,
+	shellJobOutput,
 	shellLaunchFailed,
 	shellLaunchFailedFix,
 	shellListJobs,
@@ -131,11 +132,14 @@ export const SHELL_REFUSALS = {
 
 /** Listings for `shell`, with the caps' waits and line count. */
 export function shellDescriptors(shell: string, caps: ShellCaps = {}) {
+	const wait = numberText(caps.waitSeconds ?? SHELL_CAPS.waitSeconds);
+	const maxWait = numberText(caps.maxWaitSeconds ?? SHELL_CAPS.maxWaitSeconds);
+	const writeWait = numberText(caps.writeWaitSeconds ?? SHELL_CAPS.writeWaitSeconds);
 	const texts = {
 		command: "Command line.",
 		cwd: "Folder to run in. Default: the root.",
 		wait: "Seconds to wait for its end.",
-		interactive: "Keeps stdin open for `write_job`.",
+		interactive: `Keeps stdin open for \`write_job\`. \`wait\` then defaults to ${writeWait}.`,
 		job: "Job id.",
 		offset: "First line, from 1.",
 		limit: `Line count. Default ${numberText(caps.lines ?? SHELL_CAPS.lines)}.`,
@@ -143,9 +147,6 @@ export function shellDescriptors(shell: string, caps: ShellCaps = {}) {
 		text: "Text to send.",
 		end: "Ends its input.",
 	} as const;
-	const wait = numberText(caps.waitSeconds ?? SHELL_CAPS.waitSeconds);
-	const maxWait = numberText(caps.maxWaitSeconds ?? SHELL_CAPS.maxWaitSeconds);
-	const writeWait = numberText(caps.writeWaitSeconds ?? SHELL_CAPS.writeWaitSeconds);
 	return {
 		run_command: declared(
 			"run_command",
@@ -221,7 +222,10 @@ export function jobEnded(job: Job): Reminder {
 	const seconds = numberText(wholeSeconds((job.endedMs ?? job.startedMs) - job.startedMs));
 	return {
 		next: "read_job",
-		lines: [shellJobEnded({ job: job.id, end: said, seconds, lines: numberText(job.lines), command: job.command })],
+		lines: [
+			shellJobEnded({ job: job.id, end: said, seconds, command: job.command }),
+			shellJobOutput({ lines: numberText(job.lines) }),
+		],
 	};
 }
 
@@ -340,7 +344,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				return { ok: false, error: SHELL_REFUSALS.launchFailed() };
 			}
 			const { id } = started.job;
-			const seconds = waitOf(wait, caps.waitSeconds);
+			const seconds = waitOf(wait, interactive === true ? caps.writeWaitSeconds : caps.waitSeconds);
 			if (seconds > 0)
 				await waiting(id, async () => {
 					// A cancelled command does not run on.

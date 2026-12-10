@@ -152,19 +152,41 @@ export class Spool implements Sink {
 		this.shed();
 	}
 
-	/** Drops the head past the cap. */
+	/** Drops the head past the cap, and the rest of its line when that line ends in what is kept. */
 	private shed(): void {
-		let over = this.to - this.from - this.capBytes;
-		while (over > 0) {
+		const over = this.to - this.from - this.capBytes;
+		if (over <= 0 || this.drop(over) === LINE_FEED) return;
+		const rest = this.throughFeed();
+		if (rest !== undefined) this.drop(rest);
+	}
+
+	/** Drops `count` bytes from the head, up to a character's end. Answers the last one dropped. */
+	private drop(count: number): number | undefined {
+		let left = count;
+		let last: number | undefined;
+		while (left > 0) {
 			const head = this.chunks[0];
-			if (head === undefined) return;
-			const cut = head.bytes.length <= over ? head.bytes.length : startFrom(head.bytes, over);
+			if (head === undefined) break;
+			const cut = head.bytes.length <= left ? head.bytes.length : startFrom(head.bytes, left);
 			this.shedFeeds += lineFeeds(head.bytes.subarray(0, cut));
+			last = head.bytes[cut - 1];
 			if (cut === head.bytes.length) this.chunks.shift();
 			else head.bytes = head.bytes.subarray(cut);
 			this.from += cut;
-			over -= cut;
+			left -= cut;
 		}
+		return last;
+	}
+
+	/** Bytes up to and with the first line feed kept. */
+	private throughFeed(): number | undefined {
+		let count = 0;
+		for (const { bytes } of this.chunks) {
+			const at = bytes.indexOf(LINE_FEED);
+			if (at >= 0) return count + at + 1;
+			count += bytes.length;
+		}
+		return undefined;
 	}
 }
 

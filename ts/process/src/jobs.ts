@@ -186,7 +186,8 @@ export class Jobs {
 		this.starting.set(owner, starting + 1);
 		let marker: string | undefined;
 		try {
-			if (journal === undefined) marker = this.ports.ids.newId();
+			const id = this.ports.ids.newId();
+			if (journal === undefined) marker = id;
 			else {
 				try {
 					marker = await journal.reserve();
@@ -219,7 +220,7 @@ export class Jobs {
 				return { refused: "launchFailed", message: "unstarted" in exit ? exit.message : "" };
 			}
 			const job: Recorded = {
-				id: this.ports.ids.newId(),
+				id,
 				owner,
 				...(run === undefined ? {} : { run }),
 				...(conversation === undefined ? {} : { conversation }),

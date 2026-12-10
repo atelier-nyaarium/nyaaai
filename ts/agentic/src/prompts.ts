@@ -320,14 +320,11 @@ export const shellEndSignaled = (slots: { signal: string }): string => `ended on
 export const shellEndStopped = "was stopped";
 
 /** prompts/agentic/shell-job-ended.md */
-export const shellJobEnded = (slots: {
-	job: string;
-	end: string;
-	seconds: string;
-	lines: string;
-	command: string;
-}): string =>
-	`Job ${slots.job} ${slots.end} after ${slots.seconds} s, with ${slots.lines} lines of output: ${slots.command}`;
+export const shellJobEnded = (slots: { job: string; end: string; seconds: string; command: string }): string =>
+	`Job ${slots.job} ${slots.end} after ${slots.seconds} s: ${slots.command}`;
+
+/** prompts/agentic/shell-job-output.md */
+export const shellJobOutput = (slots: { lines: string }): string => `Output lines: ${slots.lines}`;
 
 /** prompts/agentic/shell-launch-failed-fix.md */
 export const shellLaunchFailedFix = "Check `cwd`, then retry.";
