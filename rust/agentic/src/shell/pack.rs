@@ -128,7 +128,7 @@ struct Waits {
     held: BTreeSet<String>,
 }
 
-/// One call on a job, until its answer. Dropped unanswered, it is let go.
+/// One call on a job, until its answer. Dropped unanswered, it ends as a cancel does.
 struct Open<'a> {
     waits: &'a Mutex<Waits>,
     jobs: &'a Jobs,
