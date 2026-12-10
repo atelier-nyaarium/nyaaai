@@ -1,7 +1,6 @@
 // Commands as jobs.
 
 import { shapeSet, z } from "../shape";
-import { GrepMode } from "./files";
 
 ////////////////////////////////
 //  Shapes
@@ -77,7 +76,6 @@ export const ReadJobInput = z.object({
 	offset: z.int().min(1).exactOptional(),
 	limit: z.int().min(1).exactOptional(),
 	pattern: z.string().min(1).max(2000).exactOptional(),
-	mode: GrepMode.exactOptional(),
 	wait: waitSeconds.exactOptional(),
 });
 export type ReadJobInput = z.infer<typeof ReadJobInput>;

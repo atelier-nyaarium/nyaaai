@@ -141,7 +141,7 @@
 			},
 			{
 				"name": "read_job",
-				"description": "Read a job's output by line, with its status.\n\nWithout `offset`: the last lines. `limit` defaults to 2000.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first, at most 600.\n`dropped` counts the first lines, which the job no longer keeps.",
+				"description": "Read a job's output by line, with its status.\n\nWithout `offset`: the last lines. `limit` defaults to 500.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first, at most 600.\n`dropped` counts the first lines, which the job no longer keeps.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -166,15 +166,7 @@
 							"type": "string",
 							"minLength": 1,
 							"maxLength": 2000,
-							"description": "Case-sensitive substring, or a `/pattern/flags` regex with `mode: \"regex\"`."
-						},
-						"mode": {
-							"type": "string",
-							"enum": [
-								"text",
-								"regex"
-							],
-							"description": "How `pattern` reads. Default `text`."
+							"description": "Regex, bare or `/pattern/flags`."
 						},
 						"wait": {
 							"type": "integer",

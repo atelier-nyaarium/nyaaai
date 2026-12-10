@@ -12,14 +12,16 @@
 			{
 				"tool": "run_command",
 				"input": {
-					"command": "printf '%06000d' 0; printf '\\n'; echo after"
+					"command": "sleep 0.2; printf '%06000d' 0; printf '\\n'; echo after",
+					"wait": 0
 				},
 				"caller": "case"
 			},
 			{
 				"tool": "read_job",
 				"input": {
-					"job": "case-1"
+					"job": "case-1",
+					"wait": 10
 				},
 				"caller": "case"
 			}
@@ -31,18 +33,16 @@
 				"status": "ok",
 				"value": {
 					"job": "case-1",
-					"state": "ended",
-					"end": "exited",
-					"code": 0,
+					"state": "running",
 					"seconds": 0,
-					"lines": 2,
-					"bytes": 6007,
-					"output": "after",
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
 					"shown": {
-						"from": 2,
-						"to": 2
-					},
-					"dropped": 1
+						"from": 1,
+						"to": 0
+					}
 				}
 			},
 			{

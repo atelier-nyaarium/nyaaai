@@ -15,23 +15,18 @@ export interface Row {
 	text: string;
 }
 
-export interface LineQuery {
-	/** One-based. Absent: the last rows. */
-	offset?: number;
-	limit: number;
-	find?: LineFind;
-	/** UTF-16 units of a line `find` searches. */
-	findCap?: number;
-}
+export type ShownSpan = { from: number; to: number };
 
-export interface LinePage {
+/** One window read from a cursor. */
+export interface CursorRead {
 	rows: Row[];
-	/** Lines `find` matched from `offset` on. */
+	/** The first line read. */
+	start: number;
+	/** The line after the last line read. */
+	next: number;
 	matches?: number;
 	scanIncomplete?: true;
 }
-
-export type ShownSpan = { from: number; to: number };
 
 ////////////////////////////////
 //  Constants
@@ -55,29 +50,38 @@ function cutLine(line: string, at: number): string {
 ////////////////////////////////
 //  Functions
 
-/** The rows a query picks. `text` starts at line `first`. */
-export function pickedRows(text: string, first: number, query: LineQuery): LinePage {
-	const { offset, limit, find, findCap } = query;
+/** One window from `start`; a finder hides the lines it misses. */
+export function cursorRows(
+	text: string,
+	first: number,
+	start: number,
+	limit: number,
+	find?: LineFind,
+	findCap?: number,
+): CursorRead {
 	const lines = linesOf(text);
-	const start = offset === undefined ? 0 : Math.max(0, offset - first);
-	if (find === undefined) {
-		const from = offset === undefined ? Math.max(0, lines.length - limit) : start;
-		const rows: Row[] = [];
-		for (let at = from; at < lines.length && rows.length < limit; at++)
-			rows.push({ number: first + at, text: cutLine(lines[at] as string, 0) });
-		return { rows };
-	}
-	const hits: Row[] = [];
+	const from = Math.max(0, start - first);
+	if (from >= lines.length) return { rows: [], start, next: start, ...(find === undefined ? {} : { matches: 0 }) };
+	const end = Math.min(lines.length, from + Math.max(limit, 1));
+	const rows: Row[] = [];
+	let matches = find === undefined ? undefined : 0;
 	let scanIncomplete = false;
-	for (let at = start; at < lines.length; at++) {
+	for (let at = from; at < end; at++) {
 		const line = lines[at] as string;
 		const searched = findCap !== undefined && line.length > findCap ? sliceText(line, 0, findCap) : line;
 		if (searched.length < line.length) scanIncomplete = true;
-		const found = find(searched);
-		if (found !== undefined) hits.push({ number: first + at, text: cutLine(line, found) });
+		const found = find?.(searched);
+		if (find !== undefined && found === undefined) continue;
+		rows.push({ number: first + at, text: cutLine(line, found ?? 0) });
+		if (find !== undefined) matches = (matches ?? 0) + 1;
 	}
-	const rows = offset === undefined ? hits.slice(Math.max(0, hits.length - limit)) : hits.slice(0, limit);
-	return { rows, matches: hits.length, ...(scanIncomplete ? { scanIncomplete: true as const } : {}) };
+	return {
+		rows,
+		start,
+		next: first + end,
+		...(matches === undefined ? {} : { matches }),
+		...(scanIncomplete ? { scanIncomplete: true as const } : {}),
+	};
 }
 
 /** The most rows that fit, never under one: the last ones, or the first with `fromStart`. */

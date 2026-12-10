@@ -305,7 +305,6 @@ pub struct ReadJobInput {
     pub offset: Option<u64>,
     pub limit: Option<u64>,
     pub pattern: Option<String>,
-    pub mode: Option<crate::shapes::files::GrepMode>,
     pub wait: Option<u64>,
 }
 
@@ -324,19 +323,12 @@ impl Shape for ReadJobInput {
         let pattern = shape::optional(object, "pattern", at, |value, at| {
             shape::text_within(value, at, Some(1), Some(2000))
         })?;
-        let mode = shape::optional(
-            object,
-            "mode",
-            at,
-            crate::shapes::files::GrepMode::decode_at,
-        )?;
         let wait = shape::optional(object, "wait", at, shape::natural)?;
         Ok(Self {
             job,
             offset,
             limit,
             pattern,
-            mode,
             wait,
         })
     }
@@ -352,9 +344,6 @@ impl Shape for ReadJobInput {
         }
         if let Some(held) = &self.pattern {
             object.insert("pattern", Value::from(held.as_str()));
-        }
-        if let Some(held) = &self.mode {
-            object.insert("mode", held.encode());
         }
         if let Some(held) = &self.wait {
             object.insert("wait", Value::Number(*held as f64));

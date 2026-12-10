@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.lines",
+	"name": "past-end",
+	"input": {
+		"text": "alpha\nbravo\ncharlie\ndelta\necho",
+		"first": 1,
+		"start": 10,
+		"limit": 2
+	},
+	"expected": {
+		"text": "",
+		"shown": {
+			"from": 10,
+			"to": 9
+		},
+		"next": 10
+	}
+}

@@ -188,6 +188,7 @@ pub fn run(input: JobsRunInput, context: &CaseContext) -> Outcome<JobsRunResult>
             running: caps.running.map(|held| held as usize),
             ended: caps.ended.map(|held| held as usize),
             grace_ms: caps.grace_ms,
+            shutdown_grace_ms: caps.shutdown_grace_ms,
         })
         .unwrap_or_default();
     let mut env = Env::new();

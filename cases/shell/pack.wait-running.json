@@ -52,9 +52,9 @@
 					"seconds": 0,
 					"lines": 2,
 					"bytes": 11,
-					"text": "1\tstart\n2\tdone",
+					"text": "2\tdone",
 					"shown": {
-						"from": 1,
+						"from": 2,
 						"to": 2
 					}
 				}

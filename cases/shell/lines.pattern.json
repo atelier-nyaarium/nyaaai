@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.lines",
+	"name": "pattern",
+	"input": {
+		"text": "alpha\nbravo\ncharlie\ndelta\necho",
+		"first": 1,
+		"start": 1,
+		"limit": 10,
+		"pattern": "e"
+	},
+	"expected": {
+		"text": "3\tcharlie\n4\tdelta\n5\techo",
+		"shown": {
+			"from": 3,
+			"to": 5
+		},
+		"next": 6,
+		"matches": 3
+	}
+}

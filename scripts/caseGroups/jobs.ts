@@ -15,6 +15,7 @@ const JobCaps = z.object({
 	running: z.int().min(0).exactOptional(),
 	ended: z.int().min(0).exactOptional(),
 	graceMs: z.int().min(0).exactOptional(),
+	shutdownGraceMs: z.int().min(0).exactOptional(),
 });
 
 const JobEndView = z.union([

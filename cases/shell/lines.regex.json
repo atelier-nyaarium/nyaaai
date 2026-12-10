@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.lines",
+	"name": "regex",
+	"input": {
+		"text": "alpha\nbravo\ncharlie\ndelta\necho",
+		"first": 1,
+		"start": 1,
+		"limit": 10,
+		"pattern": "^[bd]"
+	},
+	"expected": {
+		"text": "2\tbravo\n4\tdelta",
+		"shown": {
+			"from": 2,
+			"to": 4
+		},
+		"next": 6,
+		"matches": 2
+	}
+}

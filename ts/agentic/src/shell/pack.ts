@@ -51,7 +51,7 @@ import { declared } from "../tools/declare";
 import { PATH_REFUSALS, unresolvedRefusal } from "../tools/paths";
 import { rendered } from "../tools/render";
 import type { Declared, Invocation, Ran, Tool } from "../tools/tool";
-import { fittedRows, numberedText, pickedRows, plainText, type Row, shownSpan } from "./lines";
+import { type CursorRead, cursorRows, fittedRows, numberedText, plainText, type Row, shownSpan } from "./lines";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -106,7 +106,7 @@ export const SHELL_CAPS: Required<ShellCaps> = {
 	waitSeconds: 30,
 	maxWaitSeconds: 600,
 	writeWaitSeconds: 2,
-	lines: 2000,
+	lines: 500,
 };
 
 /** The same for every caps, so generated Rust can hold them. */
@@ -117,8 +117,7 @@ const FIELD_TEXTS = {
 	job: "Job id.",
 	offset: "First line, from 1.",
 	limit: "Line count.",
-	pattern: 'Case-sensitive substring, or a `/pattern/flags` regex with `mode: "regex"`.',
-	mode: "How `pattern` reads. Default `text`.",
+	pattern: "Regex, bare or `/pattern/flags`.",
 	text: "Text to send.",
 	end: "Ends its input.",
 } as const;
@@ -259,6 +258,13 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	const waiters = new Map<string, Set<() => void>>();
 	/** Ended jobs whose end a waiting call is to answer. */
 	const held = new Set<string>();
+	/** Next line to show, per job. */
+	const cursors = new Map<string, number>();
+	const cursorOf = (id: string): number => cursors.get(id) ?? 1;
+	/** A job whose record went keeps no cursor. */
+	const forgetCursors = (): void => {
+		for (const id of cursors.keys()) if (jobs.get(id) === undefined) cursors.delete(id);
+	};
 
 	/** `cwd` as a real folder in the root. */
 	const placed = async (raw: string | undefined): Promise<Placed> => {
@@ -351,26 +357,52 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		return seen === undefined ? {} : driftFields(seen);
 	};
 
-	/** A job's status with the last rows of `picked` that fit. */
-	const tailAnswer = (id: string, picked: (output: JobOutput) => Row[], drift: Drift, room: number | undefined) => {
+	/** Moves a cursor past the window, or past the last row kept when fitting cut it. */
+	const moved = (id: string, job: Job, output: JobOutput, page: CursorRead, kept: readonly Row[]): void => {
+		const last = kept[kept.length - 1];
+		let next = last !== undefined && kept.length < page.rows.length ? last.number + 1 : page.next;
+		// A last line with no line feed shows again next time.
+		if (job.state !== "ended") next = Math.min(next, nextLine(output));
+		cursors.set(id, next);
+	};
+
+	/** The window from a job's cursor. */
+	const unread =
+		(id: string) =>
+		(output: JobOutput): CursorRead => {
+			const first = output.droppedLines + 1;
+			const start = Math.max(cursorOf(id), first);
+			return cursorRows(output.text, first, start, caps.lines);
+		};
+
+	/** A job's status with the first rows of its unread window that fit. */
+	const unreadAnswer = (
+		id: string,
+		read: (output: JobOutput) => CursorRead,
+		drift: Drift,
+		room: number | undefined,
+	): Ran => {
 		const job = jobs.get(id);
 		const output = jobs.output(id);
 		if (job === undefined || output === undefined) return unknown(id);
+		const page = read(output);
 		const status = statusOf(job, scheduler.nowMs(), output);
 		const answer = (rows: readonly Row[]): Json => ({
 			...status,
 			output: plainText(rows),
-			shown: shownSpan(rows, output.lines + 1),
+			shown: shownSpan(rows, page.start),
 			...(output.droppedLines > 0 ? { dropped: output.droppedLines } : {}),
 			...drift,
 		});
-		const rows = fittedRows(picked(output), false, (kept) => fitsRoom(room, answer(kept)));
+		const rows = fittedRows(page.rows, true, (kept) => fitsRoom(room, answer(kept)));
+		moved(id, job, output, page, rows);
 		return { ok: true as const, value: answer(rows) };
 	};
 
 	const tools = [
 		tool(descriptors.run_command, async (input, call): Promise<Ran> => {
 			const { command, cwd, wait } = input as RunCommandInput;
+			forgetCursors();
 			const place = await placed(cwd);
 			if (!place.ok) return place;
 			const after = await began(call);
@@ -399,19 +431,14 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			// A cancelled command does not run on.
 			if (call.signal.aborted) void jobs.stop(id);
 			closed(id, call.signal);
-			return tailAnswer(
-				id,
-				(output) => pickedRows(output.text, output.droppedLines + 1, { limit: caps.lines }).rows,
-				drift,
-				call.room,
-			);
+			return unreadAnswer(id, unread(id), drift, call.room);
 		}),
 
 		tool(descriptors.read_job, async (input, call): Promise<Ran> => {
-			const { job: id, offset, limit, pattern, mode, wait } = input as ReadJobInput;
+			const { job: id, offset, limit: most, pattern, wait } = input as ReadJobInput;
 			const asked = owned(id, call);
 			if (asked === undefined) return unknown(id);
-			const finder = pattern === undefined ? undefined : lineFinder(pattern, mode ?? "text");
+			const finder = pattern === undefined ? undefined : lineFinder(pattern, "regex");
 			if (finder !== undefined && !finder.ok) return finder;
 			const seconds = waitOf(wait, 0);
 			if (seconds > 0 && asked.state !== "ended") {
@@ -422,21 +449,20 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const output = jobs.output(id);
 			if (job === undefined || output === undefined) return unknown(id);
 			const status = statusOf(job, scheduler.nowMs(), output);
-			const page = pickedRows(output.text, output.droppedLines + 1, {
-				...(offset === undefined ? {} : { offset }),
-				limit: limit ?? caps.lines,
-				...(finder === undefined ? {} : { find: finder.find }),
-				...(finder?.lineCap === undefined ? {} : { findCap: finder.lineCap }),
-			});
+			const first = output.droppedLines + 1;
+			const start = offset === undefined ? Math.max(cursorOf(id), first) : Math.max(offset, first);
+			const limit = most ?? caps.lines;
+			const page = cursorRows(output.text, first, start, limit, finder?.find, finder?.lineCap);
 			const answer = (rows: readonly Row[]): Json => ({
 				...status,
 				text: numberedText(rows),
-				shown: shownSpan(rows, offset ?? output.lines + 1),
+				shown: shownSpan(rows, page.start),
 				...(output.droppedLines > 0 ? { dropped: output.droppedLines } : {}),
 				...(page.matches === undefined ? {} : { matches: page.matches }),
 				...(page.scanIncomplete === true ? { scanIncomplete: true } : {}),
 			});
-			const rows = fittedRows(page.rows, offset !== undefined, (kept) => fitsRoom(call.room, answer(kept)));
+			const rows = fittedRows(page.rows, true, (kept) => fitsRoom(call.room, answer(kept)));
+			if (offset === undefined) moved(id, job, output, page, rows);
 			return { ok: true, value: answer(rows) };
 		}),
 
@@ -445,9 +471,6 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const asked = owned(id, call);
 			if (asked === undefined) return unknown(id);
 			if (asked.input !== "open") return { ok: false, error: SHELL_REFUSALS.inputClosed(id) };
-			const before = jobs.output(id);
-			if (before === undefined) return unknown(id);
-			const from = nextLine(before);
 			const after = await began(call);
 			if (text !== undefined && jobs.write(id, text) !== true)
 				return { ok: false, error: SHELL_REFUSALS.inputClosed(id) };
@@ -456,13 +479,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			if (seconds > 0) await waited(id, seconds, call.signal);
 			const drift = await drifted(after, call.signal);
 			closed(id, call.signal);
-			/** The last rows from the write on. */
-			const since = (output: JobOutput): Row[] =>
-				pickedRows(output.text, output.droppedLines + 1, {
-					offset: Math.max(from, output.lines + 1 - caps.lines),
-					limit: caps.lines,
-				}).rows;
-			return tailAnswer(id, since, drift, call.room);
+			return unreadAnswer(id, unread(id), drift, call.room);
 		}),
 
 		tool(descriptors.stop_job, async (input, call): Promise<Ran> => {

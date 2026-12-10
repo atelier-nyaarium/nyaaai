@@ -7521,6 +7521,7 @@ pub struct ShellJobCaps {
     pub running: Option<u64>,
     pub ended: Option<u64>,
     pub grace_ms: Option<u64>,
+    pub shutdown_grace_ms: Option<u64>,
 }
 
 impl Shape for ShellJobCaps {
@@ -7530,11 +7531,13 @@ impl Shape for ShellJobCaps {
         let running = shape::optional(object, "running", at, shape::natural)?;
         let ended = shape::optional(object, "ended", at, shape::natural)?;
         let grace_ms = shape::optional(object, "graceMs", at, shape::natural)?;
+        let shutdown_grace_ms = shape::optional(object, "shutdownGraceMs", at, shape::natural)?;
         Ok(Self {
             output_bytes,
             running,
             ended,
             grace_ms,
+            shutdown_grace_ms,
         })
     }
 
@@ -7551,6 +7554,9 @@ impl Shape for ShellJobCaps {
         }
         if let Some(held) = &self.grace_ms {
             object.insert("graceMs", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.shutdown_grace_ms {
+            object.insert("shutdownGraceMs", Value::Number(*held as f64));
         }
         Value::Object(object)
     }
@@ -7746,179 +7752,6 @@ impl Shape for ShellJob {
         object.insert("endedMs", Value::Number(self.ended_ms as f64));
         object.insert("lines", Value::Number(self.lines as f64));
         object.insert("end", self.end.encode());
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct LineRow {
-    pub number: i64,
-    pub text: String,
-}
-
-impl Shape for LineRow {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let number = shape::required(object, "number", at, shape::integer)?;
-        let text = shape::required(object, "text", at, shape::text)?;
-        Ok(Self { number, text })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("number", Value::Number(self.number as f64));
-        object.insert("text", Value::from(self.text.as_str()));
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellLineQuery {
-    pub offset: Option<u64>,
-    pub limit: u64,
-    pub pattern: Option<String>,
-    pub mode: Option<ShellLineQueryMode>,
-    pub room: Option<u64>,
-}
-
-impl Shape for ShellLineQuery {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let offset = shape::optional(object, "offset", at, |value, at| {
-            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
-        })?;
-        let limit = shape::required(object, "limit", at, |value, at| {
-            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
-        })?;
-        let pattern = shape::optional(object, "pattern", at, |value, at| {
-            shape::text_within(value, at, Some(1), None)
-        })?;
-        let mode = shape::optional(object, "mode", at, ShellLineQueryMode::decode_at)?;
-        let room = shape::optional(object, "room", at, shape::natural)?;
-        Ok(Self {
-            offset,
-            limit,
-            pattern,
-            mode,
-            room,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        if let Some(held) = &self.offset {
-            object.insert("offset", Value::Number(*held as f64));
-        }
-        object.insert("limit", Value::Number(self.limit as f64));
-        if let Some(held) = &self.pattern {
-            object.insert("pattern", Value::from(held.as_str()));
-        }
-        if let Some(held) = &self.mode {
-            object.insert("mode", held.encode());
-        }
-        if let Some(held) = &self.room {
-            object.insert("room", Value::Number(*held as f64));
-        }
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ShellLineQueryMode {
-    Text,
-    Regex,
-}
-
-impl ShellLineQueryMode {
-    pub const ALL: [Self; 2] = [Self::Text, Self::Regex];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Text => "text",
-            Self::Regex => "regex",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|held| held.as_str() == text)
-    }
-}
-
-impl Shape for ShellLineQueryMode {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        value
-            .as_str()
-            .and_then(Self::parse)
-            .ok_or_else(|| shape::refused(at, "not one of the values"))
-    }
-
-    fn encode(&self) -> Value {
-        Value::from(self.as_str())
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellLinePage {
-    pub rows: Vec<LineRow>,
-    pub shown: ShellLinePageShown,
-    pub matches: Option<u64>,
-    pub scan_incomplete: Option<()>,
-}
-
-impl Shape for ShellLinePage {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let rows = shape::required(object, "rows", at, |value, at| {
-            shape::list(value, at, LineRow::decode_at)
-        })?;
-        let shown = shape::required(object, "shown", at, ShellLinePageShown::decode_at)?;
-        let matches = shape::optional(object, "matches", at, shape::natural)?;
-        let scan_incomplete = shape::optional(object, "scanIncomplete", at, |value, at| {
-            shape::is_flag(value, at, true)
-        })?;
-        Ok(Self {
-            rows,
-            shown,
-            matches,
-            scan_incomplete,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert(
-            "rows",
-            Value::Array(self.rows.iter().map(|held| held.encode()).collect()),
-        );
-        object.insert("shown", self.shown.encode());
-        if let Some(held) = &self.matches {
-            object.insert("matches", Value::Number(*held as f64));
-        }
-        if self.scan_incomplete.is_some() {
-            object.insert("scanIncomplete", Value::Bool(true));
-        }
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellLinePageShown {
-    pub from: i64,
-    pub to: i64,
-}
-
-impl Shape for ShellLinePageShown {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let from = shape::required(object, "from", at, shape::integer)?;
-        let to = shape::required(object, "to", at, shape::integer)?;
-        Ok(Self { from, to })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("from", Value::Number(self.from as f64));
-        object.insert("to", Value::Number(self.to as f64));
         Value::Object(object)
     }
 }
@@ -8245,7 +8078,9 @@ impl Shape for ShellJobEndedResult {
 pub struct ShellLinesInput {
     pub text: String,
     pub first: u64,
-    pub queries: Vec<ShellLineQuery>,
+    pub start: u64,
+    pub limit: u64,
+    pub pattern: Option<String>,
 }
 
 impl Shape for ShellLinesInput {
@@ -8255,13 +8090,21 @@ impl Shape for ShellLinesInput {
         let first = shape::required(object, "first", at, |value, at| {
             shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
         })?;
-        let queries = shape::required(object, "queries", at, |value, at| {
-            shape::list(value, at, ShellLineQuery::decode_at)
+        let start = shape::required(object, "start", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let limit = shape::required(object, "limit", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let pattern = shape::optional(object, "pattern", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
         })?;
         Ok(Self {
             text,
             first,
-            queries,
+            start,
+            limit,
+            pattern,
         })
     }
 
@@ -8269,34 +8112,76 @@ impl Shape for ShellLinesInput {
         let mut object = Object::new();
         object.insert("text", Value::from(self.text.as_str()));
         object.insert("first", Value::Number(self.first as f64));
-        object.insert(
-            "queries",
-            Value::Array(self.queries.iter().map(|held| held.encode()).collect()),
-        );
+        object.insert("start", Value::Number(self.start as f64));
+        object.insert("limit", Value::Number(self.limit as f64));
+        if let Some(held) = &self.pattern {
+            object.insert("pattern", Value::from(held.as_str()));
+        }
         Value::Object(object)
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShellLinesResult {
-    pub pages: Vec<ShellLinePage>,
+    pub text: String,
+    pub shown: ShellLinesResultShown,
+    pub next: u64,
+    pub matches: Option<u64>,
+    pub scan_incomplete: Option<()>,
 }
 
 impl Shape for ShellLinesResult {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
-        let pages = shape::required(object, "pages", at, |value, at| {
-            shape::list(value, at, ShellLinePage::decode_at)
+        let text = shape::required(object, "text", at, shape::text)?;
+        let shown = shape::required(object, "shown", at, ShellLinesResultShown::decode_at)?;
+        let next = shape::required(object, "next", at, shape::natural)?;
+        let matches = shape::optional(object, "matches", at, shape::natural)?;
+        let scan_incomplete = shape::optional(object, "scanIncomplete", at, |value, at| {
+            shape::is_flag(value, at, true)
         })?;
-        Ok(Self { pages })
+        Ok(Self {
+            text,
+            shown,
+            next,
+            matches,
+            scan_incomplete,
+        })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
-        object.insert(
-            "pages",
-            Value::Array(self.pages.iter().map(|held| held.encode()).collect()),
-        );
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("shown", self.shown.encode());
+        object.insert("next", Value::Number(self.next as f64));
+        if let Some(held) = &self.matches {
+            object.insert("matches", Value::Number(*held as f64));
+        }
+        if self.scan_incomplete.is_some() {
+            object.insert("scanIncomplete", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLinesResultShown {
+    pub from: i64,
+    pub to: i64,
+}
+
+impl Shape for ShellLinesResultShown {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let from = shape::required(object, "from", at, shape::integer)?;
+        let to = shape::required(object, "to", at, shape::integer)?;
+        Ok(Self { from, to })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("from", Value::Number(self.from as f64));
+        object.insert("to", Value::Number(self.to as f64));
         Value::Object(object)
     }
 }
@@ -9189,6 +9074,7 @@ pub struct JobCaps {
     pub running: Option<u64>,
     pub ended: Option<u64>,
     pub grace_ms: Option<u64>,
+    pub shutdown_grace_ms: Option<u64>,
 }
 
 impl Shape for JobCaps {
@@ -9198,11 +9084,13 @@ impl Shape for JobCaps {
         let running = shape::optional(object, "running", at, shape::natural)?;
         let ended = shape::optional(object, "ended", at, shape::natural)?;
         let grace_ms = shape::optional(object, "graceMs", at, shape::natural)?;
+        let shutdown_grace_ms = shape::optional(object, "shutdownGraceMs", at, shape::natural)?;
         Ok(Self {
             output_bytes,
             running,
             ended,
             grace_ms,
+            shutdown_grace_ms,
         })
     }
 
@@ -9219,6 +9107,9 @@ impl Shape for JobCaps {
         }
         if let Some(held) = &self.grace_ms {
             object.insert("graceMs", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.shutdown_grace_ms {
+            object.insert("shutdownGraceMs", Value::Number(*held as f64));
         }
         Value::Object(object)
     }

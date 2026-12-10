@@ -213,9 +213,6 @@
 					"minLength": 1,
 					"maxLength": 2000
 				},
-				"mode": {
-					"$ref": "files.output.json#/$defs/GrepMode"
-				},
 				"wait": {
 					"type": "integer",
 					"minimum": 0,

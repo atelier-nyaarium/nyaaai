@@ -24,7 +24,10 @@ pub struct JobCaps {
     pub running: Option<usize>,
     /// Ended jobs kept per owner.
     pub ended: Option<usize>,
+    /// `stop`'s grace period.
     pub grace_ms: Option<u64>,
+    /// `stopWhere` and `dispose`'s grace period.
+    pub shutdown_grace_ms: Option<u64>,
 }
 
 /// Whose it is. The manager only compares these.
@@ -158,6 +161,7 @@ struct Caps {
     running: usize,
     ended: usize,
     grace: Duration,
+    shutdown_grace: Duration,
 }
 
 struct Held {
@@ -314,7 +318,8 @@ pub struct Jobs {
 pub const JOB_OUTPUT_BYTES: usize = 1024 * 1024;
 pub const JOB_RUNNING: usize = 8;
 pub const JOB_ENDED: usize = 32;
-pub const JOB_GRACE_MS: u64 = 5_000;
+pub const JOB_GRACE_MS: u64 = 30_000;
+pub const JOB_SHUTDOWN_GRACE_MS: u64 = 5_000;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -433,14 +438,14 @@ impl Inner {
     }
 
     /// Starts the stop on its own thread; the end comes through `settle`.
-    fn begin_stop(&self, held: &Arc<Held>) {
+    fn begin_stop(&self, held: &Arc<Held>, grace: Duration) {
         let mut job = lock(&held.job);
         if job.state != JobState::Running {
             return;
         }
         job.state = JobState::Stopping;
         drop(job);
-        let (stopped, grace) = (Arc::clone(held), self.caps.grace);
+        let stopped = Arc::clone(held);
         if start(move || {
             stop(&stopped.child, grace);
         })
@@ -459,6 +464,12 @@ impl Jobs {
             running: ports.caps.running.unwrap_or(JOB_RUNNING),
             ended: ports.caps.ended.unwrap_or(JOB_ENDED),
             grace: Duration::from_millis(ports.caps.grace_ms.unwrap_or(JOB_GRACE_MS)),
+            shutdown_grace: Duration::from_millis(
+                ports
+                    .caps
+                    .shutdown_grace_ms
+                    .unwrap_or(JOB_SHUTDOWN_GRACE_MS),
+            ),
         };
         Self {
             inner: Arc::new(Inner {
@@ -641,14 +652,14 @@ impl Jobs {
     /// Begins a stop and does not wait for the end.
     pub fn request_stop(&self, id: &str) {
         if let Some(held) = self.inner.find(id) {
-            self.inner.begin_stop(&held);
+            self.inner.begin_stop(&held, self.inner.caps.grace);
         }
     }
 
     /// `Term`, then `Kill` after the grace period. Blocks until it ended.
     pub fn stop(&self, id: &str) -> Option<Job> {
         let held = self.inner.find(id)?;
-        self.inner.begin_stop(&held);
+        self.inner.begin_stop(&held, self.inner.caps.grace);
         held.done.wait();
         Some(snapshot(&held))
     }
@@ -665,7 +676,7 @@ impl Jobs {
             })
             .collect();
         for held in &chosen {
-            self.inner.begin_stop(held);
+            self.inner.begin_stop(held, self.inner.caps.shutdown_grace);
         }
         chosen
             .iter()

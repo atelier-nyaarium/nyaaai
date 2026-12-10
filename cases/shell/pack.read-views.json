@@ -9,7 +9,8 @@
 			{
 				"tool": "run_command",
 				"input": {
-					"command": "i=0; while [ $i -lt 30 ]; do echo \"line $i\"; i=$((i+1)); done"
+					"command": "sleep 0.2; i=0; while [ $i -lt 30 ]; do echo \"line $i\"; i=$((i+1)); done",
+					"wait": 0
 				},
 				"caller": "case"
 			},
@@ -18,7 +19,8 @@
 				"input": {
 					"job": "case-1",
 					"offset": 5,
-					"limit": 3
+					"limit": 3,
+					"wait": 1
 				},
 				"caller": "case"
 			},
@@ -26,6 +28,7 @@
 				"tool": "read_job",
 				"input": {
 					"job": "case-1",
+					"offset": 1,
 					"pattern": "line 1"
 				},
 				"caller": "case"
@@ -34,8 +37,8 @@
 				"tool": "read_job",
 				"input": {
 					"job": "case-1",
-					"pattern": "^line 2[0-9]$",
-					"mode": "regex"
+					"offset": 1,
+					"pattern": "^line 2[0-9]$"
 				},
 				"caller": "case"
 			},
@@ -43,8 +46,8 @@
 				"tool": "read_job",
 				"input": {
 					"job": "case-1",
-					"pattern": "/[/",
-					"mode": "regex"
+					"offset": 1,
+					"pattern": "/[/"
 				},
 				"caller": "case"
 			},
@@ -56,6 +59,13 @@
 					"limit": 5
 				},
 				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1"
+				},
+				"caller": "case"
 			}
 		]
 	},
@@ -65,16 +75,15 @@
 				"status": "ok",
 				"value": {
 					"job": "case-1",
-					"state": "ended",
-					"end": "exited",
-					"code": 0,
+					"state": "running",
 					"seconds": 0,
-					"lines": 30,
-					"bytes": 230,
-					"output": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29",
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
 					"shown": {
 						"from": 1,
-						"to": 30
+						"to": 0
 					}
 				}
 			},
@@ -153,6 +162,23 @@
 					"shown": {
 						"from": 1000,
 						"to": 999
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 30,
+					"bytes": 230,
+					"text": "1\tline 0\n2\tline 1\n3\tline 2\n4\tline 3\n5\tline 4\n6\tline 5\n7\tline 6\n8\tline 7\n9\tline 8\n10\tline 9\n11\tline 10\n12\tline 11\n13\tline 12\n14\tline 13\n15\tline 14\n16\tline 15\n17\tline 16\n18\tline 17\n19\tline 18\n20\tline 19\n21\tline 20\n22\tline 21\n23\tline 22\n24\tline 23\n25\tline 24\n26\tline 25\n27\tline 26\n28\tline 27\n29\tline 28\n30\tline 29",
+					"shown": {
+						"from": 1,
+						"to": 30
 					}
 				}
 			}

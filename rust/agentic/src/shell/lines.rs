@@ -17,26 +17,22 @@ pub struct Row {
     pub text: String,
 }
 
-#[derive(Debug, Default, Clone, Copy)]
-pub struct LineQuery<'a> {
-    /// One-based. Absent: the last rows.
-    pub offset: Option<u64>,
-    pub limit: usize,
-    pub find: Option<&'a LineFinder>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LinePage {
-    pub rows: Vec<Row>,
-    /// Lines `find` matched from `offset` on.
-    pub matches: Option<u64>,
-    pub scan_incomplete: bool,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShownSpan {
     pub from: i64,
     pub to: i64,
+}
+
+/// One window read from a cursor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CursorRead {
+    pub rows: Vec<Row>,
+    /// The first line read.
+    pub start: u64,
+    /// The line after the last line read.
+    pub next: u64,
+    pub matches: Option<u64>,
+    pub scan_incomplete: bool,
 }
 
 ////////////////////////////////
@@ -76,37 +72,31 @@ fn cut_line(line: &str, at: usize) -> String {
 ////////////////////////////////
 //  Functions
 
-/// The rows a query picks. `text` starts at line `first`.
-pub fn picked_rows(text: &str, first: u64, query: &LineQuery<'_>) -> LinePage {
+/// One window from `start`; a finder hides the lines it misses.
+pub fn cursor_rows(
+    text: &str,
+    first: u64,
+    start: u64,
+    limit: usize,
+    find: Option<&LineFinder>,
+) -> CursorRead {
     let lines = lines_of(text);
-    let start = query
-        .offset
-        .map_or(0, |offset| offset.saturating_sub(first)) as usize;
-    let Some(finder) = query.find else {
-        let from = match query.offset {
-            None => lines.len().saturating_sub(query.limit),
-            Some(_) => start,
-        };
-        let mut rows = Vec::new();
-        for (at, line) in lines.iter().enumerate().skip(from) {
-            if rows.len() >= query.limit {
-                break;
-            }
-            rows.push(Row {
-                number: first + at as u64,
-                text: cut_line(line, 0),
-            });
-        }
-        return LinePage {
-            rows,
-            matches: None,
+    let from = start.saturating_sub(first) as usize;
+    if from >= lines.len() {
+        return CursorRead {
+            rows: Vec::new(),
+            start,
+            next: start,
+            matches: find.map(|_| 0),
             scan_incomplete: false,
         };
-    };
-    let find_cap = finder.line_cap();
-    let mut hits = Vec::new();
+    }
+    let end = (from + limit.max(1)).min(lines.len());
+    let find_cap = find.and_then(LineFinder::line_cap);
+    let mut rows = Vec::new();
+    let mut matches = find.map(|_| 0);
     let mut scan_incomplete = false;
-    for (at, line) in lines.iter().enumerate().skip(start) {
+    for (at, line) in lines.iter().enumerate().take(end).skip(from) {
         let searched = match find_cap {
             Some(cap) if text_length(line) > cap => slice_text(line, 0, cap),
             _ => line,
@@ -114,23 +104,23 @@ pub fn picked_rows(text: &str, first: u64, query: &LineQuery<'_>) -> LinePage {
         if text_length(searched) < text_length(line) {
             scan_incomplete = true;
         }
-        if let Some(found) = finder.find(searched) {
-            hits.push(Row {
-                number: first + at as u64,
-                text: cut_line(line, found),
-            });
+        let found = find.and_then(|finder| finder.find(searched));
+        if find.is_some() && found.is_none() {
+            continue;
+        }
+        rows.push(Row {
+            number: first + at as u64,
+            text: cut_line(line, found.unwrap_or(0)),
+        });
+        if let Some(count) = &mut matches {
+            *count += 1;
         }
     }
-    let rows = match query.offset {
-        None => {
-            let from = hits.len().saturating_sub(query.limit);
-            hits[from..].to_vec()
-        }
-        Some(_) => hits[..hits.len().min(query.limit)].to_vec(),
-    };
-    LinePage {
+    CursorRead {
         rows,
-        matches: Some(hits.len() as u64),
+        start,
+        next: first + end as u64,
+        matches,
         scan_incomplete,
     }
 }

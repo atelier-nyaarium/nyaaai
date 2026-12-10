@@ -4,9 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use nyaaai_agentic::files::grep::{LineFinder, line_finder};
-use nyaaai_agentic::shell::lines::{
-    LineQuery, Row, fitted_rows, numbered_text, picked_rows, shown_span,
-};
+use nyaaai_agentic::shell::lines::{cursor_rows, numbered_text, shown_span};
 use nyaaai_agentic::shell::pack::{
     ShellCaps, ShellPack, ShellPorts, input_closed, job_ended as reminder_of, shell_pack,
     too_many_jobs, uncontained, unknown_job,
@@ -15,7 +13,6 @@ use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::shapes::files::GrepMode;
 use nyaaai_contract::shapes::tool::ToolOutcome;
-use nyaaai_contract::text::text_length;
 use nyaaai_contract::time::{Clock, Scheduled, Scheduler, Slept, SteppedClock, SystemScheduler};
 use nyaaai_process::env::Env;
 use nyaaai_process::folder::{Folder, disk_folder};
@@ -120,6 +117,7 @@ fn job_caps(caps: Option<&ShellJobCaps>) -> JobCaps {
         running: caps.running.map(|held| held as usize),
         ended: caps.ended.map(|held| held as usize),
         grace_ms: caps.grace_ms,
+        shutdown_grace_ms: caps.shutdown_grace_ms,
     })
 }
 
@@ -148,20 +146,6 @@ fn job_of(job: ShellJob) -> Job {
         lines: job.lines,
         bytes: 0,
         output_ms: None,
-    }
-}
-
-fn grep_mode(mode: Option<ShellLineQueryMode>) -> GrepMode {
-    match mode {
-        Some(ShellLineQueryMode::Regex) => GrepMode::Regex,
-        _ => GrepMode::Text,
-    }
-}
-
-fn line_row(row: Row) -> LineRow {
-    LineRow {
-        number: row.number as i64,
-        text: row.text,
     }
 }
 
@@ -237,45 +221,33 @@ pub fn job_ended(input: ShellJobEndedInput) -> Outcome<ShellJobEndedResult> {
     })
 }
 
-/// `pickedRows`, then `fittedRows` on the numbered text.
+/// `cursorRows`: one window, numbered.
 pub fn lines(input: ShellLinesInput) -> Outcome<ShellLinesResult> {
-    let all = nyaaai_agentic::files::text::lines_of(&input.text).len() as u64;
-    let mut pages = Vec::new();
-    for query in &input.queries {
-        let finder: Option<LineFinder> = match &query.pattern {
-            None => None,
-            Some(pattern) => match line_finder(pattern, grep_mode(query.mode)) {
-                Ok(finder) => Some(finder),
-                Err(_) => return Err("bad pattern".to_owned()),
-            },
-        };
-        let held = picked_rows(
-            &input.text,
-            input.first,
-            &LineQuery {
-                offset: query.offset,
-                limit: query.limit as usize,
-                find: finder.as_ref(),
-            },
-        );
-        let mut fits = |rows: &[Row]| {
-            query
-                .room
-                .is_none_or(|room| text_length(&numbered_text(rows)) as u64 <= room)
-        };
-        let rows = fitted_rows(&held.rows, query.offset.is_some(), &mut fits);
-        let shown = shown_span(&rows, query.offset.unwrap_or(input.first + all));
-        pages.push(ShellLinePage {
-            rows: rows.into_iter().map(line_row).collect(),
-            shown: ShellLinePageShown {
-                from: shown.from,
-                to: shown.to,
-            },
-            matches: held.matches,
-            scan_incomplete: held.scan_incomplete.then_some(()),
-        });
-    }
-    Ok(ShellLinesResult { pages })
+    let finder: Option<LineFinder> = match &input.pattern {
+        None => None,
+        Some(pattern) => match line_finder(pattern, GrepMode::Regex) {
+            Ok(finder) => Some(finder),
+            Err(_) => return Err("bad pattern".to_owned()),
+        },
+    };
+    let page = cursor_rows(
+        &input.text,
+        input.first,
+        input.start,
+        input.limit as usize,
+        finder.as_ref(),
+    );
+    let shown = shown_span(&page.rows, page.start);
+    Ok(ShellLinesResult {
+        text: numbered_text(&page.rows),
+        shown: ShellLinesResultShown {
+            from: shown.from,
+            to: shown.to,
+        },
+        next: page.next,
+        matches: page.matches,
+        scan_incomplete: page.scan_incomplete.then_some(()),
+    })
 }
 
 /// The pack's listener, set once the pack stands.

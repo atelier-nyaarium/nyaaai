@@ -1,0 +1,214 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "cursor",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 0.3; echo one; echo two; sleep 1.2; echo three",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1",
+					"wait": 1
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1",
+					"wait": 10
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1",
+					"offset": 1
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1"
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 0.3; echo alpha; echo beta; echo gamma",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-2",
+					"wait": 10,
+					"pattern": "beta"
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-2"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 2,
+					"bytes": 8,
+					"text": "1\tone\n2\ttwo",
+					"shown": {
+						"from": 1,
+						"to": 2
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 3,
+					"bytes": 14,
+					"text": "3\tthree",
+					"shown": {
+						"from": 3,
+						"to": 3
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 3,
+					"bytes": 14,
+					"text": "1\tone\n2\ttwo\n3\tthree",
+					"shown": {
+						"from": 1,
+						"to": 3
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 3,
+					"bytes": 14,
+					"text": "",
+					"shown": {
+						"from": 4,
+						"to": 3
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 3,
+					"bytes": 17,
+					"text": "2\tbeta",
+					"shown": {
+						"from": 2,
+						"to": 2
+					},
+					"matches": 1
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 3,
+					"bytes": 17,
+					"text": "",
+					"shown": {
+						"from": 4,
+						"to": 3
+					}
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

@@ -6,21 +6,15 @@
 	"input": {
 		"text": "",
 		"first": 1,
-		"queries": [
-			{
-				"limit": 3
-			}
-		]
+		"start": 1,
+		"limit": 3
 	},
 	"expected": {
-		"pages": [
-			{
-				"rows": [],
-				"shown": {
-					"from": 1,
-					"to": 0
-				}
-			}
-		]
+		"text": "",
+		"shown": {
+			"from": 1,
+			"to": 0
+		},
+		"next": 1
 	}
 }

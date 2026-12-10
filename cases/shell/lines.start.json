@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.lines",
+	"name": "start",
+	"input": {
+		"text": "alpha\nbravo\ncharlie\ndelta\necho",
+		"first": 1,
+		"start": 2,
+		"limit": 2
+	},
+	"expected": {
+		"text": "2\tbravo\n3\tcharlie",
+		"shown": {
+			"from": 2,
+			"to": 3
+		},
+		"next": 4
+	}
+}

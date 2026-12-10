@@ -16,7 +16,10 @@ export interface JobCaps {
 	running?: number;
 	/** Ended jobs kept per owner. */
 	ended?: number;
+	/** `stop`'s grace period. */
 	graceMs?: number;
+	/** `stopWhere` and `dispose`'s grace period. */
+	shutdownGraceMs?: number;
 }
 
 /** Whose it is. The manager only compares these. */
@@ -136,7 +139,8 @@ export const JOB_CAPS: Required<JobCaps> = {
 	outputBytes: 1024 * 1024,
 	running: 8,
 	ended: 32,
-	graceMs: 5_000,
+	graceMs: 30_000,
+	shutdownGraceMs: 5_000,
 };
 
 ////////////////////////////////
@@ -173,6 +177,7 @@ export class Jobs {
 			running: caps?.running ?? JOB_CAPS.running,
 			ended: caps?.ended ?? JOB_CAPS.ended,
 			graceMs: caps?.graceMs ?? JOB_CAPS.graceMs,
+			shutdownGraceMs: caps?.shutdownGraceMs ?? JOB_CAPS.shutdownGraceMs,
 		};
 	}
 
@@ -335,11 +340,15 @@ export class Jobs {
 
 	/** `term`, then `kill` after the grace period. Answers once it ended. */
 	async stop(id: string): Promise<Job | undefined> {
+		return this.stopped(id, this.caps.graceMs);
+	}
+
+	private async stopped(id: string, graceMs: number): Promise<Job | undefined> {
 		const held = this.held.get(id);
 		if (held === undefined) return undefined;
 		if (held.job.state === "running") {
 			held.job.state = "stopping";
-			void stop(held.child, this.caps.graceMs);
+			void stop(held.child, graceMs);
 		}
 		await held.done;
 		return viewed(held);
@@ -349,7 +358,7 @@ export class Jobs {
 		const ids = [...this.held.values()]
 			.filter((held) => held.job.state !== "ended" && match(viewed(held)))
 			.map(({ job }) => job.id);
-		const stopped = await Promise.all(ids.map((id) => this.stop(id)));
+		const stopped = await Promise.all(ids.map((id) => this.stopped(id, this.caps.shutdownGraceMs)));
 		return stopped.filter((job) => job !== undefined);
 	}
 

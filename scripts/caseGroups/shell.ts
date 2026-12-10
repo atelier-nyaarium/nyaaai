@@ -1,8 +1,7 @@
 import { chmodSync } from "node:fs";
 import path from "node:path";
 import { lineFinder } from "@nyaaai/agentic/files/grep";
-import { linesOf } from "@nyaaai/agentic/files/text";
-import { fittedRows, numberedText, pickedRows, shownSpan } from "@nyaaai/agentic/shell/lines";
+import { cursorRows, numberedText, shownSpan } from "@nyaaai/agentic/shell/lines";
 import { jobEnded, SHELL_REFUSALS, type ShellPack, shellPack } from "@nyaaai/agentic/shell/pack";
 import { z } from "@nyaaai/contract/shape";
 import { Reminder } from "@nyaaai/contract/shapes/reminder";
@@ -35,6 +34,7 @@ const ShellJobCaps = z.object({
 	running: z.int().min(0).exactOptional(),
 	ended: z.int().min(0).exactOptional(),
 	graceMs: z.int().min(0).exactOptional(),
+	shutdownGraceMs: z.int().min(0).exactOptional(),
 });
 
 const ShellJobEnd = z.union([
@@ -53,23 +53,6 @@ const ShellJob = z.object({
 	endedMs: z.int(),
 	lines: z.int().min(0),
 	end: ShellJobEnd,
-});
-
-const LineRow = z.object({ number: z.int(), text: z.string() });
-
-const ShellLineQuery = z.object({
-	offset: z.int().min(1).exactOptional(),
-	limit: z.int().min(1),
-	pattern: z.string().min(1).exactOptional(),
-	mode: z.enum(["text", "regex"]).exactOptional(),
-	room: z.int().min(0).exactOptional(),
-});
-
-const ShellLinePage = z.object({
-	rows: z.array(LineRow),
-	shown: z.object({ from: z.int(), to: z.int() }),
-	matches: z.int().min(0).exactOptional(),
-	scanIncomplete: z.literal(true).exactOptional(),
 });
 
 const ShellRefusalSlots = z.object({ job: z.string(), count: z.int().min(0) });
@@ -126,9 +109,6 @@ function reminderOf(job: z.infer<typeof ShellJob>): Reminder {
 	return jobEnded(held);
 }
 
-/** Numbered text, as the pack measures it. */
-const numberedLength = (rows: readonly { number: number; text: string }[]): number => numberedText(rows).length;
-
 ////////////////////////////////
 //  Group
 
@@ -140,9 +120,6 @@ export const shell = caseGroup("shell", {
 		ShellJobEnd,
 		ShellReminder,
 		ShellJob,
-		LineRow,
-		ShellLineQuery,
-		ShellLinePage,
 		ShellCall,
 	},
 	kinds: {
@@ -202,37 +179,40 @@ export const shell = caseGroup("shell", {
 			reminders: input.jobs.map(reminderOf),
 		})),
 
-		/** `pickedRows`, then `fittedRows` on the numbered text. */
+		/** `cursorRows`: one window, numbered. */
 		lines: kind(
 			z.object({
 				text: z.string(),
 				first: z.int().min(1),
-				queries: z.array(ShellLineQuery),
+				start: z.int().min(1),
+				limit: z.int().min(1),
+				pattern: z.string().min(1).exactOptional(),
 			}),
-			z.object({ pages: z.array(ShellLinePage) }),
+			z.object({
+				text: z.string(),
+				shown: z.object({ from: z.int(), to: z.int() }),
+				next: z.int().min(0),
+				matches: z.int().min(0).exactOptional(),
+				scanIncomplete: z.literal(true).exactOptional(),
+			}),
 			(input) => {
-				const all = linesOf(input.text).length;
-				const pages = input.queries.map((query) => {
-					const finder =
-						query.pattern === undefined ? undefined : lineFinder(query.pattern, query.mode ?? "text");
-					if (finder !== undefined && !finder.ok) throw new Error("bad pattern");
-					const page = pickedRows(input.text, input.first, {
-						...(query.offset === undefined ? {} : { offset: query.offset }),
-						limit: query.limit,
-						...(finder === undefined ? {} : { find: finder.find }),
-						...(finder?.lineCap === undefined ? {} : { findCap: finder.lineCap }),
-					});
-					const fits = (rows: readonly { number: number; text: string }[]): boolean =>
-						query.room === undefined || numberedLength(rows) <= query.room;
-					const rows = fittedRows(page.rows, query.offset !== undefined, fits);
-					return {
-						rows,
-						shown: shownSpan(rows, query.offset ?? input.first + all),
-						...(page.matches === undefined ? {} : { matches: page.matches }),
-						...(page.scanIncomplete === true ? { scanIncomplete: true as const } : {}),
-					};
-				});
-				return { pages };
+				const finder = input.pattern === undefined ? undefined : lineFinder(input.pattern, "regex");
+				if (finder !== undefined && !finder.ok) throw new Error("bad pattern");
+				const page = cursorRows(
+					input.text,
+					input.first,
+					input.start,
+					input.limit,
+					finder?.find,
+					finder?.lineCap,
+				);
+				return {
+					text: numberedText(page.rows),
+					shown: shownSpan(page.rows, page.start),
+					next: page.next,
+					...(page.matches === undefined ? {} : { matches: page.matches }),
+					...(page.scanIncomplete === true ? { scanIncomplete: true as const } : {}),
+				};
 			},
 		),
 

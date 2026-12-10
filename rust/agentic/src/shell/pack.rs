@@ -28,7 +28,7 @@ use nyaaai_process::spawn::Stdin;
 use nyaaai_process::threads::lock;
 
 use super::lines::{
-    LineQuery, Row, fitted_rows, numbered_text, picked_rows, plain_text, shown_span,
+    CursorRead, Row, cursor_rows, fitted_rows, numbered_text, plain_text, shown_span,
 };
 use super::listings;
 use crate::files::grep::{LineFinder, line_finder};
@@ -192,6 +192,8 @@ struct Pack<C> {
     caps: Caps,
     descriptors: ShellDescriptors,
     waits: Mutex<Waits>,
+    /// Next line to show, per job.
+    cursors: Mutex<BTreeMap<String, u64>>,
     /// The folder's root.
     root: String,
     /// A folder in the root starts with it.
@@ -204,7 +206,7 @@ struct Pack<C> {
 pub const SHELL_WAIT_SECONDS: u64 = 30;
 pub const SHELL_MAX_WAIT_SECONDS: u64 = 600;
 pub const SHELL_WRITE_WAIT_SECONDS: u64 = 2;
-pub const SHELL_LINES: u64 = 2000;
+pub const SHELL_LINES: u64 = 500;
 
 const RUNS_ALONE: Traits = Traits {
     read_only: false,
@@ -525,6 +527,45 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         asked.unwrap_or(most).min(self.caps.max_wait_seconds)
     }
 
+    fn cursor_of(&self, id: &str) -> u64 {
+        lock(&self.cursors).get(id).copied().unwrap_or(1)
+    }
+
+    /// The window from a job's cursor.
+    fn unread<'a>(&'a self, id: &'a str) -> impl Fn(&JobOutput) -> CursorRead + 'a {
+        move |output| {
+            let first = output.dropped_lines + 1;
+            let start = self.cursor_of(id).max(first);
+            cursor_rows(&output.text, first, start, self.caps.lines, None)
+        }
+    }
+
+    /// A job whose record went keeps no cursor.
+    fn forget_cursors(&self) {
+        let mut cursors = lock(&self.cursors);
+        cursors.retain(|id, _| self.ports.jobs.get(id).is_some());
+    }
+
+    /// Past the window, or past the last row kept when fitting cut it.
+    fn move_cursor(
+        &self,
+        id: &str,
+        job: &Job,
+        output: &JobOutput,
+        page: &CursorRead,
+        kept: &[Row],
+    ) {
+        let mut next = match kept.last() {
+            Some(row) if kept.len() < page.rows.len() => row.number + 1,
+            _ => page.next,
+        };
+        // A last line with no line feed shows again next time.
+        if job.state != JobState::Ended {
+            next = next.min(next_line(output));
+        }
+        lock(&self.cursors).insert(id.to_owned(), next);
+    }
+
     /// Counted until dropped, a dropped call included.
     fn waiting<'a>(&'a self, id: &'a str) -> Waiting<'a> {
         let mut waits = lock(&self.waits);
@@ -602,11 +643,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// A job's status with the last rows of `picked` that fit.
-    fn tail_answer(
+    /// A job's status with the first rows of its unread window that fit.
+    fn unread_answer(
         &self,
         id: &str,
-        picked: impl Fn(&JobOutput) -> Vec<Row>,
+        read: impl Fn(&JobOutput) -> CursorRead,
         drift: Drift,
         room: Option<u64>,
     ) -> Ran {
@@ -614,6 +655,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         else {
             return unknown(id);
         };
+        let page = read(&output);
         let status = status_of(&job, self.now_ms(), Some((output.lines, output.bytes)));
         let value = |rows: &[Row]| {
             RunCommandOutput {
@@ -627,16 +669,15 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 lines: status.lines,
                 bytes: status.bytes,
                 output: plain_text(rows),
-                shown: shown_lines(shown_span(rows, output.lines + 1)),
+                shown: shown_lines(shown_span(rows, page.start)),
                 dropped: (output.dropped_lines > 0).then_some(output.dropped_lines),
                 changed: drift.changed(),
                 status: drift.unread(),
             }
             .encode()
         };
-        let rows = fitted_rows(&picked(&output), false, &mut |kept| {
-            fits_room(room, &value(kept))
-        });
+        let rows = fitted_rows(&page.rows, true, &mut |kept| fits_room(room, &value(kept)));
+        self.move_cursor(id, &job, &output, &page, &rows);
         answered(value(&rows))
     }
 
@@ -645,6 +686,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         input: RunCommandInput,
         call: &Invocation<C>,
     ) -> Result<Ran, Thrown> {
+        self.forget_cursors();
         let place = match self.placed(input.cwd.as_deref()) {
             Ok(folder) => folder,
             Err(error) => return Ok(refused(error)),
@@ -686,22 +728,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
         let drift = self.drifted(after, &call.cancel).await;
         open.close(&call.cancel)?;
-        Ok(self.tail_answer(
-            &id,
-            |output| {
-                picked_rows(
-                    &output.text,
-                    output.dropped_lines + 1,
-                    &LineQuery {
-                        limit: self.caps.lines,
-                        ..LineQuery::default()
-                    },
-                )
-                .rows
-            },
-            drift,
-            call.room,
-        ))
+        Ok(self.unread_answer(&id, self.unread(&id), drift, call.room))
     }
 
     async fn read_job(&self, input: ReadJobInput, call: &Invocation<C>) -> Result<Ran, Thrown> {
@@ -710,7 +737,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         };
         let finder: Option<LineFinder> = match &input.pattern {
             None => None,
-            Some(pattern) => match line_finder(pattern, input.mode.unwrap_or(GrepMode::Text)) {
+            Some(pattern) => match line_finder(pattern, GrepMode::Regex) {
                 Ok(finder) => Some(finder),
                 Err(error) => return Ok(refused(error)),
             },
@@ -728,17 +755,13 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             return Ok(unknown(&input.job));
         };
         let status = status_of(&job, self.now_ms(), Some((output.lines, output.bytes)));
+        let first = output.dropped_lines + 1;
+        let start = match input.offset {
+            Some(offset) => offset.max(first),
+            None => self.cursor_of(&input.job).max(first),
+        };
         let limit = input.limit.unwrap_or(self.caps.lines as u64) as usize;
-        let page = picked_rows(
-            &output.text,
-            output.dropped_lines + 1,
-            &LineQuery {
-                offset: input.offset,
-                limit,
-                find: finder.as_ref(),
-            },
-        );
-        let shown_at = input.offset.unwrap_or(output.lines + 1);
+        let page = cursor_rows(&output.text, first, start, limit, finder.as_ref());
         let value = |rows: &[Row]| {
             ReadJobOutput {
                 job: status.job.clone(),
@@ -751,16 +774,19 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 lines: status.lines,
                 bytes: status.bytes,
                 text: numbered_text(rows),
-                shown: shown_lines(shown_span(rows, shown_at)),
+                shown: shown_lines(shown_span(rows, page.start)),
                 dropped: (output.dropped_lines > 0).then_some(output.dropped_lines),
                 matches: page.matches,
                 scan_incomplete: page.scan_incomplete.then_some(()),
             }
             .encode()
         };
-        let rows = fitted_rows(&page.rows, input.offset.is_some(), &mut |kept| {
+        let rows = fitted_rows(&page.rows, true, &mut |kept| {
             fits_room(call.room, &value(kept))
         });
+        if input.offset.is_none() {
+            self.move_cursor(&input.job, &job, &output, &page, &rows);
+        }
         Ok(answered(value(&rows)))
     }
 
@@ -771,10 +797,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         if asked.input != Some(InputState::Open) {
             return Ok(refused(input_closed(&input.job)));
         }
-        let Some(before) = self.ports.jobs.output(&input.job) else {
-            return Ok(unknown(&input.job));
-        };
-        let from = next_line(&before);
         let after = self.began(call).await?;
         if let Some(text) = &input.text
             && self.ports.jobs.write(&input.job, text) != Some(true)
@@ -791,25 +813,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
         let drift = self.drifted(after, &call.cancel).await;
         open.close(&call.cancel)?;
-        Ok(self.tail_answer(
-            &input.job,
-            |output| {
-                picked_rows(
-                    &output.text,
-                    output.dropped_lines + 1,
-                    &LineQuery {
-                        offset: Some(
-                            from.max((output.lines + 1).saturating_sub(self.caps.lines as u64)),
-                        ),
-                        limit: self.caps.lines,
-                        find: None,
-                    },
-                )
-                .rows
-            },
-            drift,
-            call.room,
-        ))
+        Ok(self.unread_answer(&input.job, self.unread(&input.job), drift, call.room))
     }
 
     async fn stop_job(&self, input: StopJobInput, call: &Invocation<C>) -> Result<Ran, Thrown> {
@@ -886,6 +890,7 @@ pub fn shell_pack<C: Clone + Send + Sync + 'static>(ports: ShellPorts<C>) -> She
         caps,
         descriptors,
         waits: Mutex::new(Waits::default()),
+        cursors: Mutex::new(BTreeMap::new()),
         root,
         under,
     });

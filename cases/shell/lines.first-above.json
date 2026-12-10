@@ -6,46 +6,15 @@
 	"input": {
 		"text": "one\ntwo\nthree",
 		"first": 10,
-		"queries": [
-			{
-				"limit": 2
-			},
-			{
-				"offset": 12,
-				"limit": 2
-			}
-		]
+		"start": 11,
+		"limit": 2
 	},
 	"expected": {
-		"pages": [
-			{
-				"rows": [
-					{
-						"number": 11,
-						"text": "two"
-					},
-					{
-						"number": 12,
-						"text": "three"
-					}
-				],
-				"shown": {
-					"from": 11,
-					"to": 12
-				}
-			},
-			{
-				"rows": [
-					{
-						"number": 12,
-						"text": "three"
-					}
-				],
-				"shown": {
-					"from": 12,
-					"to": 12
-				}
-			}
-		]
+		"text": "11\ttwo\n12\tthree",
+		"shown": {
+			"from": 11,
+			"to": 12
+		},
+		"next": 13
 	}
 }

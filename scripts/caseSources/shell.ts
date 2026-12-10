@@ -2,6 +2,8 @@
 
 import type { CaseSource } from "../caseAdapter";
 
+const SHORT = "alpha\nbravo\ncharlie\ndelta\necho";
+
 const LINES = 'i=0; while [ $i -lt 60 ]; do echo "line $i"; i=$((i+1)); done';
 
 const MANY = 'i=0; while [ $i -lt 1000 ]; do echo "line $i"; i=$((i+1)); done';
@@ -88,42 +90,55 @@ export const shellCases: CaseSource[] = [
 	},
 	{
 		kind: "shell.lines",
-		name: "short",
-		input: {
-			text: "alpha\nbravo\ncharlie\ndelta\necho",
-			first: 1,
-			queries: [
-				{ limit: 2 },
-				{ offset: 2, limit: 2 },
-				{ limit: 1 },
-				{ pattern: "e", limit: 10 },
-				{ pattern: "^[bd]", mode: "regex", limit: 10 },
-				{ limit: 5, room: 20 },
-				{ offset: 10, limit: 2 },
-			],
-		},
+		name: "start",
+		input: { text: SHORT, first: 1, start: 2, limit: 2 },
+	},
+	{
+		kind: "shell.lines",
+		name: "limit",
+		input: { text: SHORT, first: 1, start: 1, limit: 1 },
+	},
+	{
+		kind: "shell.lines",
+		name: "pattern",
+		input: { text: SHORT, first: 1, start: 1, limit: 10, pattern: "e" },
+	},
+	{
+		kind: "shell.lines",
+		name: "regex",
+		input: { text: SHORT, first: 1, start: 1, limit: 10, pattern: "^[bd]" },
+	},
+	{
+		kind: "shell.lines",
+		name: "pattern-window",
+		input: { text: SHORT, first: 1, start: 1, limit: 2, pattern: "e" },
+	},
+	{
+		kind: "shell.lines",
+		name: "past-end",
+		input: { text: SHORT, first: 1, start: 10, limit: 2 },
 	},
 	{
 		kind: "shell.lines",
 		name: "long",
-		input: { text: LONG, first: 1, queries: [{ limit: 1 }, { limit: 1, room: 100 }] },
+		input: { text: LONG, first: 1, start: 1, limit: 1 },
 	},
 	{
 		kind: "shell.lines",
 		name: "wide-hit",
-		input: { text: WIDE, first: 1, queries: [{ limit: 1, pattern: "needle" }] },
+		input: { text: WIDE, first: 1, start: 1, limit: 1, pattern: "needle" },
 	},
 	{
 		kind: "shell.lines",
 		name: "surrogate",
-		input: { text: PAIRED, first: 1, queries: [{ limit: 1, pattern: "needle" }] },
+		input: { text: PAIRED, first: 1, start: 1, limit: 1, pattern: "needle" },
 	},
 	{
 		kind: "shell.lines",
 		name: "first-above",
-		input: { text: "one\ntwo\nthree", first: 10, queries: [{ limit: 2 }, { offset: 12, limit: 2 }] },
+		input: { text: "one\ntwo\nthree", first: 10, start: 11, limit: 2 },
 	},
-	{ kind: "shell.lines", name: "empty", input: { text: "", first: 1, queries: [{ limit: 3 }] } },
+	{ kind: "shell.lines", name: "empty", input: { text: "", first: 1, start: 1, limit: 3 } },
 	{
 		kind: "shell.pack",
 		name: "exit-code",
@@ -158,12 +173,30 @@ export const shellCases: CaseSource[] = [
 		input: {
 			tree: [],
 			calls: [
-				start(READ),
-				read("case-1", { offset: 5, limit: 3 }),
-				read("case-1", { pattern: "line 1" }),
-				read("case-1", { pattern: "^line 2[0-9]$", mode: "regex" }),
-				read("case-1", { pattern: "/[/", mode: "regex" }),
+				start(`sleep 0.2; ${READ}`, "case", 0),
+				read("case-1", { offset: 5, limit: 3, wait: 1 }),
+				read("case-1", { offset: 1, pattern: "line 1" }),
+				read("case-1", { offset: 1, pattern: "^line 2[0-9]$" }),
+				read("case-1", { offset: 1, pattern: "/[/" }),
 				read("case-1", { offset: 1000, limit: 5 }),
+				read("case-1"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
+		name: "cursor",
+		input: {
+			tree: [],
+			calls: [
+				start("sleep 0.3; echo one; echo two; sleep 1.2; echo three", "case", 0),
+				read("case-1", { wait: 1 }),
+				read("case-1", { wait: 10 }),
+				read("case-1", { offset: 1 }),
+				read("case-1"),
+				start("sleep 0.3; echo alpha; echo beta; echo gamma", "case", 0),
+				read("case-2", { wait: 10, pattern: "beta" }),
+				read("case-2"),
 			],
 		},
 	},
@@ -214,7 +247,10 @@ export const shellCases: CaseSource[] = [
 		input: {
 			tree: [],
 			jobCaps: { outputBytes: 4096 },
-			calls: [start("printf '%06000d' 0; printf '\\n'; echo after"), read("case-1")],
+			calls: [
+				start("sleep 0.2; printf '%06000d' 0; printf '\\n'; echo after", "case", 0),
+				read("case-1", { wait: 10 }),
+			],
 		},
 	},
 	{
