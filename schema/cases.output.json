@@ -4405,6 +4405,683 @@
 			],
 			"additionalProperties": false
 		},
+		"SpawnStop": {
+			"type": "object",
+			"properties": {
+				"afterMs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"graceMs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"afterMs",
+				"graceMs"
+			],
+			"additionalProperties": false
+		},
+		"SpawnExit": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"code": {
+							"anyOf": [
+								{
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								},
+								{
+									"type": "null"
+								}
+							]
+						},
+						"signal": {
+							"anyOf": [
+								{
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								},
+								{
+									"type": "null"
+								}
+							]
+						}
+					},
+					"required": [
+						"code",
+						"signal"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"unstarted": {
+							"type": "string",
+							"enum": [
+								"failed",
+								"uncontained"
+							]
+						}
+					},
+					"required": [
+						"unstarted"
+					],
+					"additionalProperties": false
+				}
+			]
+		},
+		"SpawnRunInput": {
+			"type": "object",
+			"properties": {
+				"command": {
+					"type": "string"
+				},
+				"program": {
+					"type": "string"
+				},
+				"stdin": {
+					"type": "string"
+				},
+				"lifeline": {
+					"type": "boolean"
+				},
+				"stop": {
+					"$ref": "#/$defs/SpawnStop"
+				}
+			},
+			"required": [
+				"command",
+				"lifeline"
+			],
+			"additionalProperties": false
+		},
+		"SpawnRunResult": {
+			"type": "object",
+			"properties": {
+				"exit": {
+					"$ref": "#/$defs/SpawnExit"
+				},
+				"out": {
+					"type": "string"
+				},
+				"err": {
+					"type": "string"
+				},
+				"leftAlive": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"exit",
+				"out",
+				"err"
+			],
+			"additionalProperties": false
+		},
+		"JobCaps": {
+			"type": "object",
+			"properties": {
+				"outputBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"running": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"ended": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"graceMs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"additionalProperties": false
+		},
+		"JobEndView": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "exited"
+						},
+						"code": {
+							"anyOf": [
+								{
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								},
+								{
+									"type": "null"
+								}
+							]
+						}
+					},
+					"required": [
+						"how",
+						"code"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "signaled"
+						},
+						"signal": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"how",
+						"signal"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "stopped"
+						}
+					},
+					"required": [
+						"how"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "lost"
+						}
+					},
+					"required": [
+						"how"
+					],
+					"additionalProperties": false
+				}
+			]
+		},
+		"JobView": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"owner": {
+					"type": "string"
+				},
+				"command": {
+					"type": "string"
+				},
+				"folder": {
+					"type": "string"
+				},
+				"marker": {
+					"type": "string"
+				},
+				"state": {
+					"type": "string",
+					"enum": [
+						"running",
+						"stopping",
+						"ended"
+					]
+				},
+				"end": {
+					"$ref": "#/$defs/JobEndView"
+				},
+				"startedMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"endedMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"id",
+				"owner",
+				"command",
+				"folder",
+				"marker",
+				"state",
+				"startedMs"
+			],
+			"additionalProperties": false
+		},
+		"JobReadView": {
+			"type": "object",
+			"properties": {
+				"parts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"stream": {
+								"type": "string",
+								"enum": [
+									"out",
+									"err"
+								]
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"stream",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				},
+				"next": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"dropped": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"start": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"end": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"parts",
+				"next",
+				"dropped",
+				"start",
+				"end"
+			],
+			"additionalProperties": false
+		},
+		"JobRefusal": {
+			"type": "string",
+			"enum": [
+				"tooMany",
+				"launchFailed",
+				"uncontained",
+				"closed",
+				"journalFailed"
+			]
+		},
+		"JobStep": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"start": {
+							"type": "object",
+							"properties": {
+								"owner": {
+									"type": "string"
+								},
+								"command": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"owner",
+								"command"
+							],
+							"additionalProperties": false
+						}
+					},
+					"required": [
+						"start"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"wait": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"wait"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"read": {
+							"type": "string"
+						},
+						"cursor": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"max": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"read",
+						"cursor",
+						"max"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"stop": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"stop"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"stopWhere": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"stopWhere"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"list": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"list"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"get": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"get"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"dispose": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"dispose"
+					],
+					"additionalProperties": false
+				}
+			]
+		},
+		"JobOutcome": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"started": {
+							"anyOf": [
+								{
+									"$ref": "#/$defs/JobView"
+								},
+								{
+									"type": "object",
+									"properties": {
+										"refused": {
+											"$ref": "#/$defs/JobRefusal"
+										}
+									},
+									"required": [
+										"refused"
+									],
+									"additionalProperties": false
+								}
+							]
+						}
+					},
+					"required": [
+						"started"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"waited": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"waited"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"read": {
+							"anyOf": [
+								{
+									"$ref": "#/$defs/JobReadView"
+								},
+								{
+									"type": "string",
+									"const": "unknown"
+								}
+							]
+						}
+					},
+					"required": [
+						"read"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"stopped": {
+							"anyOf": [
+								{
+									"$ref": "#/$defs/JobView"
+								},
+								{
+									"type": "string",
+									"const": "unknown"
+								}
+							]
+						}
+					},
+					"required": [
+						"stopped"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"stopWhere": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/JobView"
+							}
+						}
+					},
+					"required": [
+						"stopWhere"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"list": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/JobView"
+							}
+						}
+					},
+					"required": [
+						"list"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"get": {
+							"anyOf": [
+								{
+									"$ref": "#/$defs/JobView"
+								},
+								{
+									"type": "string",
+									"const": "unknown"
+								}
+							]
+						}
+					},
+					"required": [
+						"get"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"disposed": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"disposed"
+					],
+					"additionalProperties": false
+				}
+			]
+		},
+		"JobsRunInput": {
+			"type": "object",
+			"properties": {
+				"caps": {
+					"$ref": "#/$defs/JobCaps"
+				},
+				"journalFails": {
+					"type": "boolean"
+				},
+				"steps": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/JobStep"
+					}
+				}
+			},
+			"required": [
+				"steps"
+			],
+			"additionalProperties": false
+		},
+		"JobsRunResult": {
+			"type": "object",
+			"properties": {
+				"steps": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/JobOutcome"
+					}
+				},
+				"journal": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"ended": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"end": {
+								"$ref": "#/$defs/JobEndView"
+							}
+						},
+						"required": [
+							"id",
+							"end"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"steps",
+				"journal",
+				"ended"
+			],
+			"additionalProperties": false
+		},
 		"ClaudeVersionInInput": {
 			"type": "object",
 			"properties": {

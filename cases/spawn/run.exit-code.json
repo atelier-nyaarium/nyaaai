@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spawn.run",
+	"name": "exit-code",
+	"input": {
+		"command": "echo out; echo err >&2; exit 3",
+		"lifeline": false
+	},
+	"expected": {
+		"exit": {
+			"code": 3,
+			"signal": null
+		},
+		"out": "out\n",
+		"err": "err\n"
+	}
+}

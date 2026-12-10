@@ -1,0 +1,170 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "jobs.run",
+	"name": "running-cap",
+	"input": {
+		"caps": {
+			"running": 2
+		},
+		"steps": [
+			{
+				"start": {
+					"owner": "a",
+					"command": "sleep 30"
+				}
+			},
+			{
+				"start": {
+					"owner": "a",
+					"command": "sleep 30"
+				}
+			},
+			{
+				"start": {
+					"owner": "a",
+					"command": "sleep 30"
+				}
+			},
+			{
+				"start": {
+					"owner": "b",
+					"command": "sleep 30"
+				}
+			},
+			{
+				"stop": "case-1"
+			},
+			{
+				"stop": "case-2"
+			},
+			{
+				"stop": "case-3"
+			},
+			{
+				"dispose": true
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"started": {
+					"id": "case-1",
+					"owner": "a",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m1",
+					"state": "running",
+					"startedMs": 1794535200000
+				}
+			},
+			{
+				"started": {
+					"id": "case-2",
+					"owner": "a",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m2",
+					"state": "running",
+					"startedMs": 1794535201000
+				}
+			},
+			{
+				"started": {
+					"refused": "tooMany"
+				}
+			},
+			{
+				"started": {
+					"id": "case-3",
+					"owner": "b",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m3",
+					"state": "running",
+					"startedMs": 1794535202000
+				}
+			},
+			{
+				"stopped": {
+					"id": "case-1",
+					"owner": "a",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m1",
+					"state": "ended",
+					"end": {
+						"how": "stopped"
+					},
+					"startedMs": 1794535200000,
+					"endedMs": 1794535203000
+				}
+			},
+			{
+				"stopped": {
+					"id": "case-2",
+					"owner": "a",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m2",
+					"state": "ended",
+					"end": {
+						"how": "stopped"
+					},
+					"startedMs": 1794535201000,
+					"endedMs": 1794535204000
+				}
+			},
+			{
+				"stopped": {
+					"id": "case-3",
+					"owner": "b",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m3",
+					"state": "ended",
+					"end": {
+						"how": "stopped"
+					},
+					"startedMs": 1794535202000,
+					"endedMs": 1794535205000
+				}
+			},
+			{
+				"disposed": true
+			}
+		],
+		"journal": [
+			"reserve m1",
+			"bind m1",
+			"reserve m2",
+			"bind m2",
+			"reserve m3",
+			"bind m3",
+			"retire m1",
+			"retire m2",
+			"retire m3"
+		],
+		"ended": [
+			{
+				"id": "case-1",
+				"end": {
+					"how": "stopped"
+				}
+			},
+			{
+				"id": "case-2",
+				"end": {
+					"how": "stopped"
+				}
+			},
+			{
+				"id": "case-3",
+				"end": {
+					"how": "stopped"
+				}
+			}
+		]
+	}
+}

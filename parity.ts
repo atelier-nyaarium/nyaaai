@@ -49,6 +49,7 @@ import { gate } from "./scripts/caseGroups/gate";
 import { handoff } from "./scripts/caseGroups/handoff";
 import { headers } from "./scripts/caseGroups/headers";
 import { health } from "./scripts/caseGroups/health";
+import { jobs } from "./scripts/caseGroups/jobs";
 import { js } from "./scripts/caseGroups/js";
 import { json } from "./scripts/caseGroups/json";
 import { keyReader } from "./scripts/caseGroups/keyReader";
@@ -77,6 +78,7 @@ import { sessionFile } from "./scripts/caseGroups/sessionFile";
 import { sessions } from "./scripts/caseGroups/sessions";
 import { shape } from "./scripts/caseGroups/shape";
 import { shell } from "./scripts/caseGroups/shell";
+import { spawn } from "./scripts/caseGroups/spawn";
 import { spool } from "./scripts/caseGroups/spool";
 import { sse } from "./scripts/caseGroups/sse";
 import { stats } from "./scripts/caseGroups/stats";
@@ -277,6 +279,8 @@ export default project({
 		shell,
 		env,
 		spool,
+		spawn,
+		jobs,
 		claude,
 		testkit,
 		noticeText,

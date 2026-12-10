@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spawn.run",
+	"name": "stop-kill",
+	"input": {
+		"command": "trap '' TERM; sleep 30",
+		"lifeline": false,
+		"stop": {
+			"afterMs": 100,
+			"graceMs": 200
+		}
+	},
+	"expected": {
+		"exit": {
+			"code": null,
+			"signal": 9
+		},
+		"out": "",
+		"err": ""
+	}
+}

@@ -1,0 +1,155 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "jobs.run",
+	"name": "ended-cap",
+	"input": {
+		"caps": {
+			"ended": 2
+		},
+		"steps": [
+			{
+				"start": {
+					"owner": "a",
+					"command": "echo one"
+				}
+			},
+			{
+				"wait": "case-1"
+			},
+			{
+				"start": {
+					"owner": "a",
+					"command": "echo two"
+				}
+			},
+			{
+				"wait": "case-2"
+			},
+			{
+				"start": {
+					"owner": "a",
+					"command": "echo three"
+				}
+			},
+			{
+				"wait": "case-3"
+			},
+			{
+				"list": "a"
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"started": {
+					"id": "case-1",
+					"owner": "a",
+					"command": "echo one",
+					"folder": "$TMP",
+					"marker": "m1",
+					"state": "running",
+					"startedMs": 1794535200000
+				}
+			},
+			{
+				"waited": "case-1"
+			},
+			{
+				"started": {
+					"id": "case-2",
+					"owner": "a",
+					"command": "echo two",
+					"folder": "$TMP",
+					"marker": "m2",
+					"state": "running",
+					"startedMs": 1794535202000
+				}
+			},
+			{
+				"waited": "case-2"
+			},
+			{
+				"started": {
+					"id": "case-3",
+					"owner": "a",
+					"command": "echo three",
+					"folder": "$TMP",
+					"marker": "m3",
+					"state": "running",
+					"startedMs": 1794535204000
+				}
+			},
+			{
+				"waited": "case-3"
+			},
+			{
+				"list": [
+					{
+						"id": "case-2",
+						"owner": "a",
+						"command": "echo two",
+						"folder": "$TMP",
+						"marker": "m2",
+						"state": "ended",
+						"end": {
+							"how": "exited",
+							"code": 0
+						},
+						"startedMs": 1794535202000,
+						"endedMs": 1794535203000
+					},
+					{
+						"id": "case-3",
+						"owner": "a",
+						"command": "echo three",
+						"folder": "$TMP",
+						"marker": "m3",
+						"state": "ended",
+						"end": {
+							"how": "exited",
+							"code": 0
+						},
+						"startedMs": 1794535204000,
+						"endedMs": 1794535205000
+					}
+				]
+			}
+		],
+		"journal": [
+			"reserve m1",
+			"bind m1",
+			"retire m1",
+			"reserve m2",
+			"bind m2",
+			"retire m2",
+			"reserve m3",
+			"bind m3",
+			"retire m3"
+		],
+		"ended": [
+			{
+				"id": "case-1",
+				"end": {
+					"how": "exited",
+					"code": 0
+				}
+			},
+			{
+				"id": "case-2",
+				"end": {
+					"how": "exited",
+					"code": 0
+				}
+			},
+			{
+				"id": "case-3",
+				"end": {
+					"how": "exited",
+					"code": 0
+				}
+			}
+		]
+	}
+}

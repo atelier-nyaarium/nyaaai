@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spawn.run",
+	"name": "background-child",
+	"input": {
+		"command": "sleep 30 & echo $!",
+		"lifeline": false
+	},
+	"expected": {
+		"exit": {
+			"code": 0,
+			"signal": null
+		},
+		"out": "<pid>\n",
+		"err": "",
+		"leftAlive": false
+	}
+}

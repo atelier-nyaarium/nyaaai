@@ -7881,6 +7881,1309 @@ impl Shape for SpoolRunResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct SpawnStop {
+    pub after_ms: u64,
+    pub grace_ms: u64,
+}
+
+impl Shape for SpawnStop {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let after_ms = shape::required(object, "afterMs", at, shape::natural)?;
+        let grace_ms = shape::required(object, "graceMs", at, shape::natural)?;
+        Ok(Self { after_ms, grace_ms })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("afterMs", Value::Number(self.after_ms as f64));
+        object.insert("graceMs", Value::Number(self.grace_ms as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SpawnExit {
+    Object1(SpawnExitObject1),
+    Object2(SpawnExitObject2),
+}
+
+impl Shape for SpawnExit {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SpawnExitObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = SpawnExitObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpawnExitObject1 {
+    pub code: Option<i64>,
+    pub signal: Option<i64>,
+}
+
+impl Shape for SpawnExitObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let code = shape::required(object, "code", at, |value, at| {
+            shape::nullable(value, at, shape::integer)
+        })?;
+        let signal = shape::required(object, "signal", at, |value, at| {
+            shape::nullable(value, at, shape::integer)
+        })?;
+        Ok(Self { code, signal })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "code",
+            self.code
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held as f64)),
+        );
+        object.insert(
+            "signal",
+            self.signal
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held as f64)),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpawnExitObject2 {
+    pub unstarted: SpawnExitObject2Unstarted,
+}
+
+impl Shape for SpawnExitObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let unstarted = shape::required(
+            object,
+            "unstarted",
+            at,
+            SpawnExitObject2Unstarted::decode_at,
+        )?;
+        Ok(Self { unstarted })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("unstarted", self.unstarted.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SpawnExitObject2Unstarted {
+    Failed,
+    Uncontained,
+}
+
+impl SpawnExitObject2Unstarted {
+    pub const ALL: [Self; 2] = [Self::Failed, Self::Uncontained];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Failed => "failed",
+            Self::Uncontained => "uncontained",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SpawnExitObject2Unstarted {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpawnRunInput {
+    pub command: String,
+    pub program: Option<String>,
+    pub stdin: Option<String>,
+    pub lifeline: bool,
+    pub stop: Option<SpawnStop>,
+}
+
+impl Shape for SpawnRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let command = shape::required(object, "command", at, shape::text)?;
+        let program = shape::optional(object, "program", at, shape::text)?;
+        let stdin = shape::optional(object, "stdin", at, shape::text)?;
+        let lifeline = shape::required(object, "lifeline", at, shape::flag)?;
+        let stop = shape::optional(object, "stop", at, SpawnStop::decode_at)?;
+        Ok(Self {
+            command,
+            program,
+            stdin,
+            lifeline,
+            stop,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("command", Value::from(self.command.as_str()));
+        if let Some(held) = &self.program {
+            object.insert("program", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.stdin {
+            object.insert("stdin", Value::from(held.as_str()));
+        }
+        object.insert("lifeline", Value::Bool(self.lifeline));
+        if let Some(held) = &self.stop {
+            object.insert("stop", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpawnRunResult {
+    pub exit: SpawnExit,
+    pub out: String,
+    pub err: String,
+    pub left_alive: Option<bool>,
+}
+
+impl Shape for SpawnRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let exit = shape::required(object, "exit", at, SpawnExit::decode_at)?;
+        let out = shape::required(object, "out", at, shape::text)?;
+        let err = shape::required(object, "err", at, shape::text)?;
+        let left_alive = shape::optional(object, "leftAlive", at, shape::flag)?;
+        Ok(Self {
+            exit,
+            out,
+            err,
+            left_alive,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("exit", self.exit.encode());
+        object.insert("out", Value::from(self.out.as_str()));
+        object.insert("err", Value::from(self.err.as_str()));
+        if let Some(held) = &self.left_alive {
+            object.insert("leftAlive", Value::Bool(*held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobCaps {
+    pub output_bytes: Option<u64>,
+    pub running: Option<u64>,
+    pub ended: Option<u64>,
+    pub grace_ms: Option<u64>,
+}
+
+impl Shape for JobCaps {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let output_bytes = shape::optional(object, "outputBytes", at, shape::natural)?;
+        let running = shape::optional(object, "running", at, shape::natural)?;
+        let ended = shape::optional(object, "ended", at, shape::natural)?;
+        let grace_ms = shape::optional(object, "graceMs", at, shape::natural)?;
+        Ok(Self {
+            output_bytes,
+            running,
+            ended,
+            grace_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.output_bytes {
+            object.insert("outputBytes", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.running {
+            object.insert("running", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.ended {
+            object.insert("ended", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.grace_ms {
+            object.insert("graceMs", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobEndView {
+    Object1(JobEndViewObject1),
+    Object2(JobEndViewObject2),
+    Object3(JobEndViewObject3),
+    Object4(JobEndViewObject4),
+}
+
+impl Shape for JobEndView {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JobEndViewObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = JobEndViewObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        if let Ok(held) = JobEndViewObject3::decode_at(value, at) {
+            return Ok(Self::Object3(held));
+        }
+        if let Ok(held) = JobEndViewObject4::decode_at(value, at) {
+            return Ok(Self::Object4(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+            Self::Object3(held) => held.encode(),
+            Self::Object4(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobEndViewObject1 {
+    pub code: Option<i64>,
+}
+
+impl Shape for JobEndViewObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "exited")
+        })?;
+        let code = shape::required(object, "code", at, |value, at| {
+            shape::nullable(value, at, shape::integer)
+        })?;
+        Ok(Self { code })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("exited"));
+        object.insert(
+            "code",
+            self.code
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held as f64)),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobEndViewObject2 {
+    pub signal: i64,
+}
+
+impl Shape for JobEndViewObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "signaled")
+        })?;
+        let signal = shape::required(object, "signal", at, shape::integer)?;
+        Ok(Self { signal })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("signaled"));
+        object.insert("signal", Value::Number(self.signal as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobEndViewObject3 {}
+
+impl Shape for JobEndViewObject3 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "stopped")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("stopped"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobEndViewObject4 {}
+
+impl Shape for JobEndViewObject4 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "lost")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("lost"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobView {
+    pub id: String,
+    pub owner: String,
+    pub command: String,
+    pub folder: String,
+    pub marker: String,
+    pub state: JobViewState,
+    pub end: Option<JobEndView>,
+    pub started_ms: i64,
+    pub ended_ms: Option<i64>,
+}
+
+impl Shape for JobView {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let owner = shape::required(object, "owner", at, shape::text)?;
+        let command = shape::required(object, "command", at, shape::text)?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        let marker = shape::required(object, "marker", at, shape::text)?;
+        let state = shape::required(object, "state", at, JobViewState::decode_at)?;
+        let end = shape::optional(object, "end", at, JobEndView::decode_at)?;
+        let started_ms = shape::required(object, "startedMs", at, shape::integer)?;
+        let ended_ms = shape::optional(object, "endedMs", at, shape::integer)?;
+        Ok(Self {
+            id,
+            owner,
+            command,
+            folder,
+            marker,
+            state,
+            end,
+            started_ms,
+            ended_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("owner", Value::from(self.owner.as_str()));
+        object.insert("command", Value::from(self.command.as_str()));
+        object.insert("folder", Value::from(self.folder.as_str()));
+        object.insert("marker", Value::from(self.marker.as_str()));
+        object.insert("state", self.state.encode());
+        if let Some(held) = &self.end {
+            object.insert("end", held.encode());
+        }
+        object.insert("startedMs", Value::Number(self.started_ms as f64));
+        if let Some(held) = &self.ended_ms {
+            object.insert("endedMs", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JobViewState {
+    Running,
+    Stopping,
+    Ended,
+}
+
+impl JobViewState {
+    pub const ALL: [Self; 3] = [Self::Running, Self::Stopping, Self::Ended];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Stopping => "stopping",
+            Self::Ended => "ended",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for JobViewState {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobReadView {
+    pub parts: Vec<JobReadViewPartsItem>,
+    pub next: u64,
+    pub dropped: u64,
+    pub start: u64,
+    pub end: u64,
+}
+
+impl Shape for JobReadView {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let parts = shape::required(object, "parts", at, |value, at| {
+            shape::list(value, at, JobReadViewPartsItem::decode_at)
+        })?;
+        let next = shape::required(object, "next", at, shape::natural)?;
+        let dropped = shape::required(object, "dropped", at, shape::natural)?;
+        let start = shape::required(object, "start", at, shape::natural)?;
+        let end = shape::required(object, "end", at, shape::natural)?;
+        Ok(Self {
+            parts,
+            next,
+            dropped,
+            start,
+            end,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "parts",
+            Value::Array(self.parts.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("next", Value::Number(self.next as f64));
+        object.insert("dropped", Value::Number(self.dropped as f64));
+        object.insert("start", Value::Number(self.start as f64));
+        object.insert("end", Value::Number(self.end as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobReadViewPartsItem {
+    pub stream: JobReadViewPartsItemStream,
+    pub text: String,
+}
+
+impl Shape for JobReadViewPartsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let stream = shape::required(object, "stream", at, JobReadViewPartsItemStream::decode_at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { stream, text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("stream", self.stream.encode());
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JobReadViewPartsItemStream {
+    Out,
+    Err,
+}
+
+impl JobReadViewPartsItemStream {
+    pub const ALL: [Self; 2] = [Self::Out, Self::Err];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Out => "out",
+            Self::Err => "err",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for JobReadViewPartsItemStream {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JobRefusal {
+    TooMany,
+    LaunchFailed,
+    Uncontained,
+    Closed,
+    JournalFailed,
+}
+
+impl JobRefusal {
+    pub const ALL: [Self; 5] = [
+        Self::TooMany,
+        Self::LaunchFailed,
+        Self::Uncontained,
+        Self::Closed,
+        Self::JournalFailed,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::TooMany => "tooMany",
+            Self::LaunchFailed => "launchFailed",
+            Self::Uncontained => "uncontained",
+            Self::Closed => "closed",
+            Self::JournalFailed => "journalFailed",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for JobRefusal {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobStep {
+    Object1(JobStepObject1),
+    Object2(JobStepObject2),
+    Object3(JobStepObject3),
+    Object4(JobStepObject4),
+    Object5(JobStepObject5),
+    Object6(JobStepObject6),
+    Object7(JobStepObject7),
+    Object8(JobStepObject8),
+}
+
+impl Shape for JobStep {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JobStepObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = JobStepObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        if let Ok(held) = JobStepObject3::decode_at(value, at) {
+            return Ok(Self::Object3(held));
+        }
+        if let Ok(held) = JobStepObject4::decode_at(value, at) {
+            return Ok(Self::Object4(held));
+        }
+        if let Ok(held) = JobStepObject5::decode_at(value, at) {
+            return Ok(Self::Object5(held));
+        }
+        if let Ok(held) = JobStepObject6::decode_at(value, at) {
+            return Ok(Self::Object6(held));
+        }
+        if let Ok(held) = JobStepObject7::decode_at(value, at) {
+            return Ok(Self::Object7(held));
+        }
+        if let Ok(held) = JobStepObject8::decode_at(value, at) {
+            return Ok(Self::Object8(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+            Self::Object3(held) => held.encode(),
+            Self::Object4(held) => held.encode(),
+            Self::Object5(held) => held.encode(),
+            Self::Object6(held) => held.encode(),
+            Self::Object7(held) => held.encode(),
+            Self::Object8(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject1 {
+    pub start: JobStepObject1Start,
+}
+
+impl Shape for JobStepObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let start = shape::required(object, "start", at, JobStepObject1Start::decode_at)?;
+        Ok(Self { start })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("start", self.start.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject2 {
+    pub wait: String,
+}
+
+impl Shape for JobStepObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let wait = shape::required(object, "wait", at, shape::text)?;
+        Ok(Self { wait })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("wait", Value::from(self.wait.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject3 {
+    pub read: String,
+    pub cursor: u64,
+    pub max: u64,
+}
+
+impl Shape for JobStepObject3 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let read = shape::required(object, "read", at, shape::text)?;
+        let cursor = shape::required(object, "cursor", at, shape::natural)?;
+        let max = shape::required(object, "max", at, shape::natural)?;
+        Ok(Self { read, cursor, max })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("read", Value::from(self.read.as_str()));
+        object.insert("cursor", Value::Number(self.cursor as f64));
+        object.insert("max", Value::Number(self.max as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject4 {
+    pub stop: String,
+}
+
+impl Shape for JobStepObject4 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let stop = shape::required(object, "stop", at, shape::text)?;
+        Ok(Self { stop })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("stop", Value::from(self.stop.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject5 {
+    pub stop_where: String,
+}
+
+impl Shape for JobStepObject5 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let stop_where = shape::required(object, "stopWhere", at, shape::text)?;
+        Ok(Self { stop_where })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("stopWhere", Value::from(self.stop_where.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject6 {
+    pub list: String,
+}
+
+impl Shape for JobStepObject6 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let list = shape::required(object, "list", at, shape::text)?;
+        Ok(Self { list })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("list", Value::from(self.list.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject7 {
+    pub get: String,
+}
+
+impl Shape for JobStepObject7 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let get = shape::required(object, "get", at, shape::text)?;
+        Ok(Self { get })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("get", Value::from(self.get.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject8 {}
+
+impl Shape for JobStepObject8 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "dispose", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("dispose", Value::Bool(true));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobStepObject1Start {
+    pub owner: String,
+    pub command: String,
+}
+
+impl Shape for JobStepObject1Start {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let owner = shape::required(object, "owner", at, shape::text)?;
+        let command = shape::required(object, "command", at, shape::text)?;
+        Ok(Self { owner, command })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("owner", Value::from(self.owner.as_str()));
+        object.insert("command", Value::from(self.command.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobOutcome {
+    Object1(JobOutcomeObject1),
+    Object2(JobOutcomeObject2),
+    Object3(JobOutcomeObject3),
+    Object4(JobOutcomeObject4),
+    Object5(JobOutcomeObject5),
+    Object6(JobOutcomeObject6),
+    Object7(JobOutcomeObject7),
+    Object8(JobOutcomeObject8),
+}
+
+impl Shape for JobOutcome {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JobOutcomeObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = JobOutcomeObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        if let Ok(held) = JobOutcomeObject3::decode_at(value, at) {
+            return Ok(Self::Object3(held));
+        }
+        if let Ok(held) = JobOutcomeObject4::decode_at(value, at) {
+            return Ok(Self::Object4(held));
+        }
+        if let Ok(held) = JobOutcomeObject5::decode_at(value, at) {
+            return Ok(Self::Object5(held));
+        }
+        if let Ok(held) = JobOutcomeObject6::decode_at(value, at) {
+            return Ok(Self::Object6(held));
+        }
+        if let Ok(held) = JobOutcomeObject7::decode_at(value, at) {
+            return Ok(Self::Object7(held));
+        }
+        if let Ok(held) = JobOutcomeObject8::decode_at(value, at) {
+            return Ok(Self::Object8(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+            Self::Object3(held) => held.encode(),
+            Self::Object4(held) => held.encode(),
+            Self::Object5(held) => held.encode(),
+            Self::Object6(held) => held.encode(),
+            Self::Object7(held) => held.encode(),
+            Self::Object8(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject1 {
+    pub started: JobOutcomeObject1Started,
+}
+
+impl Shape for JobOutcomeObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let started = shape::required(object, "started", at, JobOutcomeObject1Started::decode_at)?;
+        Ok(Self { started })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("started", self.started.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject2 {
+    pub waited: String,
+}
+
+impl Shape for JobOutcomeObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let waited = shape::required(object, "waited", at, shape::text)?;
+        Ok(Self { waited })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("waited", Value::from(self.waited.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject3 {
+    pub read: JobOutcomeObject3Read,
+}
+
+impl Shape for JobOutcomeObject3 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let read = shape::required(object, "read", at, JobOutcomeObject3Read::decode_at)?;
+        Ok(Self { read })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("read", self.read.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject4 {
+    pub stopped: JobOutcomeObject4Stopped,
+}
+
+impl Shape for JobOutcomeObject4 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let stopped = shape::required(object, "stopped", at, JobOutcomeObject4Stopped::decode_at)?;
+        Ok(Self { stopped })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("stopped", self.stopped.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject5 {
+    pub stop_where: Vec<JobView>,
+}
+
+impl Shape for JobOutcomeObject5 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let stop_where = shape::required(object, "stopWhere", at, |value, at| {
+            shape::list(value, at, JobView::decode_at)
+        })?;
+        Ok(Self { stop_where })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "stopWhere",
+            Value::Array(self.stop_where.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject6 {
+    pub list: Vec<JobView>,
+}
+
+impl Shape for JobOutcomeObject6 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let list = shape::required(object, "list", at, |value, at| {
+            shape::list(value, at, JobView::decode_at)
+        })?;
+        Ok(Self { list })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "list",
+            Value::Array(self.list.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject7 {
+    pub get: JobOutcomeObject7Get,
+}
+
+impl Shape for JobOutcomeObject7 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let get = shape::required(object, "get", at, JobOutcomeObject7Get::decode_at)?;
+        Ok(Self { get })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("get", self.get.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject8 {}
+
+impl Shape for JobOutcomeObject8 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "disposed", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("disposed", Value::Bool(true));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobOutcomeObject1Started {
+    JobView(JobView),
+    Object(JobOutcomeObject1StartedObject),
+}
+
+impl Shape for JobOutcomeObject1Started {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JobView::decode_at(value, at) {
+            return Ok(Self::JobView(held));
+        }
+        if let Ok(held) = JobOutcomeObject1StartedObject::decode_at(value, at) {
+            return Ok(Self::Object(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::JobView(held) => held.encode(),
+            Self::Object(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobOutcomeObject3Read {
+    JobReadView(JobReadView),
+    Unknown,
+}
+
+impl Shape for JobOutcomeObject3Read {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JobReadView::decode_at(value, at) {
+            return Ok(Self::JobReadView(held));
+        }
+        if shape::is_text(value, at, "unknown").is_ok() {
+            return Ok(Self::Unknown);
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::JobReadView(held) => held.encode(),
+            Self::Unknown => Value::from("unknown"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobOutcomeObject4Stopped {
+    JobView(JobView),
+    Unknown,
+}
+
+impl Shape for JobOutcomeObject4Stopped {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JobView::decode_at(value, at) {
+            return Ok(Self::JobView(held));
+        }
+        if shape::is_text(value, at, "unknown").is_ok() {
+            return Ok(Self::Unknown);
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::JobView(held) => held.encode(),
+            Self::Unknown => Value::from("unknown"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobOutcomeObject7Get {
+    JobView(JobView),
+    Unknown,
+}
+
+impl Shape for JobOutcomeObject7Get {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JobView::decode_at(value, at) {
+            return Ok(Self::JobView(held));
+        }
+        if shape::is_text(value, at, "unknown").is_ok() {
+            return Ok(Self::Unknown);
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::JobView(held) => held.encode(),
+            Self::Unknown => Value::from("unknown"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobOutcomeObject1StartedObject {
+    pub refused: JobRefusal,
+}
+
+impl Shape for JobOutcomeObject1StartedObject {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let refused = shape::required(object, "refused", at, JobRefusal::decode_at)?;
+        Ok(Self { refused })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("refused", self.refused.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobsRunInput {
+    pub caps: Option<JobCaps>,
+    pub journal_fails: Option<bool>,
+    pub steps: Vec<JobStep>,
+}
+
+impl Shape for JobsRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let caps = shape::optional(object, "caps", at, JobCaps::decode_at)?;
+        let journal_fails = shape::optional(object, "journalFails", at, shape::flag)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list_within(value, at, Some(1), None, JobStep::decode_at)
+        })?;
+        Ok(Self {
+            caps,
+            journal_fails,
+            steps,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.caps {
+            object.insert("caps", held.encode());
+        }
+        if let Some(held) = &self.journal_fails {
+            object.insert("journalFails", Value::Bool(*held));
+        }
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobsRunResult {
+    pub steps: Vec<JobOutcome>,
+    pub journal: Vec<String>,
+    pub ended: Vec<JobsRunResultEndedItem>,
+}
+
+impl Shape for JobsRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(value, at, JobOutcome::decode_at)
+        })?;
+        let journal = shape::required(object, "journal", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let ended = shape::required(object, "ended", at, |value, at| {
+            shape::list(value, at, JobsRunResultEndedItem::decode_at)
+        })?;
+        Ok(Self {
+            steps,
+            journal,
+            ended,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "journal",
+            Value::Array(
+                self.journal
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "ended",
+            Value::Array(self.ended.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobsRunResultEndedItem {
+    pub id: String,
+    pub end: JobEndView,
+}
+
+impl Shape for JobsRunResultEndedItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let end = shape::required(object, "end", at, JobEndView::decode_at)?;
+        Ok(Self { id, end })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("end", self.end.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ClaudeVersionInInput {
     pub texts: Vec<String>,
 }

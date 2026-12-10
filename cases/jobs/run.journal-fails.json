@@ -1,0 +1,36 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "jobs.run",
+	"name": "journal-fails",
+	"input": {
+		"journalFails": true,
+		"steps": [
+			{
+				"start": {
+					"owner": "a",
+					"command": "echo hi"
+				}
+			},
+			{
+				"dispose": true
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"started": {
+					"refused": "journalFailed"
+				}
+			},
+			{
+				"disposed": true
+			}
+		],
+		"journal": [
+			"reserve failed"
+		],
+		"ended": []
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spawn.run",
+	"name": "stop-term",
+	"input": {
+		"command": "sleep 30",
+		"lifeline": false,
+		"stop": {
+			"afterMs": 100,
+			"graceMs": 500
+		}
+	},
+	"expected": {
+		"exit": {
+			"code": null,
+			"signal": 15
+		},
+		"out": "",
+		"err": ""
+	}
+}

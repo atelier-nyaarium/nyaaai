@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spawn.run",
+	"name": "stdin",
+	"input": {
+		"command": "cat",
+		"stdin": "café 🙂\n",
+		"lifeline": false
+	},
+	"expected": {
+		"exit": {
+			"code": 0,
+			"signal": null
+		},
+		"out": "café 🙂\n",
+		"err": ""
+	}
+}

@@ -1,0 +1,141 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "jobs.run",
+	"name": "stopWhere-dispose",
+	"input": {
+		"steps": [
+			{
+				"start": {
+					"owner": "a",
+					"command": "sleep 30"
+				}
+			},
+			{
+				"start": {
+					"owner": "b",
+					"command": "sleep 30"
+				}
+			},
+			{
+				"stopWhere": "a"
+			},
+			{
+				"list": "a"
+			},
+			{
+				"get": "case-2"
+			},
+			{
+				"dispose": true
+			},
+			{
+				"start": {
+					"owner": "a",
+					"command": "echo hi"
+				}
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"started": {
+					"id": "case-1",
+					"owner": "a",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m1",
+					"state": "running",
+					"startedMs": 1794535200000
+				}
+			},
+			{
+				"started": {
+					"id": "case-2",
+					"owner": "b",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m2",
+					"state": "running",
+					"startedMs": 1794535201000
+				}
+			},
+			{
+				"stopWhere": [
+					{
+						"id": "case-1",
+						"owner": "a",
+						"command": "sleep 30",
+						"folder": "$TMP",
+						"marker": "m1",
+						"state": "ended",
+						"end": {
+							"how": "stopped"
+						},
+						"startedMs": 1794535200000,
+						"endedMs": 1794535202000
+					}
+				]
+			},
+			{
+				"list": [
+					{
+						"id": "case-1",
+						"owner": "a",
+						"command": "sleep 30",
+						"folder": "$TMP",
+						"marker": "m1",
+						"state": "ended",
+						"end": {
+							"how": "stopped"
+						},
+						"startedMs": 1794535200000,
+						"endedMs": 1794535202000
+					}
+				]
+			},
+			{
+				"get": {
+					"id": "case-2",
+					"owner": "b",
+					"command": "sleep 30",
+					"folder": "$TMP",
+					"marker": "m2",
+					"state": "running",
+					"startedMs": 1794535201000
+				}
+			},
+			{
+				"disposed": true
+			},
+			{
+				"started": {
+					"refused": "closed"
+				}
+			}
+		],
+		"journal": [
+			"reserve m1",
+			"bind m1",
+			"reserve m2",
+			"bind m2",
+			"retire m1",
+			"retire m2"
+		],
+		"ended": [
+			{
+				"id": "case-1",
+				"end": {
+					"how": "stopped"
+				}
+			},
+			{
+				"id": "case-2",
+				"end": {
+					"how": "stopped"
+				}
+			}
+		]
+	}
+}

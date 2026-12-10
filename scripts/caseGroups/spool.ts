@@ -3,7 +3,7 @@ import { Spool } from "@nyaaai/process/spool";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { spoolCases } from "../caseSources/spool";
 
-///////////////////////////////
+////////////////////////////////
 //  Shapes
 
 const SpoolStream = z.enum(["out", "err"]);
@@ -27,7 +27,7 @@ const SpoolEntry = z.object({
 	end: z.int().min(0),
 });
 
-///////////////////////////////
+////////////////////////////////
 //  Group
 
 export const spool = caseGroup("spool", {

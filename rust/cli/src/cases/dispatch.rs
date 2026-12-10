@@ -331,6 +331,14 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "spool.run" => {
             run::<shapes::SpoolRunInput, shapes::SpoolRunResult>(input, super::spool::run)
         }
+        "spawn.run" => run_with::<shapes::SpawnRunInput, shapes::SpawnRunResult>(
+            input,
+            root,
+            super::spawn::run,
+        ),
+        "jobs.run" => {
+            run_with::<shapes::JobsRunInput, shapes::JobsRunResult>(input, root, super::jobs::run)
+        }
         "claude.versionIn" => run::<shapes::ClaudeVersionInInput, shapes::ClaudeVersionInResult>(
             input,
             super::claude::version_in,

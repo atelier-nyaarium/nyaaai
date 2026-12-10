@@ -4,13 +4,13 @@ import { cliEnv, shellEnv } from "@nyaaai/process/env";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { envCases } from "../caseSources/env";
 
-///////////////////////////////
+////////////////////////////////
 //  Shapes
 
 /** Every value present. */
 const EnvMap = z.record(z.string(), z.string());
 
-///////////////////////////////
+////////////////////////////////
 //  Functions & Helpers
 
 /** Both languages write the keys in one order. */
@@ -20,7 +20,7 @@ const sorted = (env: Record<string, string>): Record<string, string> => {
 	return held;
 };
 
-///////////////////////////////
+////////////////////////////////
 //  Group
 
 export const env = caseGroup("env", {

@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spawn.run",
+	"name": "missing-program",
+	"input": {
+		"command": "/no/such/program",
+		"program": "/no/such/program",
+		"lifeline": false
+	},
+	"expected": {
+		"exit": {
+			"unstarted": "failed"
+		},
+		"out": "",
+		"err": ""
+	}
+}

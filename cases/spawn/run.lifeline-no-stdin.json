@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spawn.run",
+	"name": "lifeline-no-stdin",
+	"input": {
+		"command": "cat; echo end",
+		"lifeline": true
+	},
+	"expected": {
+		"exit": {
+			"code": 0,
+			"signal": null
+		},
+		"out": "end\n",
+		"err": ""
+	}
+}
