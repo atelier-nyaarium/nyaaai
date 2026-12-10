@@ -1,0 +1,27 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.launchLine",
+	"name": "shim-through-cmd",
+	"input": {
+		"program": "C:\\npm\\codex.cmd",
+		"args": [
+			"app-server",
+			"",
+			"a \"b\"",
+			"50%"
+		],
+		"windows": true,
+		"comSpec": "cmd.exe"
+	},
+	"expected": {
+		"program": "cmd.exe",
+		"args": [
+			"/d",
+			"/s",
+			"/c",
+			"\"C:\\npm\\codex.cmd ^^^\"app-server^^^\" ^^^\"^^^\" ^^^\"a^^^ \\^^^\"b\\^^^\"^^^\" ^^^\"50^^^%^^^\"\""
+		],
+		"verbatim": true
+	}
+}

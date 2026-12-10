@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.shell",
+	"name": "nothing-systemroot",
+	"input": {
+		"env": {
+			"SystemRoot": "C:\\Windows"
+		},
+		"exists": []
+	},
+	"expected": {
+		"name": "PowerShell",
+		"program": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+		"args": [
+			"-NoProfile",
+			"-NonInteractive",
+			"-Command"
+		]
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.launchLine",
+	"name": "bat",
+	"input": {
+		"program": "C:\\bin\\run.bat",
+		"args": [],
+		"windows": true,
+		"comSpec": "cmd.exe"
+	},
+	"expected": {
+		"program": "cmd.exe",
+		"args": [
+			"/d",
+			"/s",
+			"/c",
+			"\"C:\\bin\\run.bat\""
+		],
+		"verbatim": true
+	}
+}

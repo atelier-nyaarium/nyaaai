@@ -7626,6 +7626,209 @@ impl Shape for EnvCliResult {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindowsLaunchLineInput {
+    pub program: String,
+    pub args: Vec<String>,
+    pub windows: bool,
+    pub com_spec: String,
+}
+
+impl Shape for WindowsLaunchLineInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let program = shape::required(object, "program", at, shape::text)?;
+        let args = shape::required(object, "args", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let windows = shape::required(object, "windows", at, shape::flag)?;
+        let com_spec = shape::required(object, "comSpec", at, shape::text)?;
+        Ok(Self {
+            program,
+            args,
+            windows,
+            com_spec,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("program", Value::from(self.program.as_str()));
+        object.insert(
+            "args",
+            Value::Array(
+                self.args
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("windows", Value::Bool(self.windows));
+        object.insert("comSpec", Value::from(self.com_spec.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindowsLaunchLineResult {
+    pub program: String,
+    pub args: Vec<String>,
+    pub verbatim: Option<bool>,
+}
+
+impl Shape for WindowsLaunchLineResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let program = shape::required(object, "program", at, shape::text)?;
+        let args = shape::required(object, "args", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let verbatim = shape::optional(object, "verbatim", at, shape::flag)?;
+        Ok(Self {
+            program,
+            args,
+            verbatim,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("program", Value::from(self.program.as_str()));
+        object.insert(
+            "args",
+            Value::Array(
+                self.args
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.verbatim {
+            object.insert("verbatim", Value::Bool(*held));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindowsShellInput {
+    pub env: Record<String>,
+    pub exists: Vec<String>,
+    pub preferred: Option<String>,
+}
+
+impl Shape for WindowsShellInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let env = shape::required(object, "env", at, |value, at| {
+            shape::record(value, at, shape::text)
+        })?;
+        let exists = shape::required(object, "exists", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let preferred = shape::optional(object, "preferred", at, shape::text)?;
+        Ok(Self {
+            env,
+            exists,
+            preferred,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "env",
+            shape::record_value(&self.env, |held| Value::from(held.as_str())),
+        );
+        object.insert(
+            "exists",
+            Value::Array(
+                self.exists
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.preferred {
+            object.insert("preferred", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindowsShellResult {
+    pub name: WindowsShellResultName,
+    pub program: String,
+    pub args: Vec<String>,
+}
+
+impl Shape for WindowsShellResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, WindowsShellResultName::decode_at)?;
+        let program = shape::required(object, "program", at, shape::text)?;
+        let args = shape::required(object, "args", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            name,
+            program,
+            args,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", self.name.encode());
+        object.insert("program", Value::from(self.program.as_str()));
+        object.insert(
+            "args",
+            Value::Array(
+                self.args
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WindowsShellResultName {
+    Bash,
+    PowerShell,
+}
+
+impl WindowsShellResultName {
+    pub const ALL: [Self; 2] = [Self::Bash, Self::PowerShell];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Bash => "bash",
+            Self::PowerShell => "PowerShell",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for WindowsShellResultName {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SpoolStream {
     Out,

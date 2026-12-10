@@ -93,6 +93,7 @@ import { transport } from "./scripts/caseGroups/transport";
 import { url } from "./scripts/caseGroups/url";
 import { usage } from "./scripts/caseGroups/usage";
 import { view } from "./scripts/caseGroups/view";
+import { windows } from "./scripts/caseGroups/windows";
 import { adapterCases } from "./scripts/caseSources/adapter";
 import { curatedTableRust } from "./scripts/curatedTable";
 import { packListingsRust } from "./scripts/packListings";
@@ -278,6 +279,7 @@ export default project({
 		files,
 		shell,
 		env,
+		windows,
 		spool,
 		spawn,
 		jobs,

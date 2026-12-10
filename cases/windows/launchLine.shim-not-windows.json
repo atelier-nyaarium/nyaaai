@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.launchLine",
+	"name": "shim-not-windows",
+	"input": {
+		"program": "C:\\bin\\tool.cmd",
+		"args": [
+			"x"
+		],
+		"windows": false,
+		"comSpec": "cmd.exe"
+	},
+	"expected": {
+		"program": "C:\\bin\\tool.cmd",
+		"args": [
+			"x"
+		]
+	}
+}

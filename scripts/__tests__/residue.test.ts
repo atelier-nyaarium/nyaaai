@@ -297,6 +297,9 @@ function namesOperator(files: Array<[string, string]>): string[] {
 /** Packages a consumer bundles into one CommonJS file. */
 const BUNDLED_PACKAGES = ["contract", "process", "agentic", "operator", "ui"];
 
+/** Built as its own Bun entry, never into the shared bundle. */
+const BUN_ENTRIES = [path.join(ROOT, "ts", "process", "src", "containedLauncher.ts")];
+
 /** What a browser bundle may take: a package, or one file under `ts`. */
 const BROWSER_ENTRIES = [
 	"contract",
@@ -489,7 +492,7 @@ describe("residue", () => {
 	});
 
 	it("bundled packages fit one CommonJS file", async () => {
-		const files = BUNDLED_PACKAGES.flatMap(sourcesOf);
+		const files = BUNDLED_PACKAGES.flatMap(sourcesOf).filter((file) => !BUN_ENTRIES.includes(file));
 		const problems = [...(await parseFiles(files))].flatMap(([file, source]) =>
 			bundleBlocks(source).map((block) => `${path.relative(ROOT, file)} holds ${block}`),
 		);

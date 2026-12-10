@@ -4240,6 +4240,110 @@
 			],
 			"additionalProperties": false
 		},
+		"WindowsLaunchLineInput": {
+			"type": "object",
+			"properties": {
+				"program": {
+					"type": "string"
+				},
+				"args": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"windows": {
+					"type": "boolean"
+				},
+				"comSpec": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"program",
+				"args",
+				"windows",
+				"comSpec"
+			],
+			"additionalProperties": false
+		},
+		"WindowsLaunchLineResult": {
+			"type": "object",
+			"properties": {
+				"program": {
+					"type": "string"
+				},
+				"args": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"verbatim": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"program",
+				"args"
+			],
+			"additionalProperties": false
+		},
+		"WindowsShellInput": {
+			"type": "object",
+			"properties": {
+				"env": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
+				},
+				"exists": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"preferred": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"env",
+				"exists"
+			],
+			"additionalProperties": false
+		},
+		"WindowsShellResult": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"enum": [
+						"bash",
+						"PowerShell"
+					]
+				},
+				"program": {
+					"type": "string"
+				},
+				"args": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"program",
+				"args"
+			],
+			"additionalProperties": false
+		},
 		"SpoolStream": {
 			"type": "string",
 			"enum": [

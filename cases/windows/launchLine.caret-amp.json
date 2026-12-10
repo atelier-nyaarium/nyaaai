@@ -1,0 +1,25 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.launchLine",
+	"name": "caret-amp",
+	"input": {
+		"program": "C:\\bin\\tool.cmd",
+		"args": [
+			"a^b",
+			"c&d"
+		],
+		"windows": true,
+		"comSpec": "cmd.exe"
+	},
+	"expected": {
+		"program": "cmd.exe",
+		"args": [
+			"/d",
+			"/s",
+			"/c",
+			"\"C:\\bin\\tool.cmd ^^^\"a^^^^b^^^\" ^^^\"c^^^&d^^^\"\""
+		],
+		"verbatim": true
+	}
+}
