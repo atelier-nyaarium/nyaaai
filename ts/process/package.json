@@ -7,8 +7,10 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./env": "./src/env.ts",
+		"./finders": "./src/finders.ts",
 		"./folder": "./src/folder.ts",
 		"./jobs": "./src/jobs.ts",
+		"./journal": "./src/journal.ts",
 		"./locks": "./src/locks.ts",
 		"./paths": "./src/paths.ts",
 		"./shell": "./src/shell.ts",

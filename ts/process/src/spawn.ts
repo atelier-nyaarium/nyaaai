@@ -61,7 +61,8 @@ const unstarted = (exit: Exit): Launched => ({
 	signal: () => {},
 });
 
-function signalGroup(pid: number, how: "term" | "kill", windows: boolean): void {
+/** Windows kills the tree whatever `how` says. */
+export function signalGroup(pid: number, how: "term" | "kill", windows: boolean): void {
 	if (windows) {
 		// No graceful request reaches a console tree.
 		const killer = spawn("taskkill", ["/pid", numberText(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });

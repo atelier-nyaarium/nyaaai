@@ -94,6 +94,19 @@ fn quiet(command: &mut Command) -> &mut Command {
     command.stdout(Stdio::null()).stderr(Stdio::null())
 }
 
+/// One process, not its group. POSIX only.
+pub fn kill_process(pid: u32) {
+    let _ = quiet(
+        Command::new("/bin/sh")
+            .arg("-c")
+            .arg("kill -s KILL -- \"$1\"")
+            .arg("sh")
+            .arg(pid.to_string()),
+    )
+    .stdin(Stdio::null())
+    .status();
+}
+
 fn signal_group(pid: u32, how: Signal) {
     if cfg!(windows) {
         // No graceful request reaches a console tree.
