@@ -5,13 +5,13 @@
 	"name": "output-cap",
 	"input": {
 		"caps": {
-			"outputBytes": 64
+			"outputBytes": 60
 		},
 		"steps": [
 			{
 				"start": {
 					"owner": "a",
-					"command": "i=0; while [ $i -lt 200 ]; do printf a; i=$((i+1)); done"
+					"command": "i=0; while [ $i -lt 30 ]; do echo \"line $i\"; i=$((i+1)); done"
 				}
 			},
 			{
@@ -30,7 +30,7 @@
 				"started": {
 					"id": "case-1",
 					"owner": "a",
-					"command": "i=0; while [ $i -lt 200 ]; do printf a; i=$((i+1)); done",
+					"command": "i=0; while [ $i -lt 30 ]; do echo \"line $i\"; i=$((i+1)); done",
 					"folder": "$TMP",
 					"marker": "m1",
 					"state": "running",
@@ -45,11 +45,16 @@
 			},
 			{
 				"read": {
-					"parts": [],
-					"next": 200,
-					"dropped": 200,
-					"start": 200,
-					"end": 200
+					"parts": [
+						{
+							"stream": "out",
+							"text": "line 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\n"
+						}
+					],
+					"next": 230,
+					"dropped": 174,
+					"start": 174,
+					"end": 230
 				}
 			}
 		],

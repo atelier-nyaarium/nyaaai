@@ -2,7 +2,7 @@
 
 import type { CaseSource } from "../caseAdapter";
 
-const LOUD = "i=0; while [ $i -lt 200 ]; do printf a; i=$((i+1)); done";
+const LINES = 'i=0; while [ $i -lt 30 ]; do echo "line $i"; i=$((i+1)); done';
 
 export const jobsCases: CaseSource[] = [
 	{
@@ -61,9 +61,9 @@ export const jobsCases: CaseSource[] = [
 		kind: "jobs.run",
 		name: "output-cap",
 		input: {
-			caps: { outputBytes: 64 },
+			caps: { outputBytes: 60 },
 			steps: [
-				{ start: { owner: "a", command: LOUD } },
+				{ start: { owner: "a", command: LINES } },
 				{ wait: "case-1" },
 				{ read: "case-1", cursor: 0, max: 1000 },
 			],

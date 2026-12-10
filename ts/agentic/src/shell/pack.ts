@@ -270,7 +270,11 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		const job = jobs.get(id);
 		return job === undefined || job.owner !== ports.owner(call.context).owner ? undefined : job;
 	};
-	const cwdOf = (job: Job): string => (job.folder === root ? "." : job.folder.slice(under.length));
+	/** Another root's job keeps its folder. */
+	const cwdOf = (job: Job): string => {
+		if (job.folder === root) return ".";
+		return job.folder.startsWith(under) ? job.folder.slice(under.length) : job.folder;
+	};
 	const unknown = (id: string): Ran => ({ ok: false, error: SHELL_REFUSALS.unknownJob(id) });
 
 	/** Joins the calls waiting on a job. Answers how to leave. */

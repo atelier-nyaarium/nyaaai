@@ -1,0 +1,70 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "long-line-cap",
+	"input": {
+		"tree": [],
+		"jobCaps": {
+			"outputBytes": 4096
+		},
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "printf '%06000d' 0; printf '\\n'; echo after"
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 2,
+					"bytes": 6007,
+					"output": "after",
+					"shown": {
+						"from": 2,
+						"to": 2
+					},
+					"dropped": 1
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 2,
+					"bytes": 6007,
+					"text": "2\tafter",
+					"shown": {
+						"from": 2,
+						"to": 2
+					},
+					"dropped": 1
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

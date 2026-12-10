@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "big-cap",
+	"input": {
+		"tree": [],
+		"jobCaps": {
+			"outputBytes": 200
+		},
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "i=0; while [ $i -lt 1000 ]; do echo \"line $i\"; i=$((i+1)); done"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1000,
+					"bytes": 8890,
+					"output": "line 978\nline 979\nline 980\nline 981\nline 982\nline 983\nline 984\nline 985\nline 986\nline 987\nline 988\nline 989\nline 990\nline 991\nline 992\nline 993\nline 994\nline 995\nline 996\nline 997\nline 998\nline 999",
+					"shown": {
+						"from": 979,
+						"to": 1000
+					},
+					"dropped": 978
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

@@ -3912,6 +3912,327 @@
 				"refusals"
 			]
 		},
+		"Shell": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"program": {
+					"type": "string"
+				},
+				"args": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"program",
+				"args"
+			]
+		},
+		"ShellCaps": {
+			"type": "object",
+			"properties": {
+				"waitSeconds": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"maxWaitSeconds": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"writeWaitSeconds": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"lines": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			}
+		},
+		"ShellJobCaps": {
+			"type": "object",
+			"properties": {
+				"outputBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"running": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"ended": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"graceMs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			}
+		},
+		"ShellJobEnd": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "exited"
+						},
+						"code": {
+							"anyOf": [
+								{
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								},
+								{
+									"type": "null"
+								}
+							]
+						}
+					},
+					"required": [
+						"how",
+						"code"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "signaled"
+						},
+						"signal": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"how",
+						"signal"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "stopped"
+						}
+					},
+					"required": [
+						"how"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"how": {
+							"type": "string",
+							"const": "lost"
+						}
+					},
+					"required": [
+						"how"
+					]
+				}
+			]
+		},
+		"ShellReminder": {
+			"type": "object",
+			"properties": {
+				"job": {
+					"type": "string"
+				},
+				"reminder": {
+					"$ref": "reminder.input.json#/$defs/Reminder"
+				}
+			},
+			"required": [
+				"job",
+				"reminder"
+			]
+		},
+		"ShellJob": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"command": {
+					"type": "string"
+				},
+				"startedMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"endedMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"lines": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"end": {
+					"$ref": "#/$defs/ShellJobEnd"
+				}
+			},
+			"required": [
+				"id",
+				"command",
+				"startedMs",
+				"endedMs",
+				"lines",
+				"end"
+			]
+		},
+		"LineRow": {
+			"type": "object",
+			"properties": {
+				"number": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"number",
+				"text"
+			]
+		},
+		"ShellLineQuery": {
+			"type": "object",
+			"properties": {
+				"offset": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"limit": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"pattern": {
+					"type": "string",
+					"minLength": 1
+				},
+				"mode": {
+					"type": "string",
+					"enum": [
+						"text",
+						"regex"
+					]
+				},
+				"room": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"limit"
+			]
+		},
+		"ShellLinePage": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/LineRow"
+					}
+				},
+				"shown": {
+					"type": "object",
+					"properties": {
+						"from": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"to": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"from",
+						"to"
+					]
+				},
+				"matches": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"scanIncomplete": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"rows",
+				"shown"
+			]
+		},
+		"ShellCall": {
+			"type": "object",
+			"properties": {
+				"tool": {
+					"type": "string"
+				},
+				"input": {},
+				"caller": {
+					"type": "string"
+				},
+				"room": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"plant": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"cancelAfterMs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"tool",
+				"input"
+			]
+		},
 		"ShellLineInput": {
 			"type": "object",
 			"properties": {
@@ -3963,30 +4284,193 @@
 			"type": "object",
 			"properties": {
 				"shell": {
-					"type": "object",
-					"properties": {
-						"name": {
-							"type": "string"
-						},
-						"program": {
-							"type": "string"
-						},
-						"args": {
-							"type": "array",
-							"items": {
-								"type": "string"
-							}
-						}
-					},
-					"required": [
-						"name",
-						"program",
-						"args"
-					]
+					"$ref": "#/$defs/Shell"
 				}
 			},
 			"required": [
 				"shell"
+			]
+		},
+		"ShellDescriptorsInput": {
+			"type": "object",
+			"properties": {}
+		},
+		"ShellDescriptorsResult": {
+			"type": "object",
+			"properties": {
+				"descriptors": {
+					"type": "array",
+					"items": {
+						"$ref": "tool.input.json#/$defs/ToolDescriptor"
+					}
+				}
+			},
+			"required": [
+				"descriptors"
+			]
+		},
+		"ShellRefusalsInput": {
+			"type": "object",
+			"properties": {
+				"job": {
+					"type": "string"
+				},
+				"count": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"job",
+				"count"
+			]
+		},
+		"ShellRefusalsResult": {
+			"type": "object",
+			"properties": {
+				"refusals": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string"
+							},
+							"failure": {
+								"$ref": "tool.input.json#/$defs/ToolFailure"
+							}
+						},
+						"required": [
+							"name",
+							"failure"
+						]
+					}
+				}
+			},
+			"required": [
+				"refusals"
+			]
+		},
+		"ShellJobEndedInput": {
+			"type": "object",
+			"properties": {
+				"jobs": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ShellJob"
+					}
+				}
+			},
+			"required": [
+				"jobs"
+			]
+		},
+		"ShellJobEndedResult": {
+			"type": "object",
+			"properties": {
+				"reminders": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.input.json#/$defs/Reminder"
+					}
+				}
+			},
+			"required": [
+				"reminders"
+			]
+		},
+		"ShellLinesInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"first": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"queries": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ShellLineQuery"
+					}
+				}
+			},
+			"required": [
+				"text",
+				"first",
+				"queries"
+			]
+		},
+		"ShellLinesResult": {
+			"type": "object",
+			"properties": {
+				"pages": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ShellLinePage"
+					}
+				}
+			},
+			"required": [
+				"pages"
+			]
+		},
+		"ShellPackInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"shellCaps": {
+					"$ref": "#/$defs/ShellCaps"
+				},
+				"jobCaps": {
+					"$ref": "#/$defs/ShellJobCaps"
+				},
+				"calls": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ShellCall"
+					}
+				}
+			},
+			"required": [
+				"tree",
+				"calls"
+			]
+		},
+		"ShellPackResult": {
+			"type": "object",
+			"properties": {
+				"answers": {
+					"type": "array",
+					"items": {
+						"$ref": "tool.input.json#/$defs/ToolOutcome"
+					}
+				},
+				"reminders": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ShellReminder"
+					}
+				},
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"answers",
+				"reminders",
+				"tree"
 			]
 		},
 		"EnvMap": {

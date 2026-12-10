@@ -10,7 +10,7 @@ use nyaaai_contract::time::Clock;
 use crate::env::Env;
 use crate::spawn::{Exit, LaunchSpec, Launched, Signal, Stdin, launch, stop};
 use crate::spool::{Sink, Spool, SpoolRead, Stream};
-use crate::threads::{Answer, lock, start};
+use crate::threads::{Answer, Answered, lock, start};
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -313,12 +313,14 @@ impl Inner {
             *lock(&held.ended_at) = Some(state.ends);
             state.ends += 1;
         }
-        if let Some(journal) = &self.ports.journal {
-            journal.retire(&told.marker);
-        }
         self.forget(&told.who.owner);
+        let marker = told.marker.clone();
         if let Some(ended) = &self.ports.ended {
             ended(told);
+        }
+        // A slow journal delays no report.
+        if let Some(journal) = &self.ports.journal {
+            journal.retire(&marker);
         }
         held.done.set(());
     }
@@ -467,9 +469,16 @@ impl Jobs {
         lock(&inner.state).held.push(Arc::clone(&held));
         let (waiter, waited) = (Arc::clone(inner), Arc::clone(&held));
         if start(move || waiter.settle(&waited)).is_err() {
-            // Nothing would record its end.
-            inner.begin_stop(&held);
-            inner.settle(&held);
+            // Nothing would record its end: it never counts as started.
+            lock(&inner.state)
+                .held
+                .retain(|kept| !Arc::ptr_eq(kept, &held));
+            held.child.signal(Signal::Kill);
+            held.child.exit().wait();
+            held.done.set(());
+            if let Some(journal) = journal {
+                journal.retire(&job.marker);
+            }
             return Err(JobRefused::LaunchFailed(String::new()));
         }
         Ok(job)
@@ -550,6 +559,19 @@ impl Jobs {
         let held = self.inner.find(id)?;
         held.done.wait_for(timeout);
         Some(snapshot(&held))
+    }
+
+    /// Awaited: ready once it ended and `ended` was told.
+    pub fn done(&self, id: &str) -> Option<Answered<()>> {
+        let held = self.inner.find(id)?;
+        Some(Answered(Arc::clone(&held.done)))
+    }
+
+    /// Begins a stop and does not wait for the end.
+    pub fn request_stop(&self, id: &str) {
+        if let Some(held) = self.inner.find(id) {
+            self.inner.begin_stop(&held);
+        }
     }
 
     /// `Term`, then `Kill` after the grace period. Blocks until it ended.

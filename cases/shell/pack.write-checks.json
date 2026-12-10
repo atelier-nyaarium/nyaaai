@@ -1,0 +1,229 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "write-checks",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "write_job",
+				"input": {
+					"job": "case-1",
+					"text": "x\n"
+				}
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "cat; sleep 1",
+					"wait": 0,
+					"interactive": true
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "write_job",
+				"input": {
+					"job": "case-2",
+					"text": "a\n",
+					"end": true,
+					"wait": 0
+				}
+			},
+			{
+				"tool": "write_job",
+				"input": {
+					"job": "case-2",
+					"text": "b\n"
+				}
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-2",
+					"wait": 10
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "cat",
+					"wait": 0,
+					"interactive": true
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "write_job",
+				"input": {
+					"job": "case-3",
+					"text": "c\n",
+					"end": true,
+					"wait": 2
+				}
+			},
+			{
+				"tool": "write_job",
+				"input": {
+					"job": "case-3",
+					"text": "d\n"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-1"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "noInput",
+					"message": "Job case-1 takes no input.",
+					"fix": "Run the command again with `interactive`."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "inputClosed",
+					"message": "Job case-2 no longer takes input.",
+					"fix": "Read it with read_job."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 2,
+					"text": "1\ta",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-3",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-3",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 2,
+					"output": "c",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "inputClosed",
+					"message": "Job case-3 no longer takes input.",
+					"fix": "Read it with read_job."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

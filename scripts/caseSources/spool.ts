@@ -34,23 +34,15 @@ export const spoolCases: CaseSource[] = [
 		kind: "spool.run",
 		name: "cap-head",
 		input: {
-			cap: 3,
+			cap: 10,
 			steps: [
-				// abcdef
-				{ push: "out", bytes: [0x61, 0x62, 0x63, 0x64, 0x65, 0x66] },
-				{ read: 0, max: 1000 },
-			],
-		},
-	},
-	{
-		kind: "spool.run",
-		name: "cap-character",
-		input: {
-			cap: 5,
-			steps: [
-				// ab, four-byte character, cd
-				{ push: "out", bytes: [0x61, 0x62, 0xf0, 0x9f, 0x98, 0x80, 0x63, 0x64] },
-				{ read: 0, max: 1000 },
+				// one, line feed, two, line feed, three, line feed, four, line feed
+				{ push: "out", bytes: [0x6f, 0x6e, 0x65, 0x0a] },
+				{ push: "out", bytes: [0x74, 0x77, 0x6f, 0x0a] },
+				{ push: "out", bytes: [0x74, 0x68, 0x72, 0x65, 0x65, 0x0a] },
+				{ push: "out", bytes: [0x66, 0x6f, 0x75, 0x72, 0x0a] },
+				// Behind the kept text.
+				{ read: 2, max: 1000 },
 			],
 		},
 	},

@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.lines",
+	"name": "empty",
+	"input": {
+		"text": "",
+		"first": 1,
+		"queries": [
+			{
+				"limit": 3
+			}
+		]
+	},
+	"expected": {
+		"pages": [
+			{
+				"rows": [],
+				"shown": {
+					"from": 1,
+					"to": 0
+				}
+			}
+		]
+	}
+}

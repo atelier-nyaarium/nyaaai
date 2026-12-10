@@ -1,0 +1,148 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.lines",
+	"name": "short",
+	"input": {
+		"text": "alpha\nbravo\ncharlie\ndelta\necho",
+		"first": 1,
+		"queries": [
+			{
+				"limit": 2
+			},
+			{
+				"offset": 2,
+				"limit": 2
+			},
+			{
+				"limit": 1
+			},
+			{
+				"pattern": "e",
+				"limit": 10
+			},
+			{
+				"pattern": "^[bd]",
+				"mode": "regex",
+				"limit": 10
+			},
+			{
+				"limit": 5,
+				"room": 20
+			},
+			{
+				"offset": 10,
+				"limit": 2
+			}
+		]
+	},
+	"expected": {
+		"pages": [
+			{
+				"rows": [
+					{
+						"number": 4,
+						"text": "delta"
+					},
+					{
+						"number": 5,
+						"text": "echo"
+					}
+				],
+				"shown": {
+					"from": 4,
+					"to": 5
+				}
+			},
+			{
+				"rows": [
+					{
+						"number": 2,
+						"text": "bravo"
+					},
+					{
+						"number": 3,
+						"text": "charlie"
+					}
+				],
+				"shown": {
+					"from": 2,
+					"to": 3
+				}
+			},
+			{
+				"rows": [
+					{
+						"number": 5,
+						"text": "echo"
+					}
+				],
+				"shown": {
+					"from": 5,
+					"to": 5
+				}
+			},
+			{
+				"rows": [
+					{
+						"number": 3,
+						"text": "charlie"
+					},
+					{
+						"number": 4,
+						"text": "delta"
+					},
+					{
+						"number": 5,
+						"text": "echo"
+					}
+				],
+				"shown": {
+					"from": 3,
+					"to": 5
+				},
+				"matches": 3
+			},
+			{
+				"rows": [
+					{
+						"number": 2,
+						"text": "bravo"
+					},
+					{
+						"number": 4,
+						"text": "delta"
+					}
+				],
+				"shown": {
+					"from": 2,
+					"to": 4
+				},
+				"matches": 2
+			},
+			{
+				"rows": [
+					{
+						"number": 4,
+						"text": "delta"
+					},
+					{
+						"number": 5,
+						"text": "echo"
+					}
+				],
+				"shown": {
+					"from": 4,
+					"to": 5
+				}
+			},
+			{
+				"rows": [],
+				"shown": {
+					"from": 10,
+					"to": 9
+				}
+			}
+		]
+	}
+}

@@ -1,0 +1,102 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "cwd",
+	"input": {
+		"tree": [
+			{
+				"path": "sub"
+			},
+			{
+				"path": "a.txt",
+				"text": "x"
+			}
+		],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo sub",
+					"cwd": "sub"
+				}
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo up",
+					"cwd": "../x"
+				}
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo file",
+					"cwd": "a.txt"
+				}
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo gone",
+					"cwd": "nope"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 4,
+					"output": "sub",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "../x resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "notFolder",
+					"message": "a.txt is not a folder.",
+					"fix": "List its parent folder to find the right path."
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "missing",
+					"message": "nope does not exist.",
+					"fix": "Use create_file, or check the path with list_folder."
+				}
+			}
+		],
+		"reminders": [],
+		"tree": [
+			{
+				"path": "a.txt",
+				"text": "x"
+			},
+			{
+				"path": "sub"
+			}
+		]
+	}
+}

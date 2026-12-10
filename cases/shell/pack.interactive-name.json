@@ -1,0 +1,67 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "interactive-name",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "printf 'name? '; read a; echo got:$a",
+					"wait": 1,
+					"interactive": true
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "write_job",
+				"input": {
+					"job": "case-1",
+					"text": "x\n",
+					"wait": 2
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 1,
+					"bytes": 6,
+					"output": "name? ",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 12,
+					"output": "name? got:x",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

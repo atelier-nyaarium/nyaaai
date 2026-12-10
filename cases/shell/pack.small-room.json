@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "small-room",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "i=0; while [ $i -lt 60 ]; do echo \"line $i\"; i=$((i+1)); done"
+				},
+				"caller": "case",
+				"room": 100
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 60,
+					"bytes": 470,
+					"output": "line 59",
+					"shown": {
+						"from": 60,
+						"to": 60
+					}
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

@@ -7434,6 +7434,550 @@ impl Shape for FilesRefusalsResultRefusalsItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct Shell {
+    pub name: String,
+    pub program: String,
+    pub args: Vec<String>,
+}
+
+impl Shape for Shell {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let program = shape::required(object, "program", at, shape::text)?;
+        let args = shape::required(object, "args", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            name,
+            program,
+            args,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("program", Value::from(self.program.as_str()));
+        object.insert(
+            "args",
+            Value::Array(
+                self.args
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellCaps {
+    pub wait_seconds: Option<u64>,
+    pub max_wait_seconds: Option<u64>,
+    pub write_wait_seconds: Option<u64>,
+    pub lines: Option<u64>,
+}
+
+impl Shape for ShellCaps {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let wait_seconds = shape::optional(object, "waitSeconds", at, shape::natural)?;
+        let max_wait_seconds = shape::optional(object, "maxWaitSeconds", at, shape::natural)?;
+        let write_wait_seconds = shape::optional(object, "writeWaitSeconds", at, shape::natural)?;
+        let lines = shape::optional(object, "lines", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self {
+            wait_seconds,
+            max_wait_seconds,
+            write_wait_seconds,
+            lines,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.wait_seconds {
+            object.insert("waitSeconds", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.max_wait_seconds {
+            object.insert("maxWaitSeconds", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.write_wait_seconds {
+            object.insert("writeWaitSeconds", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.lines {
+            object.insert("lines", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJobCaps {
+    pub output_bytes: Option<u64>,
+    pub running: Option<u64>,
+    pub ended: Option<u64>,
+    pub grace_ms: Option<u64>,
+}
+
+impl Shape for ShellJobCaps {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let output_bytes = shape::optional(object, "outputBytes", at, shape::natural)?;
+        let running = shape::optional(object, "running", at, shape::natural)?;
+        let ended = shape::optional(object, "ended", at, shape::natural)?;
+        let grace_ms = shape::optional(object, "graceMs", at, shape::natural)?;
+        Ok(Self {
+            output_bytes,
+            running,
+            ended,
+            grace_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.output_bytes {
+            object.insert("outputBytes", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.running {
+            object.insert("running", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.ended {
+            object.insert("ended", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.grace_ms {
+            object.insert("graceMs", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ShellJobEnd {
+    Object1(ShellJobEndObject1),
+    Object2(ShellJobEndObject2),
+    Object3(ShellJobEndObject3),
+    Object4(ShellJobEndObject4),
+}
+
+impl Shape for ShellJobEnd {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = ShellJobEndObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = ShellJobEndObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        if let Ok(held) = ShellJobEndObject3::decode_at(value, at) {
+            return Ok(Self::Object3(held));
+        }
+        if let Ok(held) = ShellJobEndObject4::decode_at(value, at) {
+            return Ok(Self::Object4(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+            Self::Object3(held) => held.encode(),
+            Self::Object4(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJobEndObject1 {
+    pub code: Option<i64>,
+}
+
+impl Shape for ShellJobEndObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "exited")
+        })?;
+        let code = shape::required(object, "code", at, |value, at| {
+            shape::nullable(value, at, shape::integer)
+        })?;
+        Ok(Self { code })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("exited"));
+        object.insert(
+            "code",
+            self.code
+                .as_ref()
+                .map_or(Value::Null, |held| Value::Number(*held as f64)),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJobEndObject2 {
+    pub signal: i64,
+}
+
+impl Shape for ShellJobEndObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "signaled")
+        })?;
+        let signal = shape::required(object, "signal", at, shape::integer)?;
+        Ok(Self { signal })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("signaled"));
+        object.insert("signal", Value::Number(self.signal as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJobEndObject3 {}
+
+impl Shape for ShellJobEndObject3 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "stopped")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("stopped"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJobEndObject4 {}
+
+impl Shape for ShellJobEndObject4 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "how", at, |value, at| {
+            shape::is_text(value, at, "lost")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("how", Value::from("lost"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellReminder {
+    pub job: String,
+    pub reminder: nyaaai_contract::shapes::reminder::Reminder,
+}
+
+impl Shape for ShellReminder {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let job = shape::required(object, "job", at, shape::text)?;
+        let reminder = shape::required(
+            object,
+            "reminder",
+            at,
+            nyaaai_contract::shapes::reminder::Reminder::decode_at,
+        )?;
+        Ok(Self { job, reminder })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("job", Value::from(self.job.as_str()));
+        object.insert("reminder", self.reminder.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJob {
+    pub id: String,
+    pub command: String,
+    pub started_ms: i64,
+    pub ended_ms: i64,
+    pub lines: u64,
+    pub end: ShellJobEnd,
+}
+
+impl Shape for ShellJob {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let command = shape::required(object, "command", at, shape::text)?;
+        let started_ms = shape::required(object, "startedMs", at, shape::integer)?;
+        let ended_ms = shape::required(object, "endedMs", at, shape::integer)?;
+        let lines = shape::required(object, "lines", at, shape::natural)?;
+        let end = shape::required(object, "end", at, ShellJobEnd::decode_at)?;
+        Ok(Self {
+            id,
+            command,
+            started_ms,
+            ended_ms,
+            lines,
+            end,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("command", Value::from(self.command.as_str()));
+        object.insert("startedMs", Value::Number(self.started_ms as f64));
+        object.insert("endedMs", Value::Number(self.ended_ms as f64));
+        object.insert("lines", Value::Number(self.lines as f64));
+        object.insert("end", self.end.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LineRow {
+    pub number: i64,
+    pub text: String,
+}
+
+impl Shape for LineRow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let number = shape::required(object, "number", at, shape::integer)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { number, text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("number", Value::Number(self.number as f64));
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLineQuery {
+    pub offset: Option<u64>,
+    pub limit: u64,
+    pub pattern: Option<String>,
+    pub mode: Option<ShellLineQueryMode>,
+    pub room: Option<u64>,
+}
+
+impl Shape for ShellLineQuery {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let offset = shape::optional(object, "offset", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let limit = shape::required(object, "limit", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let pattern = shape::optional(object, "pattern", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let mode = shape::optional(object, "mode", at, ShellLineQueryMode::decode_at)?;
+        let room = shape::optional(object, "room", at, shape::natural)?;
+        Ok(Self {
+            offset,
+            limit,
+            pattern,
+            mode,
+            room,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.offset {
+            object.insert("offset", Value::Number(*held as f64));
+        }
+        object.insert("limit", Value::Number(self.limit as f64));
+        if let Some(held) = &self.pattern {
+            object.insert("pattern", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.mode {
+            object.insert("mode", held.encode());
+        }
+        if let Some(held) = &self.room {
+            object.insert("room", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ShellLineQueryMode {
+    Text,
+    Regex,
+}
+
+impl ShellLineQueryMode {
+    pub const ALL: [Self; 2] = [Self::Text, Self::Regex];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Regex => "regex",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ShellLineQueryMode {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLinePage {
+    pub rows: Vec<LineRow>,
+    pub shown: ShellLinePageShown,
+    pub matches: Option<u64>,
+    pub scan_incomplete: Option<()>,
+}
+
+impl Shape for ShellLinePage {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let rows = shape::required(object, "rows", at, |value, at| {
+            shape::list(value, at, LineRow::decode_at)
+        })?;
+        let shown = shape::required(object, "shown", at, ShellLinePageShown::decode_at)?;
+        let matches = shape::optional(object, "matches", at, shape::natural)?;
+        let scan_incomplete = shape::optional(object, "scanIncomplete", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            rows,
+            shown,
+            matches,
+            scan_incomplete,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "rows",
+            Value::Array(self.rows.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("shown", self.shown.encode());
+        if let Some(held) = &self.matches {
+            object.insert("matches", Value::Number(*held as f64));
+        }
+        if self.scan_incomplete.is_some() {
+            object.insert("scanIncomplete", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLinePageShown {
+    pub from: i64,
+    pub to: i64,
+}
+
+impl Shape for ShellLinePageShown {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let from = shape::required(object, "from", at, shape::integer)?;
+        let to = shape::required(object, "to", at, shape::integer)?;
+        Ok(Self { from, to })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("from", Value::Number(self.from as f64));
+        object.insert("to", Value::Number(self.to as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellCall {
+    pub tool: String,
+    pub input: Value,
+    pub caller: Option<String>,
+    pub room: Option<u64>,
+    pub plant: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+    pub cancel_after_ms: Option<u64>,
+}
+
+impl Shape for ShellCall {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tool = shape::required(object, "tool", at, shape::text)?;
+        let input = shape::required(object, "input", at, shape::any)?;
+        let caller = shape::optional(object, "caller", at, shape::text)?;
+        let room = shape::optional(object, "room", at, shape::natural)?;
+        let plant = shape::optional(object, "plant", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let cancel_after_ms = shape::optional(object, "cancelAfterMs", at, shape::natural)?;
+        Ok(Self {
+            tool,
+            input,
+            caller,
+            room,
+            plant,
+            cancel_after_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("tool", Value::from(self.tool.as_str()));
+        object.insert("input", self.input.clone());
+        if let Some(held) = &self.caller {
+            object.insert("caller", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.room {
+            object.insert("room", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.plant {
+            object.insert(
+                "plant",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.cancel_after_ms {
+            object.insert("cancelAfterMs", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ShellLineInput {
     pub program: String,
     pub args: Vec<String>,
@@ -7513,13 +8057,13 @@ impl Shape for ShellFindInput {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShellFindResult {
-    pub shell: ShellFindResultShell,
+    pub shell: Shell,
 }
 
 impl Shape for ShellFindResult {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
-        let shell = shape::required(object, "shell", at, ShellFindResultShell::decode_at)?;
+        let shell = shape::required(object, "shell", at, Shell::decode_at)?;
         Ok(Self { shell })
     }
 
@@ -7531,39 +8075,322 @@ impl Shape for ShellFindResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ShellFindResultShell {
-    pub name: String,
-    pub program: String,
-    pub args: Vec<String>,
+pub struct ShellDescriptorsInput {}
+
+impl Shape for ShellDescriptorsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        shape::object(value, at)?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        Value::Object(Object::new())
+    }
 }
 
-impl Shape for ShellFindResultShell {
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellDescriptorsResult {
+    pub descriptors: Vec<nyaaai_contract::shapes::tool::ToolDescriptor>,
+}
+
+impl Shape for ShellDescriptorsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let descriptors = shape::required(object, "descriptors", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::tool::ToolDescriptor::decode_at,
+            )
+        })?;
+        Ok(Self { descriptors })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "descriptors",
+            Value::Array(self.descriptors.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellRefusalsInput {
+    pub job: String,
+    pub count: u64,
+}
+
+impl Shape for ShellRefusalsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let job = shape::required(object, "job", at, shape::text)?;
+        let count = shape::required(object, "count", at, shape::natural)?;
+        Ok(Self { job, count })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("job", Value::from(self.job.as_str()));
+        object.insert("count", Value::Number(self.count as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellRefusalsResult {
+    pub refusals: Vec<ShellRefusalsResultRefusalsItem>,
+}
+
+impl Shape for ShellRefusalsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let refusals = shape::required(object, "refusals", at, |value, at| {
+            shape::list(value, at, ShellRefusalsResultRefusalsItem::decode_at)
+        })?;
+        Ok(Self { refusals })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "refusals",
+            Value::Array(self.refusals.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellRefusalsResultRefusalsItem {
+    pub name: String,
+    pub failure: nyaaai_contract::shapes::tool::ToolFailure,
+}
+
+impl Shape for ShellRefusalsResultRefusalsItem {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let name = shape::required(object, "name", at, shape::text)?;
-        let program = shape::required(object, "program", at, shape::text)?;
-        let args = shape::required(object, "args", at, |value, at| {
-            shape::list(value, at, shape::text)
-        })?;
-        Ok(Self {
-            name,
-            program,
-            args,
-        })
+        let failure = shape::required(
+            object,
+            "failure",
+            at,
+            nyaaai_contract::shapes::tool::ToolFailure::decode_at,
+        )?;
+        Ok(Self { name, failure })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("name", Value::from(self.name.as_str()));
-        object.insert("program", Value::from(self.program.as_str()));
+        object.insert("failure", self.failure.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJobEndedInput {
+    pub jobs: Vec<ShellJob>,
+}
+
+impl Shape for ShellJobEndedInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let jobs = shape::required(object, "jobs", at, |value, at| {
+            shape::list(value, at, ShellJob::decode_at)
+        })?;
+        Ok(Self { jobs })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
         object.insert(
-            "args",
-            Value::Array(
-                self.args
-                    .iter()
-                    .map(|held| Value::from(held.as_str()))
-                    .collect(),
-            ),
+            "jobs",
+            Value::Array(self.jobs.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellJobEndedResult {
+    pub reminders: Vec<nyaaai_contract::shapes::reminder::Reminder>,
+}
+
+impl Shape for ShellJobEndedResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let reminders = shape::required(object, "reminders", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::reminder::Reminder::decode_at,
+            )
+        })?;
+        Ok(Self { reminders })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "reminders",
+            Value::Array(self.reminders.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLinesInput {
+    pub text: String,
+    pub first: u64,
+    pub queries: Vec<ShellLineQuery>,
+}
+
+impl Shape for ShellLinesInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let first = shape::required(object, "first", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let queries = shape::required(object, "queries", at, |value, at| {
+            shape::list(value, at, ShellLineQuery::decode_at)
+        })?;
+        Ok(Self {
+            text,
+            first,
+            queries,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("first", Value::Number(self.first as f64));
+        object.insert(
+            "queries",
+            Value::Array(self.queries.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellLinesResult {
+    pub pages: Vec<ShellLinePage>,
+}
+
+impl Shape for ShellLinesResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let pages = shape::required(object, "pages", at, |value, at| {
+            shape::list(value, at, ShellLinePage::decode_at)
+        })?;
+        Ok(Self { pages })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "pages",
+            Value::Array(self.pages.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellPackInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub shell_caps: Option<ShellCaps>,
+    pub job_caps: Option<ShellJobCaps>,
+    pub calls: Vec<ShellCall>,
+}
+
+impl Shape for ShellPackInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let shell_caps = shape::optional(object, "shellCaps", at, ShellCaps::decode_at)?;
+        let job_caps = shape::optional(object, "jobCaps", at, ShellJobCaps::decode_at)?;
+        let calls = shape::required(object, "calls", at, |value, at| {
+            shape::list(value, at, ShellCall::decode_at)
+        })?;
+        Ok(Self {
+            tree,
+            shell_caps,
+            job_caps,
+            calls,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.shell_caps {
+            object.insert("shellCaps", held.encode());
+        }
+        if let Some(held) = &self.job_caps {
+            object.insert("jobCaps", held.encode());
+        }
+        object.insert(
+            "calls",
+            Value::Array(self.calls.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellPackResult {
+    pub answers: Vec<nyaaai_contract::shapes::tool::ToolOutcome>,
+    pub reminders: Vec<ShellReminder>,
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+}
+
+impl Shape for ShellPackResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let answers = shape::required(object, "answers", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::tool::ToolOutcome::decode_at,
+            )
+        })?;
+        let reminders = shape::required(object, "reminders", at, |value, at| {
+            shape::list(value, at, ShellReminder::decode_at)
+        })?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        Ok(Self {
+            answers,
+            reminders,
+            tree,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "answers",
+            Value::Array(self.answers.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "reminders",
+            Value::Array(self.reminders.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
         );
         Value::Object(object)
     }

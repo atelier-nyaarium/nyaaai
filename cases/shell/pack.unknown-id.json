@@ -1,0 +1,32 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "unknown-id",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "nowhere"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "refused",
+				"error": {
+					"code": "unknownJob",
+					"message": "No job nowhere.",
+					"fix": "List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts."
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

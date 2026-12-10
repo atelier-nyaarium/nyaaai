@@ -1,0 +1,71 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "cancel-stop",
+	"input": {
+		"tree": [],
+		"jobCaps": {
+			"graceMs": 300
+		},
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "trap '' TERM; sleep 30"
+				},
+				"caller": "case",
+				"cancelAfterMs": 300
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 2"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "cancelled",
+				"error": {
+					"code": "cancelled",
+					"message": "run_command was cancelled.",
+					"fix": "End your turn."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			}
+		],
+		"reminders": [
+			{
+				"job": "case-1",
+				"reminder": {
+					"next": "read_job",
+					"lines": [
+						"Job case-1 was stopped after 0 s: trap '' TERM; sleep 30",
+						"Output lines: 0"
+					]
+				}
+			}
+		],
+		"tree": []
+	}
+}

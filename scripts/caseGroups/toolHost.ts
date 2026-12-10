@@ -2,7 +2,7 @@ import { shapeOf } from "@nyaaai/agentic/conversation/tools";
 import { ToolHost } from "@nyaaai/agentic/tools/host";
 import { rendered } from "@nyaaai/agentic/tools/render";
 import { type Scripted as ScriptedRan, scriptedTool } from "@nyaaai/agentic/tools/scripted";
-import type { HostPorts, Next, Resolved, Tool } from "@nyaaai/agentic/tools/tool";
+import type { Envelope, HostPorts, Next, Resolved, Tool } from "@nyaaai/agentic/tools/tool";
 import type { Json } from "@nyaaai/contract/schemaExport";
 import { z } from "@nyaaai/contract/shape";
 import { ToolListing } from "@nyaaai/contract/shapes/conversation";
@@ -19,6 +19,8 @@ import { toolHostCases } from "../caseSources/toolHost";
 export interface PackCall {
 	tool: string;
 	input: unknown;
+	/** Names the call's owner. Default `case`. */
+	caller?: string;
 	room?: number;
 	plant?: TreeEntry[];
 	/** Aborts the call's signal after this many milliseconds. */
@@ -167,7 +169,10 @@ function wiped(outcome: ToolOutcome): ToolOutcome {
 	return rest;
 }
 
-const bound = async (): Promise<Resolved<string>> => ({ ok: true, bound: { context: "case" } });
+const bound = async (envelope: Envelope<string>): Promise<Resolved<string>> => ({
+	ok: true,
+	bound: { context: envelope.caller },
+});
 
 function mountedOn(host: ToolHost<string, string>, source: string, tools: readonly Tool<string>[]): void {
 	if (!host.mount({ source, tools }).ok) throw new Error("the pack did not mount");
@@ -198,7 +203,13 @@ export async function mountedPack(run: {
 	for (const [index, call] of run.calls.entries()) {
 		if (call.plant !== undefined) plant(run.folder, call.plant);
 		const room = call.room === undefined ? {} : { room: call.room };
-		const envelope = { caller: "case", id: `call-${index}`, tool: call.tool, input: call.input, ...room };
+		const envelope = {
+			caller: call.caller ?? "case",
+			id: `call-${index}`,
+			tool: call.tool,
+			input: call.input,
+			...room,
+		};
 		const controller = new AbortController();
 		const timer =
 			call.cancelAfterMs === undefined ? undefined : setTimeout(() => controller.abort(), call.cancelAfterMs);

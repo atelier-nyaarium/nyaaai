@@ -1,0 +1,79 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "stop-and-list",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-1"
+				}
+			},
+			{
+				"tool": "list_jobs",
+				"input": {}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"jobs": [
+						{
+							"job": "case-1",
+							"state": "ended",
+							"end": "stopped",
+							"seconds": 0,
+							"lines": 0,
+							"bytes": 0,
+							"command": "sleep 30",
+							"cwd": "."
+						}
+					]
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "unfinished-line",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "printf 'no line feed'"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 12,
+					"output": "no line feed",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

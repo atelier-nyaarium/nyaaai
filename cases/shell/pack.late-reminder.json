@@ -1,0 +1,100 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "late-reminder",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 1; echo late",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 2"
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 5,
+					"text": "1\tlate",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			}
+		],
+		"reminders": [
+			{
+				"job": "case-1",
+				"reminder": {
+					"next": "read_job",
+					"lines": [
+						"Job case-1 exited with code 0 after 0 s: sleep 1; echo late",
+						"Output lines: 1"
+					]
+				}
+			}
+		],
+		"tree": []
+	}
+}

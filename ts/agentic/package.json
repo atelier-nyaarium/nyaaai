@@ -95,6 +95,7 @@
 		"./settings/snapshot": "./src/settings/snapshot.ts",
 		"./settings/text": "./src/settings/text.ts",
 		"./shell/pack": "./src/shell/pack.ts",
+		"./shell/lines": "./src/shell/lines.ts",
 		"./sse": "./src/sse.ts",
 		"./step": "./src/step.ts",
 		"./thread/apply": "./src/thread/apply.ts",

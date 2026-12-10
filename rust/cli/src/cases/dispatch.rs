@@ -329,6 +329,26 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             root,
             super::shell::find,
         ),
+        "shell.descriptors" => run_with::<
+            shapes::ShellDescriptorsInput,
+            shapes::ShellDescriptorsResult,
+        >(input, root, super::shell::descriptors),
+        "shell.refusals" => run::<shapes::ShellRefusalsInput, shapes::ShellRefusalsResult>(
+            input,
+            super::shell::refusals,
+        ),
+        "shell.jobEnded" => run::<shapes::ShellJobEndedInput, shapes::ShellJobEndedResult>(
+            input,
+            super::shell::job_ended,
+        ),
+        "shell.lines" => {
+            run::<shapes::ShellLinesInput, shapes::ShellLinesResult>(input, super::shell::lines)
+        }
+        "shell.pack" => run_with::<shapes::ShellPackInput, shapes::ShellPackResult>(
+            input,
+            root,
+            super::shell::pack,
+        ),
         "env.shell" => {
             run::<shapes::EnvShellInput, shapes::EnvShellResult>(input, super::env::shell)
         }

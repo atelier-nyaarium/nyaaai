@@ -1,0 +1,66 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "wait-running",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo start; sleep 3; echo done",
+					"wait": 1
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "read_job",
+				"input": {
+					"job": "case-1",
+					"wait": 10
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 1,
+					"bytes": 6,
+					"output": "start",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 2,
+					"bytes": 11,
+					"text": "1\tstart\n2\tdone",
+					"shown": {
+						"from": 1,
+						"to": 2
+					}
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

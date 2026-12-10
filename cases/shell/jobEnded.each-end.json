@@ -1,0 +1,102 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.jobEnded",
+	"name": "each-end",
+	"input": {
+		"jobs": [
+			{
+				"id": "a",
+				"command": "echo one",
+				"startedMs": 1000,
+				"endedMs": 2000,
+				"lines": 1,
+				"end": {
+					"how": "exited",
+					"code": 0
+				}
+			},
+			{
+				"id": "b",
+				"command": "echo two",
+				"startedMs": 1000,
+				"endedMs": 2000,
+				"lines": 2,
+				"end": {
+					"how": "exited",
+					"code": null
+				}
+			},
+			{
+				"id": "c",
+				"command": "echo three",
+				"startedMs": 1000,
+				"endedMs": 2000,
+				"lines": 3,
+				"end": {
+					"how": "signaled",
+					"signal": 9
+				}
+			},
+			{
+				"id": "d",
+				"command": "echo four",
+				"startedMs": 1000,
+				"endedMs": 2000,
+				"lines": 4,
+				"end": {
+					"how": "stopped"
+				}
+			},
+			{
+				"id": "e",
+				"command": "echo five",
+				"startedMs": 1000,
+				"endedMs": 2000,
+				"lines": 5,
+				"end": {
+					"how": "lost"
+				}
+			}
+		]
+	},
+	"expected": {
+		"reminders": [
+			{
+				"next": "read_job",
+				"lines": [
+					"Job a exited with code 0 after 1 s: echo one",
+					"Output lines: 1"
+				]
+			},
+			{
+				"next": "read_job",
+				"lines": [
+					"Job b exited with code ? after 1 s: echo two",
+					"Output lines: 2"
+				]
+			},
+			{
+				"next": "read_job",
+				"lines": [
+					"Job c ended on signal 9 after 1 s: echo three",
+					"Output lines: 3"
+				]
+			},
+			{
+				"next": "read_job",
+				"lines": [
+					"Job d was stopped after 1 s: echo four",
+					"Output lines: 4"
+				]
+			},
+			{
+				"next": "read_job",
+				"lines": [
+					"Job e ended unseen after 1 s: echo five",
+					"Output lines: 5"
+				]
+			}
+		]
+	}
+}

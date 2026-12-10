@@ -351,6 +351,7 @@ pub fn pack(input: FilesPackInput, context: &CaseContext) -> Outcome<FilesPackRe
         .map(|call| PackCall {
             tool: call.tool,
             input: call.input,
+            caller: None,
             room: call.room,
             plant: call.plant,
             cancel_after_ms: None,

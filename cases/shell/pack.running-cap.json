@@ -1,0 +1,77 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "running-cap",
+	"input": {
+		"tree": [],
+		"jobCaps": {
+			"running": 1
+		},
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo second",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-1"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "tooManyJobs",
+					"message": "1 jobs are already running.",
+					"fix": "Stop one with stop_job, or wait for one to end."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

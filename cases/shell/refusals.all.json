@@ -1,0 +1,62 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.refusals",
+	"name": "all",
+	"input": {
+		"job": "case-1",
+		"count": 2
+	},
+	"expected": {
+		"refusals": [
+			{
+				"name": "tooManyJobs",
+				"failure": {
+					"code": "tooManyJobs",
+					"message": "2 jobs are already running.",
+					"fix": "Stop one with stop_job, or wait for one to end."
+				}
+			},
+			{
+				"name": "launchFailed",
+				"failure": {
+					"code": "launchFailed",
+					"message": "The command could not start.",
+					"fix": "Check `cwd`, then retry."
+				}
+			},
+			{
+				"name": "uncontained",
+				"failure": {
+					"code": "uncontained",
+					"message": "Commands cannot run here: nothing would stop them with the host.",
+					"fix": "Tell the user. Do not retry."
+				}
+			},
+			{
+				"name": "unknownJob",
+				"failure": {
+					"code": "unknownJob",
+					"message": "No job case-1.",
+					"fix": "List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts."
+				}
+			},
+			{
+				"name": "noInput",
+				"failure": {
+					"code": "noInput",
+					"message": "Job case-1 takes no input.",
+					"fix": "Run the command again with `interactive`."
+				}
+			},
+			{
+				"name": "inputClosed",
+				"failure": {
+					"code": "inputClosed",
+					"message": "Job case-1 no longer takes input.",
+					"fix": "Read it with read_job."
+				}
+			}
+		]
+	}
+}

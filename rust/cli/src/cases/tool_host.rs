@@ -369,6 +369,8 @@ pub fn run(input: ToolHostRunInput) -> Outcome<ToolHostRunResult> {
 pub struct PackCall {
     pub tool: String,
     pub input: Value,
+    /// Names the call's owner. Default `case`.
+    pub caller: Option<String>,
     pub room: Option<u64>,
     pub plant: Option<Vec<TreeEntry>>,
     /// Cancels the call's token after this many milliseconds.
@@ -399,10 +401,10 @@ struct PackPorts(Option<Settle>);
 impl HostPorts<String, String> for PackPorts {
     fn resolve(
         &self,
-        _envelope: &Envelope<String>,
+        envelope: &Envelope<String>,
     ) -> BoxFuture<'static, Result<Resolved<String>, Thrown>> {
         Box::pin(ready(Ok(Resolved::Bound(Bound {
-            context: "case".to_owned(),
+            context: envelope.caller.clone(),
             cancel: None,
             release: None,
         }))))
@@ -455,7 +457,7 @@ pub fn mounted_pack(
             plant(run.folder, entries).map_err(failed)?;
         }
         let envelope = Envelope {
-            caller: "case".to_owned(),
+            caller: call.caller.unwrap_or_else(|| "case".to_owned()),
             id: format!("call-{index}"),
             tool: call.tool,
             input: call.input,

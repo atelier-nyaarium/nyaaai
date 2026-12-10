@@ -4,21 +4,49 @@
 	"kind": "spool.run",
 	"name": "cap-head",
 	"input": {
-		"cap": 3,
+		"cap": 10,
 		"steps": [
 			{
 				"push": "out",
 				"bytes": [
-					97,
-					98,
-					99,
-					100,
+					111,
+					110,
 					101,
-					102
+					10
 				]
 			},
 			{
-				"read": 0,
+				"push": "out",
+				"bytes": [
+					116,
+					119,
+					111,
+					10
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					116,
+					104,
+					114,
+					101,
+					101,
+					10
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					102,
+					111,
+					117,
+					114,
+					10
+				]
+			},
+			{
+				"read": 2,
 				"max": 1000
 			}
 		]
@@ -26,13 +54,18 @@
 	"expected": {
 		"entries": [
 			{
-				"parts": [],
-				"next": 6,
-				"dropped": 6,
-				"start": 6,
-				"end": 6,
-				"lines": 1,
-				"droppedLines": 1
+				"parts": [
+					{
+						"stream": "out",
+						"text": "four\n"
+					}
+				],
+				"next": 19,
+				"dropped": 12,
+				"start": 14,
+				"end": 19,
+				"lines": 4,
+				"droppedLines": 3
 			}
 		]
 	}

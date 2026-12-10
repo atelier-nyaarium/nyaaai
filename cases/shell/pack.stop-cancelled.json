@@ -1,0 +1,118 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "stop-cancelled",
+	"input": {
+		"tree": [],
+		"jobCaps": {
+			"graceMs": 300
+		},
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "trap '' TERM; sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 1"
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-1"
+				},
+				"cancelAfterMs": 100
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 2"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "cancelled",
+				"error": {
+					"code": "cancelled",
+					"message": "stop_job was cancelled.",
+					"fix": "End your turn."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-3",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			}
+		],
+		"reminders": [
+			{
+				"job": "case-1",
+				"reminder": {
+					"next": "read_job",
+					"lines": [
+						"Job case-1 was stopped after 0 s: trap '' TERM; sleep 30",
+						"Output lines: 0"
+					]
+				}
+			}
+		],
+		"tree": []
+	}
+}
