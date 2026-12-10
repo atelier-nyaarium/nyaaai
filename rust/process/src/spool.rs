@@ -54,6 +54,8 @@ pub struct Spool {
     chunks: VecDeque<Chunk>,
     from: u64,
     to: u64,
+    feeds: u64,
+    shed_feeds: u64,
     /// Each stream's unfinished character.
     pending: [Vec<u8>; 2],
 }
@@ -83,6 +85,10 @@ fn start_up_to(text: &str, at: usize) -> usize {
         start -= 1;
     }
     start
+}
+
+fn line_feeds(text: &str) -> u64 {
+    text.bytes().filter(|byte| *byte == b'\n').count() as u64
 }
 
 /// Decoded text and an unfinished tail.
@@ -118,6 +124,8 @@ impl Spool {
             chunks: VecDeque::new(),
             from: 0,
             to: 0,
+            feeds: 0,
+            shed_feeds: 0,
             pending: [Vec::new(), Vec::new()],
         }
     }
@@ -130,6 +138,16 @@ impl Spool {
     /// Offset past the last byte.
     pub fn end(&self) -> u64 {
         self.to
+    }
+
+    /// Line feeds so far.
+    pub fn lines(&self) -> u64 {
+        self.feeds
+    }
+
+    /// Line feeds among the dropped bytes.
+    pub fn dropped_lines(&self) -> u64 {
+        self.shed_feeds
     }
 
     pub fn push(&mut self, stream: Stream, bytes: &[u8]) {
@@ -195,6 +213,7 @@ impl Spool {
             return;
         }
         self.to += text.len() as u64;
+        self.feeds += line_feeds(&text);
         self.chunks.push_back(Chunk { stream, text });
         self.shed();
     }
@@ -212,6 +231,7 @@ impl Spool {
             } else {
                 start_from(&head.text, over)
             };
+            self.shed_feeds += line_feeds(&head.text[..cut]);
             if cut == head.text.len() {
                 self.chunks.pop_front();
             } else {

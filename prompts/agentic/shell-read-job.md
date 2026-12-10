@@ -1,4 +1,5 @@
-Read a job's output from `cursor`.
+Read a job's output by line, with its status.
 
-Pass `next` as the next `cursor`. `dropped` counts bytes lost before it.
-Never waits: an empty `output` means nothing new.
+Without `offset`: the last lines.
+`pattern` keeps the lines it matches. `matches` counts them.
+`wait` waits that many seconds for the job to end first.

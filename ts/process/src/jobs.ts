@@ -3,7 +3,7 @@
 import type { Ids } from "@nyaaai/contract/id";
 import type { Clock } from "@nyaaai/contract/time";
 import { type Exit, type Launched, type LaunchSpec, launch, stop } from "./spawn";
-import { Spool, type SpoolRead } from "./spool";
+import { Spool, type SpoolRead, textOf } from "./spool";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -35,6 +35,8 @@ export interface JobStart extends JobOwner {
 	args: readonly string[];
 	/** The marker is added last. */
 	env: Readonly<Record<string, string>>;
+	/** Stays open for `write`. Default: no input. */
+	stdin?: "pipe";
 }
 
 export type JobEnd =
@@ -55,6 +57,13 @@ export interface Job extends JobOwner {
 	state: "running" | "stopping" | "ended";
 	end?: JobEnd;
 	endedMs?: number;
+	/** Of a job started with a pipe. */
+	input?: "open" | "closed";
+	/** Of output so far, an unfinished last line counted. */
+	lines: number;
+	bytes: number;
+	/** When output last came. */
+	outputMs?: number;
 }
 
 export type JobRefused =
@@ -72,6 +81,16 @@ export interface JobRead extends SpoolRead {
 	start: number;
 	/** Offset past the last byte. */
 	end: number;
+}
+
+/** A job's kept output, streams merged. */
+export interface JobOutput {
+	text: string;
+	/** Whole lines the cap dropped. The text starts in the next. */
+	droppedLines: number;
+	/** As a `Job` counts them, at this read. */
+	lines: number;
+	bytes: number;
 }
 
 /** What a later host kills after a crash. */
@@ -96,14 +115,18 @@ export interface JobsPorts {
 	ended?: (job: Job) => void;
 }
 
+/** A job less what its spool counts. */
+type Recorded = Omit<Job, "lines" | "bytes" | "outputMs">;
+
 interface Held {
-	job: Job;
+	job: Recorded;
 	spool: Spool;
 	child: Launched;
-	/** Settles once the end is recorded. */
+	/** Settles once the end is recorded and told. */
 	done: Promise<void>;
 	/** Order of ending. */
 	endedAt?: number;
+	stamp: { outputMs?: number };
 }
 
 ////////////////////////////////
@@ -123,6 +146,13 @@ function endOf(exit: Exit): JobEnd {
 	if ("unstarted" in exit) return { how: "lost" };
 	return exit.signal === null ? { how: "exited", code: exit.code } : { how: "signaled", signal: exit.signal };
 }
+
+const viewed = ({ job, spool, stamp }: Held): Job => ({
+	...job,
+	lines: spool.lines,
+	bytes: spool.end,
+	...(stamp.outputMs === undefined ? {} : { outputMs: stamp.outputMs }),
+});
 
 ////////////////////////////////
 //  Classes
@@ -166,14 +196,21 @@ export class Jobs {
 			}
 			if (this.closed) return { refused: "closed" };
 			const spool = new Spool(this.caps.outputBytes);
+			const stamp: Held["stamp"] = {};
 			const child = (this.ports.launch ?? launch)({
 				program: spec.program,
 				args: spec.args,
 				cwd: folder,
 				env: markerName === undefined ? spec.env : { ...spec.env, [markerName]: marker },
-				stdin: "none",
+				stdin: spec.stdin ?? "none",
 				lifeline: true,
-				sink: spool,
+				sink: {
+					push: (stream, bytes) => {
+						if (bytes.length > 0) stamp.outputMs = this.ports.clock.nowMs();
+						spool.push(stream, bytes);
+					},
+					finish: (stream) => spool.finish(stream),
+				},
 			});
 			const { pid } = child;
 			if (pid === undefined) {
@@ -181,7 +218,7 @@ export class Jobs {
 				if ("unstarted" in exit && exit.unstarted === "uncontained") return { refused: "uncontained" };
 				return { refused: "launchFailed", message: "unstarted" in exit ? exit.message : "" };
 			}
-			const job: Job = {
+			const job: Recorded = {
 				id: this.ports.ids.newId(),
 				owner,
 				...(run === undefined ? {} : { run }),
@@ -193,6 +230,7 @@ export class Jobs {
 				startedMs: this.ports.clock.nowMs(),
 				marker,
 				state: "running",
+				...(spec.stdin === undefined ? {} : { input: "open" as const }),
 			};
 			const kept = marker;
 			const bound = journal?.bind(kept, pid).catch(() => {}) ?? Promise.resolve();
@@ -200,19 +238,22 @@ export class Jobs {
 				job,
 				spool,
 				child,
+				stamp,
 				done: child.exited.then((exit) => {
 					job.end = job.state === "stopping" ? { how: "stopped" } : endOf(exit);
 					job.state = "ended";
+					if (job.input !== undefined) job.input = "closed";
 					job.endedMs = this.ports.clock.nowMs();
 					held.endedAt = this.ends++;
 					void bound.then(() => journal?.retire(kept)).catch(() => {});
+					const told = viewed(held);
 					this.forget(owner);
-					this.ports.ended?.({ ...job });
+					this.ports.ended?.(told);
 				}),
 			};
 			this.held.set(job.id, held);
 			marker = undefined;
-			return { job: { ...job } };
+			return { job: viewed(held) };
 		} finally {
 			const left = (this.starting.get(owner) ?? 1) - 1;
 			if (left > 0) this.starting.set(owner, left);
@@ -223,12 +264,12 @@ export class Jobs {
 
 	get(id: string): Job | undefined {
 		const held = this.held.get(id);
-		return held === undefined ? undefined : { ...held.job };
+		return held === undefined ? undefined : viewed(held);
 	}
 
 	/** Start order. */
 	list(owner: string): Job[] {
-		return this.of(owner).map(({ job }) => ({ ...job }));
+		return this.of(owner).map(viewed);
 	}
 
 	read(id: string, cursor: number, maxBytes: number): JobRead | undefined {
@@ -236,6 +277,43 @@ export class Jobs {
 		return spool === undefined
 			? undefined
 			: { ...spool.read(cursor, maxBytes), start: spool.start, end: spool.end };
+	}
+
+	output(id: string): JobOutput | undefined {
+		const spool = this.held.get(id)?.spool;
+		if (spool === undefined) return undefined;
+		return {
+			text: textOf(spool.read(spool.start, Number.MAX_SAFE_INTEGER)),
+			droppedLines: spool.droppedLines,
+			lines: spool.lines,
+			bytes: spool.end,
+		};
+	}
+
+	/** To its stdin. False once its input closed. */
+	write(id: string, text: string): boolean | undefined {
+		const held = this.held.get(id);
+		if (held === undefined) return undefined;
+		if (held.job.input !== "open") return false;
+		if (held.child.write(text)) return true;
+		held.job.input = "closed";
+		return false;
+	}
+
+	/** Ends its input. */
+	closeInput(id: string): void {
+		const held = this.held.get(id);
+		if (held?.job.input !== "open") return;
+		held.child.closeInput();
+		held.job.input = "closed";
+	}
+
+	/** Answers once it ended and `ended` was told. */
+	async wait(id: string): Promise<Job | undefined> {
+		const held = this.held.get(id);
+		if (held === undefined) return undefined;
+		await held.done;
+		return viewed(held);
 	}
 
 	/** `term`, then `kill` after the grace period. Answers once it ended. */
@@ -247,12 +325,12 @@ export class Jobs {
 			void stop(held.child, this.caps.graceMs);
 		}
 		await held.done;
-		return { ...held.job };
+		return viewed(held);
 	}
 
 	async stopWhere(match: (job: Job) => boolean): Promise<Job[]> {
 		const ids = [...this.held.values()]
-			.filter(({ job }) => job.state !== "ended" && match(job))
+			.filter((held) => held.job.state !== "ended" && match(viewed(held)))
 			.map(({ job }) => job.id);
 		const stopped = await Promise.all(ids.map((id) => this.stop(id)));
 		return stopped.filter((job) => job !== undefined);

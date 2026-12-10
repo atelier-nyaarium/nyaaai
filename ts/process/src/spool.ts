@@ -58,6 +58,14 @@ function startUpTo(bytes: Uint8Array, at: number): number {
 
 const decoder = (): TextDecoder => new TextDecoder("utf-8", { ignoreBOM: true });
 
+const LINE_FEED = 0x0a;
+
+function lineFeeds(bytes: Uint8Array): number {
+	let count = 0;
+	for (const byte of bytes) if (byte === LINE_FEED) count++;
+	return count;
+}
+
 ////////////////////////////////
 //  Classes
 
@@ -66,6 +74,10 @@ export class Spool implements Sink {
 	private readonly chunks: Chunk[] = [];
 	private from = 0;
 	private to = 0;
+	private feeds = 0;
+	private shedFeeds = 0;
+	/** The last byte is no line feed. */
+	private open = false;
 	/** Each holds its stream's unfinished character. */
 	private readonly decoders: Record<Stream, TextDecoder> = { out: decoder(), err: decoder() };
 	private readonly encoder = new TextEncoder();
@@ -81,6 +93,16 @@ export class Spool implements Sink {
 	/** Offset past the last byte. */
 	get end(): number {
 		return this.to;
+	}
+
+	/** Lines so far, an unfinished last one counted. */
+	get lines(): number {
+		return this.feeds + (this.open ? 1 : 0);
+	}
+
+	/** Whole lines among the dropped bytes. The first kept line is the next. */
+	get droppedLines(): number {
+		return this.shedFeeds;
 	}
 
 	push(stream: Stream, bytes: Uint8Array): void {
@@ -125,6 +147,8 @@ export class Spool implements Sink {
 		const bytes = this.encoder.encode(text);
 		this.chunks.push({ stream, bytes });
 		this.to += bytes.length;
+		this.feeds += lineFeeds(bytes);
+		this.open = bytes[bytes.length - 1] !== LINE_FEED;
 		this.shed();
 	}
 
@@ -135,6 +159,7 @@ export class Spool implements Sink {
 			const head = this.chunks[0];
 			if (head === undefined) return;
 			const cut = head.bytes.length <= over ? head.bytes.length : startFrom(head.bytes, over);
+			this.shedFeeds += lineFeeds(head.bytes.subarray(0, cut));
 			if (cut === head.bytes.length) this.chunks.shift();
 			else head.bytes = head.bytes.subarray(cut);
 			this.from += cut;

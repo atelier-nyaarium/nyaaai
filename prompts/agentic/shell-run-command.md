@@ -1,5 +1,6 @@
-Run a {{shell}} command and wait for it to end.
+Run a {{shell}} command as a job.
 
-No stdin. Output over the limit keeps its start and its end.
-Stopped at `timeout` seconds: default {{timeout}}, at most {{maxTimeout}}.
-For a server or a long build, use `start_job`.
+Waits up to `wait` seconds for it to end: default {{wait}}, at most {{maxWait}}.
+Still running then: it keeps running, and a reminder reports its end.
+`output` is its last lines. `read_job` reads any line.
+Stdin is empty unless `interactive`.

@@ -320,8 +320,14 @@ export const shellEndSignaled = (slots: { signal: string }): string => `ended on
 export const shellEndStopped = "was stopped";
 
 /** prompts/agentic/shell-job-ended.md */
-export const shellJobEnded = (slots: { job: string; end: string; command: string }): string =>
-	`Job ${slots.job} ${slots.end}: ${slots.command}`;
+export const shellJobEnded = (slots: {
+	job: string;
+	end: string;
+	seconds: string;
+	lines: string;
+	command: string;
+}): string =>
+	`Job ${slots.job} ${slots.end} after ${slots.seconds} s, with ${slots.lines} lines of output: ${slots.command}`;
 
 /** prompts/agentic/shell-launch-failed-fix.md */
 export const shellLaunchFailedFix = "Check `cwd`, then retry.";
@@ -329,27 +335,30 @@ export const shellLaunchFailedFix = "Check `cwd`, then retry.";
 /** prompts/agentic/shell-launch-failed.md */
 export const shellLaunchFailed = "The command could not start.";
 
+/** prompts/agentic/shell-line-cut.md */
+export const shellLineCut = (slots: { count: string }): string => `[${slots.count} more characters]`;
+
 /** prompts/agentic/shell-list-jobs.md */
 export const shellListJobs = "List your jobs, running and ended.";
 
+/** prompts/agentic/shell-no-input-fix.md */
+export const shellNoInputFix = "Run the command again with `interactive`.";
+
+/** prompts/agentic/shell-no-input.md */
+export const shellNoInput = (slots: { job: string }): string => `Job ${slots.job} takes no input.`;
+
 /** prompts/agentic/shell-read-job.md */
 export const shellReadJob =
-	"Read a job's output from `cursor`.\n\nPass `next` as the next `cursor`. `dropped` counts bytes lost before it.\nNever waits: an empty `output` means nothing new.";
+	"Read a job's output by line, with its status.\n\nWithout `offset`: the last lines.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first.";
 
 /** prompts/agentic/shell-run-command.md */
-export const shellRunCommand = (slots: { shell: string; timeout: string; maxTimeout: string }): string =>
-	`Run a ${slots.shell} command and wait for it to end.
+export const shellRunCommand = (slots: { shell: string; wait: string; maxWait: string }): string =>
+	`Run a ${slots.shell} command as a job.
 
-No stdin. Output over the limit keeps its start and its end.
-Stopped at \`timeout\` seconds: default ${slots.timeout}, at most ${slots.maxTimeout}.
-For a server or a long build, use \`start_job\`.`;
-
-/** prompts/agentic/shell-start-job.md */
-export const shellStartJob = (slots: { shell: string }): string =>
-	`Start a ${slots.shell} command in the background.
-
-Read its output with \`read_job\`. You are told when it ends.
-It stops when the host closes.`;
+Waits up to \`wait\` seconds for it to end: default ${slots.wait}, at most ${slots.maxWait}.
+Still running then: it keeps running, and a reminder reports its end.
+\`output\` is its last lines. \`read_job\` reads any line.
+Stdin is empty unless \`interactive\`.`;
 
 /** prompts/agentic/shell-stop-job.md */
 export const shellStopJob = "Stop a job and everything it started.";
@@ -371,6 +380,15 @@ export const shellUnknownJobFix = "List jobs with list_jobs. Jobs end when the h
 
 /** prompts/agentic/shell-unknown-job.md */
 export const shellUnknownJob = (slots: { job: string }): string => `No job ${slots.job}.`;
+
+/** prompts/agentic/shell-write-job.md */
+export const shellWriteJob = (slots: { wait: string }): string =>
+	`Send text to the stdin of a job run with \`interactive\`.
+
+\`text\` is sent as written. End a line with a line feed.
+\`end\` ends its input.
+Then waits up to \`wait\` seconds for the job to end: default ${slots.wait}.
+\`output\` is what came after.`;
 
 /** prompts/agentic/summary-input.md */
 export const summaryInput = (slots: { summary: string; turns: string; candidates: string }): string =>

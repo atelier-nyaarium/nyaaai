@@ -439,8 +439,21 @@ pub fn shell_end_signaled(signal: &str) -> String {
 pub const SHELL_END_STOPPED: &str = "was stopped";
 
 /// prompts/agentic/shell-job-ended.md
-pub fn shell_job_ended(job: &str, end: &str, command: &str) -> String {
-    ["Job ", job, " ", end, ": ", command, ""].concat()
+pub fn shell_job_ended(job: &str, end: &str, seconds: &str, lines: &str, command: &str) -> String {
+    [
+        "Job ",
+        job,
+        " ",
+        end,
+        " after ",
+        seconds,
+        " s, with ",
+        lines,
+        " lines of output: ",
+        command,
+        "",
+    ]
+    .concat()
 }
 
 /// prompts/agentic/shell-launch-failed-fix.md
@@ -449,20 +462,28 @@ pub const SHELL_LAUNCH_FAILED_FIX: &str = "Check `cwd`, then retry.";
 /// prompts/agentic/shell-launch-failed.md
 pub const SHELL_LAUNCH_FAILED: &str = "The command could not start.";
 
+/// prompts/agentic/shell-line-cut.md
+pub fn shell_line_cut(count: &str) -> String {
+    ["[", count, " more characters]"].concat()
+}
+
 /// prompts/agentic/shell-list-jobs.md
 pub const SHELL_LIST_JOBS: &str = "List your jobs, running and ended.";
 
-/// prompts/agentic/shell-read-job.md
-pub const SHELL_READ_JOB: &str = "Read a job's output from `cursor`.\u{a}\u{a}Pass `next` as the next `cursor`. `dropped` counts bytes lost before it.\u{a}Never waits: an empty `output` means nothing new.";
+/// prompts/agentic/shell-no-input-fix.md
+pub const SHELL_NO_INPUT_FIX: &str = "Run the command again with `interactive`.";
 
-/// prompts/agentic/shell-run-command.md
-pub fn shell_run_command(shell: &str, timeout: &str, max_timeout: &str) -> String {
-    ["Run a ", shell, " command and wait for it to end.\u{a}\u{a}No stdin. Output over the limit keeps its start and its end.\u{a}Stopped at `timeout` seconds: default ", timeout, ", at most ", max_timeout, ".\u{a}For a server or a long build, use `start_job`."].concat()
+/// prompts/agentic/shell-no-input.md
+pub fn shell_no_input(job: &str) -> String {
+    ["Job ", job, " takes no input."].concat()
 }
 
-/// prompts/agentic/shell-start-job.md
-pub fn shell_start_job(shell: &str) -> String {
-    ["Start a ", shell, " command in the background.\u{a}\u{a}Read its output with `read_job`. You are told when it ends.\u{a}It stops when the host closes."].concat()
+/// prompts/agentic/shell-read-job.md
+pub const SHELL_READ_JOB: &str = "Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines.\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first.";
+
+/// prompts/agentic/shell-run-command.md
+pub fn shell_run_command(shell: &str, wait: &str, max_wait: &str) -> String {
+    ["Run a ", shell, " command as a job.\u{a}\u{a}Waits up to `wait` seconds for it to end: default ", wait, ", at most ", max_wait, ".\u{a}Still running then: it keeps running, and a reminder reports its end.\u{a}`output` is its last lines. `read_job` reads any line.\u{a}Stdin is empty unless `interactive`."].concat()
 }
 
 /// prompts/agentic/shell-stop-job.md
@@ -490,6 +511,11 @@ pub const SHELL_UNKNOWN_JOB_FIX: &str =
 /// prompts/agentic/shell-unknown-job.md
 pub fn shell_unknown_job(job: &str) -> String {
     ["No job ", job, "."].concat()
+}
+
+/// prompts/agentic/shell-write-job.md
+pub fn shell_write_job(wait: &str) -> String {
+    ["Send text to the stdin of a job run with `interactive`.\u{a}\u{a}`text` is sent as written. End a line with a line feed.\u{a}`end` ends its input.\u{a}Then waits up to `wait` seconds for the job to end: default ", wait, ".\u{a}`output` is what came after."].concat()
 }
 
 /// prompts/agentic/summary-input.md

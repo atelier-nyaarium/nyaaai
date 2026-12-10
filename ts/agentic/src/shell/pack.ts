@@ -1,10 +1,10 @@
-// Commands and background jobs over one root.
+// Commands as jobs over one root.
 
 import { numberText } from "@nyaaai/contract/number";
 import type { Json } from "@nyaaai/contract/schemaExport";
 import type { Reminder } from "@nyaaai/contract/shapes/reminder";
 import {
-	type CommandEnd,
+	JobStatus,
 	type ListedJob,
 	ListJobsInput,
 	ListJobsOutput,
@@ -12,19 +12,17 @@ import {
 	ReadJobOutput,
 	RunCommandInput,
 	RunCommandOutput,
-	StartJobInput,
-	StartJobOutput,
 	StopJobInput,
-	StopJobOutput,
+	WriteJobInput,
+	WriteJobOutput,
 } from "@nyaaai/contract/shapes/shell";
 import type { ToolFailure } from "@nyaaai/contract/shapes/tool";
-import { cutUtf8, textLength, utf8Length } from "@nyaaai/contract/text";
+import { textLength } from "@nyaaai/contract/text";
 import { type Scheduler, systemScheduler } from "@nyaaai/contract/time";
 import { diskFolder, type Folder } from "@nyaaai/process/folder";
-import type { Job, JobEnd, JobOwner, JobRead, Jobs } from "@nyaaai/process/jobs";
+import type { Job, JobEnd, JobOutput, JobOwner, Jobs } from "@nyaaai/process/jobs";
 import type { Shell } from "@nyaaai/process/shell";
-import { type Exit, launch, stop } from "@nyaaai/process/spawn";
-import { Spool, textOf } from "@nyaaai/process/spool";
+import { lineFinder } from "../files/grep";
 import {
 	shellEndExited,
 	shellEndLost,
@@ -34,9 +32,10 @@ import {
 	shellLaunchFailed,
 	shellLaunchFailedFix,
 	shellListJobs,
+	shellNoInput,
+	shellNoInputFix,
 	shellReadJob,
 	shellRunCommand,
-	shellStartJob,
 	shellStopJob,
 	shellTooManyJobs,
 	shellTooManyJobsFix,
@@ -44,23 +43,27 @@ import {
 	shellUncontainedFix,
 	shellUnknownJob,
 	shellUnknownJobFix,
+	shellWriteJob,
 } from "../prompts";
 import { declared } from "../tools/declare";
 import { PATH_REFUSALS, unresolvedRefusal } from "../tools/paths";
 import { rendered } from "../tools/render";
 import type { Declared, Invocation, Ran, Tool } from "../tools/tool";
+import { fittedRows, numberedText, pickedRows, plainText, type Row, shownSpan } from "./lines";
 
 ////////////////////////////////
 //  Interfaces & Types
 
 /** Missing caps use defaults. */
 export interface ShellCaps {
-	/** Output a command keeps. */
-	outputBytes?: number;
-	timeoutSeconds?: number;
-	maxTimeoutSeconds?: number;
-	/** Between `term` and `kill`. */
-	graceMs?: number;
+	/** `wait` of `run_command` when not given. */
+	waitSeconds?: number;
+	/** Longest `wait`. */
+	maxWaitSeconds?: number;
+	/** `wait` of `write_job` when not given. */
+	writeWaitSeconds?: number;
+	/** `limit` when not given. */
+	lines?: number;
 }
 
 /** What a command changed among the tracked files. */
@@ -75,33 +78,36 @@ export interface ShellPorts<C> {
 	/** A command's whole environment. */
 	env(context: C): Readonly<Record<string, string>>;
 	shell: Shell;
-	/** Runs a command's deadline. */
-	scheduler?: Pick<Scheduler, "schedule">;
+	/** Runs the waits. Reads the times a status tells. */
+	scheduler?: Pick<Scheduler, "schedule" | "nowMs">;
 	caps?: ShellCaps;
 	/** Called before a command; its answer after. */
 	drift?(context: C): Promise<() => Promise<DriftSeen>>;
 }
 
-type Placed = { ok: true; folder: string; cwd: string } | { ok: false; error: ToolFailure };
+export interface ShellPack<C> {
+	tools: Tool<C>[];
+	/** For the listener of `jobs`. The reminder to post, or none while a call waits on the job: that call answers the end. */
+	ended(job: Job): Reminder | undefined;
+}
 
-type EndFields = { end: JobEnd["how"]; code?: number; signal?: number };
+type Placed = { ok: true; folder: string } | { ok: false; error: ToolFailure };
+
+type Drift = { changed?: string[]; status?: "unread" };
 
 ////////////////////////////////
 //  Constants
 
 export const SHELL_CAPS: Required<ShellCaps> = {
-	outputBytes: 1024 * 1024,
-	timeoutSeconds: 120,
-	maxTimeoutSeconds: 600,
-	graceMs: 5_000,
+	waitSeconds: 30,
+	maxWaitSeconds: 600,
+	writeWaitSeconds: 2,
+	lines: 2000,
 };
 
-const FIELD_TEXTS = {
-	command: "Command line.",
-	cwd: "Folder to run in. Default: the root.",
-	timeout: "Seconds before it is stopped.",
-	job: "Job id from `start_job`.",
-	cursor: "Byte offset. Default 0.",
+const GREP_TEXTS = {
+	pattern: 'Case-sensitive substring, or a `/pattern/flags` regex with `mode: "regex"`.',
+	mode: "How `pattern` reads. Default `text`.",
 } as const;
 
 const RUNS_ALONE = {} as const;
@@ -120,94 +126,75 @@ export const SHELL_REFUSALS = {
 	launchFailed: () => failure("launchFailed", shellLaunchFailed, shellLaunchFailedFix),
 	uncontained: () => failure("uncontained", shellUncontained, shellUncontainedFix),
 	unknownJob: (job: string) => failure("unknownJob", shellUnknownJob({ job }), shellUnknownJobFix),
+	noInput: (job: string) => failure("noInput", shellNoInput({ job }), shellNoInputFix),
 } as const;
 
-/** Listings for `shell`, with the caps' timeouts. */
+/** Listings for `shell`, with the caps' waits and line count. */
 export function shellDescriptors(shell: string, caps: ShellCaps = {}) {
-	const timeout = numberText(caps.timeoutSeconds ?? SHELL_CAPS.timeoutSeconds);
-	const maxTimeout = numberText(caps.maxTimeoutSeconds ?? SHELL_CAPS.maxTimeoutSeconds);
+	const texts = {
+		command: "Command line.",
+		cwd: "Folder to run in. Default: the root.",
+		wait: "Seconds to wait for its end.",
+		interactive: "Keeps stdin open for `write_job`.",
+		job: "Job id.",
+		offset: "First line, from 1.",
+		limit: `Line count. Default ${numberText(caps.lines ?? SHELL_CAPS.lines)}.`,
+		...GREP_TEXTS,
+		text: "Text to send.",
+		end: "Ends its input.",
+	} as const;
+	const wait = numberText(caps.waitSeconds ?? SHELL_CAPS.waitSeconds);
+	const maxWait = numberText(caps.maxWaitSeconds ?? SHELL_CAPS.maxWaitSeconds);
+	const writeWait = numberText(caps.writeWaitSeconds ?? SHELL_CAPS.writeWaitSeconds);
 	return {
 		run_command: declared(
 			"run_command",
-			shellRunCommand({ shell, timeout, maxTimeout }),
+			shellRunCommand({ shell, wait, maxWait }),
 			RunCommandInput,
 			RunCommandOutput,
-			FIELD_TEXTS,
+			texts,
 			RUNS_ALONE,
 		),
-		start_job: declared(
-			"start_job",
-			shellStartJob({ shell }),
-			StartJobInput,
-			StartJobOutput,
-			FIELD_TEXTS,
+		read_job: declared("read_job", shellReadJob, ReadJobInput, ReadJobOutput, texts, CONCURRENT),
+		write_job: declared(
+			"write_job",
+			shellWriteJob({ wait: writeWait }),
+			WriteJobInput,
+			WriteJobOutput,
+			texts,
 			RUNS_ALONE,
 		),
-		read_job: declared("read_job", shellReadJob, ReadJobInput, ReadJobOutput, FIELD_TEXTS, CONCURRENT),
-		stop_job: declared("stop_job", shellStopJob, StopJobInput, StopJobOutput, FIELD_TEXTS, RUNS_ALONE),
-		list_jobs: declared("list_jobs", shellListJobs, ListJobsInput, ListJobsOutput, FIELD_TEXTS, CONCURRENT),
+		stop_job: declared("stop_job", shellStopJob, StopJobInput, JobStatus, texts, RUNS_ALONE),
+		list_jobs: declared("list_jobs", shellListJobs, ListJobsInput, ListJobsOutput, texts, CONCURRENT),
 	};
 }
 
 /** The listings with fixed slots, for generated Rust. */
 export const SHELL_DESCRIPTORS = shellDescriptors("sh");
 
-function endFields(end: JobEnd): EndFields {
+function endFields(end: JobEnd): { end: JobEnd["how"]; code?: number; signal?: number } {
 	if (end.how === "exited") return end.code === null ? { end: "exited" } : { end: "exited", code: end.code };
 	if (end.how === "signaled") return { end: "signaled", signal: end.signal };
 	return { end: end.how };
 }
 
-/** The last characters of `text` within `maxBytes` of UTF-8. */
-function tailUtf8(text: string, maxBytes: number): string {
-	const chars = [...text];
-	let bytes = 0;
-	let from = chars.length;
-	while (from > 0) {
-		const size = utf8Length(chars[from - 1] as string);
-		if (bytes + size > maxBytes) break;
-		bytes += size;
-		from -= 1;
-	}
-	return chars.slice(from).join("");
-}
+const wholeSeconds = (ms: number): number => Math.max(0, Math.floor(ms / 1000));
 
-/**
- * The whole output when it fits, else the largest equal head and tail that do.
- * Output the cap dropped leaves no head: only a tail.
- */
-function fittedOutput(
-	text: string,
-	dropped: number,
-	fits: (cut: { output: string; omitted?: number; tail?: string }) => boolean,
-): { output: string; omitted?: number; tail?: string } {
-	if (dropped === 0 && fits({ output: text })) return { output: text };
-	const total = utf8Length(text);
-	const cutAt = (bytes: number) => {
-		const head = dropped === 0 ? cutUtf8(text, bytes) : "";
-		const tail = tailUtf8(text, bytes);
-		return { output: head, omitted: dropped + total - utf8Length(head) - utf8Length(tail), tail };
+/** `size` is an output read at the same moment. */
+function statusOf(job: Job, nowMs: number, size: { lines: number; bytes: number } = job): JobStatus {
+	return {
+		job: job.id,
+		state: job.state,
+		...(job.end === undefined ? {} : endFields(job.end)),
+		seconds: wholeSeconds((job.endedMs ?? nowMs) - job.startedMs),
+		...(job.state === "ended" ? {} : { quiet: wholeSeconds(nowMs - (job.outputMs ?? job.startedMs)) }),
+		lines: size.lines,
+		bytes: size.bytes,
 	};
-	// Low fits; high fails.
-	let low = 0;
-	let high = (dropped === 0 ? Math.floor(total / 2) : total) + 1;
-	while (high - low > 1) {
-		const middle = low + Math.floor((high - low) / 2);
-		if (fits(cutAt(middle))) low = middle;
-		else high = middle;
-	}
-	return cutAt(low);
-}
-
-/** What a run's exit, or its stop, answers. */
-function commandEnd(exit: Exclude<Exit, { unstarted: string }>, why: CommandEnd | undefined) {
-	if (why !== undefined) return { end: why };
-	if (exit.signal !== null) return { end: "signaled" as const, signal: exit.signal };
-	return exit.code === null ? { end: "exited" as const } : { end: "exited" as const, code: exit.code };
 }
 
 /** What a drift port saw, as answer fields. */
-function driftFields(seen: DriftSeen | undefined): { changed?: string[]; status?: "unread" } {
+function driftFields(seen: DriftSeen | undefined): Drift {
 	if (seen === undefined) return {};
 	if ("unread" in seen) return { status: "unread" };
 	return seen.changed.length === 0 ? {} : { changed: [...seen.changed] };
@@ -216,10 +203,14 @@ function driftFields(seen: DriftSeen | undefined): { changed?: string[]; status?
 const fitsRoom = (room: number | undefined, value: Json): boolean =>
 	room === undefined || textLength(rendered({ status: "ok", value }).text) <= room;
 
+/** The line the output's new text starts in. */
+const nextLine = (output: JobOutput): number =>
+	output.text === "" || output.text.endsWith("\n") ? output.lines + 1 : Math.max(1, output.lines);
+
 ////////////////////////////////
 //  Functions
 
-/** The reminder a consumer posts when a job ends. */
+/** The reminder of a job's end. */
 export function jobEnded(job: Job): Reminder {
 	const end = job.end ?? { how: "lost" };
 	let said: string;
@@ -227,10 +218,14 @@ export function jobEnded(job: Job): Reminder {
 	else if (end.how === "signaled") said = shellEndSignaled({ signal: numberText(end.signal) });
 	else if (end.how === "stopped") said = shellEndStopped;
 	else said = shellEndLost;
-	return { lines: [shellJobEnded({ job: job.id, end: said, command: job.command })] };
+	const seconds = numberText(wholeSeconds((job.endedMs ?? job.startedMs) - job.startedMs));
+	return {
+		next: "read_job",
+		lines: [shellJobEnded({ job: job.id, end: said, seconds, lines: numberText(job.lines), command: job.command })],
+	};
 }
 
-export function shellPack<C>(ports: ShellPorts<C>): Tool<C>[] {
+export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	const { root, jobs, shell } = ports;
 	const caps = { ...SHELL_CAPS, ...ports.caps };
 	const scheduler = ports.scheduler ?? systemScheduler;
@@ -239,6 +234,8 @@ export function shellPack<C>(ports: ShellPorts<C>): Tool<C>[] {
 	const under = root.endsWith("/") ? root : `${root}/`;
 	const descriptors = shellDescriptors(shell.name, caps);
 	const tool = (descriptor: Declared, run: Tool<C>["run"]): Tool<C> => ({ descriptor, run });
+	/** Calls waiting on each job. */
+	const awaiting = new Map<string, number>();
 
 	/** `cwd` as a real folder in the root. */
 	const placed = async (raw: string | undefined): Promise<Placed> => {
@@ -254,7 +251,7 @@ export function shellPack<C>(ports: ShellPorts<C>): Tool<C>[] {
 			if (probe.why === "failed") return { ok: false, error: PATH_REFUSALS.ioFailed(asked, probe.code) };
 			return { ok: false, error: PATH_REFUSALS.missing(asked) };
 		}
-		return { ok: true, folder: held.path === "." ? root : `${under}${held.path}`, cwd: held.path };
+		return { ok: true, folder: held.path === "." ? root : `${under}${held.path}` };
 	};
 	/** A job this caller owns. */
 	const owned = (id: string, call: Invocation<C>): Job | undefined => {
@@ -262,62 +259,68 @@ export function shellPack<C>(ports: ShellPorts<C>): Tool<C>[] {
 		return job === undefined || job.owner !== ports.owner(call.context).owner ? undefined : job;
 	};
 	const cwdOf = (job: Job): string => (job.folder === root ? "." : job.folder.slice(under.length));
+	const unknown = (id: string): Ran => ({ ok: false, error: SHELL_REFUSALS.unknownJob(id) });
 
-	return [
+	/** Holds the job's end for this call while `run` goes. */
+	const waiting = async <T>(id: string, run: () => Promise<T>): Promise<T> => {
+		awaiting.set(id, (awaiting.get(id) ?? 0) + 1);
+		try {
+			return await run();
+		} finally {
+			const left = (awaiting.get(id) ?? 1) - 1;
+			if (left > 0) awaiting.set(id, left);
+			else awaiting.delete(id);
+		}
+	};
+	/** Until the job ends, `seconds` pass or the call is cancelled. True for a cancel. */
+	const waited = (id: string, seconds: number, signal: AbortSignal): Promise<boolean> =>
+		new Promise<boolean>((resolve) => {
+			let cancelTimer = (): void => {};
+			const onAbort = (): void => done(true);
+			const done = (cancelled: boolean): void => {
+				cancelTimer();
+				signal.removeEventListener("abort", onAbort);
+				resolve(cancelled);
+			};
+			if (signal.aborted) {
+				resolve(true);
+				return;
+			}
+			signal.addEventListener("abort", onAbort, { once: true });
+			cancelTimer = scheduler.schedule(seconds * 1000, () => done(false));
+			void jobs.wait(id).then(() => done(false));
+		});
+	const waitOf = (asked: number | undefined, most: number): number => Math.min(asked ?? most, caps.maxWaitSeconds);
+	/** The drift port's answer, once the command was given its time. */
+	const drifted = async (after: (() => Promise<DriftSeen>) | undefined): Promise<Drift> => {
+		if (ports.drift === undefined) return {};
+		const unread: DriftSeen = { unread: true };
+		return driftFields(after === undefined ? unread : await after().catch(() => unread));
+	};
+
+	/** A job's status with the last rows of `picked` that fit. */
+	const tailAnswer = (id: string, picked: (output: JobOutput) => Row[], drift: Drift, room: number | undefined) => {
+		const job = jobs.get(id);
+		const output = jobs.output(id);
+		if (job === undefined || output === undefined) return unknown(id);
+		const status = statusOf(job, scheduler.nowMs(), output);
+		const answer = (rows: readonly Row[]): Json => ({
+			...status,
+			output: plainText(rows),
+			shown: shownSpan(rows, output.lines + 1),
+			...(output.droppedLines > 0 ? { dropped: output.droppedLines } : {}),
+			...drift,
+		});
+		const rows = fittedRows(picked(output), false, (kept) => fitsRoom(room, answer(kept)));
+		return { ok: true as const, value: answer(rows) };
+	};
+
+	const tools = [
 		tool(descriptors.run_command, async (input, call): Promise<Ran> => {
-			const { command, cwd, timeout } = input as RunCommandInput;
+			const { command, cwd, wait, interactive } = input as RunCommandInput;
 			const place = await placed(cwd);
 			if (!place.ok) return place;
 			const after = await ports.drift?.(call.context).catch(() => undefined);
-			const spool = new Spool(caps.outputBytes);
-			const child = launch({
-				program: shell.program,
-				args: [...shell.args, command],
-				cwd: place.folder,
-				env: ports.env(call.context),
-				stdin: "none",
-				lifeline: true,
-				sink: spool,
-			});
-			let why: CommandEnd | undefined;
-			const end = (reason: CommandEnd) => {
-				if (why !== undefined) return;
-				why = reason;
-				void stop(child, caps.graceMs);
-			};
-			const seconds = Math.min(timeout ?? caps.timeoutSeconds, caps.maxTimeoutSeconds);
-			const cancelTimer = scheduler.schedule(seconds * 1000, () => end("timedOut"));
-			const onAbort = () => end("cancelled");
-			call.signal.addEventListener("abort", onAbort, { once: true });
-			if (call.signal.aborted) onAbort();
-			let exit: Exit;
-			try {
-				exit = await child.exited;
-			} finally {
-				cancelTimer();
-				call.signal.removeEventListener("abort", onAbort);
-			}
-			if ("unstarted" in exit)
-				return {
-					ok: false,
-					error: exit.unstarted === "failed" ? SHELL_REFUSALS.launchFailed() : SHELL_REFUSALS.uncontained(),
-				};
-			let seen: DriftSeen | undefined;
-			if (ports.drift !== undefined)
-				seen = after === undefined ? { unread: true } : await after().catch(() => ({ unread: true as const }));
-			const ended = commandEnd(exit, why);
-			const drift = driftFields(seen);
-			const read = spool.read(spool.start, Number.MAX_SAFE_INTEGER);
-			const cut = fittedOutput(textOf(read), spool.start, (each) =>
-				fitsRoom(call.room, { ...ended, ...each, ...drift }),
-			);
-			return { ok: true, value: { ...ended, ...cut, ...drift } };
-		}),
-
-		tool(descriptors.start_job, async (input, call): Promise<Ran> => {
-			const { command, cwd } = input as StartJobInput;
-			const place = await placed(cwd);
-			if (!place.ok) return place;
 			const who = ports.owner(call.context);
 			const started = await jobs.start({
 				...who,
@@ -326,65 +329,109 @@ export function shellPack<C>(ports: ShellPorts<C>): Tool<C>[] {
 				program: shell.program,
 				args: [...shell.args, command],
 				env: ports.env(call.context),
+				...(interactive === true ? { stdin: "pipe" as const } : {}),
 			});
-			if (!("refused" in started)) return { ok: true, value: { job: started.job.id } };
-			if (started.refused === "tooMany") {
-				const running = jobs.list(who.owner).filter((job) => job.state !== "ended").length;
-				return { ok: false, error: SHELL_REFUSALS.tooManyJobs(running) };
+			if ("refused" in started) {
+				if (started.refused === "tooMany") {
+					const running = jobs.list(who.owner).filter((job) => job.state !== "ended").length;
+					return { ok: false, error: SHELL_REFUSALS.tooManyJobs(running) };
+				}
+				if (started.refused === "uncontained") return { ok: false, error: SHELL_REFUSALS.uncontained() };
+				return { ok: false, error: SHELL_REFUSALS.launchFailed() };
 			}
-			if (started.refused === "uncontained") return { ok: false, error: SHELL_REFUSALS.uncontained() };
-			return { ok: false, error: SHELL_REFUSALS.launchFailed() };
+			const { id } = started.job;
+			const seconds = waitOf(wait, caps.waitSeconds);
+			if (seconds > 0)
+				await waiting(id, async () => {
+					// A cancelled command does not run on.
+					if (await waited(id, seconds, call.signal)) await jobs.stop(id);
+				});
+			const drift = await drifted(after);
+			return tailAnswer(
+				id,
+				(output) => pickedRows(output.text, output.droppedLines + 1, { limit: caps.lines }).rows,
+				drift,
+				call.room,
+			);
 		}),
 
 		tool(descriptors.read_job, async (input, call): Promise<Ran> => {
-			const { job: id, cursor = 0 } = input as ReadJobInput;
-			const job = owned(id, call);
-			if (job === undefined) return { ok: false, error: SHELL_REFUSALS.unknownJob(id) };
-			// One state for every page tried.
-			const now = jobs.get(id) ?? job;
-			const answerAt = (read: JobRead): Json => ({
-				state: now.state,
-				...(now.end === undefined ? {} : endFields(now.end)),
-				output: textOf(read),
-				next: read.next,
-				...(read.dropped > 0 ? { dropped: read.dropped } : {}),
-				...(read.next < read.end ? { more: true } : {}),
+			const { job: id, offset, limit, pattern, mode, wait } = input as ReadJobInput;
+			const held = owned(id, call);
+			if (held === undefined) return unknown(id);
+			const finder = pattern === undefined ? undefined : lineFinder(pattern, mode ?? "text");
+			if (finder !== undefined && !finder.ok) return finder;
+			const seconds = waitOf(wait, 0);
+			if (seconds > 0 && held.state !== "ended") await waiting(id, () => waited(id, seconds, call.signal));
+			const job = jobs.get(id);
+			const output = jobs.output(id);
+			if (job === undefined || output === undefined) return unknown(id);
+			const status = statusOf(job, scheduler.nowMs(), output);
+			const page = pickedRows(output.text, output.droppedLines + 1, {
+				...(offset === undefined ? {} : { offset }),
+				limit: limit ?? caps.lines,
+				...(finder === undefined ? {} : { find: finder.find }),
+				...(finder?.lineCap === undefined ? {} : { findCap: finder.lineCap }),
 			});
-			const whole = jobs.read(id, cursor, Number.MAX_SAFE_INTEGER);
-			if (whole === undefined) return { ok: false, error: SHELL_REFUSALS.unknownJob(id) };
-			if (fitsRoom(call.room, answerAt(whole))) return { ok: true, value: answerAt(whole) };
-			// Low fits; high fails.
-			let low = 1;
-			let high = whole.next - Math.max(cursor, whole.start);
-			let best = jobs.read(id, cursor, low) ?? whole;
-			while (high - low > 1) {
-				const middle = low + Math.floor((high - low) / 2);
-				const read = jobs.read(id, cursor, middle);
-				if (read !== undefined && fitsRoom(call.room, answerAt(read))) {
-					low = middle;
-					best = read;
-				} else high = middle;
-			}
-			return { ok: true, value: answerAt(best) };
+			const answer = (rows: readonly Row[]): Json => ({
+				...status,
+				text: numberedText(rows),
+				shown: shownSpan(rows, offset ?? output.lines + 1),
+				...(output.droppedLines > 0 ? { dropped: output.droppedLines } : {}),
+				...(page.matches === undefined ? {} : { matches: page.matches }),
+				...(page.scanIncomplete === true ? { scanIncomplete: true } : {}),
+			});
+			const rows = fittedRows(page.rows, offset !== undefined, (kept) => fitsRoom(call.room, answer(kept)));
+			return { ok: true, value: answer(rows) };
+		}),
+
+		tool(descriptors.write_job, async (input, call): Promise<Ran> => {
+			const { job: id, text, end, wait } = input as WriteJobInput;
+			const held = owned(id, call);
+			if (held === undefined) return unknown(id);
+			if (held.input !== "open") return { ok: false, error: SHELL_REFUSALS.noInput(id) };
+			const before = jobs.output(id);
+			if (before === undefined) return unknown(id);
+			const from = nextLine(before);
+			const after = await ports.drift?.(call.context).catch(() => undefined);
+			if (text !== undefined && jobs.write(id, text) !== true)
+				return { ok: false, error: SHELL_REFUSALS.noInput(id) };
+			if (end === true) jobs.closeInput(id);
+			const seconds = waitOf(wait, caps.writeWaitSeconds);
+			if (seconds > 0) await waiting(id, () => waited(id, seconds, call.signal));
+			const drift = await drifted(after);
+			const since = (output: JobOutput): Row[] => {
+				const { rows } = pickedRows(output.text, output.droppedLines + 1, {
+					offset: from,
+					limit: Number.MAX_SAFE_INTEGER,
+				});
+				return rows.slice(Math.max(0, rows.length - caps.lines));
+			};
+			return tailAnswer(id, since, drift, call.room);
 		}),
 
 		tool(descriptors.stop_job, async (input, call): Promise<Ran> => {
 			const { job: id } = input as StopJobInput;
-			if (owned(id, call) === undefined) return { ok: false, error: SHELL_REFUSALS.unknownJob(id) };
-			const stopped = await jobs.stop(id);
-			if (stopped?.end === undefined) return { ok: false, error: SHELL_REFUSALS.unknownJob(id) };
-			return { ok: true, value: endFields(stopped.end) };
+			if (owned(id, call) === undefined) return unknown(id);
+			const stopped = await waiting(id, () => jobs.stop(id));
+			if (stopped === undefined) return unknown(id);
+			return { ok: true, value: statusOf(stopped, scheduler.nowMs()) };
 		}),
 
 		tool(descriptors.list_jobs, async (_input, call): Promise<Ran> => {
+			const nowMs = scheduler.nowMs();
 			const listed: ListedJob[] = jobs.list(ports.owner(call.context).owner).map((job) => ({
-				job: job.id,
+				...statusOf(job, nowMs),
 				command: job.command,
 				cwd: cwdOf(job),
-				state: job.state,
-				...(job.end === undefined ? {} : endFields(job.end)),
+				...(job.input === "open" ? { interactive: true as const } : {}),
 			}));
 			return { ok: true, value: { jobs: listed } };
 		}),
 	];
+
+	return {
+		tools,
+		ended: (job) => ((awaiting.get(job.id) ?? 0) > 0 ? undefined : jobEnded(job)),
+	};
 }
