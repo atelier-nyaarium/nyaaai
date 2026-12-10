@@ -482,11 +482,13 @@ pub fn shell_no_input(job: &str) -> String {
 }
 
 /// prompts/agentic/shell-read-job.md
-pub const SHELL_READ_JOB: &str = "Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines.\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first.\u{a}`dropped` counts the first lines, which the job no longer keeps.";
+pub fn shell_read_job(lines: &str) -> String {
+    ["Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines. `limit` defaults to ", lines, ".\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first.\u{a}`dropped` counts the first lines, which the job no longer keeps."].concat()
+}
 
 /// prompts/agentic/shell-run-command.md
-pub fn shell_run_command(shell: &str, wait: &str, max_wait: &str) -> String {
-    ["Run a ", shell, " command as a job.\u{a}\u{a}Waits up to `wait` seconds for it to end: default ", wait, ", at most ", max_wait, ".\u{a}Still running then: it keeps running, and a reminder reports its end.\u{a}`output` is its last lines. `read_job` reads any line.\u{a}Stdin is empty unless `interactive`."].concat()
+pub fn shell_run_command(shell: &str, wait: &str, max_wait: &str, write_wait: &str) -> String {
+    ["Run a ", shell, " command as a job.\u{a}\u{a}Waits up to `wait` seconds for it to end: default ", wait, ", at most ", max_wait, ".\u{a}Still running then: it keeps running, and a reminder reports its end.\u{a}`output` is its last lines. `read_job` reads any line.\u{a}Stdin is empty unless `interactive`. `wait` then defaults to ", write_wait, "."].concat()
 }
 
 /// prompts/agentic/shell-stop-job.md

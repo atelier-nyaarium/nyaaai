@@ -172,6 +172,15 @@ struct Held {
     ended_at: Mutex<Option<u64>>,
 }
 
+/// Sets the answer when dropped.
+struct Answering<'a>(&'a Answer<()>);
+
+impl Drop for Answering<'_> {
+    fn drop(&mut self) {
+        self.0.set(());
+    }
+}
+
 /// Stamps output as it arrives.
 struct StampingSink {
     spool: Arc<Mutex<Spool>>,
@@ -315,6 +324,8 @@ impl Inner {
         }
         self.forget(&told.who.owner);
         let marker = told.marker.clone();
+        // Waiters are answered even when the listener panics.
+        let _answering = Answering(&held.done);
         if let Some(ended) = &self.ports.ended {
             ended(told);
         }
@@ -322,7 +333,6 @@ impl Inner {
         if let Some(journal) = &self.ports.journal {
             journal.retire(&marker);
         }
-        held.done.set(());
     }
 
     /// Starts the stop on its own thread; the end comes through `settle`.
@@ -466,20 +476,32 @@ impl Jobs {
             done: Answer::new(),
             ended_at: Mutex::new(None),
         });
-        lock(&inner.state).held.push(Arc::clone(&held));
-        let (waiter, waited) = (Arc::clone(inner), Arc::clone(&held));
-        if start(move || waiter.settle(&waited)).is_err() {
-            // Nothing would record its end: it never counts as started.
-            lock(&inner.state)
-                .held
-                .retain(|kept| !Arc::ptr_eq(kept, &held));
+        // Killed and unrecorded: it never counts as started.
+        let dropped = |refused: JobRefused| {
             held.child.signal(Signal::Kill);
             held.child.exit().wait();
             held.done.set(());
             if let Some(journal) = journal {
                 journal.retire(&job.marker);
             }
-            return Err(JobRefused::LaunchFailed(String::new()));
+            Err(refused)
+        };
+        {
+            let mut state = lock(&inner.state);
+            // Disposed while it launched.
+            if state.closed {
+                drop(state);
+                return dropped(JobRefused::Closed);
+            }
+            state.held.push(Arc::clone(&held));
+        }
+        let (waiter, waited) = (Arc::clone(inner), Arc::clone(&held));
+        if start(move || waiter.settle(&waited)).is_err() {
+            // Nothing would record its end.
+            lock(&inner.state)
+                .held
+                .retain(|kept| !Arc::ptr_eq(kept, &held));
+            return dropped(JobRefused::LaunchFailed(String::new()));
         }
         Ok(job)
     }
@@ -584,14 +606,14 @@ impl Jobs {
 
     /// Blocks until every match ended.
     pub fn stop_where(&self, matches: impl Fn(&Job) -> bool) -> Vec<Job> {
-        let chosen: Vec<Arc<Held>> = lock(&self.inner.state)
-            .held
-            .iter()
+        let all: Vec<Arc<Held>> = lock(&self.inner.state).held.clone();
+        // `matches` runs under no lock.
+        let chosen: Vec<Arc<Held>> = all
+            .into_iter()
             .filter(|held| {
-                let job = lock(&held.job);
+                let job = lock(&held.job).clone();
                 job.state != JobState::Ended && matches(&job)
             })
-            .cloned()
             .collect();
         for held in &chosen {
             self.inner.begin_stop(held);

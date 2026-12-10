@@ -34,10 +34,11 @@ use super::listings;
 use crate::files::grep::{LineFinder, line_finder};
 use crate::prompts::{
     SHELL_END_LOST, SHELL_END_STOPPED, SHELL_INPUT_CLOSED_FIX, SHELL_LAUNCH_FAILED,
-    SHELL_LAUNCH_FAILED_FIX, SHELL_LIST_JOBS, SHELL_NO_INPUT_FIX, SHELL_READ_JOB, SHELL_STOP_JOB,
+    SHELL_LAUNCH_FAILED_FIX, SHELL_LIST_JOBS, SHELL_NO_INPUT_FIX, SHELL_STOP_JOB,
     SHELL_TOO_MANY_JOBS_FIX, SHELL_UNCONTAINED, SHELL_UNCONTAINED_FIX, SHELL_UNKNOWN_JOB_FIX,
     shell_end_exited, shell_end_signaled, shell_input_closed, shell_job_ended, shell_job_output,
-    shell_no_input, shell_run_command, shell_too_many_jobs, shell_unknown_job, shell_write_job,
+    shell_no_input, shell_read_job, shell_run_command, shell_too_many_jobs, shell_unknown_job,
+    shell_write_job,
 };
 use crate::tools::declare::{Handler, Traits, declared, tool_handler};
 use crate::tools::paths::{io_failed, missing, not_folder, unresolved_refusal};
@@ -282,14 +283,14 @@ pub fn shell_descriptors(shell: &str, caps: ShellCaps) -> ShellDescriptors {
     ShellDescriptors {
         run_command: declared(
             "run_command",
-            &shell_run_command(shell, &wait, &max_wait),
+            &shell_run_command(shell, &wait, &max_wait, &write_wait),
             listings::run_command::INPUT,
             listings::run_command::OUTPUT,
             RUNS_ALONE,
         ),
         read_job: declared(
             "read_job",
-            SHELL_READ_JOB,
+            &shell_read_job(&counted(resolved.lines as u64)),
             listings::read_job::INPUT,
             listings::read_job::OUTPUT,
             CONCURRENT,

@@ -226,11 +226,12 @@ impl Launched {
         self.pid
     }
 
-    /// False once input closed.
+    /// False once input closed or the child exited.
     pub fn write(&self, data: &[u8]) -> bool {
-        lock(&self.input)
-            .as_ref()
-            .is_some_and(|input| input.send(data.to_vec()).is_ok())
+        !self.over.load(Ordering::SeqCst)
+            && lock(&self.input)
+                .as_ref()
+                .is_some_and(|input| input.send(data.to_vec()).is_ok())
     }
 
     pub fn close_input(&self) {

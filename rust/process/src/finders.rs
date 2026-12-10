@@ -148,8 +148,9 @@ impl StaleFinder for MarkerFinder {
 
 /// Stable process identity where the OS gives one: Linux only.
 pub fn process_start_stamp(pid: u32) -> Option<String> {
-    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    // The name may hold spaces and parentheses.
+    let bytes = fs::read(format!("/proc/{pid}/stat")).ok()?;
+    let stat = String::from_utf8_lossy(&bytes);
+    // The name may hold spaces, parentheses and any bytes.
     let close = stat.rfind(')')?;
     stat[close + 1..]
         .split(is_space)

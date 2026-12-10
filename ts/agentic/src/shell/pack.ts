@@ -110,9 +110,19 @@ export const SHELL_CAPS: Required<ShellCaps> = {
 	lines: 2000,
 };
 
-const GREP_TEXTS = {
+/** The same for every caps, so generated Rust can hold them. */
+const FIELD_TEXTS = {
+	command: "Command line.",
+	cwd: "Folder to run in. Default: the root.",
+	wait: "Seconds to wait for its end.",
+	interactive: "Keeps stdin open for `write_job`.",
+	job: "Job id.",
+	offset: "First line, from 1.",
+	limit: "Line count.",
 	pattern: 'Case-sensitive substring, or a `/pattern/flags` regex with `mode: "regex"`.',
 	mode: "How `pattern` reads. Default `text`.",
+	text: "Text to send.",
+	end: "Ends its input.",
 } as const;
 
 const RUNS_ALONE = {} as const;
@@ -123,6 +133,14 @@ const CONCURRENT = { concurrent: true } as const;
 //  Functions & Helpers
 
 const failure = (code: string, message: string, fix: string): ToolFailure => ({ code, message, fix });
+
+/** Each cap, or its default. */
+const cappedBy = (caps: ShellCaps = {}): Required<ShellCaps> => ({
+	waitSeconds: caps.waitSeconds ?? SHELL_CAPS.waitSeconds,
+	maxWaitSeconds: caps.maxWaitSeconds ?? SHELL_CAPS.maxWaitSeconds,
+	writeWaitSeconds: caps.writeWaitSeconds ?? SHELL_CAPS.writeWaitSeconds,
+	lines: caps.lines ?? SHELL_CAPS.lines,
+});
 
 /** Refusals of the shell pack. */
 export const SHELL_REFUSALS = {
@@ -136,42 +154,32 @@ export const SHELL_REFUSALS = {
 } as const;
 
 /** Listings for `shell`, with the caps' waits and line count. */
-export function shellDescriptors(shell: string, caps: ShellCaps = {}) {
-	const wait = numberText(caps.waitSeconds ?? SHELL_CAPS.waitSeconds);
-	const maxWait = numberText(caps.maxWaitSeconds ?? SHELL_CAPS.maxWaitSeconds);
-	const writeWait = numberText(caps.writeWaitSeconds ?? SHELL_CAPS.writeWaitSeconds);
-	const texts = {
-		command: "Command line.",
-		cwd: "Folder to run in. Default: the root.",
-		wait: "Seconds to wait for its end.",
-		interactive: `Keeps stdin open for \`write_job\`. \`wait\` then defaults to ${writeWait}.`,
-		job: "Job id.",
-		offset: "First line, from 1.",
-		limit: `Line count. Default ${numberText(caps.lines ?? SHELL_CAPS.lines)}.`,
-		...GREP_TEXTS,
-		text: "Text to send.",
-		end: "Ends its input.",
-	} as const;
+export function shellDescriptors(shell: string, caps?: ShellCaps) {
+	const resolved = cappedBy(caps);
+	const wait = numberText(resolved.waitSeconds);
+	const maxWait = numberText(resolved.maxWaitSeconds);
+	const writeWait = numberText(resolved.writeWaitSeconds);
+	const lines = numberText(resolved.lines);
 	return {
 		run_command: declared(
 			"run_command",
-			shellRunCommand({ shell, wait, maxWait }),
+			shellRunCommand({ shell, wait, maxWait, writeWait }),
 			RunCommandInput,
 			RunCommandOutput,
-			texts,
+			FIELD_TEXTS,
 			RUNS_ALONE,
 		),
-		read_job: declared("read_job", shellReadJob, ReadJobInput, ReadJobOutput, texts, CONCURRENT),
+		read_job: declared("read_job", shellReadJob({ lines }), ReadJobInput, ReadJobOutput, FIELD_TEXTS, CONCURRENT),
 		write_job: declared(
 			"write_job",
 			shellWriteJob({ wait: writeWait }),
 			WriteJobInput,
 			WriteJobOutput,
-			texts,
+			FIELD_TEXTS,
 			RUNS_ALONE,
 		),
-		stop_job: declared("stop_job", shellStopJob, StopJobInput, JobStatus, texts, RUNS_ALONE),
-		list_jobs: declared("list_jobs", shellListJobs, ListJobsInput, ListJobsOutput, texts, CONCURRENT),
+		stop_job: declared("stop_job", shellStopJob, StopJobInput, JobStatus, FIELD_TEXTS, RUNS_ALONE),
+		list_jobs: declared("list_jobs", shellListJobs, ListJobsInput, ListJobsOutput, FIELD_TEXTS, CONCURRENT),
 	};
 }
 
@@ -237,7 +245,7 @@ export function jobEnded(job: Job): Reminder {
 export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	const { folder, jobs, shell } = ports;
 	const root = folder.root;
-	const caps = { ...SHELL_CAPS, ...ports.caps };
+	const caps = cappedBy(ports.caps);
 	const scheduler = ports.scheduler ?? systemScheduler;
 	/** A folder in the root starts with it. */
 	const under = root.endsWith("/") ? root : `${root}/`;

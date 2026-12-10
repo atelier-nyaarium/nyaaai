@@ -255,7 +255,11 @@ export class Jobs {
 					void bound.then(() => journal?.retire(kept)).catch(() => {});
 					const told = viewed(held);
 					this.forget(owner);
-					this.ports.ended?.(told);
+					try {
+						this.ports.ended?.(told);
+					} catch {
+						// A listener's failure ends no wait.
+					}
 				}),
 			};
 			this.held.set(job.id, held);

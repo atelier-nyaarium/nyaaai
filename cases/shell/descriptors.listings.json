@@ -8,7 +8,7 @@
 		"descriptors": [
 			{
 				"name": "run_command",
-				"description": "Run a sh command as a job.\n\nWaits up to `wait` seconds for it to end: default 30, at most 600.\nStill running then: it keeps running, and a reminder reports its end.\n`output` is its last lines. `read_job` reads any line.\nStdin is empty unless `interactive`.",
+				"description": "Run a sh command as a job.\n\nWaits up to `wait` seconds for it to end: default 30, at most 600.\nStill running then: it keeps running, and a reminder reports its end.\n`output` is its last lines. `read_job` reads any line.\nStdin is empty unless `interactive`. `wait` then defaults to 2.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -31,7 +31,7 @@
 						"interactive": {
 							"type": "boolean",
 							"const": true,
-							"description": "Keeps stdin open for `write_job`. `wait` then defaults to 2."
+							"description": "Keeps stdin open for `write_job`."
 						}
 					},
 					"required": [
@@ -146,7 +146,7 @@
 			},
 			{
 				"name": "read_job",
-				"description": "Read a job's output by line, with its status.\n\nWithout `offset`: the last lines.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first.\n`dropped` counts the first lines, which the job no longer keeps.",
+				"description": "Read a job's output by line, with its status.\n\nWithout `offset`: the last lines. `limit` defaults to 2000.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first.\n`dropped` counts the first lines, which the job no longer keeps.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -165,7 +165,7 @@
 							"type": "integer",
 							"minimum": 1,
 							"maximum": 9007199254740991,
-							"description": "Line count. Default 2000."
+							"description": "Line count."
 						},
 						"pattern": {
 							"type": "string",
