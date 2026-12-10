@@ -33,6 +33,8 @@ pub struct CursorRead {
     pub next: u64,
     pub matches: Option<u64>,
     pub scan_incomplete: bool,
+    /// Lines a `hide` finder took out.
+    pub hidden_lines: Vec<u64>,
 }
 
 ////////////////////////////////
@@ -72,13 +74,14 @@ fn cut_line(line: &str, at: usize) -> String {
 ////////////////////////////////
 //  Functions
 
-/// One window from `start`; a finder hides the lines it misses.
+/// One window from `start`; a finder hides the lines it misses, and `hide` lines a mute takes out.
 pub fn cursor_rows(
     text: &str,
     first: u64,
     start: u64,
     limit: usize,
     find: Option<&LineFinder>,
+    hide: Option<&LineFinder>,
 ) -> CursorRead {
     let lines = lines_of(text);
     let from = start.saturating_sub(first) as usize;
@@ -89,14 +92,27 @@ pub fn cursor_rows(
             next: start,
             matches: find.map(|_| 0),
             scan_incomplete: false,
+            hidden_lines: Vec::new(),
         };
     }
     let end = (from + limit.max(1)).min(lines.len());
     let find_cap = find.and_then(LineFinder::line_cap);
+    let hide_cap = hide.and_then(LineFinder::line_cap);
     let mut rows = Vec::new();
     let mut matches = find.map(|_| 0);
     let mut scan_incomplete = false;
+    let mut hidden_lines = Vec::new();
     for (at, line) in lines.iter().enumerate().take(end).skip(from) {
+        if let Some(hider) = hide {
+            let searched = match hide_cap {
+                Some(cap) if text_length(line) > cap => slice_text(line, 0, cap),
+                _ => line,
+            };
+            if hider.find(searched).is_some() {
+                hidden_lines.push(first + at as u64);
+                continue;
+            }
+        }
         let searched = match find_cap {
             Some(cap) if text_length(line) > cap => slice_text(line, 0, cap),
             _ => line,
@@ -122,6 +138,7 @@ pub fn cursor_rows(
         next: first + end as u64,
         matches,
         scan_incomplete,
+        hidden_lines,
     }
 }
 

@@ -8,25 +8,30 @@
 		"descriptors": [
 			{
 				"name": "run_command",
-				"description": "Run a sh command as a job.\n\nWaits up to `wait` seconds for it to end: default 30, at most 600.\nStill running then: it keeps running, and a reminder reports its end.\n`output` is its last lines. `read_job` reads any line.\nStdin stays open until `write_job` sends `end`.",
+				"description": "Run a sh command as a background job.\n\n`command`\nThe command line.\n\n`cwd`   Default: the root\nFolder to run in.\n\n`wait`   Default: 30   Max: 600\nSeconds to wait for the command, instead of backgrounding it. Good for short commands like git. If the command reads stdin (like `grep foo` with no file), the wait does not end it, and it stays a background job until `write_job` sends `end`.\n\n`reminders`   Default: 600   Min: 60\nSeconds between progress system-reminders. 0 turns off reminders.\n\n`mute`\nRegex to filter out noisy logs in reminders. Hidden lines are still consumed by the read cursor.\nExample: `\\[Event\\]|heartbeat`\n\nJobs post progress system-reminders with recent `output`. Stop jobs you no longer need with `stop_job`.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
 						"command": {
 							"type": "string",
-							"minLength": 1,
-							"description": "Command line."
+							"minLength": 1
 						},
 						"cwd": {
 							"type": "string",
-							"minLength": 1,
-							"description": "Folder to run in. Default: the root."
+							"minLength": 1
 						},
 						"wait": {
 							"type": "integer",
 							"minimum": 0,
-							"maximum": 9007199254740991,
-							"description": "Seconds to wait for its end."
+							"maximum": 9007199254740991
+						},
+						"reminders": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"mute": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -141,38 +146,33 @@
 			},
 			{
 				"name": "read_job",
-				"description": "Read a job's output by line, with its status.\n\nWithout `offset`: the last lines. `limit` defaults to 500.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first, at most 600.\n`dropped` counts the first lines, which the job no longer keeps.",
+				"description": "Read a job's status and recent output since last read.\n\n`job`\nThe job's id.\n\n`offset`\nIf unset, will follow the last read cursor. Set to peek backwards.\n\n`limit`   Default: 500\nNumber of lines to read. Call read again if limit hit.\n\n`pattern`\nRegex to show only the matching lines. `matches` counts them. Hidden lines are still consumed by the read cursor.\n\n`wait`   Default: 0   Max: 600\nSeconds to wait for the job to end before reading.\n\nPast 1 MiB, the oldest lines are dropped. `dropped` counts them.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
 						"job": {
 							"type": "string",
-							"minLength": 1,
-							"description": "Job id."
+							"minLength": 1
 						},
 						"offset": {
 							"type": "integer",
 							"minimum": 1,
-							"maximum": 9007199254740991,
-							"description": "First line, from 1."
+							"maximum": 9007199254740991
 						},
 						"limit": {
 							"type": "integer",
 							"minimum": 1,
-							"maximum": 9007199254740991,
-							"description": "Line count."
+							"maximum": 9007199254740991
 						},
 						"pattern": {
 							"type": "string",
 							"minLength": 1,
-							"maxLength": 2000,
-							"description": "Regex, bare or `/pattern/flags`."
+							"maxLength": 2000
 						},
 						"wait": {
 							"type": "integer",
 							"minimum": 0,
-							"maximum": 9007199254740991,
-							"description": "Seconds to wait for its end."
+							"maximum": 9007199254740991
 						}
 					},
 					"required": [
@@ -287,30 +287,26 @@
 			},
 			{
 				"name": "write_job",
-				"description": "Send text to a job's stdin.\n\n`text` is sent as written. End a line with a line feed.\n`end` ends its input.\nThen waits up to `wait` seconds for the job to end: default 2, at most 600.\n`output` is what came after.",
+				"description": "Send text to a job's stdin.\n\n`job`\nThe job's id.\n\n`text`\nText to send. Does not auto-send line feeds. Send `\\n` when needed.\n\n`end`\nClose stdin after sending.\n\n`wait`   Default: 2   Max: 600\nSeconds to wait for the job to end after sending.\n\n`output` is the lines since the last read.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
 						"job": {
 							"type": "string",
-							"minLength": 1,
-							"description": "Job id."
+							"minLength": 1
 						},
 						"text": {
 							"type": "string",
-							"minLength": 1,
-							"description": "Text to send."
+							"minLength": 1
 						},
 						"end": {
 							"type": "boolean",
-							"const": true,
-							"description": "Ends its input."
+							"const": true
 						},
 						"wait": {
 							"type": "integer",
 							"minimum": 0,
-							"maximum": 9007199254740991,
-							"description": "Seconds to wait for its end."
+							"maximum": 9007199254740991
 						}
 					},
 					"required": [
@@ -425,14 +421,13 @@
 			},
 			{
 				"name": "stop_job",
-				"description": "Stop a job and everything it started.",
+				"description": "Stop a job and all processes under it.\n\n`job`\nThe job's id.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
 						"job": {
 							"type": "string",
-							"minLength": 1,
-							"description": "Job id."
+							"minLength": 1
 						}
 					},
 					"required": [
@@ -507,7 +502,7 @@
 			},
 			{
 				"name": "list_jobs",
-				"description": "List your jobs, running and ended.",
+				"description": "List your jobs, running and ended.\n\nEach row is the job's status, `command`, `cwd`, and its `reminders` and `mute` while it runs.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {}
@@ -578,6 +573,14 @@
 									},
 									"cwd": {
 										"type": "string"
+									},
+									"reminders": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 9007199254740991
+									},
+									"mute": {
+										"type": "string"
 									}
 								},
 								"required": [
@@ -595,6 +598,104 @@
 					},
 					"required": [
 						"jobs"
+					],
+					"additionalProperties": false
+				}
+			},
+			{
+				"name": "set_job_reminders",
+				"description": "Change a running job's progress reminders.\n\n`job`\nThe job's id.\n\n`reminders`   Min: 60\nSeconds between progress system-reminders, counted from now. 0 turns off reminders. Unset keeps the current one.\n\n`mute`\nRegex to filter out noisy logs in reminders. Hidden lines are still consumed by the read cursor. \"\" unmutes.\nExample: `\\[Event\\]|heartbeat`",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"job": {
+							"type": "string",
+							"minLength": 1
+						},
+						"reminders": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"mute": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"job"
+					]
+				},
+				"source": "shell",
+				"outputSchema": {
+					"type": "object",
+					"properties": {
+						"job": {
+							"type": "string",
+							"minLength": 1
+						},
+						"state": {
+							"type": "string",
+							"enum": [
+								"running",
+								"stopping",
+								"ended"
+							]
+						},
+						"end": {
+							"type": "string",
+							"enum": [
+								"exited",
+								"signaled",
+								"stopped",
+								"lost"
+							]
+						},
+						"code": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"signal": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"seconds": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"quiet": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"lines": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"bytes": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"reminders": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"mute": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"job",
+						"state",
+						"seconds",
+						"lines",
+						"bytes",
+						"reminders"
 					],
 					"additionalProperties": false
 				}

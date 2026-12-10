@@ -35,7 +35,7 @@ export const driftRemoved = (slots: { count: string }): string => `${slots.count
 export const fileBadPatternFix = 'Correct it, or search with mode "text".';
 
 /** prompts/agentic/file-bad-pattern.md */
-export const fileBadPattern = (slots: { reason: string }): string => `The pattern is not valid: ${slots.reason}.`;
+export const fileBadPattern = (slots: { reason: string }): string => `Invalid pattern: ${slots.reason}.`;
 
 /** prompts/agentic/file-binary-fix.md */
 export const fileBinaryFix = "Use text files only.";
@@ -307,33 +307,14 @@ export const searchRemoved = (slots: { names: string }): string => `Removed: ${s
 export const searchTools =
 	"# Search Tools\n\nYour tool list can fall behind: tools get added, changed or removed while you work. This shows the current ones.\n\n- Call it with nothing: every current tool, one line each. New and changed ones are marked.\n- Call it with `names`: the full description and input schema of those tools.\n\nA new or changed tool can be called after `reload_tools`.";
 
-/** prompts/agentic/shell-end-exited.md */
-export const shellEndExited = (slots: { code: string }): string => `exited with code ${slots.code}`;
-
-/** prompts/agentic/shell-end-lost.md */
-export const shellEndLost = "ended unseen";
-
-/** prompts/agentic/shell-end-signaled.md */
-export const shellEndSignaled = (slots: { signal: string }): string => `ended on signal ${slots.signal}`;
-
-/** prompts/agentic/shell-end-stopped.md */
-export const shellEndStopped = "was stopped";
-
 /** prompts/agentic/shell-input-closed-fix.md */
-export const shellInputClosedFix = "Read it with read_job.";
+export const shellInputClosedFix = "Continue reading the output with `read_job` or `set_job_reminders`.";
 
 /** prompts/agentic/shell-input-closed.md */
-export const shellInputClosed = (slots: { job: string }): string => `Job ${slots.job} no longer takes input.`;
-
-/** prompts/agentic/shell-job-ended.md */
-export const shellJobEnded = (slots: { job: string; end: string; seconds: string; command: string }): string =>
-	`Job ${slots.job} ${slots.end} after ${slots.seconds} s: ${slots.command}`;
-
-/** prompts/agentic/shell-job-output.md */
-export const shellJobOutput = (slots: { lines: string }): string => `Output lines: ${slots.lines}`;
+export const shellInputClosed = (slots: { job: string }): string => `Job ${slots.job} no longer takes stdin.`;
 
 /** prompts/agentic/shell-launch-failed-fix.md */
-export const shellLaunchFailedFix = "Check `cwd`, then retry.";
+export const shellLaunchFailedFix = "Check the command and cwd.";
 
 /** prompts/agentic/shell-launch-failed.md */
 export const shellLaunchFailed = "The command could not start.";
@@ -342,56 +323,113 @@ export const shellLaunchFailed = "The command could not start.";
 export const shellLineCut = (slots: { count: string }): string => `[${slots.count} characters cut]`;
 
 /** prompts/agentic/shell-list-jobs.md */
-export const shellListJobs = "List your jobs, running and ended.";
+export const shellListJobs =
+	"List your jobs, running and ended.\n\nEach row is the job's status, `command`, `cwd`, and its `reminders` and `mute` while it runs.";
 
 /** prompts/agentic/shell-read-job.md */
-export const shellReadJob = (slots: { lines: string; maxWait: string }): string =>
-	`Read a job's output by line, with its status.
+export const shellReadJob = (slots: { limit: string; maxWait: string }): string =>
+	`Read a job's status and recent output since last read.
 
-Without \`offset\`: the last lines. \`limit\` defaults to ${slots.lines}.
-\`pattern\` keeps the lines it matches. \`matches\` counts them.
-\`wait\` waits that many seconds for the job to end first, at most ${slots.maxWait}.
-\`dropped\` counts the first lines, which the job no longer keeps.`;
+\`job\`
+The job's id.
+
+\`offset\`
+If unset, will follow the last read cursor. Set to peek backwards.
+
+\`limit\`   Default: ${slots.limit}
+Number of lines to read. Call read again if limit hit.
+
+\`pattern\`
+Regex to show only the matching lines. \`matches\` counts them. Hidden lines are still consumed by the read cursor.
+
+\`wait\`   Default: 0   Max: ${slots.maxWait}
+Seconds to wait for the job to end before reading.
+
+Past 1 MiB, the oldest lines are dropped. \`dropped\` counts them.`;
 
 /** prompts/agentic/shell-run-command.md */
-export const shellRunCommand = (slots: { shell: string; wait: string; maxWait: string }): string =>
-	`Run a ${slots.shell} command as a job.
+export const shellRunCommand = (slots: {
+	shell: string;
+	wait: string;
+	maxWait: string;
+	reminders: string;
+	minReminders: string;
+}): string =>
+	`Run a ${slots.shell} command as a background job.
 
-Waits up to \`wait\` seconds for it to end: default ${slots.wait}, at most ${slots.maxWait}.
-Still running then: it keeps running, and a reminder reports its end.
-\`output\` is its last lines. \`read_job\` reads any line.
-Stdin stays open until \`write_job\` sends \`end\`.`;
+\`command\`
+The command line.
+
+\`cwd\`   Default: the root
+Folder to run in.
+
+\`wait\`   Default: ${slots.wait}   Max: ${slots.maxWait}
+Seconds to wait for the command, instead of backgrounding it. Good for short commands like git. If the command reads stdin (like \`grep foo\` with no file), the wait does not end it, and it stays a background job until \`write_job\` sends \`end\`.
+
+\`reminders\`   Default: ${slots.reminders}   Min: ${slots.minReminders}
+Seconds between progress system-reminders. 0 turns off reminders.
+
+\`mute\`
+Regex to filter out noisy logs in reminders. Hidden lines are still consumed by the read cursor.
+Example: \`\\[Event\\]|heartbeat\`
+
+Jobs post progress system-reminders with recent \`output\`. Stop jobs you no longer need with \`stop_job\`.`;
+
+/** prompts/agentic/shell-set-job-reminders.md */
+export const shellSetJobReminders = (slots: { minReminders: string }): string =>
+	`Change a running job's progress reminders.
+
+\`job\`
+The job's id.
+
+\`reminders\`   Min: ${slots.minReminders}
+Seconds between progress system-reminders, counted from now. 0 turns off reminders. Unset keeps the current one.
+
+\`mute\`
+Regex to filter out noisy logs in reminders. Hidden lines are still consumed by the read cursor. "" unmutes.
+Example: \`\\[Event\\]|heartbeat\``;
 
 /** prompts/agentic/shell-stop-job.md */
-export const shellStopJob = "Stop a job and everything it started.";
+export const shellStopJob = "Stop a job and all processes under it.\n\n`job`\nThe job's id.";
 
-/** prompts/agentic/shell-too-many-jobs-fix.md */
-export const shellTooManyJobsFix = "Stop one with stop_job, or wait for one to end.";
+/** prompts/agentic/shell-too-many-reminders-fix.md */
+export const shellTooManyRemindersFix =
+	"Start it with `reminders: 0`, stop one of their reminders with `set_job_reminders`, or wait until one ends.";
 
-/** prompts/agentic/shell-too-many-jobs.md */
-export const shellTooManyJobs = (slots: { count: string }): string => `${slots.count} jobs are already running.`;
+/** prompts/agentic/shell-too-many-reminders.md */
+export const shellTooManyReminders = (slots: { count: string }): string =>
+	`${slots.count} jobs are already spamming your inbox.`;
 
 /** prompts/agentic/shell-uncontained-fix.md */
 export const shellUncontainedFix = "Tell the user. Do not retry.";
 
 /** prompts/agentic/shell-uncontained.md */
-export const shellUncontained = "Commands cannot run here: nothing would stop them with the host.";
+export const shellUncontained = "Commands cannot run here: they would keep running after this app closes.";
 
 /** prompts/agentic/shell-unknown-job-fix.md */
 export const shellUnknownJobFix =
-	"List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts.";
+	"List jobs with `list_jobs`. Old ended jobs are forgotten, and all jobs lost when the host application restarts.";
 
 /** prompts/agentic/shell-unknown-job.md */
-export const shellUnknownJob = (slots: { job: string }): string => `No job ${slots.job}.`;
+export const shellUnknownJob = (slots: { job: string }): string => `Job ${slots.job} doesn't exist.`;
 
 /** prompts/agentic/shell-write-job.md */
 export const shellWriteJob = (slots: { wait: string; maxWait: string }): string =>
 	`Send text to a job's stdin.
 
-\`text\` is sent as written. End a line with a line feed.
-\`end\` ends its input.
-Then waits up to \`wait\` seconds for the job to end: default ${slots.wait}, at most ${slots.maxWait}.
-\`output\` is what came after.`;
+\`job\`
+The job's id.
+
+\`text\`
+Text to send. Does not auto-send line feeds. Send \`\\n\` when needed.
+
+\`end\`
+Close stdin after sending.
+
+\`wait\`   Default: ${slots.wait}   Max: ${slots.maxWait}
+Seconds to wait for the job to end after sending.
+
+\`output\` is the lines since the last read.`;
 
 /** prompts/agentic/summary-input.md */
 export const summaryInput = (slots: { summary: string; turns: string; candidates: string }): string =>

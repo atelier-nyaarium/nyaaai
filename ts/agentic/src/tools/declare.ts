@@ -41,7 +41,7 @@ export function declared(
 	description: string,
 	input: AnyShape,
 	output: AnyShape,
-	texts: Readonly<Record<string, string>>,
+	texts: Readonly<Record<string, string>> = {},
 	traits: Traits,
 ): Declared {
 	return {

@@ -26,6 +26,8 @@ export interface CursorRead {
 	next: number;
 	matches?: number;
 	scanIncomplete?: true;
+	/** Lines a `hide` finder took out. */
+	hiddenLines: number[];
 }
 
 ////////////////////////////////
@@ -50,7 +52,7 @@ function cutLine(line: string, at: number): string {
 ////////////////////////////////
 //  Functions
 
-/** One window from `start`; a finder hides the lines it misses. */
+/** One window from `start`; a finder hides the lines it misses, and `hide` lines a mute takes out. */
 export function cursorRows(
 	text: string,
 	first: number,
@@ -58,16 +60,27 @@ export function cursorRows(
 	limit: number,
 	find?: LineFind,
 	findCap?: number,
+	hide?: LineFind,
+	hideCap?: number,
 ): CursorRead {
 	const lines = linesOf(text);
 	const from = Math.max(0, start - first);
-	if (from >= lines.length) return { rows: [], start, next: start, ...(find === undefined ? {} : { matches: 0 }) };
+	if (from >= lines.length)
+		return { rows: [], start, next: start, hiddenLines: [], ...(find === undefined ? {} : { matches: 0 }) };
 	const end = Math.min(lines.length, from + Math.max(limit, 1));
 	const rows: Row[] = [];
 	let matches = find === undefined ? undefined : 0;
+	const hiddenLines: number[] = [];
 	let scanIncomplete = false;
 	for (let at = from; at < end; at++) {
 		const line = lines[at] as string;
+		if (hide !== undefined) {
+			const searched = hideCap !== undefined && line.length > hideCap ? sliceText(line, 0, hideCap) : line;
+			if (hide(searched) !== undefined) {
+				hiddenLines.push(first + at);
+				continue;
+			}
+		}
 		const searched = findCap !== undefined && line.length > findCap ? sliceText(line, 0, findCap) : line;
 		if (searched.length < line.length) scanIncomplete = true;
 		const found = find?.(searched);
@@ -79,6 +92,7 @@ export function cursorRows(
 		rows,
 		start,
 		next: first + end,
+		hiddenLines,
 		...(matches === undefined ? {} : { matches }),
 		...(scanIncomplete ? { scanIncomplete: true as const } : {}),
 	};

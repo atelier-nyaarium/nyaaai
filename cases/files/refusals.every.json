@@ -169,7 +169,7 @@
 				"name": "badPattern",
 				"failure": {
 					"code": "badPattern",
-					"message": "The pattern is not valid: Unclosed group..",
+					"message": "Invalid pattern: Unclosed group..",
 					"fix": "Correct it, or search with mode \"text\"."
 				}
 			},

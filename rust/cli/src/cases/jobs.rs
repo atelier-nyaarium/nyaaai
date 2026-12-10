@@ -1,4 +1,4 @@
-//! Job manager cases: background commands a host owns.
+//! Job manager cases: background commands a host application owns.
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -158,7 +158,6 @@ fn read_view(read: &JobRead) -> JobReadView {
 
 fn refusal_view(refused: JobRefused) -> JobRefusal {
     match refused {
-        JobRefused::TooMany => JobRefusal::TooMany,
         JobRefused::LaunchFailed(_) => JobRefusal::LaunchFailed,
         JobRefused::Uncontained => JobRefusal::Uncontained,
         JobRefused::Closed => JobRefusal::Closed,
@@ -185,7 +184,6 @@ pub fn run(input: JobsRunInput, context: &CaseContext) -> Outcome<JobsRunResult>
         .as_ref()
         .map(|caps| JobCaps {
             output_bytes: caps.output_bytes.map(|held| held as usize),
-            running: caps.running.map(|held| held as usize),
             ended: caps.ended.map(|held| held as usize),
             grace_ms: caps.grace_ms,
             shutdown_grace_ms: caps.shutdown_grace_ms,

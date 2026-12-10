@@ -36,6 +36,7 @@ impl From<&StoredReminder> for Reminder {
             act: held.act,
             next: held.next.clone(),
             lines: held.lines.clone(),
+            verbatim: None,
         }
     }
 }
@@ -75,12 +76,12 @@ fn skip_spaces(bytes: &[u8], at: usize) -> usize {
 }
 
 /// Whether a guarded tag's name follows the `<` before `at`, opening or closing.
-fn guarded_tag_at(bytes: &[u8], at: usize) -> bool {
+fn guarded_tag_at(bytes: &[u8], at: usize, tags: &[&str]) -> bool {
     let mut index = skip_spaces(bytes, at);
     if bytes.get(index) == Some(&b'/') {
         index = skip_spaces(bytes, index + 1);
     }
-    GUARDED_TAGS.iter().any(|word| {
+    tags.iter().any(|word| {
         has_prefix_at(bytes, index, word)
             && !bytes
                 .get(index + word.len())
@@ -89,13 +90,13 @@ fn guarded_tag_at(bytes: &[u8], at: usize) -> bool {
     })
 }
 
-/// Rewrites a forged tag's `<` so it reads as text. For text that shares a message with a block.
-pub fn neutralize_markup(text: &str) -> String {
+/// Rewrites a forged tag's `<` so it reads as text, for the given tag names.
+pub fn neutralize_tags(text: &str, tags: &[&str]) -> String {
     let bytes = text.as_bytes();
     let mut out = String::with_capacity(text.len());
     let mut from = 0;
     for (at, byte) in bytes.iter().enumerate() {
-        if *byte == b'<' && guarded_tag_at(bytes, at + 1) {
+        if *byte == b'<' && guarded_tag_at(bytes, at + 1, tags) {
             out.push_str(&text[from..at]);
             out.push_str("&lt;");
             from = at + 1;
@@ -103,6 +104,11 @@ pub fn neutralize_markup(text: &str) -> String {
     }
     out.push_str(&text[from..]);
     out
+}
+
+/// Rewrites a forged tag's `<` so it reads as text. For text that shares a message with a block.
+pub fn neutralize_markup(text: &str) -> String {
+    neutralize_tags(text, &GUARDED_TAGS)
 }
 
 /// One line: ASCII whitespace runs become one space, and the ends are trimmed.
@@ -124,7 +130,18 @@ pub fn collapsed_line(text: &str) -> String {
 }
 
 /// A data line cannot pass as the act or next line.
-fn data_line(line: &str) -> String {
+fn data_line(line: &str, verbatim: bool) -> String {
+    if verbatim {
+        let kept = neutralize_markup(line);
+        return if RESERVED_STARTS
+            .iter()
+            .any(|start| has_prefix_at(kept.as_bytes(), 0, start))
+        {
+            format!("data: {kept}")
+        } else {
+            kept
+        };
+    }
     let flat = neutralize_markup(&collapsed_line(line));
     if RESERVED_STARTS
         .iter()
@@ -151,12 +168,17 @@ pub fn newest_by_key<T>(items: &[T], key: impl Fn(&T) -> Option<&str>) -> Vec<&T
 
 /// Empty without a data line.
 pub fn reminder_block(reminder: &Reminder) -> ReminderBlock {
-    let data: Vec<String> = reminder
+    let verbatim = reminder.verbatim.is_some();
+    let made: Vec<String> = reminder
         .lines
         .iter()
-        .map(|line| data_line(line))
-        .filter(|line| !line.is_empty())
+        .map(|line| data_line(line, verbatim))
         .collect();
+    let data: Vec<String> = if verbatim {
+        made
+    } else {
+        made.into_iter().filter(|line| !line.is_empty()).collect()
+    };
     if data.is_empty() {
         return ReminderBlock::default();
     }
@@ -182,7 +204,9 @@ pub fn reminder_block(reminder: &Reminder) -> ReminderBlock {
 /// Plain reminders share one block. One that acts or names a call keeps its own, after it.
 pub fn reminder_blocks(reminders: &[Reminder]) -> ReminderBlock {
     let kept = newest_by_key(reminders, |reminder| reminder.key.as_deref());
-    let pointed = |reminder: &Reminder| reminder.act.is_some() || reminder.next.is_some();
+    let pointed = |reminder: &Reminder| {
+        reminder.act.is_some() || reminder.next.is_some() || reminder.verbatim.is_some()
+    };
     let plain = reminder_block(&Reminder {
         key: None,
         act: None,
@@ -192,6 +216,7 @@ pub fn reminder_blocks(reminders: &[Reminder]) -> ReminderBlock {
             .filter(|reminder| !pointed(reminder))
             .flat_map(|reminder| reminder.lines.iter().cloned())
             .collect(),
+        verbatim: None,
     });
     let blocks: Vec<ReminderBlock> = std::iter::once(plain)
         .chain(
@@ -226,6 +251,7 @@ pub fn capped_reminder_blocks(reminders: &[Reminder], cap: usize) -> ReminderBlo
                 act: None,
                 next: None,
                 lines: vec![reminders_left_out(&left.to_string())],
+                verbatim: None,
             });
         }
         let blocks = reminder_blocks(&held);

@@ -144,7 +144,7 @@
 				"status": "refused",
 				"error": {
 					"code": "badPattern",
-					"message": "The pattern is not valid: unbalanced class.",
+					"message": "Invalid pattern: unbalanced class.",
 					"fix": "Correct it, or search with mode \"text\"."
 				}
 			},

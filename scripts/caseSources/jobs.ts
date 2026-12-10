@@ -1,4 +1,4 @@
-// Job manager cases: background commands a host owns.
+// Job manager cases: background commands a host application owns.
 
 import type { CaseSource } from "../caseAdapter";
 
@@ -22,23 +22,6 @@ export const jobsCases: CaseSource[] = [
 		name: "stop-running",
 		input: {
 			steps: [{ start: { owner: "a", command: "sleep 30" } }, { stop: "case-1" }],
-		},
-	},
-	{
-		kind: "jobs.run",
-		name: "running-cap",
-		input: {
-			caps: { running: 2 },
-			steps: [
-				{ start: { owner: "a", command: "sleep 30" } },
-				{ start: { owner: "a", command: "sleep 30" } },
-				{ start: { owner: "a", command: "sleep 30" } },
-				{ start: { owner: "b", command: "sleep 30" } },
-				{ stop: "case-1" },
-				{ stop: "case-2" },
-				{ stop: "case-3" },
-				{ dispose: true },
-			],
 		},
 	},
 	{

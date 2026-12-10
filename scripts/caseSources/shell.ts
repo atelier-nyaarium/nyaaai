@@ -55,40 +55,6 @@ export const shellCases: CaseSource[] = [
 	{ kind: "shell.descriptors", name: "listings", input: {} },
 	{ kind: "shell.refusals", name: "all", input: { job: "case-1", count: 2 } },
 	{
-		kind: "shell.jobEnded",
-		name: "each-end",
-		input: {
-			jobs: [
-				{
-					id: "a",
-					command: "echo one",
-					startedMs: 1000,
-					endedMs: 2000,
-					lines: 1,
-					end: { how: "exited", code: 0 },
-				},
-				{
-					id: "b",
-					command: "echo two",
-					startedMs: 1000,
-					endedMs: 2000,
-					lines: 2,
-					end: { how: "exited", code: null },
-				},
-				{
-					id: "c",
-					command: "echo three",
-					startedMs: 1000,
-					endedMs: 2000,
-					lines: 3,
-					end: { how: "signaled", signal: 9 },
-				},
-				{ id: "d", command: "echo four", startedMs: 1000, endedMs: 2000, lines: 4, end: { how: "stopped" } },
-				{ id: "e", command: "echo five", startedMs: 1000, endedMs: 2000, lines: 5, end: { how: "lost" } },
-			],
-		},
-	},
-	{
 		kind: "shell.lines",
 		name: "start",
 		input: { text: SHORT, first: 1, start: 2, limit: 2 },
@@ -293,14 +259,104 @@ export const shellCases: CaseSource[] = [
 	},
 	{
 		kind: "shell.pack",
-		name: "running-cap",
+		name: "too-many-reminders",
 		input: {
 			tree: [],
-			jobCaps: { running: 1 },
 			calls: [
 				start("sleep 30", "case", 0),
-				start("echo second", "case", 0),
+				start("sleep 30", "case", 0),
+				start("sleep 30", "case", 0),
+				start("sleep 30", "case", 0),
+				start("sleep 30", "case", 0),
+				start("sleep 30", "case", 0),
+				start("sleep 30", "case", 0),
+				start("sleep 30", "case", 0),
+				start("echo ninth", "case", 0),
+				{ tool: "run_command", input: { command: "echo off", wait: 1, reminders: 0 } },
 				{ tool: "stop_job", input: { job: "case-1" } },
+				{ tool: "stop_job", input: { job: "case-2" } },
+				{ tool: "stop_job", input: { job: "case-3" } },
+				{ tool: "stop_job", input: { job: "case-4" } },
+				{ tool: "stop_job", input: { job: "case-5" } },
+				{ tool: "stop_job", input: { job: "case-6" } },
+				{ tool: "stop_job", input: { job: "case-7" } },
+				{ tool: "stop_job", input: { job: "case-8" } },
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
+		name: "reminders-progress",
+		input: {
+			tree: [],
+			shellCaps: { minRemindersSeconds: 1, remindersSeconds: 1 },
+			calls: [
+				{
+					tool: "run_command",
+					input: {
+						command: "sleep 0.2; echo keep; echo noise; echo later; sleep 1.5; echo last",
+						wait: 0,
+						reminders: 1,
+						mute: "noise",
+					},
+				},
+				start("sleep 2"),
+				read("case-1"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
+		name: "reminders-set",
+		input: {
+			tree: [],
+			shellCaps: { minRemindersSeconds: 1, remindersSeconds: 1 },
+			calls: [
+				{
+					tool: "run_command",
+					input: { command: "sleep 0.2; echo keep; echo noise; sleep 1.2; echo last", wait: 0, reminders: 0 },
+				},
+				{ tool: "set_job_reminders", input: { job: "case-1", reminders: 1, mute: "noise" } },
+				{ tool: "list_jobs", input: {} },
+				start("sleep 2"),
+				read("case-1"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
+		name: "reminders-command",
+		input: {
+			tree: [],
+			calls: [
+				{
+					tool: "run_command",
+					input: {
+						command: `sleep 0.2; echo hi; : ${"a".repeat(80)}`,
+						wait: 0,
+					},
+				},
+				start("sleep 1"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
+		name: "reminders-end",
+		input: {
+			tree: [],
+			shellCaps: { reminderChars: 100 },
+			calls: [
+				{
+					tool: "run_command",
+					input: {
+						command: "sleep 0.2; echo one; echo skip; echo two; echo three",
+						wait: 0,
+						mute: "skip",
+					},
+				},
+				start("sleep 1"),
+				read("case-1"),
 			],
 		},
 	},

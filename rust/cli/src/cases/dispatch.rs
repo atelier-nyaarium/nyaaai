@@ -337,10 +337,6 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::shell::refusals,
         ),
-        "shell.jobEnded" => run::<shapes::ShellJobEndedInput, shapes::ShellJobEndedResult>(
-            input,
-            super::shell::job_ended,
-        ),
         "shell.lines" => {
             run::<shapes::ShellLinesInput, shapes::ShellLinesResult>(input, super::shell::lines)
         }

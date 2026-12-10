@@ -49,7 +49,7 @@ pub const FILE_BAD_PATTERN_FIX: &str = "Correct it, or search with mode \"text\"
 
 /// prompts/agentic/file-bad-pattern.md
 pub fn file_bad_pattern(reason: &str) -> String {
-    ["The pattern is not valid: ", reason, "."].concat()
+    ["Invalid pattern: ", reason, "."].concat()
 }
 
 /// prompts/agentic/file-binary-fix.md
@@ -422,45 +422,17 @@ pub fn search_removed(names: &str) -> String {
 /// prompts/agentic/search-tools.md
 pub const SEARCH_TOOLS: &str = "# Search Tools\u{a}\u{a}Your tool list can fall behind: tools get added, changed or removed while you work. This shows the current ones.\u{a}\u{a}- Call it with nothing: every current tool, one line each. New and changed ones are marked.\u{a}- Call it with `names`: the full description and input schema of those tools.\u{a}\u{a}A new or changed tool can be called after `reload_tools`.";
 
-/// prompts/agentic/shell-end-exited.md
-pub fn shell_end_exited(code: &str) -> String {
-    ["exited with code ", code, ""].concat()
-}
-
-/// prompts/agentic/shell-end-lost.md
-pub const SHELL_END_LOST: &str = "ended unseen";
-
-/// prompts/agentic/shell-end-signaled.md
-pub fn shell_end_signaled(signal: &str) -> String {
-    ["ended on signal ", signal, ""].concat()
-}
-
-/// prompts/agentic/shell-end-stopped.md
-pub const SHELL_END_STOPPED: &str = "was stopped";
-
 /// prompts/agentic/shell-input-closed-fix.md
-pub const SHELL_INPUT_CLOSED_FIX: &str = "Read it with read_job.";
+pub const SHELL_INPUT_CLOSED_FIX: &str =
+    "Continue reading the output with `read_job` or `set_job_reminders`.";
 
 /// prompts/agentic/shell-input-closed.md
 pub fn shell_input_closed(job: &str) -> String {
-    ["Job ", job, " no longer takes input."].concat()
-}
-
-/// prompts/agentic/shell-job-ended.md
-pub fn shell_job_ended(job: &str, end: &str, seconds: &str, command: &str) -> String {
-    [
-        "Job ", job, " ", end, " after ", seconds, " s: ", command, "",
-    ]
-    .concat()
-}
-
-/// prompts/agentic/shell-job-output.md
-pub fn shell_job_output(lines: &str) -> String {
-    ["Output lines: ", lines, ""].concat()
+    ["Job ", job, " no longer takes stdin."].concat()
 }
 
 /// prompts/agentic/shell-launch-failed-fix.md
-pub const SHELL_LAUNCH_FAILED_FIX: &str = "Check `cwd`, then retry.";
+pub const SHELL_LAUNCH_FAILED_FIX: &str = "Check the command and cwd.";
 
 /// prompts/agentic/shell-launch-failed.md
 pub const SHELL_LAUNCH_FAILED: &str = "The command could not start.";
@@ -471,27 +443,39 @@ pub fn shell_line_cut(count: &str) -> String {
 }
 
 /// prompts/agentic/shell-list-jobs.md
-pub const SHELL_LIST_JOBS: &str = "List your jobs, running and ended.";
+pub const SHELL_LIST_JOBS: &str = "List your jobs, running and ended.\u{a}\u{a}Each row is the job's status, `command`, `cwd`, and its `reminders` and `mute` while it runs.";
 
 /// prompts/agentic/shell-read-job.md
-pub fn shell_read_job(lines: &str, max_wait: &str) -> String {
-    ["Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines. `limit` defaults to ", lines, ".\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first, at most ", max_wait, ".\u{a}`dropped` counts the first lines, which the job no longer keeps."].concat()
+pub fn shell_read_job(limit: &str, max_wait: &str) -> String {
+    ["Read a job's status and recent output since last read.\u{a}\u{a}`job`\u{a}The job's id.\u{a}\u{a}`offset`\u{a}If unset, will follow the last read cursor. Set to peek backwards.\u{a}\u{a}`limit`   Default: ", limit, "\u{a}Number of lines to read. Call read again if limit hit.\u{a}\u{a}`pattern`\u{a}Regex to show only the matching lines. `matches` counts them. Hidden lines are still consumed by the read cursor.\u{a}\u{a}`wait`   Default: 0   Max: ", max_wait, "\u{a}Seconds to wait for the job to end before reading.\u{a}\u{a}Past 1 MiB, the oldest lines are dropped. `dropped` counts them."].concat()
 }
 
 /// prompts/agentic/shell-run-command.md
-pub fn shell_run_command(shell: &str, wait: &str, max_wait: &str) -> String {
-    ["Run a ", shell, " command as a job.\u{a}\u{a}Waits up to `wait` seconds for it to end: default ", wait, ", at most ", max_wait, ".\u{a}Still running then: it keeps running, and a reminder reports its end.\u{a}`output` is its last lines. `read_job` reads any line.\u{a}Stdin stays open until `write_job` sends `end`."].concat()
+pub fn shell_run_command(
+    shell: &str,
+    wait: &str,
+    max_wait: &str,
+    reminders: &str,
+    min_reminders: &str,
+) -> String {
+    ["Run a ", shell, " command as a background job.\u{a}\u{a}`command`\u{a}The command line.\u{a}\u{a}`cwd`   Default: the root\u{a}Folder to run in.\u{a}\u{a}`wait`   Default: ", wait, "   Max: ", max_wait, "\u{a}Seconds to wait for the command, instead of backgrounding it. Good for short commands like git. If the command reads stdin (like `grep foo` with no file), the wait does not end it, and it stays a background job until `write_job` sends `end`.\u{a}\u{a}`reminders`   Default: ", reminders, "   Min: ", min_reminders, "\u{a}Seconds between progress system-reminders. 0 turns off reminders.\u{a}\u{a}`mute`\u{a}Regex to filter out noisy logs in reminders. Hidden lines are still consumed by the read cursor.\u{a}Example: `\\[Event\\]|heartbeat`\u{a}\u{a}Jobs post progress system-reminders with recent `output`. Stop jobs you no longer need with `stop_job`."].concat()
+}
+
+/// prompts/agentic/shell-set-job-reminders.md
+pub fn shell_set_job_reminders(min_reminders: &str) -> String {
+    ["Change a running job's progress reminders.\u{a}\u{a}`job`\u{a}The job's id.\u{a}\u{a}`reminders`   Min: ", min_reminders, "\u{a}Seconds between progress system-reminders, counted from now. 0 turns off reminders. Unset keeps the current one.\u{a}\u{a}`mute`\u{a}Regex to filter out noisy logs in reminders. Hidden lines are still consumed by the read cursor. \"\" unmutes.\u{a}Example: `\\[Event\\]|heartbeat`"].concat()
 }
 
 /// prompts/agentic/shell-stop-job.md
-pub const SHELL_STOP_JOB: &str = "Stop a job and everything it started.";
+pub const SHELL_STOP_JOB: &str =
+    "Stop a job and all processes under it.\u{a}\u{a}`job`\u{a}The job's id.";
 
-/// prompts/agentic/shell-too-many-jobs-fix.md
-pub const SHELL_TOO_MANY_JOBS_FIX: &str = "Stop one with stop_job, or wait for one to end.";
+/// prompts/agentic/shell-too-many-reminders-fix.md
+pub const SHELL_TOO_MANY_REMINDERS_FIX: &str = "Start it with `reminders: 0`, stop one of their reminders with `set_job_reminders`, or wait until one ends.";
 
-/// prompts/agentic/shell-too-many-jobs.md
-pub fn shell_too_many_jobs(count: &str) -> String {
-    ["", count, " jobs are already running."].concat()
+/// prompts/agentic/shell-too-many-reminders.md
+pub fn shell_too_many_reminders(count: &str) -> String {
+    ["", count, " jobs are already spamming your inbox."].concat()
 }
 
 /// prompts/agentic/shell-uncontained-fix.md
@@ -499,19 +483,19 @@ pub const SHELL_UNCONTAINED_FIX: &str = "Tell the user. Do not retry.";
 
 /// prompts/agentic/shell-uncontained.md
 pub const SHELL_UNCONTAINED: &str =
-    "Commands cannot run here: nothing would stop them with the host.";
+    "Commands cannot run here: they would keep running after this app closes.";
 
 /// prompts/agentic/shell-unknown-job-fix.md
-pub const SHELL_UNKNOWN_JOB_FIX: &str = "List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts.";
+pub const SHELL_UNKNOWN_JOB_FIX: &str = "List jobs with `list_jobs`. Old ended jobs are forgotten, and all jobs lost when the host application restarts.";
 
 /// prompts/agentic/shell-unknown-job.md
 pub fn shell_unknown_job(job: &str) -> String {
-    ["No job ", job, "."].concat()
+    ["Job ", job, " doesn't exist."].concat()
 }
 
 /// prompts/agentic/shell-write-job.md
 pub fn shell_write_job(wait: &str, max_wait: &str) -> String {
-    ["Send text to a job's stdin.\u{a}\u{a}`text` is sent as written. End a line with a line feed.\u{a}`end` ends its input.\u{a}Then waits up to `wait` seconds for the job to end: default ", wait, ", at most ", max_wait, ".\u{a}`output` is what came after."].concat()
+    ["Send text to a job's stdin.\u{a}\u{a}`job`\u{a}The job's id.\u{a}\u{a}`text`\u{a}Text to send. Does not auto-send line feeds. Send `\\n` when needed.\u{a}\u{a}`end`\u{a}Close stdin after sending.\u{a}\u{a}`wait`   Default: ", wait, "   Max: ", max_wait, "\u{a}Seconds to wait for the job to end after sending.\u{a}\u{a}`output` is the lines since the last read."].concat()
 }
 
 /// prompts/agentic/summary-input.md

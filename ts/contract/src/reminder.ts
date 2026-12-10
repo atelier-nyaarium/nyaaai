@@ -65,26 +65,31 @@ function skipSpaces(text: string, at: number): number {
 }
 
 /** Whether a guarded tag's name follows the `<` before `at`, opening or closing. */
-function guardedTagAt(text: string, at: number): boolean {
+function guardedTagAt(text: string, at: number, tags: readonly string[]): boolean {
 	let i = skipSpaces(text, at);
 	if (text.charCodeAt(i) === 0x2f) i = skipSpaces(text, i + 1);
-	return GUARDED_TAGS.some((word) => {
+	return tags.some((word) => {
 		if (!hasPrefixAt(text, i, word)) return false;
 		const end = i + word.length;
 		return end >= text.length || !isNameUnit(text.charCodeAt(end));
 	});
 }
 
-/** Rewrites a forged tag's `<` so it reads as text. For text that shares a message with a block. */
-export function neutralizeMarkup(text: string): string {
+/** Rewrites a forged tag's `<` so it reads as text, for the given tag names. */
+export function neutralizeTags(text: string, tags: readonly string[]): string {
 	let out = "";
 	let from = 0;
 	for (let at = text.indexOf("<"); at !== -1; at = text.indexOf("<", at + 1)) {
-		if (!guardedTagAt(text, at + 1)) continue;
+		if (!guardedTagAt(text, at + 1, tags)) continue;
 		out += `${text.slice(from, at)}&lt;`;
 		from = at + 1;
 	}
 	return from === 0 ? text : out + text.slice(from);
+}
+
+/** Rewrites a forged tag's `<` so it reads as text. For text that shares a message with a block. */
+export function neutralizeMarkup(text: string): string {
+	return neutralizeTags(text, GUARDED_TAGS);
 }
 
 /** One line: ASCII whitespace runs become one space, and the ends are trimmed. */
@@ -104,7 +109,11 @@ export function collapsedLine(text: string): string {
 }
 
 /** A data line cannot pass as the act or next line. */
-function dataLine(line: string): string {
+function dataLine(line: string, verbatim: boolean): string {
+	if (verbatim) {
+		const kept = neutralizeMarkup(line);
+		return RESERVED_STARTS.some((start) => hasPrefixAt(kept, 0, start)) ? `data: ${kept}` : kept;
+	}
 	const flat = neutralizeMarkup(collapsedLine(line));
 	return RESERVED_STARTS.some((start) => hasPrefixAt(flat, 0, start)) ? `data: ${flat}` : flat;
 }
@@ -120,7 +129,9 @@ export function newestByKey<T extends { key?: string }>(items: readonly T[]): T[
 
 /** Empty without a data line. */
 export function reminderBlock(reminder: Reminder): ReminderBlock | "" {
-	const data = reminder.lines.map(dataLine).filter((line) => line !== "");
+	const verbatim = reminder.verbatim === true;
+	const made = reminder.lines.map((line) => dataLine(line, verbatim));
+	const data = verbatim ? made : made.filter((line) => line !== "");
 	if (data.length === 0) return "";
 	const next = reminder.next === undefined ? "" : neutralizeMarkup(collapsedLine(reminder.next));
 	const lines = [
@@ -138,7 +149,8 @@ ${lines.join("\n")}
 /** Plain reminders share one block. One that acts or names a call keeps its own, after it. */
 export function reminderBlocks(reminders: readonly Reminder[]): ReminderBlock | "" {
 	const kept = newestByKey(reminders);
-	const pointed = (reminder: Reminder) => reminder.act === true || reminder.next !== undefined;
+	const pointed = (reminder: Reminder) =>
+		reminder.act === true || reminder.next !== undefined || reminder.verbatim === true;
 	const plain = reminderBlock({ lines: kept.filter((reminder) => !pointed(reminder)).flatMap(({ lines }) => lines) });
 	const blocks = [plain, ...kept.filter(pointed).map(reminderBlock)].filter((block) => block !== "");
 	return blocks.join("\n\n") as ReminderBlock | "";

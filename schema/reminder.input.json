@@ -21,6 +21,10 @@
 					"items": {
 						"type": "string"
 					}
+				},
+				"verbatim": {
+					"type": "boolean",
+					"const": true
 				}
 			},
 			"required": [

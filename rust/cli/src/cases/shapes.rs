@@ -7478,6 +7478,10 @@ pub struct ShellCaps {
     pub max_wait_seconds: Option<u64>,
     pub write_wait_seconds: Option<u64>,
     pub lines: Option<u64>,
+    pub reminders_seconds: Option<u64>,
+    pub min_reminders_seconds: Option<u64>,
+    pub reminder_jobs: Option<u64>,
+    pub reminder_chars: Option<u64>,
 }
 
 impl Shape for ShellCaps {
@@ -7489,11 +7493,22 @@ impl Shape for ShellCaps {
         let lines = shape::optional(object, "lines", at, |value, at| {
             shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
         })?;
+        let reminders_seconds = shape::optional(object, "remindersSeconds", at, shape::natural)?;
+        let min_reminders_seconds =
+            shape::optional(object, "minRemindersSeconds", at, shape::natural)?;
+        let reminder_jobs = shape::optional(object, "reminderJobs", at, shape::natural)?;
+        let reminder_chars = shape::optional(object, "reminderChars", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
         Ok(Self {
             wait_seconds,
             max_wait_seconds,
             write_wait_seconds,
             lines,
+            reminders_seconds,
+            min_reminders_seconds,
+            reminder_jobs,
+            reminder_chars,
         })
     }
 
@@ -7511,6 +7526,18 @@ impl Shape for ShellCaps {
         if let Some(held) = &self.lines {
             object.insert("lines", Value::Number(*held as f64));
         }
+        if let Some(held) = &self.reminders_seconds {
+            object.insert("remindersSeconds", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.min_reminders_seconds {
+            object.insert("minRemindersSeconds", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.reminder_jobs {
+            object.insert("reminderJobs", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.reminder_chars {
+            object.insert("reminderChars", Value::Number(*held as f64));
+        }
         Value::Object(object)
     }
 }
@@ -7518,7 +7545,6 @@ impl Shape for ShellCaps {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShellJobCaps {
     pub output_bytes: Option<u64>,
-    pub running: Option<u64>,
     pub ended: Option<u64>,
     pub grace_ms: Option<u64>,
     pub shutdown_grace_ms: Option<u64>,
@@ -7528,13 +7554,11 @@ impl Shape for ShellJobCaps {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let output_bytes = shape::optional(object, "outputBytes", at, shape::natural)?;
-        let running = shape::optional(object, "running", at, shape::natural)?;
         let ended = shape::optional(object, "ended", at, shape::natural)?;
         let grace_ms = shape::optional(object, "graceMs", at, shape::natural)?;
         let shutdown_grace_ms = shape::optional(object, "shutdownGraceMs", at, shape::natural)?;
         Ok(Self {
             output_bytes,
-            running,
             ended,
             grace_ms,
             shutdown_grace_ms,
@@ -7546,9 +7570,6 @@ impl Shape for ShellJobCaps {
         if let Some(held) = &self.output_bytes {
             object.insert("outputBytes", Value::Number(*held as f64));
         }
-        if let Some(held) = &self.running {
-            object.insert("running", Value::Number(*held as f64));
-        }
         if let Some(held) = &self.ended {
             object.insert("ended", Value::Number(*held as f64));
         }
@@ -7558,132 +7579,6 @@ impl Shape for ShellJobCaps {
         if let Some(held) = &self.shutdown_grace_ms {
             object.insert("shutdownGraceMs", Value::Number(*held as f64));
         }
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum ShellJobEnd {
-    Object1(ShellJobEndObject1),
-    Object2(ShellJobEndObject2),
-    Object3(ShellJobEndObject3),
-    Object4(ShellJobEndObject4),
-}
-
-impl Shape for ShellJobEnd {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        if let Ok(held) = ShellJobEndObject1::decode_at(value, at) {
-            return Ok(Self::Object1(held));
-        }
-        if let Ok(held) = ShellJobEndObject2::decode_at(value, at) {
-            return Ok(Self::Object2(held));
-        }
-        if let Ok(held) = ShellJobEndObject3::decode_at(value, at) {
-            return Ok(Self::Object3(held));
-        }
-        if let Ok(held) = ShellJobEndObject4::decode_at(value, at) {
-            return Ok(Self::Object4(held));
-        }
-        Err(shape::refused(at, "no branch matches"))
-    }
-
-    fn encode(&self) -> Value {
-        match self {
-            Self::Object1(held) => held.encode(),
-            Self::Object2(held) => held.encode(),
-            Self::Object3(held) => held.encode(),
-            Self::Object4(held) => held.encode(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellJobEndObject1 {
-    pub code: Option<i64>,
-}
-
-impl Shape for ShellJobEndObject1 {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "how", at, |value, at| {
-            shape::is_text(value, at, "exited")
-        })?;
-        let code = shape::required(object, "code", at, |value, at| {
-            shape::nullable(value, at, shape::integer)
-        })?;
-        Ok(Self { code })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("how", Value::from("exited"));
-        object.insert(
-            "code",
-            self.code
-                .as_ref()
-                .map_or(Value::Null, |held| Value::Number(*held as f64)),
-        );
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellJobEndObject2 {
-    pub signal: i64,
-}
-
-impl Shape for ShellJobEndObject2 {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "how", at, |value, at| {
-            shape::is_text(value, at, "signaled")
-        })?;
-        let signal = shape::required(object, "signal", at, shape::integer)?;
-        Ok(Self { signal })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("how", Value::from("signaled"));
-        object.insert("signal", Value::Number(self.signal as f64));
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellJobEndObject3 {}
-
-impl Shape for ShellJobEndObject3 {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "how", at, |value, at| {
-            shape::is_text(value, at, "stopped")
-        })?;
-        Ok(Self {})
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("how", Value::from("stopped"));
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellJobEndObject4 {}
-
-impl Shape for ShellJobEndObject4 {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        shape::required(object, "how", at, |value, at| {
-            shape::is_text(value, at, "lost")
-        })?;
-        Ok(Self {})
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("how", Value::from("lost"));
         Value::Object(object)
     }
 }
@@ -7711,47 +7606,6 @@ impl Shape for ShellReminder {
         let mut object = Object::new();
         object.insert("job", Value::from(self.job.as_str()));
         object.insert("reminder", self.reminder.encode());
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellJob {
-    pub id: String,
-    pub command: String,
-    pub started_ms: i64,
-    pub ended_ms: i64,
-    pub lines: u64,
-    pub end: ShellJobEnd,
-}
-
-impl Shape for ShellJob {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let id = shape::required(object, "id", at, shape::text)?;
-        let command = shape::required(object, "command", at, shape::text)?;
-        let started_ms = shape::required(object, "startedMs", at, shape::integer)?;
-        let ended_ms = shape::required(object, "endedMs", at, shape::integer)?;
-        let lines = shape::required(object, "lines", at, shape::natural)?;
-        let end = shape::required(object, "end", at, ShellJobEnd::decode_at)?;
-        Ok(Self {
-            id,
-            command,
-            started_ms,
-            ended_ms,
-            lines,
-            end,
-        })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert("id", Value::from(self.id.as_str()));
-        object.insert("command", Value::from(self.command.as_str()));
-        object.insert("startedMs", Value::Number(self.started_ms as f64));
-        object.insert("endedMs", Value::Number(self.ended_ms as f64));
-        object.insert("lines", Value::Number(self.lines as f64));
-        object.insert("end", self.end.encode());
         Value::Object(object)
     }
 }
@@ -8018,58 +7872,6 @@ impl Shape for ShellRefusalsResultRefusalsItem {
         let mut object = Object::new();
         object.insert("name", Value::from(self.name.as_str()));
         object.insert("failure", self.failure.encode());
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellJobEndedInput {
-    pub jobs: Vec<ShellJob>,
-}
-
-impl Shape for ShellJobEndedInput {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let jobs = shape::required(object, "jobs", at, |value, at| {
-            shape::list(value, at, ShellJob::decode_at)
-        })?;
-        Ok(Self { jobs })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert(
-            "jobs",
-            Value::Array(self.jobs.iter().map(|held| held.encode()).collect()),
-        );
-        Value::Object(object)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShellJobEndedResult {
-    pub reminders: Vec<nyaaai_contract::shapes::reminder::Reminder>,
-}
-
-impl Shape for ShellJobEndedResult {
-    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
-        let object = shape::object(value, at)?;
-        let reminders = shape::required(object, "reminders", at, |value, at| {
-            shape::list(
-                value,
-                at,
-                nyaaai_contract::shapes::reminder::Reminder::decode_at,
-            )
-        })?;
-        Ok(Self { reminders })
-    }
-
-    fn encode(&self) -> Value {
-        let mut object = Object::new();
-        object.insert(
-            "reminders",
-            Value::Array(self.reminders.iter().map(|held| held.encode()).collect()),
-        );
         Value::Object(object)
     }
 }
@@ -9071,7 +8873,6 @@ impl Shape for SpawnRunResult {
 #[derive(Debug, Clone, PartialEq)]
 pub struct JobCaps {
     pub output_bytes: Option<u64>,
-    pub running: Option<u64>,
     pub ended: Option<u64>,
     pub grace_ms: Option<u64>,
     pub shutdown_grace_ms: Option<u64>,
@@ -9081,13 +8882,11 @@ impl Shape for JobCaps {
     fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
         let object = shape::object(value, at)?;
         let output_bytes = shape::optional(object, "outputBytes", at, shape::natural)?;
-        let running = shape::optional(object, "running", at, shape::natural)?;
         let ended = shape::optional(object, "ended", at, shape::natural)?;
         let grace_ms = shape::optional(object, "graceMs", at, shape::natural)?;
         let shutdown_grace_ms = shape::optional(object, "shutdownGraceMs", at, shape::natural)?;
         Ok(Self {
             output_bytes,
-            running,
             ended,
             grace_ms,
             shutdown_grace_ms,
@@ -9098,9 +8897,6 @@ impl Shape for JobCaps {
         let mut object = Object::new();
         if let Some(held) = &self.output_bytes {
             object.insert("outputBytes", Value::Number(*held as f64));
-        }
-        if let Some(held) = &self.running {
-            object.insert("running", Value::Number(*held as f64));
         }
         if let Some(held) = &self.ended {
             object.insert("ended", Value::Number(*held as f64));
@@ -9486,7 +9282,6 @@ impl Shape for JobReadViewPartsItemStream {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum JobRefusal {
-    TooMany,
     LaunchFailed,
     Uncontained,
     Closed,
@@ -9494,8 +9289,7 @@ pub enum JobRefusal {
 }
 
 impl JobRefusal {
-    pub const ALL: [Self; 5] = [
-        Self::TooMany,
+    pub const ALL: [Self; 4] = [
         Self::LaunchFailed,
         Self::Uncontained,
         Self::Closed,
@@ -9504,7 +9298,6 @@ impl JobRefusal {
 
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::TooMany => "tooMany",
             Self::LaunchFailed => "launchFailed",
             Self::Uncontained => "uncontained",
             Self::Closed => "closed",

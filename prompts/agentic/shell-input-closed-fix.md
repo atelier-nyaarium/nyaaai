@@ -1,1 +1,1 @@
-Read it with read_job.
+Continue reading the output with `read_job` or `set_job_reminders`.

@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 use nyaaai_agentic::files::grep::{LineFinder, line_finder};
 use nyaaai_agentic::shell::lines::{cursor_rows, numbered_text, shown_span};
 use nyaaai_agentic::shell::pack::{
-    ShellCaps, ShellPack, ShellPorts, input_closed, job_ended as reminder_of, shell_pack,
-    too_many_jobs, uncontained, unknown_job,
+    ShellCaps, ShellPack, ShellPorts, input_closed, shell_pack, too_many_reminders, uncontained,
+    unknown_job,
 };
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
@@ -16,7 +16,7 @@ use nyaaai_contract::shapes::tool::ToolOutcome;
 use nyaaai_contract::time::{Clock, Scheduled, Scheduler, Slept, SteppedClock, SystemScheduler};
 use nyaaai_process::env::Env;
 use nyaaai_process::folder::{Folder, disk_folder};
-use nyaaai_process::jobs::{Job, JobCaps, JobEnd, JobOwner, Jobs, JobsPorts};
+use nyaaai_process::jobs::{Job, JobCaps, JobOwner, Jobs, JobsPorts};
 use nyaaai_process::shell::{Shell, find_shell, shell_line};
 use nyaaai_process::threads::lock;
 use nyaaai_testkit::cases::{
@@ -108,48 +108,23 @@ fn shell_caps(caps: Option<&super::shapes::ShellCaps>) -> ShellCaps {
         max_wait_seconds: caps.max_wait_seconds,
         write_wait_seconds: caps.write_wait_seconds,
         lines: caps.lines,
+        reminders_seconds: caps.reminders_seconds,
+        min_reminders_seconds: caps.min_reminders_seconds,
+        reminder_jobs: caps.reminder_jobs,
+        reminder_chars: caps.reminder_chars,
     })
 }
 
 fn job_caps(caps: Option<&ShellJobCaps>) -> JobCaps {
     caps.map_or(JobCaps::default(), |caps| JobCaps {
         output_bytes: caps.output_bytes.map(|held| held as usize),
-        running: caps.running.map(|held| held as usize),
         ended: caps.ended.map(|held| held as usize),
         grace_ms: caps.grace_ms,
         shutdown_grace_ms: caps.shutdown_grace_ms,
     })
 }
 
-fn job_of(job: ShellJob) -> Job {
-    Job {
-        id: job.id,
-        who: JobOwner::default(),
-        command: job.command,
-        folder: String::new(),
-        pid: 0,
-        started_ms: job.started_ms,
-        marker: String::new(),
-        state: nyaaai_process::jobs::JobState::Ended,
-        end: Some(match job.end {
-            ShellJobEnd::Object1(held) => JobEnd::Exited {
-                code: held.code.map(|code| code as i32),
-            },
-            ShellJobEnd::Object2(held) => JobEnd::Signaled {
-                signal: held.signal as i32,
-            },
-            ShellJobEnd::Object3(_) => JobEnd::Stopped,
-            ShellJobEnd::Object4(_) => JobEnd::Lost,
-        }),
-        ended_ms: Some(job.ended_ms),
-        input: None,
-        lines: job.lines,
-        bytes: 0,
-        output_ms: None,
-    }
-}
-
-/// The pack's listings, as a host shows them.
+/// The pack's listings, as a host application shows them.
 pub fn descriptors(
     _input: ShellDescriptorsInput,
     context: &CaseContext,
@@ -193,7 +168,7 @@ pub fn descriptors(
 pub fn refusals(input: ShellRefusalsInput) -> Outcome<ShellRefusalsResult> {
     let job = input.job.as_str();
     let items = [
-        ("tooManyJobs", too_many_jobs(input.count as usize)),
+        ("tooManyReminders", too_many_reminders(input.count as usize)),
         ("launchFailed", nyaaai_agentic::shell::pack::launch_failed()),
         ("uncontained", uncontained()),
         ("unknownJob", unknown_job(job)),
@@ -206,17 +181,6 @@ pub fn refusals(input: ShellRefusalsInput) -> Outcome<ShellRefusalsResult> {
                 name: name.to_owned(),
                 failure,
             })
-            .collect(),
-    })
-}
-
-/// The reminder each end kind makes.
-pub fn job_ended(input: ShellJobEndedInput) -> Outcome<ShellJobEndedResult> {
-    Ok(ShellJobEndedResult {
-        reminders: input
-            .jobs
-            .into_iter()
-            .map(|job| reminder_of(&job_of(job)))
             .collect(),
     })
 }
@@ -236,6 +200,7 @@ pub fn lines(input: ShellLinesInput) -> Outcome<ShellLinesResult> {
         input.start,
         input.limit as usize,
         finder.as_ref(),
+        None,
     );
     let shown = shown_span(&page.rows, page.start);
     Ok(ShellLinesResult {

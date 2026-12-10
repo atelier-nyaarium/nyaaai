@@ -158,6 +158,7 @@ pub fn drift_reminder(shown: &Listed, live: &Listed, drift: &Drift) -> Option<Re
         act: None,
         next: callable(shown, live, |listing| listing.searches.is_some()),
         lines: vec![tools_changed(&counts.join(", "))],
+        verbatim: None,
     })
 }
 

@@ -1,23 +1,25 @@
 //! Commands as jobs over one root.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::Value;
 use nyaaai_contract::number::number_text;
+use nyaaai_contract::reminder::{neutralize_tags, reminder_block};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::files::GrepMode;
 use nyaaai_contract::shapes::reminder::Reminder;
 use nyaaai_contract::shapes::shell::{
     JobEndKind, JobStateKind, JobStatus, ListJobsInput, ListJobsOutput, ListedJob, ReadJobInput,
-    ReadJobOutput, RunCommandInput, RunCommandOutput, ShownLines, StopJobInput, WriteJobInput,
+    ReadJobOutput, RunCommandInput, RunCommandOutput, SetJobRemindersInput, SetJobRemindersOutput,
+    ShownLines, StopJobInput, WriteJobInput,
 };
 use nyaaai_contract::shapes::thread::CallStatus;
 use nyaaai_contract::shapes::tool::{ToolFailure, ToolOutcome};
-use nyaaai_contract::text::text_length;
-use nyaaai_contract::time::Scheduler;
+use nyaaai_contract::text::{slice_text, text_length};
+use nyaaai_contract::time::{Scheduled, Scheduler};
 use nyaaai_process::env::Env;
 use nyaaai_process::folder::{Folder, FolderFault};
 use nyaaai_process::jobs::{
@@ -33,11 +35,10 @@ use super::lines::{
 use super::listings;
 use crate::files::grep::{LineFinder, line_finder};
 use crate::prompts::{
-    SHELL_END_LOST, SHELL_END_STOPPED, SHELL_INPUT_CLOSED_FIX, SHELL_LAUNCH_FAILED,
-    SHELL_LAUNCH_FAILED_FIX, SHELL_LIST_JOBS, SHELL_STOP_JOB, SHELL_TOO_MANY_JOBS_FIX,
-    SHELL_UNCONTAINED, SHELL_UNCONTAINED_FIX, SHELL_UNKNOWN_JOB_FIX, shell_end_exited,
-    shell_end_signaled, shell_input_closed, shell_job_ended, shell_job_output, shell_read_job,
-    shell_run_command, shell_too_many_jobs, shell_unknown_job, shell_write_job,
+    SHELL_INPUT_CLOSED_FIX, SHELL_LAUNCH_FAILED, SHELL_LAUNCH_FAILED_FIX, SHELL_LIST_JOBS,
+    SHELL_STOP_JOB, SHELL_TOO_MANY_REMINDERS_FIX, SHELL_UNCONTAINED, SHELL_UNCONTAINED_FIX,
+    SHELL_UNKNOWN_JOB_FIX, shell_input_closed, shell_read_job, shell_run_command,
+    shell_set_job_reminders, shell_too_many_reminders, shell_unknown_job, shell_write_job,
 };
 use crate::tools::declare::{Handler, Traits, declared, tool_handler};
 use crate::tools::paths::{io_failed, missing, not_folder, unresolved_refusal};
@@ -58,6 +59,14 @@ pub struct ShellCaps {
     pub write_wait_seconds: Option<u64>,
     /// `limit` when not given.
     pub lines: Option<u64>,
+    /// `reminders` of `run_command` when not given.
+    pub reminders_seconds: Option<u64>,
+    /// Least `reminders` above 0.
+    pub min_reminders_seconds: Option<u64>,
+    /// Unended jobs with reminders on.
+    pub reminder_jobs: Option<u64>,
+    /// Characters of output one reminder carries.
+    pub reminder_chars: Option<u64>,
 }
 
 /// What a command changed among the tracked files.
@@ -74,10 +83,10 @@ pub type DriftAfter = Arc<dyn Fn() -> BoxFuture<'static, Result<DriftSeen, Throw
 pub type DriftBegin<C> =
     Arc<dyn Fn(&C) -> BoxFuture<'static, Result<DriftAfter, Thrown>> + Send + Sync>;
 
-/// Posts the reminder of an end no call answered.
+/// Posts a reminder.
 pub type Remind = Arc<dyn Fn(&Job, &Reminder) + Send + Sync>;
 
-/// `C` is host context.
+/// `C` is host application context.
 #[derive(Clone)]
 pub struct ShellPorts<C> {
     pub folder: Arc<dyn Folder>,
@@ -87,12 +96,12 @@ pub struct ShellPorts<C> {
     /// A command's whole environment.
     pub env: Arc<dyn Fn(&C) -> Env + Send + Sync>,
     pub shell: Shell,
-    /// Runs the waits. Reads the times a status tells.
+    /// Runs the waits and reminder timers. Reads the times a status tells.
     pub scheduler: Arc<dyn Scheduler>,
     pub caps: ShellCaps,
     /// Called before a command; its answer after.
     pub drift: Option<DriftBegin<C>>,
-    /// Posts the reminder of an end no call answered.
+    /// Posts a reminder.
     pub remind: Option<Remind>,
 }
 
@@ -109,6 +118,7 @@ pub struct ShellDescriptors {
     pub write_job: Declared,
     pub stop_job: Declared,
     pub list_jobs: Declared,
+    pub set_job_reminders: Declared,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -117,6 +127,10 @@ struct Caps {
     max_wait_seconds: u64,
     write_wait_seconds: u64,
     lines: usize,
+    reminders_seconds: u64,
+    min_reminders_seconds: u64,
+    reminder_jobs: u64,
+    reminder_chars: u64,
 }
 
 #[derive(Default)]
@@ -127,18 +141,28 @@ struct Waits {
     held: BTreeSet<String>,
 }
 
+/// One job's progress reminders.
+struct Watch {
+    /// Seconds, 0 off.
+    interval: u64,
+    mute: Option<String>,
+    finder: Option<Arc<LineFinder>>,
+    timer: Option<Scheduled>,
+    generation: u64,
+}
+
 /// One call on a job, until its answer. Dropped unanswered, it ends as a cancel does.
-struct Open<'a> {
+struct Open<'a, C: Clone + Send + Sync + 'static> {
     waits: &'a Mutex<Waits>,
     jobs: &'a Jobs,
-    remind: Option<&'a Remind>,
+    pack: &'a Pack<C>,
     id: &'a str,
     /// Its own command: stopped when unanswered.
     stops: bool,
     closed: bool,
 }
 
-impl Open<'_> {
+impl<C: Clone + Send + Sync + 'static> Open<'_, C> {
     /// A cancelled call answers nothing.
     fn close(mut self, cancel: &CancelToken) -> Result<(), Thrown> {
         if cancel.is_cancelled() {
@@ -150,7 +174,7 @@ impl Open<'_> {
     }
 }
 
-impl Drop for Open<'_> {
+impl<C: Clone + Send + Sync + 'static> Drop for Open<'_, C> {
     /// Stops its command. An end held for it goes to a reminder.
     fn drop(&mut self) {
         if self.closed {
@@ -160,11 +184,8 @@ impl Drop for Open<'_> {
             self.jobs.request_stop(self.id);
         }
         let was_held = lock(self.waits).held.remove(self.id);
-        if was_held
-            && let Some(job) = self.jobs.get(self.id)
-            && let Some(remind) = self.remind
-        {
-            remind(&job, &job_ended(&job));
+        if was_held && let Some(job) = self.jobs.get(self.id) {
+            self.pack.post(&job);
         }
     }
 }
@@ -194,10 +215,14 @@ struct Pack<C> {
     waits: Mutex<Waits>,
     /// Next line to show, per job.
     cursors: Mutex<BTreeMap<String, u64>>,
+    /// Progress reminders, per job.
+    watches: Mutex<BTreeMap<String, Watch>>,
     /// The folder's root.
     root: String,
     /// A folder in the root starts with it.
     under: String,
+    /// This pack, for timer callbacks.
+    me: OnceLock<Weak<Pack<C>>>,
 }
 
 ////////////////////////////////
@@ -207,6 +232,10 @@ pub const SHELL_WAIT_SECONDS: u64 = 30;
 pub const SHELL_MAX_WAIT_SECONDS: u64 = 600;
 pub const SHELL_WRITE_WAIT_SECONDS: u64 = 2;
 pub const SHELL_LINES: u64 = 500;
+pub const SHELL_REMINDERS_SECONDS: u64 = 600;
+pub const SHELL_MIN_REMINDERS_SECONDS: u64 = 60;
+pub const SHELL_REMINDER_JOBS: u64 = 8;
+pub const SHELL_REMINDER_CHARS: u64 = 20_000;
 
 const RUNS_ALONE: Traits = Traits {
     read_only: false,
@@ -219,6 +248,9 @@ const CONCURRENT: Traits = Traits {
     concurrent: true,
     restores: false,
 };
+
+/// Tags output must not open inside a reminder.
+const OUTPUT_TAGS: [&str; 2] = ["output", "job"];
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -235,11 +267,11 @@ fn counted(value: u64) -> String {
     number_text(value as f64)
 }
 
-pub fn too_many_jobs(count: usize) -> ToolFailure {
+pub fn too_many_reminders(count: usize) -> ToolFailure {
     failure(
-        "tooManyJobs",
-        shell_too_many_jobs(&counted(count as u64)),
-        SHELL_TOO_MANY_JOBS_FIX,
+        "tooManyReminders",
+        shell_too_many_reminders(&counted(count as u64)),
+        SHELL_TOO_MANY_REMINDERS_FIX,
     )
 }
 
@@ -271,23 +303,26 @@ pub fn input_closed(job: &str) -> ToolFailure {
     )
 }
 
-/// Listings for `shell`, with the caps' waits and line count.
+/// Listings for `shell`, with the caps' numbers.
 pub fn shell_descriptors(shell: &str, caps: ShellCaps) -> ShellDescriptors {
     let resolved = Caps::of(caps);
     let wait = counted(resolved.wait_seconds);
     let max_wait = counted(resolved.max_wait_seconds);
     let write_wait = counted(resolved.write_wait_seconds);
+    let reminders = counted(resolved.reminders_seconds);
+    let min_reminders = counted(resolved.min_reminders_seconds);
+    let limit = counted(resolved.lines as u64);
     ShellDescriptors {
         run_command: declared(
             "run_command",
-            &shell_run_command(shell, &wait, &max_wait),
+            &shell_run_command(shell, &wait, &max_wait, &reminders, &min_reminders),
             listings::run_command::INPUT,
             listings::run_command::OUTPUT,
             RUNS_ALONE,
         ),
         read_job: declared(
             "read_job",
-            &shell_read_job(&counted(resolved.lines as u64), &max_wait),
+            &shell_read_job(&limit, &max_wait),
             listings::read_job::INPUT,
             listings::read_job::OUTPUT,
             CONCURRENT,
@@ -312,6 +347,13 @@ pub fn shell_descriptors(shell: &str, caps: ShellCaps) -> ShellDescriptors {
             listings::list_jobs::INPUT,
             listings::list_jobs::OUTPUT,
             CONCURRENT,
+        ),
+        set_job_reminders: declared(
+            "set_job_reminders",
+            &shell_set_job_reminders(&min_reminders),
+            listings::set_job_reminders::INPUT,
+            listings::set_job_reminders::OUTPUT,
+            RUNS_ALONE,
         ),
     }
 }
@@ -415,29 +457,17 @@ fn next_line(output: &JobOutput) -> u64 {
     }
 }
 
-/// The reminder of a job's end.
-pub fn job_ended(job: &Job) -> Reminder {
-    let end = job.end.unwrap_or(JobEnd::Lost);
-    let said = match end {
-        JobEnd::Exited { code } => {
-            shell_end_exited(&code.map_or("?".to_owned(), |code| number_text(f64::from(code))))
-        }
-        JobEnd::Signaled { signal } => shell_end_signaled(&number_text(f64::from(signal))),
-        JobEnd::Stopped => SHELL_END_STOPPED.to_owned(),
-        JobEnd::Lost => SHELL_END_LOST.to_owned(),
+/// The line after a window, or after the last row kept when fitting cut it.
+fn next_after(job: &Job, output: &JobOutput, page: &CursorRead, kept: &[Row]) -> u64 {
+    let mut next = match kept.last() {
+        Some(row) if kept.len() < page.rows.len() => row.number + 1,
+        _ => page.next,
     };
-    let seconds = counted(whole_seconds(
-        job.ended_ms.unwrap_or(job.started_ms) - job.started_ms,
-    ));
-    Reminder {
-        key: None,
-        act: None,
-        next: Some("read_job".to_owned()),
-        lines: vec![
-            shell_job_ended(&job.id, &said, &seconds, &job.command),
-            shell_job_output(&counted(job.lines)),
-        ],
+    // A last line with no line feed shows again next time.
+    if job.state != JobState::Ended {
+        next = next.min(next_line(output));
     }
+    next
 }
 
 impl Caps {
@@ -447,6 +477,21 @@ impl Caps {
             max_wait_seconds: caps.max_wait_seconds.unwrap_or(SHELL_MAX_WAIT_SECONDS),
             write_wait_seconds: caps.write_wait_seconds.unwrap_or(SHELL_WRITE_WAIT_SECONDS),
             lines: caps.lines.unwrap_or(SHELL_LINES) as usize,
+            reminders_seconds: caps.reminders_seconds.unwrap_or(SHELL_REMINDERS_SECONDS),
+            min_reminders_seconds: caps
+                .min_reminders_seconds
+                .unwrap_or(SHELL_MIN_REMINDERS_SECONDS),
+            reminder_jobs: caps.reminder_jobs.unwrap_or(SHELL_REMINDER_JOBS),
+            reminder_chars: caps.reminder_chars.unwrap_or(SHELL_REMINDER_CHARS),
+        }
+    }
+
+    /// 0 off, else at least the minimum.
+    fn held_reminders(&self, seconds: u64) -> u64 {
+        if seconds == 0 {
+            0
+        } else {
+            seconds.max(self.min_reminders_seconds)
         }
     }
 }
@@ -476,6 +521,108 @@ fn shown_lines(span: super::lines::ShownSpan) -> ShownLines {
     ShownLines {
         from: span.from,
         to: span.to,
+    }
+}
+
+/// XML attribute text.
+fn escaped(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;")
+}
+
+/// A command in a reminder, cut past 60 characters.
+fn command_text(command: &str) -> String {
+    if text_length(command) <= 60 {
+        return command.to_owned();
+    }
+    format!("{}...[truncated]", slice_text(command, 0, 40))
+}
+
+fn state_text(state: JobState) -> &'static str {
+    match state {
+        JobState::Running => "running",
+        JobState::Stopping => "stopping",
+        JobState::Ended => "ended",
+    }
+}
+
+/// A job's tag line.
+fn job_tag(
+    job: &Job,
+    status: &JobStatus,
+    rows: &[Row],
+    muted: u64,
+    unread: u64,
+    dropped: u64,
+) -> String {
+    let mut parts = vec![
+        format!("id=\"{}\"", escaped(&job.id)),
+        format!("command=\"{}\"", escaped(&command_text(&job.command))),
+        format!("state=\"{}\"", state_text(job.state)),
+    ];
+    if job.end.is_some() {
+        let (end, code, signal) = end_fields(job.end);
+        if let Some(end) = end {
+            parts.push(format!("end=\"{}\"", end.as_str()));
+        }
+        if let Some(code) = code {
+            parts.push(format!("code=\"{}\"", number_text(code as f64)));
+        }
+        if let Some(signal) = signal {
+            parts.push(format!("signal=\"{}\"", number_text(signal as f64)));
+        }
+    }
+    parts.push(format!("seconds=\"{}\"", counted(status.seconds)));
+    if job.state != JobState::Ended
+        && let Some(quiet) = status.quiet
+    {
+        parts.push(format!("quiet=\"{}\"", counted(quiet)));
+    }
+    if let (Some(first), Some(last)) = (rows.first(), rows.last()) {
+        parts.push(format!("lines=\"{}-{}\"", first.number, last.number));
+    }
+    parts.push(format!("muted=\"{}\"", counted(muted)));
+    parts.push(format!("unread=\"{}\"", counted(unread)));
+    if dropped > 0 {
+        parts.push(format!("dropped=\"{}\"", counted(dropped)));
+    }
+    format!("<job {}/>", parts.join(" "))
+}
+
+/// A reminder's body.
+fn body(
+    job: &Job,
+    status: &JobStatus,
+    output: &JobOutput,
+    rows: &[Row],
+    muted: u64,
+    next: u64,
+) -> Reminder {
+    let unread = output.lines.saturating_sub(next);
+    let mut lines = Vec::new();
+    if !rows.is_empty() {
+        lines.push("<output>".to_owned());
+        for row in rows {
+            lines.push(neutralize_tags(&row.text, &OUTPUT_TAGS));
+        }
+        lines.push("</output>".to_owned());
+    }
+    lines.push(job_tag(
+        job,
+        status,
+        rows,
+        muted,
+        unread,
+        output.dropped_lines,
+    ));
+    Reminder {
+        key: None,
+        act: None,
+        next: (unread > 0).then(|| "read_job".to_owned()),
+        lines,
+        verbatim: Some(()),
     }
 }
 
@@ -536,34 +683,148 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         move |output| {
             let first = output.dropped_lines + 1;
             let start = self.cursor_of(id).max(first);
-            cursor_rows(&output.text, first, start, self.caps.lines, None)
+            cursor_rows(&output.text, first, start, self.caps.lines, None, None)
         }
     }
 
-    /// A job whose record went keeps no cursor.
-    fn forget_cursors(&self) {
-        let mut cursors = lock(&self.cursors);
-        cursors.retain(|id, _| self.ports.jobs.get(id).is_some());
+    /// A job whose record went keeps no cursor or watch.
+    fn forget(&self) {
+        lock(&self.cursors).retain(|id, _| self.ports.jobs.get(id).is_some());
+        let gone: Vec<String> = lock(&self.watches)
+            .keys()
+            .filter(|id| self.ports.jobs.get(id).is_none())
+            .cloned()
+            .collect();
+        for id in gone {
+            self.disarm(&id);
+            lock(&self.watches).remove(&id);
+        }
     }
 
-    /// Past the window, or past the last row kept when fitting cut it.
-    fn move_cursor(
-        &self,
-        id: &str,
-        job: &Job,
-        output: &JobOutput,
-        page: &CursorRead,
-        kept: &[Row],
-    ) {
-        let mut next = match kept.last() {
-            Some(row) if kept.len() < page.rows.len() => row.number + 1,
-            _ => page.next,
+    fn disarm(&self, id: &str) {
+        let mut watches = lock(&self.watches);
+        if let Some(watch) = watches.get_mut(id)
+            && let Some(timer) = watch.timer.take()
+        {
+            timer.cancel();
+        }
+    }
+
+    /// Schedules the job's next reminder.
+    fn arm(&self, id: &str) {
+        let (interval, generation) = {
+            let mut watches = lock(&self.watches);
+            let Some(watch) = watches.get_mut(id) else {
+                return;
+            };
+            if watch.interval == 0 {
+                return;
+            }
+            if let Some(timer) = watch.timer.take() {
+                timer.cancel();
+            }
+            watch.generation += 1;
+            (watch.interval, watch.generation)
         };
-        // A last line with no line feed shows again next time.
-        if job.state != JobState::Ended {
-            next = next.min(next_line(output));
+        let Some(pack) = self.me.get().and_then(Weak::upgrade) else {
+            return;
+        };
+        let held = id.to_owned();
+        let ms = i64::try_from(interval.saturating_mul(1000)).unwrap_or(i64::MAX);
+        let timer = self
+            .ports
+            .scheduler
+            .schedule(ms, Box::new(move || pack.fire(&held, generation)));
+        let mut watches = lock(&self.watches);
+        if let Some(watch) = watches.get_mut(id)
+            && watch.generation == generation
+        {
+            watch.timer = Some(timer);
         }
-        lock(&self.cursors).insert(id.to_owned(), next);
+    }
+
+    /// One timer firing.
+    fn fire(&self, id: &str, generation: u64) {
+        {
+            let mut watches = lock(&self.watches);
+            let Some(watch) = watches.get_mut(id) else {
+                return;
+            };
+            if watch.interval == 0 || watch.generation != generation {
+                return;
+            }
+            watch.timer = None;
+        }
+        let Some(job) = self.ports.jobs.get(id) else {
+            lock(&self.watches).remove(id);
+            return;
+        };
+        if job.state == JobState::Ended {
+            lock(&self.watches).remove(id);
+            return;
+        }
+        // A call waiting answers the end.
+        if lock(&self.waits).waiting.get(id).copied().unwrap_or(0) > 0 {
+            self.arm(id);
+            return;
+        }
+        self.post(&job);
+        self.arm(id);
+    }
+
+    /// Unended jobs of the owner with reminders on.
+    fn on_reminders(&self, owner: &str, except: Option<&str>) -> usize {
+        let watches = lock(&self.watches);
+        self.ports
+            .jobs
+            .list(owner)
+            .iter()
+            .filter(|job| {
+                job.state != JobState::Ended
+                    && Some(job.id.as_str()) != except
+                    && watches.get(&job.id).is_some_and(|watch| watch.interval > 0)
+            })
+            .count()
+    }
+
+    /// Posts the job's next reminder, moving its cursor.
+    fn post(&self, job: &Job) {
+        let Some(remind) = &self.ports.remind else {
+            return;
+        };
+        let Some(output) = self.ports.jobs.output(&job.id) else {
+            return;
+        };
+        let finder = lock(&self.watches)
+            .get(&job.id)
+            .and_then(|watch| watch.finder.clone());
+        let first = output.dropped_lines + 1;
+        let start = self.cursor_of(&job.id).max(first);
+        let page = cursor_rows(
+            &output.text,
+            first,
+            start,
+            self.caps.lines,
+            None,
+            finder.as_deref(),
+        );
+        let status = status_of(job, self.now_ms(), Some((output.lines, output.bytes)));
+        let muted = |next: u64| {
+            page.hidden_lines
+                .iter()
+                .filter(|line| **line < next)
+                .count() as u64
+        };
+        let mut fits = |kept: &[Row]| {
+            let next = next_after(job, &output, &page, kept);
+            let made = body(job, &status, &output, kept, muted(next), next);
+            text_length(reminder_block(&made).as_str()) as u64 <= self.caps.reminder_chars
+        };
+        let rows = fitted_rows(&page.rows, true, &mut fits);
+        let next = next_after(job, &output, &page, &rows);
+        lock(&self.cursors).insert(job.id.clone(), next);
+        let made = body(job, &status, &output, &rows, muted(next), next);
+        remind(job, &made);
     }
 
     /// Counted until dropped, a dropped call included.
@@ -600,11 +861,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
     }
 
     /// A call on a job. `stops` marks the call that started it.
-    fn open<'a>(&'a self, id: &'a str, stops: bool) -> Open<'a> {
+    fn open<'a>(&'a self, id: &'a str, stops: bool) -> Open<'a, C> {
         Open {
             waits: &self.waits,
             jobs: &self.ports.jobs,
-            remind: self.ports.remind.as_ref(),
+            pack: self,
             id,
             stops,
             closed: false,
@@ -677,8 +938,28 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             .encode()
         };
         let rows = fitted_rows(&page.rows, true, &mut |kept| fits_room(room, &value(kept)));
-        self.move_cursor(id, &job, &output, &page, &rows);
+        let next = next_after(&job, &output, &page, &rows);
+        lock(&self.cursors).insert(id.to_owned(), next);
         answered(value(&rows))
+    }
+
+    /// A job's status with its reminder settings.
+    fn set_status(&self, job: &Job, interval: u64, mute: Option<String>) -> Value {
+        let status = status_of(job, self.now_ms(), None);
+        SetJobRemindersOutput {
+            job: status.job,
+            state: status.state,
+            end: status.end,
+            code: status.code,
+            signal: status.signal,
+            seconds: status.seconds,
+            quiet: status.quiet,
+            lines: status.lines,
+            bytes: status.bytes,
+            reminders: interval,
+            mute,
+        }
+        .encode()
     }
 
     async fn run_command(
@@ -686,13 +967,30 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         input: RunCommandInput,
         call: &Invocation<C>,
     ) -> Result<Ran, Thrown> {
-        self.forget_cursors();
+        let muted = input.mute.clone().filter(|mute| !mute.is_empty());
+        let finder = match &muted {
+            None => None,
+            Some(mute) => match line_finder(mute, GrepMode::Regex) {
+                Ok(finder) => Some(Arc::new(finder)),
+                Err(error) => return Ok(refused(error)),
+            },
+        };
+        self.forget();
         let place = match self.placed(input.cwd.as_deref()) {
             Ok(folder) => folder,
             Err(error) => return Ok(refused(error)),
         };
-        let after = self.began(call).await?;
+        let interval = self
+            .caps
+            .held_reminders(input.reminders.unwrap_or(self.caps.reminders_seconds));
         let who = self.owner(&call.context);
+        if interval > 0 {
+            let count = self.on_reminders(&who.owner, None);
+            if count as u64 >= self.caps.reminder_jobs {
+                return Ok(refused(too_many_reminders(count)));
+            }
+        }
+        let after = self.began(call).await?;
         let mut args = self.ports.shell.args.clone();
         args.push(input.command.clone());
         let started = self.ports.jobs.start(JobStart {
@@ -706,21 +1004,21 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         });
         let job = match started {
             Ok(job) => job,
-            Err(JobRefused::TooMany) => {
-                let running = self
-                    .ports
-                    .jobs
-                    .list(&who.owner)
-                    .iter()
-                    .filter(|job| job.state != JobState::Ended)
-                    .count();
-                return Ok(refused(too_many_jobs(running)));
-            }
             Err(JobRefused::Uncontained) => return Ok(refused(uncontained())),
             Err(_) => return Ok(refused(launch_failed())),
         };
         let id = job.id.clone();
-        // A cancelled command does not run on.
+        lock(&self.watches).insert(
+            id.clone(),
+            Watch {
+                interval,
+                mute: muted,
+                finder,
+                timer: None,
+                generation: 0,
+            },
+        );
+        self.arm(&id);
         let open = self.open(&id, true);
         let seconds = self.wait_of(input.wait, self.caps.wait_seconds);
         if seconds > 0 {
@@ -761,7 +1059,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             None => self.cursor_of(&input.job).max(first),
         };
         let limit = input.limit.unwrap_or(self.caps.lines as u64) as usize;
-        let page = cursor_rows(&output.text, first, start, limit, finder.as_ref());
+        let page = cursor_rows(&output.text, first, start, limit, finder.as_ref(), None);
         let value = |rows: &[Row]| {
             ReadJobOutput {
                 job: status.job.clone(),
@@ -785,7 +1083,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             fits_room(call.room, &value(kept))
         });
         if input.offset.is_none() {
-            self.move_cursor(&input.job, &job, &output, &page, &rows);
+            let next = next_after(&job, &output, &page, &rows);
+            lock(&self.cursors).insert(input.job.clone(), next);
         }
         Ok(answered(value(&rows)))
     }
@@ -839,6 +1138,10 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             .iter()
             .map(|job| {
                 let status = status_of(job, now_ms, None);
+                let watch = lock(&self.watches)
+                    .get(&job.id)
+                    .map(|watch| (watch.interval, watch.mute.clone()));
+                let running = job.state != JobState::Ended;
                 ListedJob {
                     job: status.job,
                     state: status.state,
@@ -851,14 +1154,88 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                     bytes: status.bytes,
                     command: job.command.clone(),
                     cwd: self.cwd_of(job),
+                    reminders: running.then(|| watch.as_ref().map_or(0, |held| held.0)),
+                    mute: if running {
+                        watch.and_then(|held| held.1)
+                    } else {
+                        None
+                    },
                 }
             })
             .collect();
         answered(ListJobsOutput { jobs: listed }.encode())
     }
 
+    async fn set_job_reminders(
+        &self,
+        input: SetJobRemindersInput,
+        call: &Invocation<C>,
+    ) -> Result<Ran, Thrown> {
+        let Some(job) = self.owned(&input.job, call) else {
+            return Ok(unknown(&input.job));
+        };
+        let (current, current_mute, current_finder) = {
+            let watches = lock(&self.watches);
+            match watches.get(&input.job) {
+                Some(watch) => (watch.interval, watch.mute.clone(), watch.finder.clone()),
+                None => (0, None, None),
+            }
+        };
+        let mut next_mute = current_mute.clone();
+        let mut next_finder = current_finder;
+        if let Some(mute) = &input.mute {
+            if mute.is_empty() {
+                next_mute = None;
+                next_finder = None;
+            } else {
+                match line_finder(mute, GrepMode::Regex) {
+                    Ok(finder) => {
+                        next_mute = Some(mute.clone());
+                        next_finder = Some(Arc::new(finder));
+                    }
+                    Err(error) => return Ok(refused(error)),
+                }
+            }
+        }
+        if job.state == JobState::Ended {
+            return Ok(answered(self.set_status(&job, current, current_mute)));
+        }
+        let mut interval = current;
+        if let Some(asked) = input.reminders {
+            let asked = self.caps.held_reminders(asked);
+            if asked > 0 && current == 0 {
+                let count = self.on_reminders(&job.who.owner, Some(&input.job));
+                if count as u64 >= self.caps.reminder_jobs {
+                    return Ok(refused(too_many_reminders(count)));
+                }
+            }
+            interval = asked;
+        }
+        {
+            let mut watches = lock(&self.watches);
+            let watch = watches.entry(input.job.clone()).or_insert(Watch {
+                interval: 0,
+                mute: None,
+                finder: None,
+                timer: None,
+                generation: 0,
+            });
+            watch.interval = interval;
+            watch.mute = next_mute.clone();
+            watch.finder = next_finder;
+        }
+        if input.reminders.is_some() {
+            self.disarm(&input.job);
+            if interval > 0 {
+                self.arm(&input.job);
+            }
+        }
+        Ok(answered(self.set_status(&job, interval, next_mute)))
+    }
+
     /// For the listener of `jobs`. An end goes to a call waiting on the job, else to `remind`.
     fn ended(&self, job: &Job) {
+        self.disarm(&job.id);
         let held = {
             let mut waits = lock(&self.waits);
             let waiting = waits.waiting.get(&job.id).copied().unwrap_or(0);
@@ -867,8 +1244,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             }
             waiting > 0
         };
-        if !held && let Some(remind) = &self.ports.remind {
-            remind(job, &job_ended(job));
+        if !held {
+            self.post(job);
         }
     }
 }
@@ -891,9 +1268,12 @@ pub fn shell_pack<C: Clone + Send + Sync + 'static>(ports: ShellPorts<C>) -> She
         descriptors,
         waits: Mutex::new(Waits::default()),
         cursors: Mutex::new(BTreeMap::new()),
+        watches: Mutex::new(BTreeMap::new()),
         root,
         under,
+        me: OnceLock::new(),
     });
+    let _ = pack.me.set(Arc::downgrade(&pack));
     let tools = pack_tools(Arc::clone(&pack));
     let ended = {
         let pack = Arc::clone(&pack);
@@ -924,6 +1304,10 @@ fn pack_tools<C: Clone + Send + Sync + 'static>(pack: Arc<Pack<C>>) -> Vec<Arc<d
         (
             descriptors.list_jobs.clone(),
             tool_handler!(list_jobs, ListJobsInput),
+        ),
+        (
+            descriptors.set_job_reminders.clone(),
+            tool_handler!(set_job_reminders, SetJobRemindersInput),
         ),
     ];
     crate::tools::declare::pack_tools(pack, rows)

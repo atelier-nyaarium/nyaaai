@@ -15,6 +15,7 @@ pub struct Reminder {
     pub act: Option<()>,
     pub next: Option<String>,
     pub lines: Vec<String>,
+    pub verbatim: Option<()>,
 }
 
 impl Shape for Reminder {
@@ -28,11 +29,15 @@ impl Shape for Reminder {
         let lines = shape::required(object, "lines", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
+        let verbatim = shape::optional(object, "verbatim", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
         Ok(Self {
             key,
             act,
             next,
             lines,
+            verbatim,
         })
     }
 
@@ -56,6 +61,9 @@ impl Shape for Reminder {
                     .collect(),
             ),
         );
+        if self.verbatim.is_some() {
+            object.insert("verbatim", Value::Bool(true));
+        }
         Value::Object(object)
     }
 }

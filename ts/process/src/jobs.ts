@@ -1,4 +1,4 @@
-// Background commands a host owns.
+// Background commands a host application owns.
 
 import type { Ids } from "@nyaaai/contract/id";
 import type { Clock } from "@nyaaai/contract/time";
@@ -12,8 +12,6 @@ import { Spool, type SpoolRead, textOf } from "./spool";
 export interface JobCaps {
 	/** Output kept per job. */
 	outputBytes?: number;
-	/** Unended jobs per owner. */
-	running?: number;
 	/** Ended jobs kept per owner. */
 	ended?: number;
 	/** `stop`'s grace period. */
@@ -70,9 +68,8 @@ export interface Job extends JobOwner {
 }
 
 export type JobRefused =
-	| { refused: "tooMany" }
 	| { refused: "launchFailed"; message: string }
-	/** Nothing would end it with the host. */
+	/** Nothing would end it with the host application. */
 	| { refused: "uncontained" }
 	/** Disposed. */
 	| { refused: "closed" }
@@ -96,7 +93,7 @@ export interface JobOutput {
 	bytes: number;
 }
 
-/** What a later host kills after a crash. */
+/** What a later host application kills after a crash. */
 export interface JobJournal {
 	/** A marker, recorded before the launch. */
 	reserve(): Promise<string>;
@@ -137,7 +134,6 @@ interface Held {
 
 export const JOB_CAPS: Required<JobCaps> = {
 	outputBytes: 1024 * 1024,
-	running: 8,
 	ended: 32,
 	graceMs: 30_000,
 	shutdownGraceMs: 5_000,
@@ -161,11 +157,9 @@ const viewed = ({ job, spool, stamp }: Held): Job => ({
 ////////////////////////////////
 //  Classes
 
-/** Every job dies with the host: a lifeline, and `dispose`. */
+/** Every job dies with the host application: a lifeline, and `dispose`. */
 export class Jobs {
 	private readonly held = new Map<string, Held>();
-	/** Launches under way, per owner. */
-	private readonly starting = new Map<string, number>();
 	private readonly caps: Required<JobCaps>;
 	private ends = 0;
 	private closed = false;
@@ -174,7 +168,6 @@ export class Jobs {
 		const { caps } = ports;
 		this.caps = {
 			outputBytes: caps?.outputBytes ?? JOB_CAPS.outputBytes,
-			running: caps?.running ?? JOB_CAPS.running,
 			ended: caps?.ended ?? JOB_CAPS.ended,
 			graceMs: caps?.graceMs ?? JOB_CAPS.graceMs,
 			shutdownGraceMs: caps?.shutdownGraceMs ?? JOB_CAPS.shutdownGraceMs,
@@ -185,11 +178,7 @@ export class Jobs {
 		if (this.closed) return { refused: "closed" };
 		const { owner, run, conversation, workflow, command, folder } = spec;
 		const { journal, markerName } = this.ports;
-		const starting = this.starting.get(owner) ?? 0;
-		const unended = this.of(owner).filter(({ job }) => job.state !== "ended").length;
-		if (unended + starting >= this.caps.running) return { refused: "tooMany" };
-		this.starting.set(owner, starting + 1);
-		// Undone in `finally` unless held: kill, retire, release.
+		// Undone in `finally` unless held: kill, retire.
 		let marker: string | undefined;
 		let unheld: Launched | undefined;
 		try {
@@ -278,9 +267,6 @@ export class Jobs {
 				await unheld.exited;
 			}
 			if (marker !== undefined) await journal?.retire(marker).catch(() => {});
-			const left = (this.starting.get(owner) ?? 1) - 1;
-			if (left > 0) this.starting.set(owner, left);
-			else this.starting.delete(owner);
 		}
 	}
 

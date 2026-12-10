@@ -4165,6 +4165,26 @@
 					"type": "integer",
 					"minimum": 1,
 					"maximum": 9007199254740991
+				},
+				"remindersSeconds": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"minRemindersSeconds": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"reminderJobs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"reminderChars": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
 				}
 			},
 			"additionalProperties": false
@@ -4173,11 +4193,6 @@
 			"type": "object",
 			"properties": {
 				"outputBytes": {
-					"type": "integer",
-					"minimum": 0,
-					"maximum": 9007199254740991
-				},
-				"running": {
 					"type": "integer",
 					"minimum": 0,
 					"maximum": 9007199254740991
@@ -4200,81 +4215,6 @@
 			},
 			"additionalProperties": false
 		},
-		"ShellJobEnd": {
-			"anyOf": [
-				{
-					"type": "object",
-					"properties": {
-						"how": {
-							"type": "string",
-							"const": "exited"
-						},
-						"code": {
-							"anyOf": [
-								{
-									"type": "integer",
-									"minimum": -9007199254740991,
-									"maximum": 9007199254740991
-								},
-								{
-									"type": "null"
-								}
-							]
-						}
-					},
-					"required": [
-						"how",
-						"code"
-					],
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"properties": {
-						"how": {
-							"type": "string",
-							"const": "signaled"
-						},
-						"signal": {
-							"type": "integer",
-							"minimum": -9007199254740991,
-							"maximum": 9007199254740991
-						}
-					},
-					"required": [
-						"how",
-						"signal"
-					],
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"properties": {
-						"how": {
-							"type": "string",
-							"const": "stopped"
-						}
-					},
-					"required": [
-						"how"
-					],
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"properties": {
-						"how": {
-							"type": "string",
-							"const": "lost"
-						}
-					},
-					"required": [
-						"how"
-					],
-					"additionalProperties": false
-				}
-			]
-		},
 		"ShellReminder": {
 			"type": "object",
 			"properties": {
@@ -4288,44 +4228,6 @@
 			"required": [
 				"job",
 				"reminder"
-			],
-			"additionalProperties": false
-		},
-		"ShellJob": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"command": {
-					"type": "string"
-				},
-				"startedMs": {
-					"type": "integer",
-					"minimum": -9007199254740991,
-					"maximum": 9007199254740991
-				},
-				"endedMs": {
-					"type": "integer",
-					"minimum": -9007199254740991,
-					"maximum": 9007199254740991
-				},
-				"lines": {
-					"type": "integer",
-					"minimum": 0,
-					"maximum": 9007199254740991
-				},
-				"end": {
-					"$ref": "#/$defs/ShellJobEnd"
-				}
-			},
-			"required": [
-				"id",
-				"command",
-				"startedMs",
-				"endedMs",
-				"lines",
-				"end"
 			],
 			"additionalProperties": false
 		},
@@ -4487,36 +4389,6 @@
 			},
 			"required": [
 				"refusals"
-			],
-			"additionalProperties": false
-		},
-		"ShellJobEndedInput": {
-			"type": "object",
-			"properties": {
-				"jobs": {
-					"type": "array",
-					"items": {
-						"$ref": "#/$defs/ShellJob"
-					}
-				}
-			},
-			"required": [
-				"jobs"
-			],
-			"additionalProperties": false
-		},
-		"ShellJobEndedResult": {
-			"type": "object",
-			"properties": {
-				"reminders": {
-					"type": "array",
-					"items": {
-						"$ref": "reminder.output.json#/$defs/Reminder"
-					}
-				}
-			},
-			"required": [
-				"reminders"
 			],
 			"additionalProperties": false
 		},
@@ -5152,11 +5024,6 @@
 					"minimum": 0,
 					"maximum": 9007199254740991
 				},
-				"running": {
-					"type": "integer",
-					"minimum": 0,
-					"maximum": 9007199254740991
-				},
 				"ended": {
 					"type": "integer",
 					"minimum": 0,
@@ -5383,7 +5250,6 @@
 		"JobRefusal": {
 			"type": "string",
 			"enum": [
-				"tooMany",
 				"launchFailed",
 				"uncontained",
 				"closed",

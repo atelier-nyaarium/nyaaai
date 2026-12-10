@@ -2,13 +2,12 @@ import { chmodSync } from "node:fs";
 import path from "node:path";
 import { lineFinder } from "@nyaaai/agentic/files/grep";
 import { cursorRows, numberedText, shownSpan } from "@nyaaai/agentic/shell/lines";
-import { jobEnded, SHELL_REFUSALS, type ShellPack, shellPack } from "@nyaaai/agentic/shell/pack";
+import { SHELL_REFUSALS, type ShellPack, shellPack } from "@nyaaai/agentic/shell/pack";
 import { z } from "@nyaaai/contract/shape";
 import { Reminder } from "@nyaaai/contract/shapes/reminder";
 import { ToolDescriptor, ToolFailure, ToolOutcome } from "@nyaaai/contract/shapes/tool";
 import { steppedClock } from "@nyaaai/contract/time";
 import { diskFolder } from "@nyaaai/process/folder";
-import type { Job, JobEnd } from "@nyaaai/process/jobs";
 import { Jobs } from "@nyaaai/process/jobs";
 import { findShell, shellLine } from "@nyaaai/process/shell";
 import { CASE_NOW_MS, TMP_MARK } from "@nyaaai/testkit/caseContext";
@@ -27,33 +26,20 @@ const ShellCaps = z.object({
 	maxWaitSeconds: z.int().min(0).exactOptional(),
 	writeWaitSeconds: z.int().min(0).exactOptional(),
 	lines: z.int().min(1).exactOptional(),
+	remindersSeconds: z.int().min(0).exactOptional(),
+	minRemindersSeconds: z.int().min(0).exactOptional(),
+	reminderJobs: z.int().min(0).exactOptional(),
+	reminderChars: z.int().min(1).exactOptional(),
 });
 
 const ShellJobCaps = z.object({
 	outputBytes: z.int().min(0).exactOptional(),
-	running: z.int().min(0).exactOptional(),
 	ended: z.int().min(0).exactOptional(),
 	graceMs: z.int().min(0).exactOptional(),
 	shutdownGraceMs: z.int().min(0).exactOptional(),
 });
 
-const ShellJobEnd = z.union([
-	z.object({ how: z.literal("exited"), code: z.int().nullable() }),
-	z.object({ how: z.literal("signaled"), signal: z.int() }),
-	z.object({ how: z.literal("stopped") }),
-	z.object({ how: z.literal("lost") }),
-]);
-
 const ShellReminder = z.object({ job: z.string(), reminder: Reminder });
-
-const ShellJob = z.object({
-	id: z.string(),
-	command: z.string(),
-	startedMs: z.int(),
-	endedMs: z.int(),
-	lines: z.int().min(0),
-	end: ShellJobEnd,
-});
 
 const ShellRefusalSlots = z.object({ job: z.string(), count: z.int().min(0) });
 
@@ -75,38 +61,12 @@ const ShellCall = z.object({
 function refusalsOf(slots: z.infer<typeof ShellRefusalSlots>): Array<{ name: string; failure: ToolFailure }> {
 	const { job, count } = slots;
 	return [
-		{ name: "tooManyJobs", failure: SHELL_REFUSALS.tooManyJobs(count) },
+		{ name: "tooManyReminders", failure: SHELL_REFUSALS.tooManyReminders(count) },
 		{ name: "launchFailed", failure: SHELL_REFUSALS.launchFailed() },
 		{ name: "uncontained", failure: SHELL_REFUSALS.uncontained() },
 		{ name: "unknownJob", failure: SHELL_REFUSALS.unknownJob(job) },
 		{ name: "inputClosed", failure: SHELL_REFUSALS.inputClosed(job) },
 	];
-}
-
-const endedOf = (end: z.infer<typeof ShellJobEnd>): JobEnd =>
-	end.how === "exited"
-		? { how: "exited", code: end.code }
-		: end.how === "signaled"
-			? { how: "signaled", signal: end.signal }
-			: { how: end.how };
-
-/** A job for its reminder alone. */
-function reminderOf(job: z.infer<typeof ShellJob>): Reminder {
-	const held: Job = {
-		id: job.id,
-		owner: "",
-		command: job.command,
-		folder: "",
-		pid: 0,
-		startedMs: job.startedMs,
-		marker: "",
-		state: "ended",
-		end: endedOf(job.end),
-		endedMs: job.endedMs,
-		lines: job.lines,
-		bytes: 0,
-	};
-	return jobEnded(held);
 }
 
 ////////////////////////////////
@@ -117,9 +77,7 @@ export const shell = caseGroup("shell", {
 		Shell,
 		ShellCaps,
 		ShellJobCaps,
-		ShellJobEnd,
 		ShellReminder,
-		ShellJob,
 		ShellCall,
 	},
 	kinds: {
@@ -144,7 +102,7 @@ export const shell = caseGroup("shell", {
 			{ context: true },
 		),
 
-		/** The pack's listings, as a host shows them. */
+		/** The pack's listings, as a host application shows them. */
 		descriptors: kind(
 			z.object({}),
 			z.object({ descriptors: z.array(ToolDescriptor) }),
@@ -173,11 +131,6 @@ export const shell = caseGroup("shell", {
 			z.object({ refusals: z.array(z.object({ name: z.string(), failure: ToolFailure })) }),
 			(input) => ({ refusals: refusalsOf(input) }),
 		),
-
-		/** The reminder each end kind makes. */
-		jobEnded: kind(z.object({ jobs: z.array(ShellJob) }), z.object({ reminders: z.array(Reminder) }), (input) => ({
-			reminders: input.jobs.map(reminderOf),
-		})),
 
 		/** `cursorRows`: one window, numbered. */
 		lines: kind(

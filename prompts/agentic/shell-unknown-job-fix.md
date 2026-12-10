@@ -1,1 +1,1 @@
-List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts.
+List jobs with `list_jobs`. Old ended jobs are forgotten, and all jobs lost when the host application restarts.

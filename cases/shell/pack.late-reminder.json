@@ -75,9 +75,9 @@
 					"seconds": 0,
 					"lines": 1,
 					"bytes": 5,
-					"text": "1\tlate",
+					"text": "",
 					"shown": {
-						"from": 1,
+						"from": 2,
 						"to": 1
 					}
 				}
@@ -87,11 +87,13 @@
 			{
 				"job": "case-1",
 				"reminder": {
-					"next": "read_job",
 					"lines": [
-						"Job case-1 exited with code 0 after 0 s: sleep 1; echo late",
-						"Output lines: 1"
-					]
+						"<output>",
+						"late",
+						"</output>",
+						"<job id=\"case-1\" command=\"sleep 1; echo late\" state=\"ended\" end=\"exited\" code=\"0\" seconds=\"0\" lines=\"1-1\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
 				}
 			}
 		],

@@ -1,1 +1,1 @@
-Check `cwd`, then retry.
+Check the command and cwd.

@@ -273,7 +273,7 @@
 				"status": "refused",
 				"error": {
 					"code": "badPattern",
-					"message": "The pattern is not valid: unbalanced group.",
+					"message": "Invalid pattern: unbalanced group.",
 					"fix": "Correct it, or search with mode \"text\"."
 				}
 			},
@@ -289,7 +289,7 @@
 				"status": "refused",
 				"error": {
 					"code": "badPattern",
-					"message": "The pattern is not valid: unsupported or repeated flag.",
+					"message": "Invalid pattern: unsupported or repeated flag.",
 					"fix": "Correct it, or search with mode \"text\"."
 				}
 			}

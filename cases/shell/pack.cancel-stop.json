@@ -58,11 +58,10 @@
 			{
 				"job": "case-1",
 				"reminder": {
-					"next": "read_job",
 					"lines": [
-						"Job case-1 was stopped after 0 s: trap '' TERM; sleep 30",
-						"Output lines: 0"
-					]
+						"<job id=\"case-1\" command=\"trap '' TERM; sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
 				}
 			}
 		],

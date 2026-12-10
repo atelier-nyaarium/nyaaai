@@ -63,6 +63,8 @@ export const RunCommandInput = z.object({
 	command: commandLine,
 	cwd: folderPath.exactOptional(),
 	wait: waitSeconds.exactOptional(),
+	reminders: waitSeconds.exactOptional(),
+	mute: z.string().exactOptional(),
 });
 export type RunCommandInput = z.infer<typeof RunCommandInput>;
 
@@ -107,6 +109,21 @@ export type WriteJobOutput = z.infer<typeof WriteJobOutput>;
 export const StopJobInput = z.object({ job: jobId });
 export type StopJobInput = z.infer<typeof StopJobInput>;
 
+export const SetJobRemindersInput = z.object({
+	job: jobId,
+	reminders: waitSeconds.exactOptional(),
+	mute: z.string().exactOptional(),
+});
+export type SetJobRemindersInput = z.infer<typeof SetJobRemindersInput>;
+
+/** A job's status with its reminder settings. */
+export const SetJobRemindersOutput = z.object({
+	...status,
+	reminders: z.int().min(0),
+	mute: z.string().exactOptional(),
+});
+export type SetJobRemindersOutput = z.infer<typeof SetJobRemindersOutput>;
+
 export const ListJobsInput = z.object({});
 export type ListJobsInput = z.infer<typeof ListJobsInput>;
 
@@ -115,6 +132,10 @@ export const ListedJob = z.object({
 	command: z.string(),
 	/** From the root. */
 	cwd: z.string(),
+	/** Progress reminder seconds, 0 when off. Unended jobs only. */
+	reminders: z.int().min(0).exactOptional(),
+	/** The mute filter. Unended jobs only. */
+	mute: z.string().exactOptional(),
 });
 export type ListedJob = z.infer<typeof ListedJob>;
 
@@ -133,6 +154,8 @@ export const shellSet = shapeSet("shell", {
 	WriteJobInput,
 	WriteJobOutput,
 	StopJobInput,
+	SetJobRemindersInput,
+	SetJobRemindersOutput,
 	ListJobsInput,
 	ListedJob,
 	ListJobsOutput,

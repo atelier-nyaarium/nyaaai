@@ -1,6 +1,5 @@
-//! Background commands a host owns.
+//! Background commands a host application owns.
 
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -20,8 +19,6 @@ use crate::threads::{Answer, Answered, lock, start};
 pub struct JobCaps {
     /// Output kept per job.
     pub output_bytes: Option<usize>,
-    /// Unended jobs per owner.
-    pub running: Option<usize>,
     /// Ended jobs kept per owner.
     pub ended: Option<usize>,
     /// `stop`'s grace period.
@@ -102,9 +99,8 @@ pub struct Job {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JobRefused {
-    TooMany,
     LaunchFailed(String),
-    /// Nothing would end it with the host.
+    /// Nothing would end it with the host application.
     Uncontained,
     /// Disposed.
     Closed,
@@ -132,7 +128,7 @@ pub struct JobOutput {
     pub bytes: u64,
 }
 
-/// What a later host kills after a crash. Blocks.
+/// What a later host application kills after a crash. Blocks.
 pub trait JobJournal: Send + Sync {
     /// A marker, recorded before the launch.
     fn reserve(&self) -> Result<String, String>;
@@ -158,7 +154,6 @@ pub struct JobsPorts {
 
 struct Caps {
     output_bytes: usize,
-    running: usize,
     ended: usize,
     grace: Duration,
     shutdown_grace: Duration,
@@ -179,40 +174,24 @@ struct Held {
 /// One start, from its owner's slot to its settle thread. Dropped, it undoes what it still holds: kill, retire, answer, release.
 struct Starting<'a> {
     inner: &'a Inner,
-    owner: String,
-    /// Counted against the cap until listed.
-    slot: bool,
     marker: Option<String>,
     held: Option<Arc<Held>>,
 }
 
 impl<'a> Starting<'a> {
-    /// The owner's slot, or a refusal.
-    fn take(inner: &'a Inner, owner: &str) -> Result<Self, JobRefused> {
-        let mut state = lock(&inner.state);
-        if state.closed {
+    /// Refused once disposed.
+    fn take(inner: &'a Inner) -> Result<Self, JobRefused> {
+        if lock(&inner.state).closed {
             return Err(JobRefused::Closed);
         }
-        let starting = state.starting.get(owner).copied().unwrap_or(0);
-        let unended = inner
-            .of(&state, owner)
-            .iter()
-            .filter(|held| lock(&held.job).state != JobState::Ended)
-            .count();
-        if unended + starting >= inner.caps.running {
-            return Err(JobRefused::TooMany);
-        }
-        state.starting.insert(owner.to_owned(), starting + 1);
         Ok(Self {
             inner,
-            owner: owner.to_owned(),
-            slot: true,
             marker: None,
             held: None,
         })
     }
 
-    /// Lists the job and frees its slot in one step, so it never counts twice.
+    /// Lists the job.
     fn admit(&mut self) -> Result<(), JobRefused> {
         let mut state = lock(&self.inner.state);
         // Disposed while it launched.
@@ -222,8 +201,6 @@ impl<'a> Starting<'a> {
         if let Some(held) = &self.held {
             state.held.push(Arc::clone(held));
         }
-        release(&mut state, &self.owner);
-        self.slot = false;
         Ok(())
     }
 
@@ -248,9 +225,6 @@ impl Drop for Starting<'_> {
         }
         if let Some(held) = &self.held {
             held.done.set(());
-        }
-        if self.slot {
-            release(&mut lock(&self.inner.state), &self.owner);
         }
     }
 }
@@ -295,8 +269,6 @@ impl Sink for StampingSink {
 struct State {
     /// Start order.
     held: Vec<Arc<Held>>,
-    /// Launches under way, per owner.
-    starting: BTreeMap<String, usize>,
     ends: u64,
     closed: bool,
 }
@@ -307,7 +279,7 @@ struct Inner {
     state: Mutex<State>,
 }
 
-/// Every job dies with the host: a lifeline, and `dispose`.
+/// Every job dies with the host application: a lifeline, and `dispose`.
 pub struct Jobs {
     inner: Arc<Inner>,
 }
@@ -316,7 +288,6 @@ pub struct Jobs {
 //  Constants
 
 pub const JOB_OUTPUT_BYTES: usize = 1024 * 1024;
-pub const JOB_RUNNING: usize = 8;
 pub const JOB_ENDED: usize = 32;
 pub const JOB_GRACE_MS: u64 = 30_000;
 pub const JOB_SHUTDOWN_GRACE_MS: u64 = 5_000;
@@ -336,17 +307,6 @@ fn end_of(exit: &Exit) -> JobEnd {
 }
 
 /// One start of the owner's is over.
-fn release(state: &mut State, owner: &str) {
-    match state.starting.get(owner).copied().unwrap_or(1) {
-        0 | 1 => {
-            state.starting.remove(owner);
-        }
-        left => {
-            state.starting.insert(owner.to_owned(), left - 1);
-        }
-    }
-}
-
 fn snapshot(held: &Held) -> Job {
     let mut job = lock(&held.job).clone();
     {
@@ -461,7 +421,6 @@ impl Jobs {
     pub fn new(ports: JobsPorts) -> Self {
         let caps = Caps {
             output_bytes: ports.caps.output_bytes.unwrap_or(JOB_OUTPUT_BYTES),
-            running: ports.caps.running.unwrap_or(JOB_RUNNING),
             ended: ports.caps.ended.unwrap_or(JOB_ENDED),
             grace: Duration::from_millis(ports.caps.grace_ms.unwrap_or(JOB_GRACE_MS)),
             shutdown_grace: Duration::from_millis(
@@ -482,7 +441,7 @@ impl Jobs {
 
     /// Blocks while the journal records it.
     pub fn start(&self, spec: JobStart) -> Result<Job, JobRefused> {
-        let mut starting = Starting::take(&self.inner, &spec.who.owner)?;
+        let mut starting = Starting::take(&self.inner)?;
         let job = self.launched(spec, &mut starting)?;
         starting.keep();
         Ok(job)

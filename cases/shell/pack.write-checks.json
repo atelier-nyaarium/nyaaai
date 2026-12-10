@@ -102,8 +102,8 @@
 				"status": "refused",
 				"error": {
 					"code": "inputClosed",
-					"message": "Job case-1 no longer takes input.",
-					"fix": "Read it with read_job."
+					"message": "Job case-1 no longer takes stdin.",
+					"fix": "Continue reading the output with `read_job` or `set_job_reminders`."
 				}
 			},
 			{
@@ -160,8 +160,8 @@
 				"status": "refused",
 				"error": {
 					"code": "inputClosed",
-					"message": "Job case-2 no longer takes input.",
-					"fix": "Read it with read_job."
+					"message": "Job case-2 no longer takes stdin.",
+					"fix": "Continue reading the output with `read_job` or `set_job_reminders`."
 				}
 			}
 		],

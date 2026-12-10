@@ -1,1 +1,1 @@
-Job {{job}} no longer takes input.
+Job {{job}} no longer takes stdin.

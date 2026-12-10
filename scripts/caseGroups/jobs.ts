@@ -1,4 +1,4 @@
-// Job manager cases: background commands a host owns.
+// Job manager cases: background commands a host application owns.
 
 import { z } from "@nyaaai/contract/shape";
 import { steppedClock } from "@nyaaai/contract/time";
@@ -12,7 +12,6 @@ import { jobsCases } from "../caseSources/jobs";
 
 const JobCaps = z.object({
 	outputBytes: z.int().min(0).exactOptional(),
-	running: z.int().min(0).exactOptional(),
 	ended: z.int().min(0).exactOptional(),
 	graceMs: z.int().min(0).exactOptional(),
 	shutdownGraceMs: z.int().min(0).exactOptional(),
@@ -56,7 +55,7 @@ const JobOutputView = z.object({
 	bytes: z.int().min(0),
 });
 
-const JobRefusal = z.enum(["tooMany", "launchFailed", "uncontained", "closed", "journalFailed"]);
+const JobRefusal = z.enum(["launchFailed", "uncontained", "closed", "journalFailed"]);
 
 const JobStep = z.union([
 	z.object({

@@ -1,0 +1,386 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "too-many-reminders",
+	"input": {
+		"tree": [],
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 30",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo ninth",
+					"wait": 0
+				},
+				"caller": "case"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo off",
+					"wait": 1,
+					"reminders": 0
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-1"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-2"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-3"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-4"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-5"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-6"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-7"
+				}
+			},
+			{
+				"tool": "stop_job",
+				"input": {
+					"job": "case-8"
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-3",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-4",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-5",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-6",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-7",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-8",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "tooManyReminders",
+					"message": "8 jobs are already spamming your inbox.",
+					"fix": "Start it with `reminders: 0`, stop one of their reminders with `set_job_reminders`, or wait until one ends."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-9",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 4,
+					"output": "off",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-3",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-4",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-5",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-6",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-7",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-8",
+					"state": "ended",
+					"end": "stopped",
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0
+				}
+			}
+		],
+		"reminders": [],
+		"tree": []
+	}
+}

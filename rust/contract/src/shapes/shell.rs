@@ -173,6 +173,8 @@ pub struct RunCommandInput {
     pub command: String,
     pub cwd: Option<String>,
     pub wait: Option<u64>,
+    pub reminders: Option<u64>,
+    pub mute: Option<String>,
 }
 
 impl Shape for RunCommandInput {
@@ -185,7 +187,15 @@ impl Shape for RunCommandInput {
             shape::text_within(value, at, Some(1), None)
         })?;
         let wait = shape::optional(object, "wait", at, shape::natural)?;
-        Ok(Self { command, cwd, wait })
+        let reminders = shape::optional(object, "reminders", at, shape::natural)?;
+        let mute = shape::optional(object, "mute", at, shape::text)?;
+        Ok(Self {
+            command,
+            cwd,
+            wait,
+            reminders,
+            mute,
+        })
     }
 
     fn encode(&self) -> Value {
@@ -196,6 +206,12 @@ impl Shape for RunCommandInput {
         }
         if let Some(held) = &self.wait {
             object.insert("wait", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.reminders {
+            object.insert("reminders", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.mute {
+            object.insert("mute", Value::from(held.as_str()));
         }
         Value::Object(object)
     }
@@ -610,6 +626,114 @@ impl Shape for StopJobInput {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct SetJobRemindersInput {
+    pub job: String,
+    pub reminders: Option<u64>,
+    pub mute: Option<String>,
+}
+
+impl Shape for SetJobRemindersInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let job = shape::required(object, "job", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let reminders = shape::optional(object, "reminders", at, shape::natural)?;
+        let mute = shape::optional(object, "mute", at, shape::text)?;
+        Ok(Self {
+            job,
+            reminders,
+            mute,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("job", Value::from(self.job.as_str()));
+        if let Some(held) = &self.reminders {
+            object.insert("reminders", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.mute {
+            object.insert("mute", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetJobRemindersOutput {
+    pub job: String,
+    pub state: JobStateKind,
+    pub end: Option<JobEndKind>,
+    pub code: Option<i64>,
+    pub signal: Option<i64>,
+    pub seconds: u64,
+    pub quiet: Option<u64>,
+    pub lines: u64,
+    pub bytes: u64,
+    pub reminders: u64,
+    pub mute: Option<String>,
+}
+
+impl Shape for SetJobRemindersOutput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let job = shape::required(object, "job", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let state = shape::required(object, "state", at, JobStateKind::decode_at)?;
+        let end = shape::optional(object, "end", at, JobEndKind::decode_at)?;
+        let code = shape::optional(object, "code", at, shape::integer)?;
+        let signal = shape::optional(object, "signal", at, shape::integer)?;
+        let seconds = shape::required(object, "seconds", at, shape::natural)?;
+        let quiet = shape::optional(object, "quiet", at, shape::natural)?;
+        let lines = shape::required(object, "lines", at, shape::natural)?;
+        let bytes = shape::required(object, "bytes", at, shape::natural)?;
+        let reminders = shape::required(object, "reminders", at, shape::natural)?;
+        let mute = shape::optional(object, "mute", at, shape::text)?;
+        Ok(Self {
+            job,
+            state,
+            end,
+            code,
+            signal,
+            seconds,
+            quiet,
+            lines,
+            bytes,
+            reminders,
+            mute,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("job", Value::from(self.job.as_str()));
+        object.insert("state", self.state.encode());
+        if let Some(held) = &self.end {
+            object.insert("end", held.encode());
+        }
+        if let Some(held) = &self.code {
+            object.insert("code", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.signal {
+            object.insert("signal", Value::Number(*held as f64));
+        }
+        object.insert("seconds", Value::Number(self.seconds as f64));
+        if let Some(held) = &self.quiet {
+            object.insert("quiet", Value::Number(*held as f64));
+        }
+        object.insert("lines", Value::Number(self.lines as f64));
+        object.insert("bytes", Value::Number(self.bytes as f64));
+        object.insert("reminders", Value::Number(self.reminders as f64));
+        if let Some(held) = &self.mute {
+            object.insert("mute", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ListJobsInput {}
 
 impl Shape for ListJobsInput {
@@ -636,6 +760,8 @@ pub struct ListedJob {
     pub bytes: u64,
     pub command: String,
     pub cwd: String,
+    pub reminders: Option<u64>,
+    pub mute: Option<String>,
 }
 
 impl Shape for ListedJob {
@@ -654,6 +780,8 @@ impl Shape for ListedJob {
         let bytes = shape::required(object, "bytes", at, shape::natural)?;
         let command = shape::required(object, "command", at, shape::text)?;
         let cwd = shape::required(object, "cwd", at, shape::text)?;
+        let reminders = shape::optional(object, "reminders", at, shape::natural)?;
+        let mute = shape::optional(object, "mute", at, shape::text)?;
         Ok(Self {
             job,
             state,
@@ -666,6 +794,8 @@ impl Shape for ListedJob {
             bytes,
             command,
             cwd,
+            reminders,
+            mute,
         })
     }
 
@@ -690,6 +820,12 @@ impl Shape for ListedJob {
         object.insert("bytes", Value::Number(self.bytes as f64));
         object.insert("command", Value::from(self.command.as_str()));
         object.insert("cwd", Value::from(self.cwd.as_str()));
+        if let Some(held) = &self.reminders {
+            object.insert("reminders", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.mute {
+            object.insert("mute", Value::from(held.as_str()));
+        }
         Value::Object(object)
     }
 }
@@ -733,6 +869,12 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "WriteJobInput" => WriteJobInput::decode_at(value, at).map(|held| held.encode()),
         "WriteJobOutput" => WriteJobOutput::decode_at(value, at).map(|held| held.encode()),
         "StopJobInput" => StopJobInput::decode_at(value, at).map(|held| held.encode()),
+        "SetJobRemindersInput" => {
+            SetJobRemindersInput::decode_at(value, at).map(|held| held.encode())
+        }
+        "SetJobRemindersOutput" => {
+            SetJobRemindersOutput::decode_at(value, at).map(|held| held.encode())
+        }
         "ListJobsInput" => ListJobsInput::decode_at(value, at).map(|held| held.encode()),
         "ListedJob" => ListedJob::decode_at(value, at).map(|held| held.encode()),
         "ListJobsOutput" => ListJobsOutput::decode_at(value, at).map(|held| held.encode()),

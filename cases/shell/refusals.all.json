@@ -10,11 +10,11 @@
 	"expected": {
 		"refusals": [
 			{
-				"name": "tooManyJobs",
+				"name": "tooManyReminders",
 				"failure": {
-					"code": "tooManyJobs",
-					"message": "2 jobs are already running.",
-					"fix": "Stop one with stop_job, or wait for one to end."
+					"code": "tooManyReminders",
+					"message": "2 jobs are already spamming your inbox.",
+					"fix": "Start it with `reminders: 0`, stop one of their reminders with `set_job_reminders`, or wait until one ends."
 				}
 			},
 			{
@@ -22,14 +22,14 @@
 				"failure": {
 					"code": "launchFailed",
 					"message": "The command could not start.",
-					"fix": "Check `cwd`, then retry."
+					"fix": "Check the command and cwd."
 				}
 			},
 			{
 				"name": "uncontained",
 				"failure": {
 					"code": "uncontained",
-					"message": "Commands cannot run here: nothing would stop them with the host.",
+					"message": "Commands cannot run here: they would keep running after this app closes.",
 					"fix": "Tell the user. Do not retry."
 				}
 			},
@@ -37,16 +37,16 @@
 				"name": "unknownJob",
 				"failure": {
 					"code": "unknownJob",
-					"message": "No job case-1.",
-					"fix": "List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts."
+					"message": "Job case-1 doesn't exist.",
+					"fix": "List jobs with `list_jobs`. Old ended jobs are forgotten, and all jobs lost when the host application restarts."
 				}
 			},
 			{
 				"name": "inputClosed",
 				"failure": {
 					"code": "inputClosed",
-					"message": "Job case-1 no longer takes input.",
-					"fix": "Read it with read_job."
+					"message": "Job case-1 no longer takes stdin.",
+					"fix": "Continue reading the output with `read_job` or `set_job_reminders`."
 				}
 			}
 		]

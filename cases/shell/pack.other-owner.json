@@ -52,8 +52,8 @@
 				"status": "refused",
 				"error": {
 					"code": "unknownJob",
-					"message": "No job case-1.",
-					"fix": "List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts."
+					"message": "Job case-1 doesn't exist.",
+					"fix": "List jobs with `list_jobs`. Old ended jobs are forgotten, and all jobs lost when the host application restarts."
 				}
 			},
 			{

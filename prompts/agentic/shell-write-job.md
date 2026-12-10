@@ -1,6 +1,15 @@
 Send text to a job's stdin.
 
-`text` is sent as written. End a line with a line feed.
-`end` ends its input.
-Then waits up to `wait` seconds for the job to end: default {{wait}}, at most {{maxWait}}.
-`output` is what came after.
+`job`
+The job's id.
+
+`text`
+Text to send. Does not auto-send line feeds. Send `\n` when needed.
+
+`end`
+Close stdin after sending.
+
+`wait`   Default: {{wait}}   Max: {{maxWait}}
+Seconds to wait for the job to end after sending.
+
+`output` is the lines since the last read.

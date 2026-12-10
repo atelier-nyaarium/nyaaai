@@ -17,7 +17,10 @@ const block = {
 };
 
 /** What one block holds. */
-export const Reminder = z.object(block);
+export const Reminder = z.object({
+	...block,
+	/** Lines keep their spacing and empty lines. */ verbatim: z.literal(true).exactOptional(),
+});
 export type Reminder = z.infer<typeof Reminder>;
 
 /** `passing` sheds at a cold point. `lasting` stays and reaches a summary. */
