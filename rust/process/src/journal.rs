@@ -86,7 +86,7 @@ impl ProcessJournal {
         ended.killed
     }
 
-    /// Kills what the finder sees, then looks again.
+    /// Kills what the finder sees, then looks again. A record still seen stays.
     fn ended(&self, records: &[SavedProcess]) -> Ended {
         let Some(finder) = &self.ports.finder else {
             return Ended {
@@ -106,21 +106,21 @@ impl ProcessJournal {
                 killed: 0,
             };
         };
-        if found.kill.is_empty() {
-            return Ended {
-                gone: records.to_vec(),
-                killed: 0,
-            };
-        }
         for pid in &found.kill {
             finder.kill(*pid);
         }
         let killed = found.kill.len();
-        let Some(left) = finder.find(records) else {
-            return Ended {
-                gone: Vec::new(),
-                killed,
+        // Nothing killed: the first look stands.
+        let left = if killed == 0 {
+            found
+        } else {
+            let Some(left) = finder.find(records) else {
+                return Ended {
+                    gone: Vec::new(),
+                    killed,
+                };
             };
+            left
         };
         let running: BTreeSet<&str> = left.keep.iter().map(|each| each.marker.as_str()).collect();
         Ended {

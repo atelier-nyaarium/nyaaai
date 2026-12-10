@@ -60,6 +60,17 @@ export const journalCases: CaseSource[] = [
 	},
 	{
 		kind: "journal.run",
+		name: "retire-keeps-unkillable",
+		input: {
+			owner: OWNER,
+			records: [],
+			finder: { finds: [{ kill: [], keep: ["me.7.case-1"] }], stamps: STAMPS },
+			liveness: {},
+			steps: [{ reserve: true }, { bind: 1, pid: 4321 }, { retire: 1 }],
+		},
+	},
+	{
+		kind: "journal.run",
 		name: "retire-no-scan",
 		input: {
 			owner: OWNER,

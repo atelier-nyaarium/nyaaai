@@ -127,6 +127,48 @@ struct Waits {
     held: BTreeSet<String>,
 }
 
+/// One call on a job, until its answer. Dropped unanswered, it is let go.
+struct Open<'a> {
+    waits: &'a Mutex<Waits>,
+    jobs: &'a Jobs,
+    remind: Option<&'a Remind>,
+    id: &'a str,
+    /// Its own command: stopped when unanswered.
+    stops: bool,
+    closed: bool,
+}
+
+impl Open<'_> {
+    /// A cancelled call answers nothing.
+    fn close(mut self, cancel: &CancelToken) -> Result<(), Thrown> {
+        if cancel.is_cancelled() {
+            return Err("cancelled".into());
+        }
+        self.closed = true;
+        lock(self.waits).held.remove(self.id);
+        Ok(())
+    }
+}
+
+impl Drop for Open<'_> {
+    /// Stops its command. An end held for it goes to a reminder.
+    fn drop(&mut self) {
+        if self.closed {
+            return;
+        }
+        if self.stops {
+            self.jobs.request_stop(self.id);
+        }
+        let was_held = lock(self.waits).held.remove(self.id);
+        if was_held
+            && let Some(job) = self.jobs.get(self.id)
+            && let Some(remind) = self.remind
+        {
+            remind(&job, &job_ended(&job));
+        }
+    }
+}
+
 /// One waiting call in the count.
 struct Waiting<'a> {
     waits: &'a Mutex<Waits>,
@@ -520,22 +562,32 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// Ends a call that waited. A cancelled call answers nothing, so an end held for it goes to a reminder.
-    fn closed(&self, id: &str, cancel: &CancelToken) -> Result<(), Thrown> {
-        let was_held = {
-            let mut waits = lock(&self.waits);
-            waits.held.remove(id)
+    /// A call on a job. `stops` marks the call that started it.
+    fn open<'a>(&'a self, id: &'a str, stops: bool) -> Open<'a> {
+        Open {
+            waits: &self.waits,
+            jobs: &self.ports.jobs,
+            remind: self.ports.remind.as_ref(),
+            id,
+            stops,
+            closed: false,
+        }
+    }
+
+    /// The drift port's first read. A cancelled call goes no further.
+    async fn began(&self, call: &Invocation<C>) -> Result<Option<DriftAfter>, Thrown> {
+        let after = match &self.ports.drift {
+            Some(begin) => call
+                .cancel
+                .run_until(begin(&call.context))
+                .await
+                .and_then(Result::ok),
+            None => None,
         };
-        if !cancel.is_cancelled() {
-            return Ok(());
+        if call.cancel.is_cancelled() {
+            return Err("cancelled".into());
         }
-        if was_held
-            && let Some(job) = self.ports.jobs.get(id)
-            && let Some(remind) = &self.ports.remind
-        {
-            remind(&job, &job_ended(&job));
-        }
-        Err("cancelled".into())
+        Ok(after)
     }
 
     /// The drift port's answer, once the command was given its time.
@@ -601,10 +653,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             Ok(folder) => folder,
             Err(error) => return Ok(refused(error)),
         };
-        let after = match &self.ports.drift {
-            Some(begin) => begin(&call.context).await.ok(),
-            None => None,
-        };
+        let after = self.began(call).await?;
         let who = self.owner(&call.context);
         let mut args = self.ports.shell.args.clone();
         args.push(input.command.clone());
@@ -633,6 +682,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             Err(_) => return Ok(refused(launch_failed())),
         };
         let id = job.id.clone();
+        // A cancelled command does not run on.
+        let open = self.open(&id, true);
         let seconds = self.wait_of(
             input.wait,
             if input.interactive.is_some() {
@@ -645,11 +696,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             self.waited(&id, Some(seconds), &call.cancel).await;
         }
         let drift = self.drifted(after, &call.cancel).await;
-        // A cancelled command does not run on.
-        if call.cancel.is_cancelled() {
-            self.ports.jobs.request_stop(&id);
-        }
-        self.closed(&id, &call.cancel)?;
+        open.close(&call.cancel)?;
         Ok(self.tail_answer(
             &id,
             |output| {
@@ -681,8 +728,9 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         };
         let seconds = self.wait_of(input.wait, 0);
         if seconds > 0 && asked.state != JobState::Ended {
+            let open = self.open(&input.job, false);
             self.waited(&input.job, Some(seconds), &call.cancel).await;
-            self.closed(&input.job, &call.cancel)?;
+            open.close(&call.cancel)?;
         }
         let (Some(job), Some(output)) = (
             self.ports.jobs.get(&input.job),
@@ -741,10 +789,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             return Ok(unknown(&input.job));
         };
         let from = next_line(&before);
-        let after = match &self.ports.drift {
-            Some(begin) => begin(&call.context).await.ok(),
-            None => None,
-        };
+        let after = self.began(call).await?;
         if let Some(text) = &input.text
             && self.ports.jobs.write(&input.job, text) != Some(true)
         {
@@ -753,12 +798,13 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         if input.end.is_some() {
             self.ports.jobs.close_input(&input.job);
         }
+        let open = self.open(&input.job, false);
         let seconds = self.wait_of(input.wait, self.caps.write_wait_seconds);
         if seconds > 0 {
             self.waited(&input.job, Some(seconds), &call.cancel).await;
         }
         let drift = self.drifted(after, &call.cancel).await;
-        self.closed(&input.job, &call.cancel)?;
+        open.close(&call.cancel)?;
         Ok(self.tail_answer(
             &input.job,
             |output| {
@@ -785,8 +831,9 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             return Ok(unknown(&input.job));
         }
         self.ports.jobs.request_stop(&input.job);
+        let open = self.open(&input.job, false);
         self.waited(&input.job, None, &call.cancel).await;
-        self.closed(&input.job, &call.cancel)?;
+        open.close(&call.cancel)?;
         let Some(stopped) = self.ports.jobs.get(&input.job) else {
             return Ok(unknown(&input.job));
         };

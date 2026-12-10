@@ -320,6 +320,12 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	};
 	const waitOf = (asked: number | undefined, most: number): number => Math.min(asked ?? most, caps.maxWaitSeconds);
 	/** The drift port's answer, once the command was given its time. */
+	/** The drift port's first read. A cancelled call goes no further. */
+	const began = async (call: Invocation<C>): Promise<(() => Promise<DriftSeen>) | undefined> => {
+		const after = await ports.drift?.(call.context).catch(() => undefined);
+		call.signal.throwIfAborted();
+		return after;
+	};
 	const drifted = async (after: (() => Promise<DriftSeen>) | undefined, signal: AbortSignal): Promise<Drift> => {
 		if (ports.drift === undefined || signal.aborted) return {};
 		const unread: DriftSeen = { unread: true };
@@ -348,7 +354,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const { command, cwd, wait, interactive } = input as RunCommandInput;
 			const place = await placed(cwd);
 			if (!place.ok) return place;
-			const after = await ports.drift?.(call.context).catch(() => undefined);
+			const after = await began(call);
 			const who = ports.owner(call.context);
 			const started = await jobs.start({
 				...who,
@@ -424,7 +430,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const before = jobs.output(id);
 			if (before === undefined) return unknown(id);
 			const from = nextLine(before);
-			const after = await ports.drift?.(call.context).catch(() => undefined);
+			const after = await began(call);
 			if (text !== undefined && jobs.write(id, text) !== true)
 				return { ok: false, error: SHELL_REFUSALS.inputClosed(id) };
 			if (end === true) jobs.closeInput(id);

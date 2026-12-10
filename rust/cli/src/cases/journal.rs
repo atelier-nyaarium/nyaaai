@@ -40,9 +40,9 @@ impl JournalStore for CaseStore {
 
     fn bind(&self, record: &SavedProcess) -> Result<(), String> {
         let mut records = lock(&self.records);
-        match records.iter_mut().find(|held| held.marker == record.marker) {
-            Some(held) => *held = record.clone(),
-            None => records.push(record.clone()),
+        // Replaces a reserved record only.
+        if let Some(held) = records.iter_mut().find(|held| held.marker == record.marker) {
+            *held = record.clone();
         }
         *lock(&self.bound) = Some(record.clone());
         Ok(())

@@ -90,17 +90,18 @@ export class ProcessJournal implements JobJournal {
 		return killed;
 	}
 
-	/** Kills what the finder sees, then looks again. */
+	/** Kills what the finder sees, then looks again. A record still seen stays. */
 	private async ended(records: readonly SavedProcess[]): Promise<{ gone: SavedProcess[]; killed: number }> {
 		const { finder } = this.ports;
 		if (finder === null || records.length === 0) return { gone: [...records], killed: 0 };
 		const found = await finder.find(records).catch(() => null);
 		if (found === null) return { gone: [], killed: 0 };
-		if (found.kill.length === 0) return { gone: [...records], killed: 0 };
+		const killed = found.kill.length;
 		for (const pid of found.kill) finder.kill(pid);
-		const left = await finder.find(records).catch(() => null);
-		if (left === null) return { gone: [], killed: found.kill.length };
+		// Nothing killed: the first look stands.
+		const left = killed === 0 ? found : await finder.find(records).catch(() => null);
+		if (left === null) return { gone: [], killed };
 		const running = new Set(left.keep.map((each) => each.marker));
-		return { gone: records.filter((each) => !running.has(each.marker)), killed: found.kill.length };
+		return { gone: records.filter((each) => !running.has(each.marker)), killed };
 	}
 }

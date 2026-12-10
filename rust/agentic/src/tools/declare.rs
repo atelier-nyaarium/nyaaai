@@ -138,7 +138,7 @@ where
         .collect()
 }
 
-/// A handler that decodes its input, then calls a pack method.
+/// Decodes the input, then calls the method.
 macro_rules! tool_handler {
     ($method:ident, $input:ty) => {
         |pack, input, call| {

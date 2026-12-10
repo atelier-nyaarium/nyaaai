@@ -3759,6 +3759,7 @@
 		"cases/jobs/run.write-no-pipe.json",
 		"cases/journal/run.reserve-bind-retire.json",
 		"cases/journal/run.retire-keeps-running.json",
+		"cases/journal/run.retire-keeps-unkillable.json",
 		"cases/journal/run.retire-kills-orphan.json",
 		"cases/journal/run.retire-no-finder.json",
 		"cases/journal/run.retire-no-scan.json",
