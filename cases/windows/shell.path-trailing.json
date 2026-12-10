@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.shell",
+	"name": "path-trailing",
+	"input": {
+		"env": {
+			"PATH": "C:\\tools\\"
+		},
+		"exists": [
+			"C:\\tools\\bash.exe"
+		]
+	},
+	"expected": {
+		"name": "bash",
+		"program": "C:\\tools\\bash.exe",
+		"args": [
+			"-c"
+		]
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.shell",
+	"name": "nothing",
+	"input": {
+		"env": {},
+		"exists": []
+	},
+	"expected": {
+		"name": "PowerShell",
+		"program": "powershell.exe",
+		"args": [
+			"-NoProfile",
+			"-NonInteractive",
+			"-Command"
+		]
+	}
+}

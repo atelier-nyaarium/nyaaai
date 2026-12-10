@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.shell",
+	"name": "preferred-under-systemroot",
+	"input": {
+		"env": {
+			"SystemRoot": "C:\\Windows"
+		},
+		"exists": [
+			"C:\\Windows\\System32\\bash.exe"
+		],
+		"preferred": "C:\\Windows\\System32\\bash.exe"
+	},
+	"expected": {
+		"name": "bash",
+		"program": "C:\\Windows\\System32\\bash.exe",
+		"args": [
+			"-c"
+		]
+	}
+}

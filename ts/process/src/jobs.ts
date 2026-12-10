@@ -110,7 +110,7 @@ export interface JobsPorts {
 	markerName?: string;
 	journal?: JobJournal;
 	/** Defaults to `launch`. */
-	launch?: (spec: LaunchSpec) => Launched;
+	launch?: (spec: LaunchSpec) => Launched | Promise<Launched>;
 	/** Told once per job; never awaited. */
 	ended?: (job: Job) => void;
 }
@@ -198,7 +198,7 @@ export class Jobs {
 			if (this.closed) return { refused: "closed" };
 			const spool = new Spool(this.caps.outputBytes);
 			const stamp: Held["stamp"] = {};
-			const child = (this.ports.launch ?? launch)({
+			const child = await (this.ports.launch ?? launch)({
 				program: spec.program,
 				args: spec.args,
 				cwd: folder,
@@ -218,6 +218,12 @@ export class Jobs {
 				const exit = await child.exited;
 				if ("unstarted" in exit && exit.unstarted === "uncontained") return { refused: "uncontained" };
 				return { refused: "launchFailed", message: "unstarted" in exit ? exit.message : "" };
+			}
+			// Disposed while it launched.
+			if (this.closed) {
+				child.signal("kill");
+				await child.exited;
+				return { refused: "closed" };
 			}
 			const job: Recorded = {
 				id,

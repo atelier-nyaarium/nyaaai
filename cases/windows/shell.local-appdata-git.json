@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "windows.shell",
+	"name": "local-appdata-git",
+	"input": {
+		"env": {
+			"LOCALAPPDATA": "C:\\Users\\u\\AppData\\Local"
+		},
+		"exists": [
+			"C:\\Users\\u\\AppData\\Local\\Programs\\Git\\bin\\bash.exe"
+		]
+	},
+	"expected": {
+		"name": "bash",
+		"program": "C:\\Users\\u\\AppData\\Local\\Programs\\Git\\bin\\bash.exe",
+		"args": [
+			"-c"
+		]
+	}
+}

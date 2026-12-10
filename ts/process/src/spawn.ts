@@ -28,6 +28,8 @@ export interface LaunchSpec {
 	lifeline?: boolean;
 	/** Unread output is discarded. */
 	sink?: Sink;
+	/** Arguments reach Windows as written. */
+	verbatim?: true;
 }
 
 export interface Launched {
@@ -53,7 +55,8 @@ const WATCH = `trap '' INT TERM HUP QUIT; read -r _; kill -s KILL -- "-$1"`;
 ////////////////////////////////
 //  Functions & Helpers
 
-const unstarted = (exit: Exit): Launched => ({
+/** A launch that never started. */
+export const unstarted = (exit: Exit): Launched => ({
 	pid: undefined,
 	exited: Promise.resolve(exit),
 	write: () => false,
@@ -85,7 +88,8 @@ function watch(pid: number): ChildProcess | undefined {
 	return watcher.pid === undefined ? undefined : watcher;
 }
 
-const ended = (code: number | null, name: NodeJS.Signals | null): Exit => ({
+/** A close's code and signal as an exit. */
+export const ended = (code: number | null, name: NodeJS.Signals | null): Exit => ({
 	code,
 	signal: name === null ? null : (constants.signals[name] ?? null),
 });
@@ -105,6 +109,7 @@ export function launch(spec: LaunchSpec): Launched {
 			env: { ...env },
 			detached: !windows,
 			windowsHide: true,
+			windowsVerbatimArguments: spec.verbatim === true,
 			stdio: [spec.stdin === "none" ? "ignore" : "pipe", "pipe", "pipe"],
 		});
 	} catch (error) {

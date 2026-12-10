@@ -353,6 +353,14 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             run::<shapes::EnvShellInput, shapes::EnvShellResult>(input, super::env::shell)
         }
         "env.cli" => run::<shapes::EnvCliInput, shapes::EnvCliResult>(input, super::env::cli),
+        "windows.launchLine" => run::<
+            shapes::WindowsLaunchLineInput,
+            shapes::WindowsLaunchLineResult,
+        >(input, super::windows::launch_line),
+        "windows.shell" => run::<shapes::WindowsShellInput, shapes::WindowsShellResult>(
+            input,
+            super::windows::shell,
+        ),
         "spool.run" => {
             run::<shapes::SpoolRunInput, shapes::SpoolRunResult>(input, super::spool::run)
         }

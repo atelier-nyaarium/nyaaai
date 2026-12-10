@@ -6,6 +6,8 @@
 	"description": "Paths, files, path locks and command runs",
 	"exports": {
 		".": "./src/index.ts",
+		"./contained": "./src/contained.ts",
+		"./containedLauncher": "./src/containedLauncher.ts",
 		"./env": "./src/env.ts",
 		"./finders": "./src/finders.ts",
 		"./folder": "./src/folder.ts",
@@ -15,7 +17,8 @@
 		"./paths": "./src/paths.ts",
 		"./shell": "./src/shell.ts",
 		"./spawn": "./src/spawn.ts",
-		"./spool": "./src/spool.ts"
+		"./spool": "./src/spool.ts",
+		"./windows": "./src/windows.ts"
 	},
 	"dependencies": {
 		"@nyaaai/contract": "workspace:*"
