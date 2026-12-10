@@ -36,8 +36,6 @@ import {
 	shellLaunchFailed,
 	shellLaunchFailedFix,
 	shellListJobs,
-	shellNoInput,
-	shellNoInputFix,
 	shellReadJob,
 	shellRunCommand,
 	shellStopJob,
@@ -116,7 +114,6 @@ const FIELD_TEXTS = {
 	command: "Command line.",
 	cwd: "Folder to run in. Default: the root.",
 	wait: "Seconds to wait for its end.",
-	interactive: "Keeps stdin open for `write_job`.",
 	job: "Job id.",
 	offset: "First line, from 1.",
 	limit: "Line count.",
@@ -150,7 +147,6 @@ export const SHELL_REFUSALS = {
 	launchFailed: () => failure("launchFailed", shellLaunchFailed, shellLaunchFailedFix),
 	uncontained: () => failure("uncontained", shellUncontained, shellUncontainedFix),
 	unknownJob: (job: string) => failure("unknownJob", shellUnknownJob({ job }), shellUnknownJobFix),
-	noInput: (job: string) => failure("noInput", shellNoInput({ job }), shellNoInputFix),
 	inputClosed: (job: string) => failure("inputClosed", shellInputClosed({ job }), shellInputClosedFix),
 } as const;
 
@@ -164,7 +160,7 @@ export function shellDescriptors(shell: string, caps?: ShellCaps) {
 	return {
 		run_command: declared(
 			"run_command",
-			shellRunCommand({ shell, wait, maxWait, writeWait }),
+			shellRunCommand({ shell, wait, maxWait }),
 			RunCommandInput,
 			RunCommandOutput,
 			FIELD_TEXTS,
@@ -374,7 +370,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 
 	const tools = [
 		tool(descriptors.run_command, async (input, call): Promise<Ran> => {
-			const { command, cwd, wait, interactive } = input as RunCommandInput;
+			const { command, cwd, wait } = input as RunCommandInput;
 			const place = await placed(cwd);
 			if (!place.ok) return place;
 			const after = await began(call);
@@ -386,7 +382,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				program: shell.program,
 				args: [...shell.args, command],
 				env: ports.env(call.context),
-				...(interactive === true ? { stdin: "pipe" as const } : {}),
+				stdin: "pipe",
 			});
 			if ("refused" in started) {
 				if (started.refused === "tooMany") {
@@ -397,7 +393,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				return { ok: false, error: SHELL_REFUSALS.launchFailed() };
 			}
 			const { id } = started.job;
-			const seconds = waitOf(wait, interactive === true ? caps.writeWaitSeconds : caps.waitSeconds);
+			const seconds = waitOf(wait, caps.waitSeconds);
 			if (seconds > 0) await waited(id, seconds, call.signal);
 			const drift = await drifted(after, call.signal);
 			// A cancelled command does not run on.
@@ -448,7 +444,6 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const { job: id, text, end, wait } = input as WriteJobInput;
 			const asked = owned(id, call);
 			if (asked === undefined) return unknown(id);
-			if (asked.input === undefined) return { ok: false, error: SHELL_REFUSALS.noInput(id) };
 			if (asked.input !== "open") return { ok: false, error: SHELL_REFUSALS.inputClosed(id) };
 			const before = jobs.output(id);
 			if (before === undefined) return unknown(id);
@@ -487,7 +482,6 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				...statusOf(job, nowMs),
 				command: job.command,
 				cwd: cwdOf(job),
-				...(job.input === "open" ? { interactive: true as const } : {}),
 			}));
 			return { ok: true, value: { jobs: listed } };
 		}),

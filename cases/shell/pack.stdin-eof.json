@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "shell.pack",
-	"name": "interactive-ended",
+	"name": "stdin-eof",
 	"input": {
 		"tree": [],
 		"calls": [
@@ -10,8 +10,7 @@
 				"tool": "run_command",
 				"input": {
 					"command": "cat; echo eof",
-					"wait": 0,
-					"interactive": true
+					"wait": 0
 				},
 				"caller": "case"
 			},

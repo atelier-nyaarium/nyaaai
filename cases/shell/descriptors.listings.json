@@ -8,7 +8,7 @@
 		"descriptors": [
 			{
 				"name": "run_command",
-				"description": "Run a sh command as a job.\n\nWaits up to `wait` seconds for it to end: default 30, at most 600.\nStill running then: it keeps running, and a reminder reports its end.\n`output` is its last lines. `read_job` reads any line.\nStdin is empty unless `interactive`. `wait` then defaults to 2.",
+				"description": "Run a sh command as a job.\n\nWaits up to `wait` seconds for it to end: default 30, at most 600.\nStill running then: it keeps running, and a reminder reports its end.\n`output` is its last lines. `read_job` reads any line.\nStdin stays open until `write_job` sends `end`.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -27,11 +27,6 @@
 							"minimum": 0,
 							"maximum": 9007199254740991,
 							"description": "Seconds to wait for its end."
-						},
-						"interactive": {
-							"type": "boolean",
-							"const": true,
-							"description": "Keeps stdin open for `write_job`."
 						}
 					},
 					"required": [
@@ -300,7 +295,7 @@
 			},
 			{
 				"name": "write_job",
-				"description": "Send text to the stdin of a job run with `interactive`.\n\n`text` is sent as written. End a line with a line feed.\n`end` ends its input.\nThen waits up to `wait` seconds for the job to end: default 2, at most 600.\n`output` is what came after.",
+				"description": "Send text to a job's stdin.\n\n`text` is sent as written. End a line with a line feed.\n`end` ends its input.\nThen waits up to `wait` seconds for the job to end: default 2, at most 600.\n`output` is what came after.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -591,10 +586,6 @@
 									},
 									"cwd": {
 										"type": "string"
-									},
-									"interactive": {
-										"type": "boolean",
-										"const": true
 									}
 								},
 								"required": [

@@ -1,4 +1,4 @@
-Send text to the stdin of a job run with `interactive`.
+Send text to a job's stdin.
 
 `text` is sent as written. End a line with a line feed.
 `end` ends its input.

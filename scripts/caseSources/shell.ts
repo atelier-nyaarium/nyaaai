@@ -15,12 +15,11 @@ const WIDE = `${"a".repeat(1000)}needle${"b".repeat(2000)}`;
 const PAIRED = `${"\u{1F600}".repeat(1000)}aneedle${"b".repeat(1600)}`;
 
 /** A job's run before another call. */
-const start = (command: string, owner = "case", wait?: number, interactive?: true) => ({
+const start = (command: string, owner = "case", wait?: number) => ({
 	tool: "run_command",
 	input: {
 		command,
 		...(wait === undefined ? {} : { wait }),
-		...(interactive === undefined ? {} : { interactive }),
 	},
 	caller: owner,
 });
@@ -220,22 +219,22 @@ export const shellCases: CaseSource[] = [
 	},
 	{
 		kind: "shell.pack",
-		name: "interactive-name",
+		name: "stdin-name",
 		input: {
 			tree: [],
 			calls: [
-				start("printf 'name? '; read a; echo got:$a", "case", 1, true),
+				start("printf 'name? '; read a; echo got:$a", "case", 1),
 				{ tool: "write_job", input: { job: "case-1", text: "x\n", wait: 2 } },
 			],
 		},
 	},
 	{
 		kind: "shell.pack",
-		name: "interactive-ended",
+		name: "stdin-eof",
 		input: {
 			tree: [],
 			calls: [
-				start("cat; echo eof", "case", 0, true),
+				start("cat; echo eof", "case", 0),
 				{ tool: "write_job", input: { job: "case-1", text: "hi\n", end: true, wait: 2 } },
 			],
 		},
@@ -246,16 +245,13 @@ export const shellCases: CaseSource[] = [
 		input: {
 			tree: [],
 			calls: [
-				start("sleep 30", "case", 0),
-				{ tool: "write_job", input: { job: "case-1", text: "x\n" } },
-				start("cat; sleep 1", "case", 0, true),
-				{ tool: "write_job", input: { job: "case-2", text: "a\n", end: true, wait: 0 } },
-				{ tool: "write_job", input: { job: "case-2", text: "b\n" } },
-				read("case-2", { wait: 10 }),
-				start("cat", "case", 0, true),
-				{ tool: "write_job", input: { job: "case-3", text: "c\n", end: true, wait: 2 } },
-				{ tool: "write_job", input: { job: "case-3", text: "d\n" } },
-				{ tool: "stop_job", input: { job: "case-1" } },
+				start("cat; sleep 1", "case", 0),
+				{ tool: "write_job", input: { job: "case-1", text: "a\n", end: true, wait: 0 } },
+				{ tool: "write_job", input: { job: "case-1", text: "b\n" } },
+				read("case-1", { wait: 10 }),
+				start("cat", "case", 0),
+				{ tool: "write_job", input: { job: "case-2", text: "c\n", end: true, wait: 2 } },
+				{ tool: "write_job", input: { job: "case-2", text: "d\n" } },
 			],
 		},
 	},

@@ -473,22 +473,14 @@ pub fn shell_line_cut(count: &str) -> String {
 /// prompts/agentic/shell-list-jobs.md
 pub const SHELL_LIST_JOBS: &str = "List your jobs, running and ended.";
 
-/// prompts/agentic/shell-no-input-fix.md
-pub const SHELL_NO_INPUT_FIX: &str = "Run the command again with `interactive`.";
-
-/// prompts/agentic/shell-no-input.md
-pub fn shell_no_input(job: &str) -> String {
-    ["Job ", job, " takes no input."].concat()
-}
-
 /// prompts/agentic/shell-read-job.md
 pub fn shell_read_job(lines: &str, max_wait: &str) -> String {
     ["Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines. `limit` defaults to ", lines, ".\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first, at most ", max_wait, ".\u{a}`dropped` counts the first lines, which the job no longer keeps."].concat()
 }
 
 /// prompts/agentic/shell-run-command.md
-pub fn shell_run_command(shell: &str, wait: &str, max_wait: &str, write_wait: &str) -> String {
-    ["Run a ", shell, " command as a job.\u{a}\u{a}Waits up to `wait` seconds for it to end: default ", wait, ", at most ", max_wait, ".\u{a}Still running then: it keeps running, and a reminder reports its end.\u{a}`output` is its last lines. `read_job` reads any line.\u{a}Stdin is empty unless `interactive`. `wait` then defaults to ", write_wait, "."].concat()
+pub fn shell_run_command(shell: &str, wait: &str, max_wait: &str) -> String {
+    ["Run a ", shell, " command as a job.\u{a}\u{a}Waits up to `wait` seconds for it to end: default ", wait, ", at most ", max_wait, ".\u{a}Still running then: it keeps running, and a reminder reports its end.\u{a}`output` is its last lines. `read_job` reads any line.\u{a}Stdin stays open until `write_job` sends `end`."].concat()
 }
 
 /// prompts/agentic/shell-stop-job.md
@@ -519,7 +511,7 @@ pub fn shell_unknown_job(job: &str) -> String {
 
 /// prompts/agentic/shell-write-job.md
 pub fn shell_write_job(wait: &str, max_wait: &str) -> String {
-    ["Send text to the stdin of a job run with `interactive`.\u{a}\u{a}`text` is sent as written. End a line with a line feed.\u{a}`end` ends its input.\u{a}Then waits up to `wait` seconds for the job to end: default ", wait, ", at most ", max_wait, ".\u{a}`output` is what came after."].concat()
+    ["Send text to a job's stdin.\u{a}\u{a}`text` is sent as written. End a line with a line feed.\u{a}`end` ends its input.\u{a}Then waits up to `wait` seconds for the job to end: default ", wait, ", at most ", max_wait, ".\u{a}`output` is what came after."].concat()
 }
 
 /// prompts/agentic/summary-input.md

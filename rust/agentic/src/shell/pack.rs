@@ -34,11 +34,10 @@ use super::listings;
 use crate::files::grep::{LineFinder, line_finder};
 use crate::prompts::{
     SHELL_END_LOST, SHELL_END_STOPPED, SHELL_INPUT_CLOSED_FIX, SHELL_LAUNCH_FAILED,
-    SHELL_LAUNCH_FAILED_FIX, SHELL_LIST_JOBS, SHELL_NO_INPUT_FIX, SHELL_STOP_JOB,
-    SHELL_TOO_MANY_JOBS_FIX, SHELL_UNCONTAINED, SHELL_UNCONTAINED_FIX, SHELL_UNKNOWN_JOB_FIX,
-    shell_end_exited, shell_end_signaled, shell_input_closed, shell_job_ended, shell_job_output,
-    shell_no_input, shell_read_job, shell_run_command, shell_too_many_jobs, shell_unknown_job,
-    shell_write_job,
+    SHELL_LAUNCH_FAILED_FIX, SHELL_LIST_JOBS, SHELL_STOP_JOB, SHELL_TOO_MANY_JOBS_FIX,
+    SHELL_UNCONTAINED, SHELL_UNCONTAINED_FIX, SHELL_UNKNOWN_JOB_FIX, shell_end_exited,
+    shell_end_signaled, shell_input_closed, shell_job_ended, shell_job_output, shell_read_job,
+    shell_run_command, shell_too_many_jobs, shell_unknown_job, shell_write_job,
 };
 use crate::tools::declare::{Handler, Traits, declared, tool_handler};
 use crate::tools::paths::{io_failed, missing, not_folder, unresolved_refusal};
@@ -262,10 +261,6 @@ pub fn unknown_job(job: &str) -> ToolFailure {
     failure("unknownJob", shell_unknown_job(job), SHELL_UNKNOWN_JOB_FIX)
 }
 
-pub fn no_input(job: &str) -> ToolFailure {
-    failure("noInput", shell_no_input(job), SHELL_NO_INPUT_FIX)
-}
-
 pub fn input_closed(job: &str) -> ToolFailure {
     failure(
         "inputClosed",
@@ -283,7 +278,7 @@ pub fn shell_descriptors(shell: &str, caps: ShellCaps) -> ShellDescriptors {
     ShellDescriptors {
         run_command: declared(
             "run_command",
-            &shell_run_command(shell, &wait, &max_wait, &write_wait),
+            &shell_run_command(shell, &wait, &max_wait),
             listings::run_command::INPUT,
             listings::run_command::OUTPUT,
             RUNS_ALONE,
@@ -665,7 +660,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             program: self.ports.shell.program.clone(),
             args,
             env: (self.ports.env)(&call.context),
-            stdin: input.interactive.map(|()| Stdin::Pipe),
+            stdin: Some(Stdin::Pipe),
         });
         let job = match started {
             Ok(job) => job,
@@ -685,14 +680,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         let id = job.id.clone();
         // A cancelled command does not run on.
         let open = self.open(&id, true);
-        let seconds = self.wait_of(
-            input.wait,
-            if input.interactive.is_some() {
-                self.caps.write_wait_seconds
-            } else {
-                self.caps.wait_seconds
-            },
-        );
+        let seconds = self.wait_of(input.wait, self.caps.wait_seconds);
         if seconds > 0 {
             self.waited(&id, Some(seconds), &call.cancel).await;
         }
@@ -780,9 +768,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         let Some(asked) = self.owned(&input.job, call) else {
             return Ok(unknown(&input.job));
         };
-        if asked.input.is_none() {
-            return Ok(refused(no_input(&input.job)));
-        }
         if asked.input != Some(InputState::Open) {
             return Ok(refused(input_closed(&input.job)));
         }
@@ -862,7 +847,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                     bytes: status.bytes,
                     command: job.command.clone(),
                     cwd: self.cwd_of(job),
-                    interactive: (job.input == Some(InputState::Open)).then_some(()),
                 }
             })
             .collect();

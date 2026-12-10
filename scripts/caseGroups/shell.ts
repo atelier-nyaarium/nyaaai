@@ -96,7 +96,6 @@ function refusalsOf(slots: z.infer<typeof ShellRefusalSlots>): Array<{ name: str
 		{ name: "launchFailed", failure: SHELL_REFUSALS.launchFailed() },
 		{ name: "uncontained", failure: SHELL_REFUSALS.uncontained() },
 		{ name: "unknownJob", failure: SHELL_REFUSALS.unknownJob(job) },
-		{ name: "noInput", failure: SHELL_REFUSALS.noInput(job) },
 		{ name: "inputClosed", failure: SHELL_REFUSALS.inputClosed(job) },
 	];
 }

@@ -173,7 +173,6 @@ pub struct RunCommandInput {
     pub command: String,
     pub cwd: Option<String>,
     pub wait: Option<u64>,
-    pub interactive: Option<()>,
 }
 
 impl Shape for RunCommandInput {
@@ -186,15 +185,7 @@ impl Shape for RunCommandInput {
             shape::text_within(value, at, Some(1), None)
         })?;
         let wait = shape::optional(object, "wait", at, shape::natural)?;
-        let interactive = shape::optional(object, "interactive", at, |value, at| {
-            shape::is_flag(value, at, true)
-        })?;
-        Ok(Self {
-            command,
-            cwd,
-            wait,
-            interactive,
-        })
+        Ok(Self { command, cwd, wait })
     }
 
     fn encode(&self) -> Value {
@@ -205,9 +196,6 @@ impl Shape for RunCommandInput {
         }
         if let Some(held) = &self.wait {
             object.insert("wait", Value::Number(*held as f64));
-        }
-        if self.interactive.is_some() {
-            object.insert("interactive", Value::Bool(true));
         }
         Value::Object(object)
     }
@@ -659,7 +647,6 @@ pub struct ListedJob {
     pub bytes: u64,
     pub command: String,
     pub cwd: String,
-    pub interactive: Option<()>,
 }
 
 impl Shape for ListedJob {
@@ -678,9 +665,6 @@ impl Shape for ListedJob {
         let bytes = shape::required(object, "bytes", at, shape::natural)?;
         let command = shape::required(object, "command", at, shape::text)?;
         let cwd = shape::required(object, "cwd", at, shape::text)?;
-        let interactive = shape::optional(object, "interactive", at, |value, at| {
-            shape::is_flag(value, at, true)
-        })?;
         Ok(Self {
             job,
             state,
@@ -693,7 +677,6 @@ impl Shape for ListedJob {
             bytes,
             command,
             cwd,
-            interactive,
         })
     }
 
@@ -718,9 +701,6 @@ impl Shape for ListedJob {
         object.insert("bytes", Value::Number(self.bytes as f64));
         object.insert("command", Value::from(self.command.as_str()));
         object.insert("cwd", Value::from(self.cwd.as_str()));
-        if self.interactive.is_some() {
-            object.insert("interactive", Value::Bool(true));
-        }
         Value::Object(object)
     }
 }

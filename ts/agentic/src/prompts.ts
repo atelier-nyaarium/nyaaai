@@ -344,12 +344,6 @@ export const shellLineCut = (slots: { count: string }): string => `[${slots.coun
 /** prompts/agentic/shell-list-jobs.md */
 export const shellListJobs = "List your jobs, running and ended.";
 
-/** prompts/agentic/shell-no-input-fix.md */
-export const shellNoInputFix = "Run the command again with `interactive`.";
-
-/** prompts/agentic/shell-no-input.md */
-export const shellNoInput = (slots: { job: string }): string => `Job ${slots.job} takes no input.`;
-
 /** prompts/agentic/shell-read-job.md */
 export const shellReadJob = (slots: { lines: string; maxWait: string }): string =>
 	`Read a job's output by line, with its status.
@@ -360,13 +354,13 @@ Without \`offset\`: the last lines. \`limit\` defaults to ${slots.lines}.
 \`dropped\` counts the first lines, which the job no longer keeps.`;
 
 /** prompts/agentic/shell-run-command.md */
-export const shellRunCommand = (slots: { shell: string; wait: string; maxWait: string; writeWait: string }): string =>
+export const shellRunCommand = (slots: { shell: string; wait: string; maxWait: string }): string =>
 	`Run a ${slots.shell} command as a job.
 
 Waits up to \`wait\` seconds for it to end: default ${slots.wait}, at most ${slots.maxWait}.
 Still running then: it keeps running, and a reminder reports its end.
 \`output\` is its last lines. \`read_job\` reads any line.
-Stdin is empty unless \`interactive\`. \`wait\` then defaults to ${slots.writeWait}.`;
+Stdin stays open until \`write_job\` sends \`end\`.`;
 
 /** prompts/agentic/shell-stop-job.md */
 export const shellStopJob = "Stop a job and everything it started.";
@@ -392,7 +386,7 @@ export const shellUnknownJob = (slots: { job: string }): string => `No job ${slo
 
 /** prompts/agentic/shell-write-job.md */
 export const shellWriteJob = (slots: { wait: string; maxWait: string }): string =>
-	`Send text to the stdin of a job run with \`interactive\`.
+	`Send text to a job's stdin.
 
 \`text\` is sent as written. End a line with a line feed.
 \`end\` ends its input.

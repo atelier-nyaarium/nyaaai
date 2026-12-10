@@ -42,14 +42,6 @@
 				}
 			},
 			{
-				"name": "noInput",
-				"failure": {
-					"code": "noInput",
-					"message": "Job case-1 takes no input.",
-					"fix": "Run the command again with `interactive`."
-				}
-			},
-			{
 				"name": "inputClosed",
 				"failure": {
 					"code": "inputClosed",

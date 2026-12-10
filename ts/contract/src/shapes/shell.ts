@@ -64,7 +64,6 @@ export const RunCommandInput = z.object({
 	command: commandLine,
 	cwd: folderPath.exactOptional(),
 	wait: waitSeconds.exactOptional(),
-	interactive: z.literal(true).exactOptional(),
 });
 export type RunCommandInput = z.infer<typeof RunCommandInput>;
 
@@ -118,8 +117,6 @@ export const ListedJob = z.object({
 	command: z.string(),
 	/** From the root. */
 	cwd: z.string(),
-	/** Its stdin takes `write_job`. */
-	interactive: z.literal(true).exactOptional(),
 });
 export type ListedJob = z.infer<typeof ListedJob>;
 

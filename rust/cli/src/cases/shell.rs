@@ -8,7 +8,7 @@ use nyaaai_agentic::shell::lines::{
     LineQuery, Row, fitted_rows, numbered_text, picked_rows, shown_span,
 };
 use nyaaai_agentic::shell::pack::{
-    ShellCaps, ShellPack, ShellPorts, input_closed, job_ended as reminder_of, no_input, shell_pack,
+    ShellCaps, ShellPack, ShellPorts, input_closed, job_ended as reminder_of, shell_pack,
     too_many_jobs, uncontained, unknown_job,
 };
 use nyaaai_contract::cancel::CancelToken;
@@ -213,7 +213,6 @@ pub fn refusals(input: ShellRefusalsInput) -> Outcome<ShellRefusalsResult> {
         ("launchFailed", nyaaai_agentic::shell::pack::launch_failed()),
         ("uncontained", uncontained()),
         ("unknownJob", unknown_job(job)),
-        ("noInput", no_input(job)),
         ("inputClosed", input_closed(job)),
     ];
     Ok(ShellRefusalsResult {
