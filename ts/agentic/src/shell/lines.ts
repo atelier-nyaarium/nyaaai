@@ -42,12 +42,14 @@ export const LINE_UNITS = 2000;
 ////////////////////////////////
 //  Functions & Helpers
 
-/** A long line keeps its start, or the part around `at`. */
+/** A long line keeps its start, or the part around `at`. Each cut end says what it left out. */
 function cutLine(line: string, at: number): string {
 	if (line.length <= LINE_UNITS) return line;
 	const from = Math.max(0, Math.min(at - Math.floor(LINE_UNITS / 4), line.length - LINE_UNITS));
+	const before = sliceText(line, 0, from).length;
 	const shown = sliceText(line, from, from + LINE_UNITS);
-	return `${shown}${shellLineCut({ count: numberText(line.length - shown.length) })}`;
+	const mark = (count: number): string => (count > 0 ? shellLineCut({ count: numberText(count) }) : "");
+	return `${mark(before)}${shown}${mark(line.length - before - shown.length)}`;
 }
 
 ////////////////////////////////

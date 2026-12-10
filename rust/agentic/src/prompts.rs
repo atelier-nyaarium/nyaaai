@@ -438,6 +438,14 @@ pub fn shell_end_signaled(signal: &str) -> String {
 /// prompts/agentic/shell-end-stopped.md
 pub const SHELL_END_STOPPED: &str = "was stopped";
 
+/// prompts/agentic/shell-input-closed-fix.md
+pub const SHELL_INPUT_CLOSED_FIX: &str = "Read it with read_job.";
+
+/// prompts/agentic/shell-input-closed.md
+pub fn shell_input_closed(job: &str) -> String {
+    ["Job ", job, " no longer takes input."].concat()
+}
+
 /// prompts/agentic/shell-job-ended.md
 pub fn shell_job_ended(job: &str, end: &str, seconds: &str, command: &str) -> String {
     [
@@ -459,7 +467,7 @@ pub const SHELL_LAUNCH_FAILED: &str = "The command could not start.";
 
 /// prompts/agentic/shell-line-cut.md
 pub fn shell_line_cut(count: &str) -> String {
-    ["[", count, " more characters]"].concat()
+    ["[", count, " characters cut]"].concat()
 }
 
 /// prompts/agentic/shell-list-jobs.md
@@ -474,7 +482,7 @@ pub fn shell_no_input(job: &str) -> String {
 }
 
 /// prompts/agentic/shell-read-job.md
-pub const SHELL_READ_JOB: &str = "Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines.\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first.";
+pub const SHELL_READ_JOB: &str = "Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines.\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first.\u{a}`dropped` counts the first lines, which the job no longer keeps.";
 
 /// prompts/agentic/shell-run-command.md
 pub fn shell_run_command(shell: &str, wait: &str, max_wait: &str) -> String {
@@ -500,8 +508,7 @@ pub const SHELL_UNCONTAINED: &str =
     "Commands cannot run here: nothing would stop them with the host.";
 
 /// prompts/agentic/shell-unknown-job-fix.md
-pub const SHELL_UNKNOWN_JOB_FIX: &str =
-    "List jobs with list_jobs. Jobs end when the host restarts.";
+pub const SHELL_UNKNOWN_JOB_FIX: &str = "List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts.";
 
 /// prompts/agentic/shell-unknown-job.md
 pub fn shell_unknown_job(job: &str) -> String {

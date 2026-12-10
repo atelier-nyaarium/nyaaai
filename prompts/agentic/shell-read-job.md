@@ -3,3 +3,4 @@ Read a job's output by line, with its status.
 Without `offset`: the last lines.
 `pattern` keeps the lines it matches. `matches` counts them.
 `wait` waits that many seconds for the job to end first.
+`dropped` counts the first lines, which the job no longer keeps.

@@ -319,6 +319,12 @@ export const shellEndSignaled = (slots: { signal: string }): string => `ended on
 /** prompts/agentic/shell-end-stopped.md */
 export const shellEndStopped = "was stopped";
 
+/** prompts/agentic/shell-input-closed-fix.md */
+export const shellInputClosedFix = "Read it with read_job.";
+
+/** prompts/agentic/shell-input-closed.md */
+export const shellInputClosed = (slots: { job: string }): string => `Job ${slots.job} no longer takes input.`;
+
 /** prompts/agentic/shell-job-ended.md */
 export const shellJobEnded = (slots: { job: string; end: string; seconds: string; command: string }): string =>
 	`Job ${slots.job} ${slots.end} after ${slots.seconds} s: ${slots.command}`;
@@ -333,7 +339,7 @@ export const shellLaunchFailedFix = "Check `cwd`, then retry.";
 export const shellLaunchFailed = "The command could not start.";
 
 /** prompts/agentic/shell-line-cut.md */
-export const shellLineCut = (slots: { count: string }): string => `[${slots.count} more characters]`;
+export const shellLineCut = (slots: { count: string }): string => `[${slots.count} characters cut]`;
 
 /** prompts/agentic/shell-list-jobs.md */
 export const shellListJobs = "List your jobs, running and ended.";
@@ -346,7 +352,7 @@ export const shellNoInput = (slots: { job: string }): string => `Job ${slots.job
 
 /** prompts/agentic/shell-read-job.md */
 export const shellReadJob =
-	"Read a job's output by line, with its status.\n\nWithout `offset`: the last lines.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first.";
+	"Read a job's output by line, with its status.\n\nWithout `offset`: the last lines.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first.\n`dropped` counts the first lines, which the job no longer keeps.";
 
 /** prompts/agentic/shell-run-command.md */
 export const shellRunCommand = (slots: { shell: string; wait: string; maxWait: string }): string =>
@@ -373,7 +379,8 @@ export const shellUncontainedFix = "Tell the user. Do not retry.";
 export const shellUncontained = "Commands cannot run here: nothing would stop them with the host.";
 
 /** prompts/agentic/shell-unknown-job-fix.md */
-export const shellUnknownJobFix = "List jobs with list_jobs. Jobs end when the host restarts.";
+export const shellUnknownJobFix =
+	"List jobs with list_jobs. A job is forgotten once many newer ones ended, or when the host restarts.";
 
 /** prompts/agentic/shell-unknown-job.md */
 export const shellUnknownJob = (slots: { job: string }): string => `No job ${slots.job}.`;

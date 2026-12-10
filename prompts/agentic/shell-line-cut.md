@@ -1,1 +1,1 @@
-[{{count}} more characters]
+[{{count}} characters cut]

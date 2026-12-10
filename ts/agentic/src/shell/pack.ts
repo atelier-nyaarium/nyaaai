@@ -28,6 +28,8 @@ import {
 	shellEndLost,
 	shellEndSignaled,
 	shellEndStopped,
+	shellInputClosed,
+	shellInputClosedFix,
 	shellJobEnded,
 	shellJobOutput,
 	shellLaunchFailed,
@@ -75,6 +77,7 @@ export interface ShellPorts<C> {
 	/** Absolute. */
 	root: string;
 	jobs: Jobs;
+	/** Its `owner` alone decides whose job is whose. */
 	owner(context: C): JobOwner;
 	/** A command's whole environment. */
 	env(context: C): Readonly<Record<string, string>>;
@@ -84,12 +87,14 @@ export interface ShellPorts<C> {
 	caps?: ShellCaps;
 	/** Called before a command; its answer after. */
 	drift?(context: C): Promise<() => Promise<DriftSeen>>;
+	/** Posts the reminder of an end no call answered. */
+	remind?(job: Job, reminder: Reminder): void;
 }
 
 export interface ShellPack<C> {
 	tools: Tool<C>[];
-	/** For the listener of `jobs`. The reminder to post, or none while a call waits on the job: that call answers the end. */
-	ended(job: Job): Reminder | undefined;
+	/** For the listener of `jobs`. An end goes to a call waiting on the job, else to `remind`. */
+	ended(job: Job): void;
 }
 
 type Placed = { ok: true; folder: string } | { ok: false; error: ToolFailure };
@@ -128,6 +133,7 @@ export const SHELL_REFUSALS = {
 	uncontained: () => failure("uncontained", shellUncontained, shellUncontainedFix),
 	unknownJob: (job: string) => failure("unknownJob", shellUnknownJob({ job }), shellUnknownJobFix),
 	noInput: (job: string) => failure("noInput", shellNoInput({ job }), shellNoInputFix),
+	inputClosed: (job: string) => failure("inputClosed", shellInputClosed({ job }), shellInputClosedFix),
 } as const;
 
 /** Listings for `shell`, with the caps' waits and line count. */
@@ -238,8 +244,10 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	const under = root.endsWith("/") ? root : `${root}/`;
 	const descriptors = shellDescriptors(shell.name, caps);
 	const tool = (descriptor: Declared, run: Tool<C>["run"]): Tool<C> => ({ descriptor, run });
-	/** Calls waiting on each job. */
-	const awaiting = new Map<string, number>();
+	/** Calls waiting on each job, woken at its end. */
+	const waiters = new Map<string, Set<() => void>>();
+	/** Ended jobs whose end a waiting call is to answer. */
+	const held = new Set<string>();
 
 	/** `cwd` as a real folder in the root. */
 	const placed = async (raw: string | undefined): Promise<Placed> => {
@@ -265,39 +273,54 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	const cwdOf = (job: Job): string => (job.folder === root ? "." : job.folder.slice(under.length));
 	const unknown = (id: string): Ran => ({ ok: false, error: SHELL_REFUSALS.unknownJob(id) });
 
-	/** Holds the job's end for this call while `run` goes. */
-	const waiting = async <T>(id: string, run: () => Promise<T>): Promise<T> => {
-		awaiting.set(id, (awaiting.get(id) ?? 0) + 1);
-		try {
-			return await run();
-		} finally {
-			const left = (awaiting.get(id) ?? 1) - 1;
-			if (left > 0) awaiting.set(id, left);
-			else awaiting.delete(id);
+	/** Joins the calls waiting on a job. Answers how to leave. */
+	const joined = (id: string, wake: () => void): (() => void) => {
+		let waiting = waiters.get(id);
+		if (waiting === undefined) {
+			const first = new Set<() => void>();
+			waiters.set(id, first);
+			// One listener a job, however many waits.
+			void jobs.wait(id).then(() => {
+				waiters.delete(id);
+				for (const woken of first) woken();
+			});
+			waiting = first;
 		}
+		const among = waiting;
+		among.add(wake);
+		return () => among.delete(wake);
 	};
-	/** Until the job ends, `seconds` pass or the call is cancelled. True for a cancel. */
-	const waited = (id: string, seconds: number, signal: AbortSignal): Promise<boolean> =>
-		new Promise<boolean>((resolve) => {
-			let cancelTimer = (): void => {};
-			const onAbort = (): void => done(true);
-			const done = (cancelled: boolean): void => {
-				cancelTimer();
-				signal.removeEventListener("abort", onAbort);
-				resolve(cancelled);
-			};
+	/** Until the job ends, `seconds` pass or the call is cancelled. An end meanwhile is this call's to answer. */
+	const waited = (id: string, seconds: number | undefined, signal: AbortSignal): Promise<void> =>
+		new Promise<void>((resolve) => {
 			if (signal.aborted) {
-				resolve(true);
+				resolve();
 				return;
 			}
-			signal.addEventListener("abort", onAbort, { once: true });
-			cancelTimer = scheduler.schedule(seconds * 1000, () => done(false));
-			void jobs.wait(id).then(() => done(false));
+			let cancelTimer = (): void => {};
+			let leave = (): void => {};
+			const done = (): void => {
+				cancelTimer();
+				leave();
+				signal.removeEventListener("abort", done);
+				resolve();
+			};
+			signal.addEventListener("abort", done, { once: true });
+			if (seconds !== undefined) cancelTimer = scheduler.schedule(seconds * 1000, done);
+			leave = joined(id, done);
 		});
+	/** Ends a call that waited. A cancelled call answers nothing, so an end held for it goes to a reminder. */
+	const closed = (id: string, signal: AbortSignal): void => {
+		const wasHeld = held.delete(id);
+		if (!signal.aborted) return;
+		const job = wasHeld ? jobs.get(id) : undefined;
+		if (job !== undefined) ports.remind?.(job, jobEnded(job));
+		signal.throwIfAborted();
+	};
 	const waitOf = (asked: number | undefined, most: number): number => Math.min(asked ?? most, caps.maxWaitSeconds);
 	/** The drift port's answer, once the command was given its time. */
-	const drifted = async (after: (() => Promise<DriftSeen>) | undefined): Promise<Drift> => {
-		if (ports.drift === undefined) return {};
+	const drifted = async (after: (() => Promise<DriftSeen>) | undefined, signal: AbortSignal): Promise<Drift> => {
+		if (ports.drift === undefined || signal.aborted) return {};
 		const unread: DriftSeen = { unread: true };
 		return driftFields(after === undefined ? unread : await after().catch(() => unread));
 	};
@@ -345,12 +368,11 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			}
 			const { id } = started.job;
 			const seconds = waitOf(wait, interactive === true ? caps.writeWaitSeconds : caps.waitSeconds);
-			if (seconds > 0)
-				await waiting(id, async () => {
-					// A cancelled command does not run on.
-					if (await waited(id, seconds, call.signal)) await jobs.stop(id);
-				});
-			const drift = await drifted(after);
+			if (seconds > 0) await waited(id, seconds, call.signal);
+			const drift = await drifted(after, call.signal);
+			// A cancelled command does not run on.
+			if (call.signal.aborted) void jobs.stop(id);
+			closed(id, call.signal);
 			return tailAnswer(
 				id,
 				(output) => pickedRows(output.text, output.droppedLines + 1, { limit: caps.lines }).rows,
@@ -361,12 +383,15 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 
 		tool(descriptors.read_job, async (input, call): Promise<Ran> => {
 			const { job: id, offset, limit, pattern, mode, wait } = input as ReadJobInput;
-			const held = owned(id, call);
-			if (held === undefined) return unknown(id);
+			const asked = owned(id, call);
+			if (asked === undefined) return unknown(id);
 			const finder = pattern === undefined ? undefined : lineFinder(pattern, mode ?? "text");
 			if (finder !== undefined && !finder.ok) return finder;
 			const seconds = waitOf(wait, 0);
-			if (seconds > 0 && held.state !== "ended") await waiting(id, () => waited(id, seconds, call.signal));
+			if (seconds > 0 && asked.state !== "ended") {
+				await waited(id, seconds, call.signal);
+				closed(id, call.signal);
+			}
 			const job = jobs.get(id);
 			const output = jobs.output(id);
 			if (job === undefined || output === undefined) return unknown(id);
@@ -391,33 +416,37 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 
 		tool(descriptors.write_job, async (input, call): Promise<Ran> => {
 			const { job: id, text, end, wait } = input as WriteJobInput;
-			const held = owned(id, call);
-			if (held === undefined) return unknown(id);
-			if (held.input !== "open") return { ok: false, error: SHELL_REFUSALS.noInput(id) };
+			const asked = owned(id, call);
+			if (asked === undefined) return unknown(id);
+			if (asked.input === undefined) return { ok: false, error: SHELL_REFUSALS.noInput(id) };
+			if (asked.input !== "open") return { ok: false, error: SHELL_REFUSALS.inputClosed(id) };
 			const before = jobs.output(id);
 			if (before === undefined) return unknown(id);
 			const from = nextLine(before);
 			const after = await ports.drift?.(call.context).catch(() => undefined);
 			if (text !== undefined && jobs.write(id, text) !== true)
-				return { ok: false, error: SHELL_REFUSALS.noInput(id) };
+				return { ok: false, error: SHELL_REFUSALS.inputClosed(id) };
 			if (end === true) jobs.closeInput(id);
 			const seconds = waitOf(wait, caps.writeWaitSeconds);
-			if (seconds > 0) await waiting(id, () => waited(id, seconds, call.signal));
-			const drift = await drifted(after);
-			const since = (output: JobOutput): Row[] => {
-				const { rows } = pickedRows(output.text, output.droppedLines + 1, {
-					offset: from,
-					limit: Number.MAX_SAFE_INTEGER,
-				});
-				return rows.slice(Math.max(0, rows.length - caps.lines));
-			};
+			if (seconds > 0) await waited(id, seconds, call.signal);
+			const drift = await drifted(after, call.signal);
+			closed(id, call.signal);
+			/** The last rows from the write on. */
+			const since = (output: JobOutput): Row[] =>
+				pickedRows(output.text, output.droppedLines + 1, {
+					offset: Math.max(from, output.lines + 1 - caps.lines),
+					limit: caps.lines,
+				}).rows;
 			return tailAnswer(id, since, drift, call.room);
 		}),
 
 		tool(descriptors.stop_job, async (input, call): Promise<Ran> => {
 			const { job: id } = input as StopJobInput;
 			if (owned(id, call) === undefined) return unknown(id);
-			const stopped = await waiting(id, () => jobs.stop(id));
+			void jobs.stop(id);
+			await waited(id, undefined, call.signal);
+			closed(id, call.signal);
+			const stopped = jobs.get(id);
 			if (stopped === undefined) return unknown(id);
 			return { ok: true, value: statusOf(stopped, scheduler.nowMs()) };
 		}),
@@ -436,6 +465,9 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 
 	return {
 		tools,
-		ended: (job) => ((awaiting.get(job.id) ?? 0) > 0 ? undefined : jobEnded(job)),
+		ended: (job) => {
+			if ((waiters.get(job.id)?.size ?? 0) > 0) held.add(job.id);
+			else ports.remind?.(job, jobEnded(job));
+		},
 	};
 }

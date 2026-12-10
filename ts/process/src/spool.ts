@@ -78,6 +78,8 @@ export class Spool implements Sink {
 	private shedFeeds = 0;
 	/** The last byte is no line feed. */
 	private open = false;
+	/** A line lost its start and its end has not come: the rest of it is dropped as it comes. */
+	private cut = false;
 	/** Each holds its stream's unfinished character. */
 	private readonly decoders: Record<Stream, TextDecoder> = { out: decoder(), err: decoder() };
 	private readonly encoder = new TextEncoder();
@@ -100,9 +102,9 @@ export class Spool implements Sink {
 		return this.feeds + (this.open ? 1 : 0);
 	}
 
-	/** Whole lines among the dropped bytes. The first kept line is the next. */
+	/** Lines dropped, each whole. The kept text starts at the next. */
 	get droppedLines(): number {
-		return this.shedFeeds;
+		return this.shedFeeds + (this.cut ? 1 : 0);
 	}
 
 	push(stream: Stream, bytes: Uint8Array): void {
@@ -152,12 +154,19 @@ export class Spool implements Sink {
 		this.shed();
 	}
 
-	/** Drops the head past the cap, and the rest of its line when that line ends in what is kept. */
+	/** Drops the head past the cap, then the rest of the line that cut. A line longer than the cap is dropped whole. */
 	private shed(): void {
+		if (this.cut) this.cut = !this.dropLine();
 		const over = this.to - this.from - this.capBytes;
 		if (over <= 0 || this.drop(over) === LINE_FEED) return;
+		this.cut = !this.dropLine();
+	}
+
+	/** Drops through the first line feed kept, or everything when none is. True when one was. */
+	private dropLine(): boolean {
 		const rest = this.throughFeed();
-		if (rest !== undefined) this.drop(rest);
+		this.drop(rest ?? this.to - this.from);
+		return rest !== undefined;
 	}
 
 	/** Drops `count` bytes from the head, up to a character's end. Answers the last one dropped. */
