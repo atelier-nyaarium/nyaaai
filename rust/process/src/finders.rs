@@ -91,7 +91,7 @@ fn passed(error: &std::io::Error) -> bool {
 }
 
 /// Every readable process environment; None when `/proc` cannot be scanned.
-fn proc_environs() -> Option<Vec<(u32, String)>> {
+pub fn proc_environs() -> Option<Vec<(u32, String)>> {
     let mut live = Vec::new();
     for entry in fs::read_dir("/proc").ok()? {
         let name = entry.ok()?.file_name().to_string_lossy().into_owned();

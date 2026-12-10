@@ -85,7 +85,7 @@ const PASSED = new Set<unknown>([
 ]);
 
 /** Every readable process environment; null when `/proc` cannot be scanned. */
-async function procEnvirons(): Promise<Array<{ pid: number; environ: string }> | null> {
+export async function procEnvirons(): Promise<Array<{ pid: number; environ: string }> | null> {
 	const names = await readdir("/proc").catch(() => null);
 	if (names === null) return null;
 	const live: Array<{ pid: number; environ: string }> = [];
