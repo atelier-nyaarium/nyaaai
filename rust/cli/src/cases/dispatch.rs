@@ -324,6 +324,13 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "shell.line" => {
             run::<shapes::ShellLineInput, shapes::ShellLineResult>(input, super::shell::line)
         }
+        "env.shell" => {
+            run::<shapes::EnvShellInput, shapes::EnvShellResult>(input, super::env::shell)
+        }
+        "env.cli" => run::<shapes::EnvCliInput, shapes::EnvCliResult>(input, super::env::cli),
+        "spool.run" => {
+            run::<shapes::SpoolRunInput, shapes::SpoolRunResult>(input, super::spool::run)
+        }
         "claude.versionIn" => run::<shapes::ClaudeVersionInInput, shapes::ClaudeVersionInResult>(
             input,
             super::claude::version_in,

@@ -1,0 +1,35 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "env.cli",
+	"name": "cli-posix",
+	"input": {
+		"base": {
+			"PATH": "/bin",
+			"Path": "/alt",
+			"HOME": "/home/u"
+		},
+		"kept": [
+			"HOME",
+			"Path",
+			"PATH",
+			"MISSING"
+		],
+		"extras": {
+			"TERM": "xterm",
+			"SECRET": "s"
+		},
+		"deny": [
+			"secret"
+		],
+		"windows": false
+	},
+	"expected": {
+		"env": {
+			"HOME": "/home/u",
+			"PATH": "/bin",
+			"Path": "/alt",
+			"TERM": "xterm"
+		}
+	}
+}

@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "max-inside",
+	"input": {
+		"cap": 1000,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					97,
+					98,
+					240,
+					159,
+					152,
+					128
+				]
+			},
+			{
+				"read": 0,
+				"max": 5
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "ab"
+					}
+				],
+				"next": 2,
+				"dropped": 0,
+				"start": 0,
+				"end": 6
+			}
+		]
+	}
+}

@@ -31,7 +31,7 @@ pub fn shell_env(base: &Env, deny: &[impl AsRef<str>]) -> Env {
         .collect()
 }
 
-/// `kept` names, then `extras`, less `deny`. Windows names ignore case; the first spelling in text order wins.
+/// `kept` names, then `extras` over them, less `deny`. Windows names ignore case; the first spelling in text order wins.
 pub fn cli_env(
     base: &Env,
     kept: &[impl AsRef<str>],
@@ -63,11 +63,17 @@ pub fn cli_env(
             env.insert(name.as_ref().to_owned(), (*value).clone());
         }
     }
-    env.extend(
-        extras
-            .iter()
-            .map(|(name, value)| (name.clone(), value.clone())),
-    );
+    let mut names: Vec<&String> = extras.keys().collect();
+    names.sort_by(|left, right| compare_text(left, right));
+    let mut added = BTreeSet::new();
+    for name in names {
+        let key = key_of(name);
+        if !added.insert(key.clone()) {
+            continue;
+        }
+        env.retain(|held, _| key_of(held) != key);
+        env.insert(name.clone(), extras[name].clone());
+    }
     let denied = denied_by(deny);
     env.retain(|name, _| !denied(name));
     env

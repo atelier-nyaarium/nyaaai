@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "env.shell",
+	"name": "shell-all",
+	"input": {
+		"base": {
+			"A": "1",
+			"b": "2"
+		},
+		"deny": []
+	},
+	"expected": {
+		"env": {
+			"A": "1",
+			"b": "2"
+		}
+	}
+}

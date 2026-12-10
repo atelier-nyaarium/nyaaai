@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "cursor-inside",
+	"input": {
+		"cap": 1000,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					240,
+					159,
+					152,
+					128,
+					97
+				]
+			},
+			{
+				"read": 2,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "a"
+					}
+				],
+				"next": 5,
+				"dropped": 2,
+				"start": 0,
+				"end": 5
+			}
+		]
+	}
+}

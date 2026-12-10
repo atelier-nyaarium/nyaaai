@@ -1,0 +1,67 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "streams",
+	"input": {
+		"cap": 1000,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					97,
+					98
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					99,
+					100
+				]
+			},
+			{
+				"push": "err",
+				"bytes": [
+					120,
+					121
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					101,
+					102
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "abcd"
+					},
+					{
+						"stream": "err",
+						"text": "xy"
+					},
+					{
+						"stream": "out",
+						"text": "ef"
+					}
+				],
+				"next": 8,
+				"dropped": 0,
+				"start": 0,
+				"end": 8
+			}
+		]
+	}
+}

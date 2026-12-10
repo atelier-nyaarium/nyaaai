@@ -4154,6 +4154,257 @@
 			],
 			"additionalProperties": false
 		},
+		"EnvMap": {
+			"type": "object",
+			"propertyNames": {
+				"type": "string"
+			},
+			"additionalProperties": {
+				"type": "string"
+			}
+		},
+		"EnvShellInput": {
+			"type": "object",
+			"properties": {
+				"base": {
+					"$ref": "#/$defs/EnvMap"
+				},
+				"deny": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"base",
+				"deny"
+			],
+			"additionalProperties": false
+		},
+		"EnvShellResult": {
+			"type": "object",
+			"properties": {
+				"env": {
+					"$ref": "#/$defs/EnvMap"
+				}
+			},
+			"required": [
+				"env"
+			],
+			"additionalProperties": false
+		},
+		"EnvCliInput": {
+			"type": "object",
+			"properties": {
+				"base": {
+					"$ref": "#/$defs/EnvMap"
+				},
+				"kept": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"extras": {
+					"$ref": "#/$defs/EnvMap"
+				},
+				"deny": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"windows": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"base",
+				"kept",
+				"extras",
+				"deny",
+				"windows"
+			],
+			"additionalProperties": false
+		},
+		"EnvCliResult": {
+			"type": "object",
+			"properties": {
+				"env": {
+					"$ref": "#/$defs/EnvMap"
+				}
+			},
+			"required": [
+				"env"
+			],
+			"additionalProperties": false
+		},
+		"SpoolStream": {
+			"type": "string",
+			"enum": [
+				"out",
+				"err"
+			]
+		},
+		"SpoolPart": {
+			"type": "object",
+			"properties": {
+				"stream": {
+					"$ref": "#/$defs/SpoolStream"
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"stream",
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"SpoolPush": {
+			"type": "object",
+			"properties": {
+				"push": {
+					"$ref": "#/$defs/SpoolStream"
+				},
+				"bytes": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 255
+					}
+				}
+			},
+			"required": [
+				"push",
+				"bytes"
+			],
+			"additionalProperties": false
+		},
+		"SpoolFinish": {
+			"type": "object",
+			"properties": {
+				"finish": {
+					"$ref": "#/$defs/SpoolStream"
+				}
+			},
+			"required": [
+				"finish"
+			],
+			"additionalProperties": false
+		},
+		"SpoolReadStep": {
+			"type": "object",
+			"properties": {
+				"read": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"max": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"read",
+				"max"
+			],
+			"additionalProperties": false
+		},
+		"SpoolStep": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SpoolPush"
+				},
+				{
+					"$ref": "#/$defs/SpoolFinish"
+				},
+				{
+					"$ref": "#/$defs/SpoolReadStep"
+				}
+			]
+		},
+		"SpoolEntry": {
+			"type": "object",
+			"properties": {
+				"parts": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/SpoolPart"
+					}
+				},
+				"next": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"dropped": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"start": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"end": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"parts",
+				"next",
+				"dropped",
+				"start",
+				"end"
+			],
+			"additionalProperties": false
+		},
+		"SpoolRunInput": {
+			"type": "object",
+			"properties": {
+				"cap": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"steps": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/SpoolStep"
+					}
+				}
+			},
+			"required": [
+				"cap",
+				"steps"
+			],
+			"additionalProperties": false
+		},
+		"SpoolRunResult": {
+			"type": "object",
+			"properties": {
+				"entries": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/SpoolEntry"
+					}
+				}
+			},
+			"required": [
+				"entries"
+			],
+			"additionalProperties": false
+		},
 		"ClaudeVersionInInput": {
 			"type": "object",
 			"properties": {

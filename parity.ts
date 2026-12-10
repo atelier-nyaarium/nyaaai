@@ -42,6 +42,7 @@ import { disposition } from "./scripts/caseGroups/disposition";
 import { effort } from "./scripts/caseGroups/effort";
 import { engine } from "./scripts/caseGroups/engine";
 import { entry } from "./scripts/caseGroups/entry";
+import { env } from "./scripts/caseGroups/env";
 import { failure } from "./scripts/caseGroups/failure";
 import { files } from "./scripts/caseGroups/files";
 import { gate } from "./scripts/caseGroups/gate";
@@ -76,6 +77,7 @@ import { sessionFile } from "./scripts/caseGroups/sessionFile";
 import { sessions } from "./scripts/caseGroups/sessions";
 import { shape } from "./scripts/caseGroups/shape";
 import { shell } from "./scripts/caseGroups/shell";
+import { spool } from "./scripts/caseGroups/spool";
 import { sse } from "./scripts/caseGroups/sse";
 import { stats } from "./scripts/caseGroups/stats";
 import { step } from "./scripts/caseGroups/step";
@@ -273,6 +275,8 @@ export default project({
 		paths,
 		files,
 		shell,
+		env,
+		spool,
 		claude,
 		testkit,
 		noticeText,

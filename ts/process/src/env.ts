@@ -30,7 +30,7 @@ export function shellEnv(base: Env, deny: readonly string[]): Record<string, str
 	return env;
 }
 
-/** `kept` names, then `extras`, less `deny`. Windows names ignore case; the first spelling in text order wins. */
+/** `kept` names, then `extras` over them, less `deny`. Windows names ignore case; the first spelling in text order wins. */
 export function cliEnv(
 	base: Env,
 	kept: readonly string[],
@@ -52,7 +52,15 @@ export function cliEnv(
 		seen.add(keyOf(name));
 		env[name] = value;
 	}
-	for (const [name, value] of Object.entries(extras)) env[name] = value;
+	const added = new Set<string>();
+	for (const name of sortedTexts(Object.keys(extras))) {
+		const key = keyOf(name);
+		const value = extras[name];
+		if (value === undefined || added.has(key)) continue;
+		added.add(key);
+		for (const held of Object.keys(env)) if (keyOf(held) === key) delete env[held];
+		env[name] = value;
+	}
 	const denied = deniedBy(deny);
 	for (const name of Object.keys(env)) if (denied(name)) delete env[name];
 	return env;

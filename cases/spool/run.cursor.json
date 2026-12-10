@@ -1,0 +1,52 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "cursor",
+	"input": {
+		"cap": 1000,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					104,
+					101,
+					108,
+					108,
+					111
+				]
+			},
+			{
+				"read": 2,
+				"max": 1000
+			},
+			{
+				"read": 5,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "llo"
+					}
+				],
+				"next": 5,
+				"dropped": 0,
+				"start": 0,
+				"end": 5
+			},
+			{
+				"parts": [],
+				"next": 5,
+				"dropped": 0,
+				"start": 0,
+				"end": 5
+			}
+		]
+	}
+}

@@ -7489,6 +7489,397 @@ impl Shape for ShellLineResult {
     }
 }
 
+pub type EnvMap = Record<String>;
+
+pub fn decode_env_map(value: &Value, at: &mut Path) -> Result<EnvMap, Refused> {
+    shape::record(value, at, shape::text)
+}
+
+pub fn encode_env_map(held: &EnvMap) -> Value {
+    shape::record_value(held, |held| Value::from(held.as_str()))
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EnvShellInput {
+    pub base: EnvMap,
+    pub deny: Vec<String>,
+}
+
+impl Shape for EnvShellInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let base = shape::required(object, "base", at, decode_env_map)?;
+        let deny = shape::required(object, "deny", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { base, deny })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("base", encode_env_map(&self.base));
+        object.insert(
+            "deny",
+            Value::Array(
+                self.deny
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EnvShellResult {
+    pub env: EnvMap,
+}
+
+impl Shape for EnvShellResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let env = shape::required(object, "env", at, decode_env_map)?;
+        Ok(Self { env })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("env", encode_env_map(&self.env));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EnvCliInput {
+    pub base: EnvMap,
+    pub kept: Vec<String>,
+    pub extras: EnvMap,
+    pub deny: Vec<String>,
+    pub windows: bool,
+}
+
+impl Shape for EnvCliInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let base = shape::required(object, "base", at, decode_env_map)?;
+        let kept = shape::required(object, "kept", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let extras = shape::required(object, "extras", at, decode_env_map)?;
+        let deny = shape::required(object, "deny", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let windows = shape::required(object, "windows", at, shape::flag)?;
+        Ok(Self {
+            base,
+            kept,
+            extras,
+            deny,
+            windows,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("base", encode_env_map(&self.base));
+        object.insert(
+            "kept",
+            Value::Array(
+                self.kept
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("extras", encode_env_map(&self.extras));
+        object.insert(
+            "deny",
+            Value::Array(
+                self.deny
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("windows", Value::Bool(self.windows));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EnvCliResult {
+    pub env: EnvMap,
+}
+
+impl Shape for EnvCliResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let env = shape::required(object, "env", at, decode_env_map)?;
+        Ok(Self { env })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("env", encode_env_map(&self.env));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SpoolStream {
+    Out,
+    Err,
+}
+
+impl SpoolStream {
+    pub const ALL: [Self; 2] = [Self::Out, Self::Err];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Out => "out",
+            Self::Err => "err",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SpoolStream {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpoolPart {
+    pub stream: SpoolStream,
+    pub text: String,
+}
+
+impl Shape for SpoolPart {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let stream = shape::required(object, "stream", at, SpoolStream::decode_at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { stream, text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("stream", self.stream.encode());
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpoolPush {
+    pub push: SpoolStream,
+    pub bytes: Vec<u64>,
+}
+
+impl Shape for SpoolPush {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let push = shape::required(object, "push", at, SpoolStream::decode_at)?;
+        let bytes = shape::required(object, "bytes", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::natural(value, at).and_then(|held| shape::at_most(held, 255, at))
+            })
+        })?;
+        Ok(Self { push, bytes })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("push", self.push.encode());
+        object.insert(
+            "bytes",
+            Value::Array(
+                self.bytes
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpoolFinish {
+    pub finish: SpoolStream,
+}
+
+impl Shape for SpoolFinish {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let finish = shape::required(object, "finish", at, SpoolStream::decode_at)?;
+        Ok(Self { finish })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("finish", self.finish.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpoolReadStep {
+    pub read: u64,
+    pub max: u64,
+}
+
+impl Shape for SpoolReadStep {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let read = shape::required(object, "read", at, shape::natural)?;
+        let max = shape::required(object, "max", at, shape::natural)?;
+        Ok(Self { read, max })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("read", Value::Number(self.read as f64));
+        object.insert("max", Value::Number(self.max as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SpoolStep {
+    SpoolPush(SpoolPush),
+    SpoolFinish(SpoolFinish),
+    SpoolReadStep(SpoolReadStep),
+}
+
+impl Shape for SpoolStep {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SpoolPush::decode_at(value, at) {
+            return Ok(Self::SpoolPush(held));
+        }
+        if let Ok(held) = SpoolFinish::decode_at(value, at) {
+            return Ok(Self::SpoolFinish(held));
+        }
+        if let Ok(held) = SpoolReadStep::decode_at(value, at) {
+            return Ok(Self::SpoolReadStep(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::SpoolPush(held) => held.encode(),
+            Self::SpoolFinish(held) => held.encode(),
+            Self::SpoolReadStep(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpoolEntry {
+    pub parts: Vec<SpoolPart>,
+    pub next: u64,
+    pub dropped: u64,
+    pub start: u64,
+    pub end: u64,
+}
+
+impl Shape for SpoolEntry {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let parts = shape::required(object, "parts", at, |value, at| {
+            shape::list(value, at, SpoolPart::decode_at)
+        })?;
+        let next = shape::required(object, "next", at, shape::natural)?;
+        let dropped = shape::required(object, "dropped", at, shape::natural)?;
+        let start = shape::required(object, "start", at, shape::natural)?;
+        let end = shape::required(object, "end", at, shape::natural)?;
+        Ok(Self {
+            parts,
+            next,
+            dropped,
+            start,
+            end,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "parts",
+            Value::Array(self.parts.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("next", Value::Number(self.next as f64));
+        object.insert("dropped", Value::Number(self.dropped as f64));
+        object.insert("start", Value::Number(self.start as f64));
+        object.insert("end", Value::Number(self.end as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpoolRunInput {
+    pub cap: u64,
+    pub steps: Vec<SpoolStep>,
+}
+
+impl Shape for SpoolRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let cap = shape::required(object, "cap", at, shape::natural)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list_within(value, at, Some(1), None, SpoolStep::decode_at)
+        })?;
+        Ok(Self { cap, steps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("cap", Value::Number(self.cap as f64));
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpoolRunResult {
+    pub entries: Vec<SpoolEntry>,
+}
+
+impl Shape for SpoolRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let entries = shape::required(object, "entries", at, |value, at| {
+            shape::list(value, at, SpoolEntry::decode_at)
+        })?;
+        Ok(Self { entries })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "entries",
+            Value::Array(self.entries.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ClaudeVersionInInput {
     pub texts: Vec<String>,

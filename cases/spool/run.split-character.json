@@ -1,0 +1,57 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "split-character",
+	"input": {
+		"cap": 1000,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					195
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					169
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					240,
+					159
+				]
+			},
+			{
+				"push": "out",
+				"bytes": [
+					152,
+					128
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "é😀"
+					}
+				],
+				"next": 6,
+				"dropped": 0,
+				"start": 0,
+				"end": 6
+			}
+		]
+	}
+}

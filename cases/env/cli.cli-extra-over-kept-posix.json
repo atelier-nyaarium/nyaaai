@@ -1,0 +1,29 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "env.cli",
+	"name": "cli-extra-over-kept-posix",
+	"input": {
+		"base": {
+			"Path": "kept",
+			"HOME": "/home/u"
+		},
+		"kept": [
+			"Path",
+			"HOME"
+		],
+		"extras": {
+			"PATH": "marker",
+			"HOME": "/x"
+		},
+		"deny": [],
+		"windows": false
+	},
+	"expected": {
+		"env": {
+			"HOME": "/x",
+			"PATH": "marker",
+			"Path": "kept"
+		}
+	}
+}

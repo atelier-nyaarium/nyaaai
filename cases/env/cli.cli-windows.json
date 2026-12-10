@@ -1,0 +1,34 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "env.cli",
+	"name": "cli-windows",
+	"input": {
+		"base": {
+			"PATH": "bin",
+			"Path": "alt",
+			"User": "u"
+		},
+		"kept": [
+			"Path",
+			"PATH",
+			"User",
+			"Missing"
+		],
+		"extras": {
+			"Secret": "s",
+			"Lang": "en"
+		},
+		"deny": [
+			"secret"
+		],
+		"windows": true
+	},
+	"expected": {
+		"env": {
+			"Lang": "en",
+			"Path": "bin",
+			"User": "u"
+		}
+	}
+}

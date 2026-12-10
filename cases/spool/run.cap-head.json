@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "spool.run",
+	"name": "cap-head",
+	"input": {
+		"cap": 3,
+		"steps": [
+			{
+				"push": "out",
+				"bytes": [
+					97,
+					98,
+					99,
+					100,
+					101,
+					102
+				]
+			},
+			{
+				"read": 0,
+				"max": 1000
+			}
+		]
+	},
+	"expected": {
+		"entries": [
+			{
+				"parts": [
+					{
+						"stream": "out",
+						"text": "def"
+					}
+				],
+				"next": 6,
+				"dropped": 3,
+				"start": 3,
+				"end": 6
+			}
+		]
+	}
+}
