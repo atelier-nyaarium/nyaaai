@@ -1,12 +1,13 @@
 // One run of an agent CLI.
 
-import { spawn } from "node:child_process";
-import { type FileHandle, mkdtemp, open, readFile, rm } from "node:fs/promises";
+import { mkdtemp, open, rm } from "node:fs/promises";
 import path from "node:path";
 import { numberText } from "@nyaaai/contract/number";
 import { scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
 import { tailOf, trimText } from "@nyaaai/contract/text";
 import { systemScheduler } from "@nyaaai/contract/time";
+import { launch } from "@nyaaai/process/spawn";
+import type { Sink, Stream } from "@nyaaai/process/spool";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -45,6 +46,27 @@ type Ended = Pick<CliRan, "ok" | "note">;
 const SAID_CHARS = 2000;
 
 ////////////////////////////////
+//  Classes
+
+/** Each stream's bytes, whole. */
+class Collected implements Sink {
+	private readonly chunks: Record<Stream, Uint8Array[]> = { out: [], err: [] };
+
+	push(stream: Stream, bytes: Uint8Array): void {
+		this.chunks[stream].push(bytes.slice());
+	}
+
+	finish(): void {}
+
+	text(stream: Stream): string {
+		// A byte order mark stays, as a file read keeps it.
+		const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+		const parts = this.chunks[stream].map((bytes) => decoder.decode(bytes, { stream: true }));
+		return parts.join("") + decoder.decode();
+	}
+}
+
+////////////////////////////////
 //  Functions & Helpers
 
 /** A new file, whole or gone. */
@@ -61,63 +83,66 @@ export async function writePrivate(file: string, text: string, signal?: AbortSig
 	}
 }
 
-/** Settles once the CLI and its children are gone. */
-function ended(options: CliRunOptions, args: readonly string[], files: FileHandle[]): Promise<Ended> {
-	const { program, cwd, env, input, timeoutMs, signal } = options;
-	const [out, err] = files.map((file) => file.fd);
-	// Detached: its children share its group.
-	const child = spawn(program, args, { cwd, env, detached: true, stdio: ["pipe", out, err] });
-	const endAll = () => {
-		try {
-			if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
-		} catch {
-			child.kill("SIGKILL");
-		}
-	};
-
-	let late = false;
-	const stopLate = () => {
-		late = true;
-		endAll();
-	};
-	const timed = Number.isFinite(timeoutMs) && timeoutMs > 0;
-	const cancel = timed ? systemScheduler.schedule(timeoutMs, stopLate) : undefined;
-	signal?.addEventListener("abort", endAll, { once: true });
-	// It may exit unread.
-	child.stdin?.on("error", () => {});
-	child.stdin?.end(input ?? "");
-	const exit = new Promise<Ended>((resolve) => {
-		child.once("error", (error) => resolve({ ok: false, note: error.message }));
-		child.once("exit", (code) => {
-			endAll();
-			const note = late ? `It was stopped after ${numberText(timeoutMs / 1000)} seconds.` : "";
-			resolve({ ok: code === 0, note });
-		});
-	});
-	return exit.finally(() => {
-		cancel?.();
-		signal?.removeEventListener("abort", endAll);
-	});
+function defined(env: Env): Record<string, string> {
+	const whole: Record<string, string> = {};
+	for (const [name, value] of Object.entries(env)) if (value !== undefined) whole[name] = value;
+	return whole;
 }
 
-/** Output goes to private files: a process apart may hold a pipe. Rejects when cancelled. */
+/** Settles once the CLI and its group are gone. */
+async function ended(options: CliRunOptions, args: readonly string[], sink: Sink): Promise<Ended> {
+	const { program, cwd, env, input, timeoutMs, signal } = options;
+	const child = launch({
+		program,
+		args,
+		cwd,
+		env: defined(env),
+		stdin: "pipe",
+		// Windows holds a tree only through the consumer's launcher.
+		lifeline: process.platform !== "win32",
+		sink,
+	});
+	const endAll = () => child.signal("kill");
+	let late = false;
+	const timed = Number.isFinite(timeoutMs) && timeoutMs > 0;
+	const cancel = timed
+		? systemScheduler.schedule(timeoutMs, () => {
+				late = true;
+				endAll();
+			})
+		: undefined;
+	signal?.addEventListener("abort", endAll, { once: true });
+	child.write(input ?? "");
+	child.closeInput();
+	try {
+		const exit = await child.exited;
+		if ("unstarted" in exit) return { ok: false, note: exit.unstarted === "failed" ? exit.message : "" };
+		const note = late ? `It was stopped after ${numberText(timeoutMs / 1000)} seconds.` : "";
+		return { ok: exit.code === 0, note };
+	} finally {
+		cancel?.();
+		signal?.removeEventListener("abort", endAll);
+	}
+}
+
+////////////////////////////////
+//  Functions
+
+/** Rejects when cancelled. */
 export async function runCli(options: CliRunOptions): Promise<CliRan> {
 	const { args, env, text, signal } = options;
 	signal?.throwIfAborted();
 	const folder = await mkdtemp(path.join(env["TMPDIR"] ?? env["TEMP"] ?? "/tmp", "nyaaai-"));
-	const files: FileHandle[] = [];
 	try {
 		const held = path.join(folder, "held");
 		if (text !== undefined) await writePrivate(held, text, signal);
-		const [out, err] = [path.join(folder, "out"), path.join(folder, "err")];
-		for (const file of [out, err]) files.push(await open(file, "wx", 0o600));
 		signal?.throwIfAborted();
-		const end = await ended(options, args(held), files);
+		const output = new Collected();
+		const end = await ended(options, args(held), output);
 		// What it finished stands.
 		if (!end.ok) signal?.throwIfAborted();
-		return { ...end, out: await readFile(out, "utf8"), err: await readFile(err, "utf8") };
+		return { ...end, out: output.text("out"), err: output.text("err") };
 	} finally {
-		for (const file of files) await file.close();
 		await rm(folder, { recursive: true, force: true });
 	}
 }

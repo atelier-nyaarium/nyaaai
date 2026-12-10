@@ -1,10 +1,9 @@
 //! One run of an agent CLI.
 
 use std::fs::{self, DirBuilder, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::thread;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use nyaaai_contract::cancel::CancelToken;
@@ -13,9 +12,12 @@ use nyaaai_contract::number::number_text;
 use nyaaai_contract::secret::{scrub_spellings, secret_spellings};
 use nyaaai_contract::text::{tail_of, trim_text};
 pub use nyaaai_process::env::Env;
+use nyaaai_process::spawn::{Exit, LaunchSpec, Signal, Stdin, launch};
+use nyaaai_process::spool::{Sink, Stream};
+use nyaaai_process::threads::lock;
 
 const SAID_CHARS: usize = 2000;
-/// A child is asked this often.
+/// The deadline and the cancel are checked this often.
 const POLL: Duration = Duration::from_millis(10);
 
 pub struct CliRunOptions<'a> {
@@ -126,96 +128,88 @@ impl Drop for PrivateFolder {
     }
 }
 
-/// Ends the CLI and everything it started.
-fn end_group(child: &mut Child) {
-    #[cfg(unix)]
-    {
-        // A shell's own `kill` needs no PATH.
-        let _ = Command::new("/bin/sh")
-            .arg("-c")
-            .arg("kill -s KILL -- \"$1\"")
-            .arg("sh")
-            .arg(format!("-{}", child.id()))
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+/// Each stream's bytes, whole.
+#[derive(Default)]
+struct Collected(Mutex<[Vec<u8>; 2]>);
+
+const fn slot(stream: Stream) -> usize {
+    match stream {
+        Stream::Out => 0,
+        Stream::Err => 1,
     }
-    let _ = child.kill();
 }
 
-fn read_text(file: &Path) -> io::Result<String> {
-    let mut bytes = Vec::new();
-    File::open(file)?.read_to_end(&mut bytes)?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+impl Sink for Collected {
+    fn push(&self, stream: Stream, bytes: &[u8]) {
+        lock(&self.0)[slot(stream)].extend_from_slice(bytes);
+    }
+
+    fn finish(&self, _stream: Stream) {}
 }
 
-/// Settles once the CLI and its children are gone.
-fn ended(
-    options: &CliRunOptions<'_>,
-    args: Vec<String>,
-    out: File,
-    err: File,
-) -> io::Result<(bool, String)> {
-    let mut command = Command::new(options.program);
-    command
-        .args(args)
-        .current_dir(options.cwd)
-        .stdin(Stdio::piped())
-        .stdout(out)
-        .stderr(err);
-    if let Some(env) = options.env {
-        command.env_clear().envs(env);
+impl Collected {
+    fn text(&self, stream: Stream) -> String {
+        String::from_utf8_lossy(&lock(&self.0)[slot(stream)]).into_owned()
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        // Its children share its group.
-        command.process_group(0);
-    }
-    let mut child = match command.spawn() {
-        Ok(child) => child,
-        Err(error) => return Ok((false, error.to_string())),
+}
+
+/// Settles once the CLI and its group are gone.
+fn ended(options: &CliRunOptions<'_>, args: Vec<String>, sink: Arc<Collected>) -> (bool, String) {
+    let env = match options.env {
+        Some(env) => env.clone(),
+        None => std::env::vars_os()
+            .map(|(name, value)| {
+                (
+                    name.to_string_lossy().into_owned(),
+                    value.to_string_lossy().into_owned(),
+                )
+            })
+            .collect(),
     };
-    if let Some(mut input) = child.stdin.take() {
-        // It may exit unread.
-        let _ = input.write_all(options.input.as_bytes());
-    }
+    let child = launch(LaunchSpec {
+        program: options.program.to_owned(),
+        args,
+        cwd: options.cwd.to_owned(),
+        env,
+        stdin: Stdin::Pipe,
+        // Windows holds a tree only through a launcher.
+        lifeline: cfg!(unix),
+        sink: Some(sink),
+    });
+    // It may exit unread.
+    child.write(options.input.as_bytes());
+    child.close_input();
 
     let wait = Some(options.timeout_ms).filter(|wait| *wait > 0);
     let deadline = wait.and_then(|wait| Instant::now().checked_add(Duration::from_millis(wait)));
     let mut late = false;
     let mut stopped = false;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) => {}
-            Err(error) => {
-                end_group(&mut child);
-                return Err(error);
-            }
+    let exit = loop {
+        if let Some(exit) = child.exit().wait_for(POLL) {
+            break exit;
         }
         if !stopped {
             late = deadline.is_some_and(|deadline| Instant::now() >= deadline);
             stopped = late || unless_cancelled(options.cancel).is_err();
             if stopped {
-                end_group(&mut child);
+                child.signal(Signal::Kill);
             }
         }
-        thread::sleep(POLL);
     };
-    // A child left running is ended too.
-    end_group(&mut child);
     let seconds = number_text(options.timeout_ms as f64 / 1000.0);
     let note = if late {
         format!("It was stopped after {seconds} seconds.")
     } else {
         String::new()
     };
-    Ok((status.success(), note))
+    match exit {
+        Exit::Ended { code, .. } => (code == Some(0), note),
+        Exit::Failed(message) => (false, message),
+        Exit::Uncontained => (false, note),
+    }
 }
 
-/// Blocks. Output goes to private files: a process apart may hold a pipe. An error when cancelled.
+/// Blocks. An error when cancelled.
 pub fn run_cli(options: &CliRunOptions<'_>) -> io::Result<CliRan> {
     unless_cancelled(options.cancel)?;
     let folder = PrivateFolder::new(options.env)?;
@@ -223,18 +217,18 @@ pub fn run_cli(options: &CliRunOptions<'_>) -> io::Result<CliRan> {
     if let Some(text) = options.text {
         write_private(&held, text, options.cancel)?;
     }
-    let (out, err) = (folder.0.join("out"), folder.0.join("err"));
-    let files = (private_file(&out)?, private_file(&err)?);
+    unless_cancelled(options.cancel)?;
+    let output = Arc::new(Collected::default());
     let args = (options.args)(&held.to_string_lossy());
-    let (ok, note) = ended(options, args, files.0, files.1)?;
+    let (ok, note) = ended(options, args, output.clone());
     // What it finished stands.
     if !ok {
         unless_cancelled(options.cancel)?;
     }
     Ok(CliRan {
         ok,
-        out: read_text(&out)?,
-        err: read_text(&err)?,
+        out: output.text(Stream::Out),
+        err: output.text(Stream::Err),
         note,
     })
 }
