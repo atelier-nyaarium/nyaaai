@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.find",
+	"name": "no-path",
+	"input": {
+		"path": "",
+		"executable": false
+	},
+	"expected": {
+		"shell": {
+			"name": "sh",
+			"program": "/bin/sh",
+			"args": [
+				"-c"
+			]
+		}
+	}
+}

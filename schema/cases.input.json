@@ -3944,6 +3944,51 @@
 				"line"
 			]
 		},
+		"ShellFindInput": {
+			"type": "object",
+			"properties": {
+				"path": {
+					"type": "string"
+				},
+				"executable": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"path",
+				"executable"
+			]
+		},
+		"ShellFindResult": {
+			"type": "object",
+			"properties": {
+				"shell": {
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string"
+						},
+						"program": {
+							"type": "string"
+						},
+						"args": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					},
+					"required": [
+						"name",
+						"program",
+						"args"
+					]
+				}
+			},
+			"required": [
+				"shell"
+			]
+		},
 		"EnvMap": {
 			"type": "object",
 			"propertyNames": {

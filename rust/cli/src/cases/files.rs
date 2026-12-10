@@ -353,6 +353,7 @@ pub fn pack(input: FilesPackInput, context: &CaseContext) -> Outcome<FilesPackRe
             input: call.input,
             room: call.room,
             plant: call.plant,
+            cancel_after_ms: None,
         })
         .collect();
     let run = PackRun {

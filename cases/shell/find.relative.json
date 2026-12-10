@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.find",
+	"name": "relative",
+	"input": {
+		"path": "bin:$TMP/bin",
+		"executable": true
+	},
+	"expected": {
+		"shell": {
+			"name": "bash",
+			"program": "$TMP/bin/bash",
+			"args": [
+				"-c"
+			]
+		}
+	}
+}

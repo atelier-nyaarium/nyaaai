@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.find",
+	"name": "missing",
+	"input": {
+		"path": "$TMP/bin",
+		"executable": false
+	},
+	"expected": {
+		"shell": {
+			"name": "sh",
+			"program": "/bin/sh",
+			"args": [
+				"-c"
+			]
+		}
+	}
+}

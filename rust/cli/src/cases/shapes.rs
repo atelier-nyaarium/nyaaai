@@ -7489,6 +7489,86 @@ impl Shape for ShellLineResult {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellFindInput {
+    pub path: String,
+    pub executable: bool,
+}
+
+impl Shape for ShellFindInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let path = shape::required(object, "path", at, shape::text)?;
+        let executable = shape::required(object, "executable", at, shape::flag)?;
+        Ok(Self { path, executable })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("path", Value::from(self.path.as_str()));
+        object.insert("executable", Value::Bool(self.executable));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellFindResult {
+    pub shell: ShellFindResultShell,
+}
+
+impl Shape for ShellFindResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let shell = shape::required(object, "shell", at, ShellFindResultShell::decode_at)?;
+        Ok(Self { shell })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("shell", self.shell.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShellFindResultShell {
+    pub name: String,
+    pub program: String,
+    pub args: Vec<String>,
+}
+
+impl Shape for ShellFindResultShell {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let program = shape::required(object, "program", at, shape::text)?;
+        let args = shape::required(object, "args", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            name,
+            program,
+            args,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("program", Value::from(self.program.as_str()));
+        object.insert(
+            "args",
+            Value::Array(
+                self.args
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
 pub type EnvMap = Record<String>;
 
 pub fn decode_env_map(value: &Value, at: &mut Path) -> Result<EnvMap, Refused> {

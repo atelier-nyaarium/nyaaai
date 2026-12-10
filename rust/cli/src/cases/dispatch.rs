@@ -324,6 +324,11 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "shell.line" => {
             run::<shapes::ShellLineInput, shapes::ShellLineResult>(input, super::shell::line)
         }
+        "shell.find" => run_with::<shapes::ShellFindInput, shapes::ShellFindResult>(
+            input,
+            root,
+            super::shell::find,
+        ),
         "env.shell" => {
             run::<shapes::EnvShellInput, shapes::EnvShellResult>(input, super::env::shell)
         }

@@ -20,7 +20,6 @@ use nyaaai_contract::text::text_length;
 use nyaaai_contract::time::Scheduler;
 use nyaaai_process::folder::{EntryKind, Folder, FolderFault};
 use nyaaai_process::locks::PathLocks;
-use nyaaai_process::paths::Unresolved;
 
 use super::commit::{CommitPorts, Committed, FileAct, Unlanded, commit, fault_refusal};
 use super::grep::{GrepMode, GrepPorts, GrepScan, grep, line_finder};
@@ -38,6 +37,7 @@ use crate::prompts::{
     FILES_LIST_FOLDER, FILES_READ_FILE, FILES_WRITE_FILE, file_page_cut,
 };
 use crate::tools::declare::{READER, RESTORED, WRITER, pack_table};
+use crate::tools::paths::unresolved_refusal;
 use crate::tools::render::rendered;
 use crate::tools::tool::{Invocation, Ran, Thrown, Tool};
 
@@ -122,15 +122,6 @@ pub fn files_input_bytes(file_bytes: Option<usize>) -> usize {
     file_bytes.unwrap_or(MAX_FILE_BYTES) + INPUT_OVERHEAD
 }
 
-/// Model-facing path refusals.
-fn unresolved(raw: &str, why: Unresolved) -> ToolFailure {
-    match why {
-        Unresolved::NoRoot => refusals::missing(raw),
-        Unresolved::Unreadable => refusals::io_failed(raw, why.as_str()),
-        _ => refusals::outside_root(raw),
-    }
-}
-
 fn refused(error: ToolFailure) -> Ran {
     Ran::Failure {
         error,
@@ -192,7 +183,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         self.ports
             .folder
             .resolve(raw)
-            .map_err(|why| unresolved(raw, why))
+            .map_err(|why| unresolved_refusal(raw, why))
     }
 
     /// Refuses sealed paths first; names `raw`, not a link's target.

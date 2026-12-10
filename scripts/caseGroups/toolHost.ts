@@ -21,6 +21,8 @@ export interface PackCall {
 	input: unknown;
 	room?: number;
 	plant?: TreeEntry[];
+	/** Aborts the call's signal after this many milliseconds. */
+	cancelAfterMs?: number;
 }
 
 ////////////////////////////////
@@ -197,7 +199,14 @@ export async function mountedPack(run: {
 		if (call.plant !== undefined) plant(run.folder, call.plant);
 		const room = call.room === undefined ? {} : { room: call.room };
 		const envelope = { caller: "case", id: `call-${index}`, tool: call.tool, input: call.input, ...room };
-		answers.push(await host.call(envelope, new AbortController().signal));
+		const controller = new AbortController();
+		const timer =
+			call.cancelAfterMs === undefined ? undefined : setTimeout(() => controller.abort(), call.cancelAfterMs);
+		try {
+			answers.push(await host.call(envelope, controller.signal));
+		} finally {
+			if (timer !== undefined) clearTimeout(timer);
+		}
 	}
 	return { answers, tree: dumped(run.folder) };
 }

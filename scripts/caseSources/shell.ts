@@ -18,4 +18,8 @@ export const shellCases: CaseSource[] = [
 		},
 	},
 	{ kind: "shell.line", name: "dashed-folder", input: { program: "tool", args: [], cwd: "-weird" } },
+	{ kind: "shell.find", name: "found", input: { path: "$TMP/bin/", executable: true } },
+	{ kind: "shell.find", name: "missing", input: { path: "$TMP/bin", executable: false } },
+	{ kind: "shell.find", name: "relative", input: { path: "bin:$TMP/bin", executable: true } },
+	{ kind: "shell.find", name: "no-path", input: { path: "", executable: false } },
 ];

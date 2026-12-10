@@ -4154,6 +4154,54 @@
 			],
 			"additionalProperties": false
 		},
+		"ShellFindInput": {
+			"type": "object",
+			"properties": {
+				"path": {
+					"type": "string"
+				},
+				"executable": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"path",
+				"executable"
+			],
+			"additionalProperties": false
+		},
+		"ShellFindResult": {
+			"type": "object",
+			"properties": {
+				"shell": {
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string"
+						},
+						"program": {
+							"type": "string"
+						},
+						"args": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					},
+					"required": [
+						"name",
+						"program",
+						"args"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"shell"
+			],
+			"additionalProperties": false
+		},
 		"EnvMap": {
 			"type": "object",
 			"propertyNames": {

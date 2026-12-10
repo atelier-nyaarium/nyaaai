@@ -5,6 +5,8 @@ use nyaaai_contract::shapes::tool::ToolFailure;
 
 use crate::prompts::*;
 
+pub use crate::tools::paths::{io_failed, missing, not_folder, outside_root};
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -20,28 +22,12 @@ fn counted(value: u64) -> String {
     number_text(value as f64)
 }
 
-pub fn missing(path: &str) -> ToolFailure {
-    failure("missing", file_missing(path), FILE_MISSING_FIX)
-}
-
 pub fn exists(path: &str) -> ToolFailure {
     failure("exists", file_exists(path), FILE_EXISTS_FIX)
 }
 
 pub fn not_file(path: &str) -> ToolFailure {
     failure("notFile", file_not_file(path), FILE_NOT_FILE_FIX)
-}
-
-pub fn not_folder(path: &str) -> ToolFailure {
-    failure("notFolder", file_not_folder(path), FILE_NOT_FOLDER_FIX)
-}
-
-pub fn outside_root(path: &str) -> ToolFailure {
-    failure(
-        "outsideRoot",
-        file_outside_root(path),
-        FILE_OUTSIDE_ROOT_FIX,
-    )
 }
 
 pub fn secret_file(path: &str) -> ToolFailure {
@@ -136,9 +122,4 @@ pub fn unpaired_surrogates(path: &str) -> ToolFailure {
 
 pub fn bad_pattern(reason: &str) -> ToolFailure {
     failure("badPattern", file_bad_pattern(reason), FILE_BAD_PATTERN_FIX)
-}
-
-/// Preserves OS error codes.
-pub fn io_failed(path: &str, code: &str) -> ToolFailure {
-    failure("ioFailed", file_io_failed(path, code), FILE_IO_FAILED_FIX)
 }

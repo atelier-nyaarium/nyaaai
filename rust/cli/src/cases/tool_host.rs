@@ -371,6 +371,8 @@ pub struct PackCall {
     pub input: Value,
     pub room: Option<u64>,
     pub plant: Option<Vec<TreeEntry>>,
+    /// Cancels the call's token after this many milliseconds.
+    pub cancel_after_ms: Option<u64>,
 }
 
 /// Told each outcome as it settles.
@@ -461,7 +463,15 @@ pub fn mounted_pack(
             room: call.room,
             expects: None,
         };
-        answers.push(block_on(host.call(envelope, &CancelToken::new()))?);
+        let cancel = CancelToken::new();
+        if let Some(ms) = call.cancel_after_ms {
+            let token = cancel.clone();
+            let _ = nyaaai_process::threads::start(move || {
+                std::thread::sleep(std::time::Duration::from_millis(ms));
+                token.cancel();
+            });
+        }
+        answers.push(block_on(host.call(envelope, &cancel))?);
     }
     Ok(PackAnswers {
         answers,
