@@ -1,0 +1,74 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "journal.run",
+	"name": "retire-kills-orphan",
+	"input": {
+		"owner": {
+			"ownerId": "me",
+			"pid": 100,
+			"created": "c0",
+			"generation": 7
+		},
+		"records": [],
+		"finder": {
+			"finds": [
+				{
+					"kill": [
+						4321
+					],
+					"keep": [
+						"me.7.case-1"
+					]
+				},
+				{
+					"kill": [],
+					"keep": []
+				}
+			],
+			"stamps": {
+				"4321": "s4321"
+			}
+		},
+		"liveness": {},
+		"steps": [
+			{
+				"reserve": true
+			},
+			{
+				"bind": 1,
+				"pid": 4321
+			},
+			{
+				"retire": 1
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"reserved": "me.7.case-1"
+			},
+			{
+				"bound": {
+					"marker": "me.7.case-1",
+					"pid": 4321,
+					"created": "s4321",
+					"owner": {
+						"ownerId": "me",
+						"pid": 100,
+						"created": "c0",
+						"generation": 7
+					}
+				}
+			},
+			{
+				"retired": true
+			}
+		],
+		"killed": [
+			4321
+		],
+		"records": []
+	}
+}

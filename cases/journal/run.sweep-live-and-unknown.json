@@ -1,0 +1,79 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "journal.run",
+	"name": "sweep-live-and-unknown",
+	"input": {
+		"owner": {
+			"ownerId": "me",
+			"pid": 100,
+			"created": "c0",
+			"generation": 7
+		},
+		"records": [
+			{
+				"marker": "live.1.a",
+				"pid": 5001,
+				"owner": {
+					"ownerId": "live",
+					"pid": 300,
+					"created": "c2",
+					"generation": 1
+				}
+			},
+			{
+				"marker": "unknown.2.b",
+				"pid": 5002,
+				"owner": {
+					"ownerId": "unknown",
+					"pid": 400,
+					"created": "c3",
+					"generation": 2
+				}
+			}
+		],
+		"finder": {
+			"finds": [],
+			"stamps": {}
+		},
+		"liveness": {
+			"live.1": "live",
+			"unknown.2": "unknown"
+		},
+		"steps": [
+			{
+				"sweep": true
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"swept": 0
+			}
+		],
+		"killed": [],
+		"records": [
+			{
+				"marker": "live.1.a",
+				"pid": 5001,
+				"owner": {
+					"ownerId": "live",
+					"pid": 300,
+					"created": "c2",
+					"generation": 1
+				}
+			},
+			{
+				"marker": "unknown.2.b",
+				"pid": 5002,
+				"owner": {
+					"ownerId": "unknown",
+					"pid": 400,
+					"created": "c3",
+					"generation": 2
+				}
+			}
+		]
+	}
+}

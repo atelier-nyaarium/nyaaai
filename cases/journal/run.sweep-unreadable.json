@@ -1,0 +1,61 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "journal.run",
+	"name": "sweep-unreadable",
+	"input": {
+		"owner": {
+			"ownerId": "me",
+			"pid": 100,
+			"created": "c0",
+			"generation": 7
+		},
+		"records": [
+			{
+				"marker": "other.1.old",
+				"pid": 5000,
+				"created": "s5000",
+				"owner": {
+					"ownerId": "other",
+					"pid": 200,
+					"created": "c1",
+					"generation": 1
+				}
+			}
+		],
+		"finder": {
+			"finds": [],
+			"stamps": {}
+		},
+		"liveness": {
+			"other.1": "dead"
+		},
+		"storeFails": true,
+		"steps": [
+			{
+				"sweep": true
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"swept": 0
+			}
+		],
+		"killed": [],
+		"records": [
+			{
+				"marker": "other.1.old",
+				"pid": 5000,
+				"created": "s5000",
+				"owner": {
+					"ownerId": "other",
+					"pid": 200,
+					"created": "c1",
+					"generation": 1
+				}
+			}
+		]
+	}
+}

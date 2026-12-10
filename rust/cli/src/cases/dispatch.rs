@@ -372,6 +372,11 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "jobs.run" => {
             run_with::<shapes::JobsRunInput, shapes::JobsRunResult>(input, root, super::jobs::run)
         }
+        "journal.run" => run_with::<shapes::JournalRunInput, shapes::JournalRunResult>(
+            input,
+            root,
+            super::journal::run,
+        ),
         "claude.versionIn" => run::<shapes::ClaudeVersionInInput, shapes::ClaudeVersionInResult>(
             input,
             super::claude::version_in,

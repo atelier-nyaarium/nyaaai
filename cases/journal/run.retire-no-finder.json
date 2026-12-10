@@ -1,0 +1,53 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "journal.run",
+	"name": "retire-no-finder",
+	"input": {
+		"owner": {
+			"ownerId": "me",
+			"pid": 100,
+			"created": "c0",
+			"generation": 7
+		},
+		"records": [],
+		"finder": null,
+		"liveness": {},
+		"steps": [
+			{
+				"reserve": true
+			},
+			{
+				"bind": 1,
+				"pid": 4321
+			},
+			{
+				"retire": 1
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"reserved": "me.7.case-1"
+			},
+			{
+				"bound": {
+					"marker": "me.7.case-1",
+					"pid": 4321,
+					"owner": {
+						"ownerId": "me",
+						"pid": 100,
+						"created": "c0",
+						"generation": 7
+					}
+				}
+			},
+			{
+				"retired": true
+			}
+		],
+		"killed": [],
+		"records": []
+	}
+}

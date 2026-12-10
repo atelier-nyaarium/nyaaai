@@ -10591,6 +10591,556 @@ impl Shape for JobsRunResultEndedItem {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct JournalOwner {
+    pub owner_id: String,
+    pub pid: u64,
+    pub created: String,
+    pub generation: i64,
+}
+
+impl Shape for JournalOwner {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let owner_id = shape::required(object, "ownerId", at, shape::text)?;
+        let pid = shape::required(object, "pid", at, shape::natural)?;
+        let created = shape::required(object, "created", at, shape::text)?;
+        let generation = shape::required(object, "generation", at, shape::integer)?;
+        Ok(Self {
+            owner_id,
+            pid,
+            created,
+            generation,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ownerId", Value::from(self.owner_id.as_str()));
+        object.insert("pid", Value::Number(self.pid as f64));
+        object.insert("created", Value::from(self.created.as_str()));
+        object.insert("generation", Value::Number(self.generation as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalRecord {
+    pub marker: String,
+    pub pid: Option<u64>,
+    pub created: Option<String>,
+    pub owner: JournalOwner,
+}
+
+impl Shape for JournalRecord {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let marker = shape::required(object, "marker", at, shape::text)?;
+        let pid = shape::optional(object, "pid", at, shape::natural)?;
+        let created = shape::optional(object, "created", at, shape::text)?;
+        let owner = shape::required(object, "owner", at, JournalOwner::decode_at)?;
+        Ok(Self {
+            marker,
+            pid,
+            created,
+            owner,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("marker", Value::from(self.marker.as_str()));
+        if let Some(held) = &self.pid {
+            object.insert("pid", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.created {
+            object.insert("created", Value::from(held.as_str()));
+        }
+        object.insert("owner", self.owner.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JournalLiveness {
+    Live,
+    Dead,
+    Unknown,
+}
+
+impl JournalLiveness {
+    pub const ALL: [Self; 3] = [Self::Live, Self::Dead, Self::Unknown];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Live => "live",
+            Self::Dead => "dead",
+            Self::Unknown => "unknown",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for JournalLiveness {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JournalFound {
+    None,
+    Object(JournalFoundObject),
+}
+
+impl Shape for JournalFound {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if shape::is_text(value, at, "none").is_ok() {
+            return Ok(Self::None);
+        }
+        if let Ok(held) = JournalFoundObject::decode_at(value, at) {
+            return Ok(Self::Object(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::None => Value::from("none"),
+            Self::Object(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalFoundObject {
+    pub kill: Vec<u64>,
+    pub keep: Vec<String>,
+}
+
+impl Shape for JournalFoundObject {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let kill = shape::required(object, "kill", at, |value, at| {
+            shape::list(value, at, shape::natural)
+        })?;
+        let keep = shape::required(object, "keep", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { kill, keep })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "kill",
+            Value::Array(
+                self.kill
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "keep",
+            Value::Array(
+                self.keep
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalFinder {
+    pub finds: Vec<JournalFound>,
+    pub stamps: Record<String>,
+}
+
+impl Shape for JournalFinder {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let finds = shape::required(object, "finds", at, |value, at| {
+            shape::list(value, at, JournalFound::decode_at)
+        })?;
+        let stamps = shape::required(object, "stamps", at, |value, at| {
+            shape::record(value, at, shape::text)
+        })?;
+        Ok(Self { finds, stamps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "finds",
+            Value::Array(self.finds.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "stamps",
+            shape::record_value(&self.stamps, |held| Value::from(held.as_str())),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JournalStep {
+    Object1(JournalStepObject1),
+    Object2(JournalStepObject2),
+    Object3(JournalStepObject3),
+    Object4(JournalStepObject4),
+}
+
+impl Shape for JournalStep {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JournalStepObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = JournalStepObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        if let Ok(held) = JournalStepObject3::decode_at(value, at) {
+            return Ok(Self::Object3(held));
+        }
+        if let Ok(held) = JournalStepObject4::decode_at(value, at) {
+            return Ok(Self::Object4(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+            Self::Object3(held) => held.encode(),
+            Self::Object4(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalStepObject1 {}
+
+impl Shape for JournalStepObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "reserve", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("reserve", Value::Bool(true));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalStepObject2 {
+    pub bind: u64,
+    pub pid: u64,
+}
+
+impl Shape for JournalStepObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let bind = shape::required(object, "bind", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let pid = shape::required(object, "pid", at, shape::natural)?;
+        Ok(Self { bind, pid })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("bind", Value::Number(self.bind as f64));
+        object.insert("pid", Value::Number(self.pid as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalStepObject3 {
+    pub retire: u64,
+}
+
+impl Shape for JournalStepObject3 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let retire = shape::required(object, "retire", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { retire })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("retire", Value::Number(self.retire as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalStepObject4 {}
+
+impl Shape for JournalStepObject4 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "sweep", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("sweep", Value::Bool(true));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum JournalOutcome {
+    Object1(JournalOutcomeObject1),
+    Object2(JournalOutcomeObject2),
+    Object3(JournalOutcomeObject3),
+    Object4(JournalOutcomeObject4),
+}
+
+impl Shape for JournalOutcome {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = JournalOutcomeObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = JournalOutcomeObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        if let Ok(held) = JournalOutcomeObject3::decode_at(value, at) {
+            return Ok(Self::Object3(held));
+        }
+        if let Ok(held) = JournalOutcomeObject4::decode_at(value, at) {
+            return Ok(Self::Object4(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+            Self::Object3(held) => held.encode(),
+            Self::Object4(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalOutcomeObject1 {
+    pub reserved: String,
+}
+
+impl Shape for JournalOutcomeObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let reserved = shape::required(object, "reserved", at, shape::text)?;
+        Ok(Self { reserved })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("reserved", Value::from(self.reserved.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalOutcomeObject2 {
+    pub bound: JournalRecord,
+}
+
+impl Shape for JournalOutcomeObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let bound = shape::required(object, "bound", at, JournalRecord::decode_at)?;
+        Ok(Self { bound })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("bound", self.bound.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalOutcomeObject3 {}
+
+impl Shape for JournalOutcomeObject3 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "retired", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("retired", Value::Bool(true));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalOutcomeObject4 {
+    pub swept: u64,
+}
+
+impl Shape for JournalOutcomeObject4 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let swept = shape::required(object, "swept", at, shape::natural)?;
+        Ok(Self { swept })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("swept", Value::Number(self.swept as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalRunInput {
+    pub owner: JournalOwner,
+    pub records: Vec<JournalRecord>,
+    pub finder: Option<JournalFinder>,
+    pub liveness: Record<JournalLiveness>,
+    pub store_fails: Option<()>,
+    pub steps: Vec<JournalStep>,
+}
+
+impl Shape for JournalRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let owner = shape::required(object, "owner", at, JournalOwner::decode_at)?;
+        let records = shape::required(object, "records", at, |value, at| {
+            shape::list(value, at, JournalRecord::decode_at)
+        })?;
+        let finder = shape::required(object, "finder", at, |value, at| {
+            shape::nullable(value, at, JournalFinder::decode_at)
+        })?;
+        let liveness = shape::required(object, "liveness", at, |value, at| {
+            shape::record(value, at, JournalLiveness::decode_at)
+        })?;
+        let store_fails = shape::optional(object, "storeFails", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list_within(value, at, Some(1), None, JournalStep::decode_at)
+        })?;
+        Ok(Self {
+            owner,
+            records,
+            finder,
+            liveness,
+            store_fails,
+            steps,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("owner", self.owner.encode());
+        object.insert(
+            "records",
+            Value::Array(self.records.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "finder",
+            self.finder
+                .as_ref()
+                .map_or(Value::Null, |held| held.encode()),
+        );
+        object.insert(
+            "liveness",
+            shape::record_value(&self.liveness, |held| held.encode()),
+        );
+        if self.store_fails.is_some() {
+            object.insert("storeFails", Value::Bool(true));
+        }
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct JournalRunResult {
+    pub steps: Vec<JournalOutcome>,
+    pub killed: Vec<u64>,
+    pub records: Vec<JournalRecord>,
+}
+
+impl Shape for JournalRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(value, at, JournalOutcome::decode_at)
+        })?;
+        let killed = shape::required(object, "killed", at, |value, at| {
+            shape::list(value, at, shape::natural)
+        })?;
+        let records = shape::required(object, "records", at, |value, at| {
+            shape::list(value, at, JournalRecord::decode_at)
+        })?;
+        Ok(Self {
+            steps,
+            killed,
+            records,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "killed",
+            Value::Array(
+                self.killed
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "records",
+            Value::Array(self.records.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ClaudeVersionInInput {
     pub texts: Vec<String>,
 }

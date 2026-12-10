@@ -19,7 +19,7 @@ import {
 import type { ToolFailure } from "@nyaaai/contract/shapes/tool";
 import { textLength } from "@nyaaai/contract/text";
 import { type Scheduler, systemScheduler } from "@nyaaai/contract/time";
-import { diskFolder, type Folder } from "@nyaaai/process/folder";
+import type { Folder } from "@nyaaai/process/folder";
 import type { Job, JobEnd, JobOutput, JobOwner, Jobs } from "@nyaaai/process/jobs";
 import type { Shell } from "@nyaaai/process/shell";
 import { lineFinder } from "../files/grep";
@@ -74,8 +74,7 @@ export type DriftSeen = { changed: readonly string[] } | { unread: true };
 
 /** `C` is host context. */
 export interface ShellPorts<C> {
-	/** Absolute. */
-	root: string;
+	folder: Folder;
 	jobs: Jobs;
 	/** Its `owner` alone decides whose job is whose. */
 	owner(context: C): JobOwner;
@@ -236,10 +235,10 @@ export function jobEnded(job: Job): Reminder {
 }
 
 export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
-	const { root, jobs, shell } = ports;
+	const { folder, jobs, shell } = ports;
+	const root = folder.root;
 	const caps = { ...SHELL_CAPS, ...ports.caps };
 	const scheduler = ports.scheduler ?? systemScheduler;
-	let disk: Promise<Folder> | undefined;
 	/** A folder in the root starts with it. */
 	const under = root.endsWith("/") ? root : `${root}/`;
 	const descriptors = shellDescriptors(shell.name, caps);
@@ -252,8 +251,6 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	/** `cwd` as a real folder in the root. */
 	const placed = async (raw: string | undefined): Promise<Placed> => {
 		const asked = raw ?? ".";
-		disk ??= diskFolder(root);
-		const folder = await disk;
 		const held = await folder.resolve(asked);
 		if (!held.ok) return { ok: false, error: unresolvedRefusal(asked, held.why) };
 		const probe = await folder.list(held.path, 0);

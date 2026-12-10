@@ -24,7 +24,7 @@ pub type Handler<P, C> =
     fn(Arc<P>, Value, Invocation<C>) -> BoxFuture<'static, Result<Ran, Thrown>>;
 
 pub struct PackTool<P, C> {
-    descriptor: &'static Declared,
+    descriptor: Declared,
     pack: Arc<P>,
     handler: Handler<P, C>,
 }
@@ -112,7 +112,7 @@ where
     C: Clone + Send + Sync + 'static,
 {
     fn descriptor(&self) -> &Declared {
-        self.descriptor
+        &self.descriptor
     }
 
     fn run(&self, input: Value, call: Invocation<C>) -> BoxFuture<'static, Result<Ran, Thrown>> {
@@ -121,10 +121,7 @@ where
 }
 
 /// One tool a row, in row order.
-pub fn pack_tools<P, C>(
-    pack: Arc<P>,
-    rows: Vec<(&'static Declared, Handler<P, C>)>,
-) -> Vec<Arc<dyn Tool<C>>>
+pub fn pack_tools<P, C>(pack: Arc<P>, rows: Vec<(Declared, Handler<P, C>)>) -> Vec<Arc<dyn Tool<C>>>
 where
     P: Send + Sync + 'static,
     C: Clone + Send + Sync + 'static,
@@ -139,6 +136,18 @@ where
             Arc::new(tool) as Arc<dyn Tool<C>>
         })
         .collect()
+}
+
+/// A handler that decodes its input, then calls a pack method.
+macro_rules! tool_handler {
+    ($method:ident, $input:ty) => {
+        |pack, input, call| {
+            Box::pin(async move {
+                let input = $crate::tools::declare::decoded::<$input>(&input)?;
+                $crate::tools::declare::Answer::answer(pack.$method(input, &call).await)
+            })
+        }
+    };
 }
 
 /// A pack's tools, one row a tool; a row's name is its module in `listings`.
@@ -171,13 +180,9 @@ macro_rules! pack_table {
         ) -> Vec<std::sync::Arc<dyn $crate::tools::tool::Tool<C>>> {
             let descriptors = &*$descriptors;
             let rows = vec![$({
-                let handler: $crate::tools::declare::Handler<$pack<C>, C> = |pack, input, call| {
-                    Box::pin(async move {
-                        let input = $crate::tools::declare::decoded::<$input>(&input)?;
-                        $crate::tools::declare::Answer::answer(pack.$method(input, &call).await)
-                    })
-                };
-                (&descriptors.$name, handler)
+                let handler: $crate::tools::declare::Handler<$pack<C>, C> =
+                    $crate::tools::declare::tool_handler!($method, $input);
+                (descriptors.$name.clone(), handler)
             },)+];
             $crate::tools::declare::pack_tools(pack, rows)
         }
@@ -185,3 +190,4 @@ macro_rules! pack_table {
 }
 
 pub(crate) use pack_table;
+pub(crate) use tool_handler;

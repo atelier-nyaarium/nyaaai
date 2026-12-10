@@ -181,7 +181,6 @@ pub fn descriptors(
         ended: None,
     }));
     let pack = shell_pack(ShellPorts {
-        root: root.to_string_lossy().into_owned(),
         folder: Arc::new(disk_folder(root).map_err(failed)?),
         jobs: Arc::clone(&jobs),
         owner: Arc::new(|caller: &String| JobOwner {
@@ -309,7 +308,6 @@ pub fn pack(input: ShellPackInput, context: &CaseContext) -> Outcome<ShellPackRe
     env.insert("PATH".to_owned(), std::env::var("PATH").unwrap_or_default());
     let folder = Arc::new(disk_folder(root).map_err(failed)?) as Arc<dyn Folder>;
     let ShellPack { tools, ended } = shell_pack(ShellPorts {
-        root: root.to_string_lossy().into_owned(),
         folder,
         jobs: Arc::clone(&jobs),
         owner: Arc::new(|caller: &String| JobOwner {

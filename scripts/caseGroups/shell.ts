@@ -8,6 +8,7 @@ import { z } from "@nyaaai/contract/shape";
 import { Reminder } from "@nyaaai/contract/shapes/reminder";
 import { ToolDescriptor, ToolFailure, ToolOutcome } from "@nyaaai/contract/shapes/tool";
 import { steppedClock } from "@nyaaai/contract/time";
+import { diskFolder } from "@nyaaai/process/folder";
 import type { Job, JobEnd } from "@nyaaai/process/jobs";
 import { Jobs } from "@nyaaai/process/jobs";
 import { findShell, shellLine } from "@nyaaai/process/shell";
@@ -175,7 +176,7 @@ export const shell = caseGroup("shell", {
 				const root = context.tmp();
 				const jobs = new Jobs({ clock: steppedClock(CASE_NOW_MS), ids: context.ids });
 				const pack = shellPack({
-					root,
+					folder: await diskFolder(root),
 					jobs,
 					owner: () => ({ owner: "case" }),
 					env: () => ({ PATH: "" }),
@@ -261,7 +262,7 @@ export const shell = caseGroup("shell", {
 				});
 				const env = { PATH: process.env["PATH"] ?? "" };
 				pack = shellPack({
-					root,
+					folder: await diskFolder(root),
 					jobs,
 					owner: (caller) => ({ owner: caller }),
 					env: () => env,

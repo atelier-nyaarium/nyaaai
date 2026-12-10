@@ -1,0 +1,63 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "journal.run",
+	"name": "sweep-dead-owner",
+	"input": {
+		"owner": {
+			"ownerId": "me",
+			"pid": 100,
+			"created": "c0",
+			"generation": 7
+		},
+		"records": [
+			{
+				"marker": "other.1.old",
+				"pid": 5000,
+				"created": "s5000",
+				"owner": {
+					"ownerId": "other",
+					"pid": 200,
+					"created": "c1",
+					"generation": 1
+				}
+			}
+		],
+		"finder": {
+			"finds": [
+				{
+					"kill": [
+						5000
+					],
+					"keep": [
+						"other.1.old"
+					]
+				},
+				{
+					"kill": [],
+					"keep": []
+				}
+			],
+			"stamps": {}
+		},
+		"liveness": {
+			"other.1": "dead"
+		},
+		"steps": [
+			{
+				"sweep": true
+			}
+		]
+	},
+	"expected": {
+		"steps": [
+			{
+				"swept": 1
+			}
+		],
+		"killed": [
+			5000
+		],
+		"records": []
+	}
+}

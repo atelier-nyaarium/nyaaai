@@ -5904,6 +5904,325 @@
 			],
 			"additionalProperties": false
 		},
+		"JournalOwner": {
+			"type": "object",
+			"properties": {
+				"ownerId": {
+					"type": "string"
+				},
+				"pid": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"created": {
+					"type": "string"
+				},
+				"generation": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"ownerId",
+				"pid",
+				"created",
+				"generation"
+			],
+			"additionalProperties": false
+		},
+		"JournalRecord": {
+			"type": "object",
+			"properties": {
+				"marker": {
+					"type": "string"
+				},
+				"pid": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"created": {
+					"type": "string"
+				},
+				"owner": {
+					"$ref": "#/$defs/JournalOwner"
+				}
+			},
+			"required": [
+				"marker",
+				"owner"
+			],
+			"additionalProperties": false
+		},
+		"JournalLiveness": {
+			"type": "string",
+			"enum": [
+				"live",
+				"dead",
+				"unknown"
+			]
+		},
+		"JournalFound": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "none"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kill": {
+							"type": "array",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							}
+						},
+						"keep": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					},
+					"required": [
+						"kill",
+						"keep"
+					],
+					"additionalProperties": false
+				}
+			]
+		},
+		"JournalFinder": {
+			"type": "object",
+			"properties": {
+				"finds": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/JournalFound"
+					}
+				},
+				"stamps": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"finds",
+				"stamps"
+			],
+			"additionalProperties": false
+		},
+		"JournalStep": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"reserve": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"reserve"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"bind": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						},
+						"pid": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"bind",
+						"pid"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"retire": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"retire"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"sweep": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"sweep"
+					],
+					"additionalProperties": false
+				}
+			]
+		},
+		"JournalOutcome": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"reserved": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"reserved"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"bound": {
+							"$ref": "#/$defs/JournalRecord"
+						}
+					},
+					"required": [
+						"bound"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"retired": {
+							"type": "boolean",
+							"const": true
+						}
+					},
+					"required": [
+						"retired"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"swept": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						}
+					},
+					"required": [
+						"swept"
+					],
+					"additionalProperties": false
+				}
+			]
+		},
+		"JournalRunInput": {
+			"type": "object",
+			"properties": {
+				"owner": {
+					"$ref": "#/$defs/JournalOwner"
+				},
+				"records": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/JournalRecord"
+					}
+				},
+				"finder": {
+					"anyOf": [
+						{
+							"$ref": "#/$defs/JournalFinder"
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"liveness": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"$ref": "#/$defs/JournalLiveness"
+					}
+				},
+				"storeFails": {
+					"type": "boolean",
+					"const": true
+				},
+				"steps": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/JournalStep"
+					}
+				}
+			},
+			"required": [
+				"owner",
+				"records",
+				"finder",
+				"liveness",
+				"steps"
+			],
+			"additionalProperties": false
+		},
+		"JournalRunResult": {
+			"type": "object",
+			"properties": {
+				"steps": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/JournalOutcome"
+					}
+				},
+				"killed": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				},
+				"records": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/JournalRecord"
+					}
+				}
+			},
+			"required": [
+				"steps",
+				"killed",
+				"records"
+			],
+			"additionalProperties": false
+		},
 		"ClaudeVersionInInput": {
 			"type": "object",
 			"properties": {

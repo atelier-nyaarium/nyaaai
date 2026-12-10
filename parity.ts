@@ -51,6 +51,7 @@ import { handoff } from "./scripts/caseGroups/handoff";
 import { headers } from "./scripts/caseGroups/headers";
 import { health } from "./scripts/caseGroups/health";
 import { jobs } from "./scripts/caseGroups/jobs";
+import { journal } from "./scripts/caseGroups/journal";
 import { js } from "./scripts/caseGroups/js";
 import { json } from "./scripts/caseGroups/json";
 import { keyReader } from "./scripts/caseGroups/keyReader";
@@ -285,6 +286,7 @@ export default project({
 		spool,
 		spawn,
 		jobs,
+		journal,
 		claude,
 		testkit,
 		noticeText,

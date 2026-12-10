@@ -39,7 +39,7 @@ use crate::prompts::{
     shell_end_exited, shell_end_signaled, shell_input_closed, shell_job_ended, shell_job_output,
     shell_no_input, shell_run_command, shell_too_many_jobs, shell_unknown_job, shell_write_job,
 };
-use crate::tools::declare::{Traits, declared, decoded};
+use crate::tools::declare::{Handler, Traits, declared, tool_handler};
 use crate::tools::paths::{io_failed, missing, not_folder, unresolved_refusal};
 use crate::tools::render::rendered;
 use crate::tools::tool::{Declared, Invocation, Ran, Thrown, Tool};
@@ -80,8 +80,6 @@ pub type Remind = Arc<dyn Fn(&Job, &Reminder) + Send + Sync>;
 /// `C` is host context.
 #[derive(Clone)]
 pub struct ShellPorts<C> {
-    /// Absolute.
-    pub root: String,
     pub folder: Arc<dyn Folder>,
     pub jobs: Arc<Jobs>,
     /// Its `owner` alone decides whose job is whose.
@@ -129,33 +127,33 @@ struct Waits {
     held: BTreeSet<String>,
 }
 
+/// One waiting call in the count.
+struct Waiting<'a> {
+    waits: &'a Mutex<Waits>,
+    id: &'a str,
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        let mut waits = lock(self.waits);
+        if let Some(count) = waits.waiting.get_mut(self.id) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                waits.waiting.remove(self.id);
+            }
+        }
+    }
+}
+
 struct Pack<C> {
     ports: ShellPorts<C>,
     caps: Caps,
     descriptors: ShellDescriptors,
     waits: Mutex<Waits>,
+    /// The folder's root.
+    root: String,
+    /// A folder in the root starts with it.
     under: String,
-}
-
-type Run<C> = fn(Arc<Pack<C>>, Value, Invocation<C>) -> BoxFuture<'static, Result<Ran, Thrown>>;
-
-struct PackTool<C> {
-    descriptor: Declared,
-    pack: Arc<Pack<C>>,
-    run: Run<C>,
-}
-
-impl<C> Tool<C> for PackTool<C>
-where
-    C: Clone + Send + Sync + 'static,
-{
-    fn descriptor(&self) -> &Declared {
-        &self.descriptor
-    }
-
-    fn run(&self, input: Value, call: Invocation<C>) -> BoxFuture<'static, Result<Ran, Thrown>> {
-        (self.run)(Arc::clone(&self.pack), input, call)
-    }
 }
 
 ////////////////////////////////
@@ -454,7 +452,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         };
         match self.ports.folder.list(&path, 0) {
             Ok(_) => Ok(if path == "." {
-                self.ports.root.clone()
+                self.root.clone()
             } else {
                 format!("{}{}", self.under, path)
             }),
@@ -475,7 +473,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
     }
 
     fn cwd_of(&self, job: &Job) -> String {
-        if job.folder == self.ports.root {
+        if job.folder == self.root {
             return ".".to_owned();
         }
         // Another root's job keeps its folder.
@@ -489,18 +487,13 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         asked.unwrap_or(most).min(self.caps.max_wait_seconds)
     }
 
-    fn start_waiting(&self, id: &str) {
+    /// Counted until dropped, a dropped call included.
+    fn waiting<'a>(&'a self, id: &'a str) -> Waiting<'a> {
         let mut waits = lock(&self.waits);
         *waits.waiting.entry(id.to_owned()).or_insert(0) += 1;
-    }
-
-    fn stop_waiting(&self, id: &str) {
-        let mut waits = lock(&self.waits);
-        if let Some(count) = waits.waiting.get_mut(id) {
-            *count -= 1;
-            if *count == 0 {
-                waits.waiting.remove(id);
-            }
+        Waiting {
+            waits: &self.waits,
+            id,
         }
     }
 
@@ -509,7 +502,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         if cancel.is_cancelled() {
             return;
         }
-        self.start_waiting(id);
+        let _waiting = self.waiting(id);
         if let Some(done) = self.ports.jobs.done(id) {
             // The call's cancel ends it too.
             let over = cancel.child();
@@ -525,7 +518,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 timer.cancel();
             }
         }
-        self.stop_waiting(id);
     }
 
     /// Ends a call that waited. A cancelled call answers nothing, so an end held for it goes to a reminder.
@@ -554,9 +546,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         let Some(after) = after else {
             return Drift::Unread;
         };
-        match after().await {
-            Ok(seen) => drift_of(seen),
-            Err(_) => Drift::Unread,
+        // A stopped run drops a call still pending.
+        match cancel.run_until(after()).await {
+            Some(Ok(seen)) => drift_of(seen),
+            Some(Err(_)) => Drift::Unread,
+            None => Drift::None,
         }
     }
 
@@ -799,7 +793,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         Ok(answered(status_of(&stopped, self.now_ms(), None).encode()))
     }
 
-    fn list_jobs(&self, _input: ListJobsInput, call: &Invocation<C>) -> Ran {
+    async fn list_jobs(&self, _input: ListJobsInput, call: &Invocation<C>) -> Ran {
         let now_ms = self.now_ms();
         let listed: Vec<ListedJob> = self
             .ports
@@ -849,16 +843,18 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
 pub fn shell_pack<C: Clone + Send + Sync + 'static>(ports: ShellPorts<C>) -> ShellPack<C> {
     let caps = Caps::of(ports.caps);
     let descriptors = shell_descriptors(&ports.shell.name, ports.caps);
-    let under = if ports.root.ends_with('/') {
-        ports.root.clone()
+    let root = ports.folder.root().to_string_lossy().into_owned();
+    let under = if root.ends_with('/') {
+        root.clone()
     } else {
-        format!("{}/", ports.root)
+        format!("{root}/")
     };
     let pack = Arc::new(Pack {
         ports,
         caps,
         descriptors,
         waits: Mutex::new(Waits::default()),
+        root,
         under,
     });
     let tools = pack_tools(Arc::clone(&pack));
@@ -870,44 +866,28 @@ pub fn shell_pack<C: Clone + Send + Sync + 'static>(ports: ShellPorts<C>) -> She
 }
 
 fn pack_tools<C: Clone + Send + Sync + 'static>(pack: Arc<Pack<C>>) -> Vec<Arc<dyn Tool<C>>> {
-    let tool = |descriptor: Declared, run: Run<C>| -> Arc<dyn Tool<C>> {
-        Arc::new(PackTool {
-            descriptor,
-            pack: Arc::clone(&pack),
-            run,
-        })
-    };
     let descriptors = &pack.descriptors;
-    vec![
-        tool(descriptors.run_command.clone(), |pack, input, call| {
-            Box::pin(async move {
-                let input: RunCommandInput = decoded(&input)?;
-                pack.run_command(input, &call).await
-            })
-        }),
-        tool(descriptors.read_job.clone(), |pack, input, call| {
-            Box::pin(async move {
-                let input: ReadJobInput = decoded(&input)?;
-                pack.read_job(input, &call).await
-            })
-        }),
-        tool(descriptors.write_job.clone(), |pack, input, call| {
-            Box::pin(async move {
-                let input: WriteJobInput = decoded(&input)?;
-                pack.write_job(input, &call).await
-            })
-        }),
-        tool(descriptors.stop_job.clone(), |pack, input, call| {
-            Box::pin(async move {
-                let input: StopJobInput = decoded(&input)?;
-                pack.stop_job(input, &call).await
-            })
-        }),
-        tool(descriptors.list_jobs.clone(), |pack, input, call| {
-            Box::pin(async move {
-                let input: ListJobsInput = decoded(&input)?;
-                Ok(pack.list_jobs(input, &call))
-            })
-        }),
-    ]
+    let rows: Vec<(Declared, Handler<Pack<C>, C>)> = vec![
+        (
+            descriptors.run_command.clone(),
+            tool_handler!(run_command, RunCommandInput),
+        ),
+        (
+            descriptors.read_job.clone(),
+            tool_handler!(read_job, ReadJobInput),
+        ),
+        (
+            descriptors.write_job.clone(),
+            tool_handler!(write_job, WriteJobInput),
+        ),
+        (
+            descriptors.stop_job.clone(),
+            tool_handler!(stop_job, StopJobInput),
+        ),
+        (
+            descriptors.list_jobs.clone(),
+            tool_handler!(list_jobs, ListJobsInput),
+        ),
+    ];
+    crate::tools::declare::pack_tools(pack, rows)
 }
