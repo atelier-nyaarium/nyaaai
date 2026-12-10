@@ -146,7 +146,7 @@
 			},
 			{
 				"name": "read_job",
-				"description": "Read a job's output by line, with its status.\n\nWithout `offset`: the last lines. `limit` defaults to 2000.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first.\n`dropped` counts the first lines, which the job no longer keeps.",
+				"description": "Read a job's output by line, with its status.\n\nWithout `offset`: the last lines. `limit` defaults to 2000.\n`pattern` keeps the lines it matches. `matches` counts them.\n`wait` waits that many seconds for the job to end first, at most 600.\n`dropped` counts the first lines, which the job no longer keeps.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -300,7 +300,7 @@
 			},
 			{
 				"name": "write_job",
-				"description": "Send text to the stdin of a job run with `interactive`.\n\n`text` is sent as written. End a line with a line feed.\n`end` ends its input.\nThen waits up to `wait` seconds for the job to end: default 2.\n`output` is what came after.",
+				"description": "Send text to the stdin of a job run with `interactive`.\n\n`text` is sent as written. End a line with a line feed.\n`end` ends its input.\nThen waits up to `wait` seconds for the job to end: default 2, at most 600.\n`output` is what came after.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {

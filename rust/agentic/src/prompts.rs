@@ -482,8 +482,8 @@ pub fn shell_no_input(job: &str) -> String {
 }
 
 /// prompts/agentic/shell-read-job.md
-pub fn shell_read_job(lines: &str) -> String {
-    ["Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines. `limit` defaults to ", lines, ".\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first.\u{a}`dropped` counts the first lines, which the job no longer keeps."].concat()
+pub fn shell_read_job(lines: &str, max_wait: &str) -> String {
+    ["Read a job's output by line, with its status.\u{a}\u{a}Without `offset`: the last lines. `limit` defaults to ", lines, ".\u{a}`pattern` keeps the lines it matches. `matches` counts them.\u{a}`wait` waits that many seconds for the job to end first, at most ", max_wait, ".\u{a}`dropped` counts the first lines, which the job no longer keeps."].concat()
 }
 
 /// prompts/agentic/shell-run-command.md
@@ -518,8 +518,8 @@ pub fn shell_unknown_job(job: &str) -> String {
 }
 
 /// prompts/agentic/shell-write-job.md
-pub fn shell_write_job(wait: &str) -> String {
-    ["Send text to the stdin of a job run with `interactive`.\u{a}\u{a}`text` is sent as written. End a line with a line feed.\u{a}`end` ends its input.\u{a}Then waits up to `wait` seconds for the job to end: default ", wait, ".\u{a}`output` is what came after."].concat()
+pub fn shell_write_job(wait: &str, max_wait: &str) -> String {
+    ["Send text to the stdin of a job run with `interactive`.\u{a}\u{a}`text` is sent as written. End a line with a line feed.\u{a}`end` ends its input.\u{a}Then waits up to `wait` seconds for the job to end: default ", wait, ", at most ", max_wait, ".\u{a}`output` is what came after."].concat()
 }
 
 /// prompts/agentic/summary-input.md

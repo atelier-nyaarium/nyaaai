@@ -185,7 +185,7 @@ export async function launchContained(
 				exited,
 				write(data) {
 					const input = launcher.stdin;
-					if (input === null || input.destroyed || input.writableEnded) return false;
+					if (over || input === null || input.destroyed || input.writableEnded) return false;
 					input.write(data);
 					return true;
 				},

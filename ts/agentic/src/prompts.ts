@@ -351,12 +351,12 @@ export const shellNoInputFix = "Run the command again with `interactive`.";
 export const shellNoInput = (slots: { job: string }): string => `Job ${slots.job} takes no input.`;
 
 /** prompts/agentic/shell-read-job.md */
-export const shellReadJob = (slots: { lines: string }): string =>
+export const shellReadJob = (slots: { lines: string; maxWait: string }): string =>
 	`Read a job's output by line, with its status.
 
 Without \`offset\`: the last lines. \`limit\` defaults to ${slots.lines}.
 \`pattern\` keeps the lines it matches. \`matches\` counts them.
-\`wait\` waits that many seconds for the job to end first.
+\`wait\` waits that many seconds for the job to end first, at most ${slots.maxWait}.
 \`dropped\` counts the first lines, which the job no longer keeps.`;
 
 /** prompts/agentic/shell-run-command.md */
@@ -391,12 +391,12 @@ export const shellUnknownJobFix =
 export const shellUnknownJob = (slots: { job: string }): string => `No job ${slots.job}.`;
 
 /** prompts/agentic/shell-write-job.md */
-export const shellWriteJob = (slots: { wait: string }): string =>
+export const shellWriteJob = (slots: { wait: string; maxWait: string }): string =>
 	`Send text to the stdin of a job run with \`interactive\`.
 
 \`text\` is sent as written. End a line with a line feed.
 \`end\` ends its input.
-Then waits up to \`wait\` seconds for the job to end: default ${slots.wait}.
+Then waits up to \`wait\` seconds for the job to end: default ${slots.wait}, at most ${slots.maxWait}.
 \`output\` is what came after.`;
 
 /** prompts/agentic/summary-input.md */

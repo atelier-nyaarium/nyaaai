@@ -290,14 +290,14 @@ pub fn shell_descriptors(shell: &str, caps: ShellCaps) -> ShellDescriptors {
         ),
         read_job: declared(
             "read_job",
-            &shell_read_job(&counted(resolved.lines as u64)),
+            &shell_read_job(&counted(resolved.lines as u64), &max_wait),
             listings::read_job::INPUT,
             listings::read_job::OUTPUT,
             CONCURRENT,
         ),
         write_job: declared(
             "write_job",
-            &shell_write_job(&write_wait),
+            &shell_write_job(&write_wait, &max_wait),
             listings::write_job::INPUT,
             listings::write_job::OUTPUT,
             RUNS_ALONE,

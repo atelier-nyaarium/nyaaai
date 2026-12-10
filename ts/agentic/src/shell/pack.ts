@@ -23,6 +23,7 @@ import type { Folder } from "@nyaaai/process/folder";
 import type { Job, JobEnd, JobOutput, JobOwner, Jobs } from "@nyaaai/process/jobs";
 import type { Shell } from "@nyaaai/process/shell";
 import { lineFinder } from "../files/grep";
+import { raced } from "../models/view";
 import {
 	shellEndExited,
 	shellEndLost,
@@ -169,10 +170,17 @@ export function shellDescriptors(shell: string, caps?: ShellCaps) {
 			FIELD_TEXTS,
 			RUNS_ALONE,
 		),
-		read_job: declared("read_job", shellReadJob({ lines }), ReadJobInput, ReadJobOutput, FIELD_TEXTS, CONCURRENT),
+		read_job: declared(
+			"read_job",
+			shellReadJob({ lines, maxWait }),
+			ReadJobInput,
+			ReadJobOutput,
+			FIELD_TEXTS,
+			CONCURRENT,
+		),
 		write_job: declared(
 			"write_job",
-			shellWriteJob({ wait: writeWait }),
+			shellWriteJob({ wait: writeWait, maxWait }),
 			WriteJobInput,
 			WriteJobOutput,
 			FIELD_TEXTS,
@@ -327,17 +335,24 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		signal.throwIfAborted();
 	};
 	const waitOf = (asked: number | undefined, most: number): number => Math.min(asked ?? most, caps.maxWaitSeconds);
-	/** The drift port's answer, once the command was given its time. */
 	/** The drift port's first read. A cancelled call goes no further. */
 	const began = async (call: Invocation<C>): Promise<(() => Promise<DriftSeen>) | undefined> => {
-		const after = await ports.drift?.(call.context).catch(() => undefined);
+		const asked = ports.drift?.(call.context).catch(() => undefined);
+		const after = asked === undefined ? undefined : await raced(asked, call.signal);
 		call.signal.throwIfAborted();
 		return after;
 	};
+	/** The drift port's answer, once the command was given its time. */
 	const drifted = async (after: (() => Promise<DriftSeen>) | undefined, signal: AbortSignal): Promise<Drift> => {
 		if (ports.drift === undefined || signal.aborted) return {};
 		const unread: DriftSeen = { unread: true };
-		return driftFields(after === undefined ? unread : await after().catch(() => unread));
+		if (after === undefined) return driftFields(unread);
+		// A cancelled call answers nothing.
+		const seen = await raced(
+			after().catch(() => unread),
+			signal,
+		).catch(() => undefined);
+		return seen === undefined ? {} : driftFields(seen);
 	};
 
 	/** A job's status with the last rows of `picked` that fit. */

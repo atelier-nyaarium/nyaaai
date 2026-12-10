@@ -36,7 +36,7 @@ export interface Launched {
 	readonly pid: number | undefined;
 	/** After the exit and the end of its output. */
 	readonly exited: Promise<Exit>;
-	/** False once input closed. */
+	/** False once input closed or the child exited. */
 	write(data: string | Uint8Array): boolean;
 	closeInput(): void;
 	/** Reaches the whole group; nothing after the exit. */
@@ -170,7 +170,7 @@ export function launch(spec: LaunchSpec): Launched {
 		exited,
 		write(data) {
 			const input = child.stdin;
-			if (input === null || input.destroyed || input.writableEnded) return false;
+			if (over || input === null || input.destroyed || input.writableEnded) return false;
 			input.write(data);
 			return true;
 		},

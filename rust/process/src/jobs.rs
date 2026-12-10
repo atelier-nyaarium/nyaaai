@@ -172,12 +172,19 @@ struct Held {
     ended_at: Mutex<Option<u64>>,
 }
 
-/// Sets the answer when dropped.
-struct Answering<'a>(&'a Answer<()>);
+/// Retires the marker, then answers the waiters, when dropped.
+struct Settling<'a> {
+    journal: Option<&'a dyn JobJournal>,
+    marker: String,
+    done: &'a Answer<()>,
+}
 
-impl Drop for Answering<'_> {
+impl Drop for Settling<'_> {
     fn drop(&mut self) {
-        self.0.set(());
+        if let Some(journal) = self.journal {
+            journal.retire(&self.marker);
+        }
+        self.done.set(());
     }
 }
 
@@ -323,15 +330,14 @@ impl Inner {
             state.ends += 1;
         }
         self.forget(&told.who.owner);
-        let marker = told.marker.clone();
-        // Waiters are answered even when the listener panics.
-        let _answering = Answering(&held.done);
+        // After the report, and even when the listener panics.
+        let _settling = Settling {
+            journal: self.ports.journal.as_deref(),
+            marker: told.marker.clone(),
+            done: &held.done,
+        };
         if let Some(ended) = &self.ports.ended {
             ended(told);
-        }
-        // A slow journal delays no report.
-        if let Some(journal) = &self.ports.journal {
-            journal.retire(&marker);
         }
     }
 
@@ -611,7 +617,7 @@ impl Jobs {
         let chosen: Vec<Arc<Held>> = all
             .into_iter()
             .filter(|held| {
-                let job = lock(&held.job).clone();
+                let job = snapshot(held);
                 job.state != JobState::Ended && matches(&job)
             })
             .collect();
