@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.loadOf",
+	"name": "an-estimate-rounds-half-up",
+	"input": {
+		"held": {
+			"bytes": 10
+		},
+		"windows": []
+	},
+	"expected": {
+		"load": {
+			"tokens": 3,
+			"counted": "estimate",
+			"window": 200000,
+			"windowFrom": "default"
+		}
+	}
+}

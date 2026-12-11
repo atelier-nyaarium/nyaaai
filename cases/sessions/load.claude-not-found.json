@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.load",
+	"name": "claude-not-found",
+	"input": {
+		"tree": [],
+		"cli": "claude",
+		"id": "nope",
+		"windows": []
+	},
+	"expected": {
+		"refused": {
+			"ok": false,
+			"reason": "not_found",
+			"detail": "Claude Code has no session nope."
+		}
+	}
+}

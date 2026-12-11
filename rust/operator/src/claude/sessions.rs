@@ -16,6 +16,7 @@ use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::shapes::session_cut::{CutMode, CutRequest};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionMessage, SessionRead, SessionRefusal, SessionWritten,
+    StoreLoad,
 };
 use nyaaai_contract::text::head_of;
 use nyaaai_contract::time::{Clock, SystemClock};
@@ -36,6 +37,7 @@ use crate::cli_sessions::{
     resumed, seen_lines, unknown_session,
 };
 use crate::handoff_reader::row_of;
+use crate::session_load::{NO_LOAD, claude_row_load};
 
 /// A whole session was moved on these by hand.
 const CLAUDE_MOVE_VERSIONS: &[&str] = &["2.1.345"];
@@ -354,6 +356,15 @@ impl CliSessions for ClaudeSessions {
         }
         fs::remove_file(&from)?;
         Ok(())
+    }
+
+    fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure> {
+        let file = file_of(id, context)?;
+        let mut held = NO_LOAD;
+        for line in held_lines(&file, context)? {
+            held = claude_row_load(held, &line?);
+        }
+        Ok(held)
     }
 }
 

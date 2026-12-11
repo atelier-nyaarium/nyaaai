@@ -13,6 +13,7 @@ import type {
 	SessionInfo,
 	SessionRead,
 	SessionRefused,
+	StoreLoad,
 } from "@nyaaai/contract/shapes/sessions";
 import { systemClock } from "@nyaaai/contract/time";
 import { versionIn } from "./claude/cliVersion";
@@ -55,6 +56,8 @@ export interface CliSessions {
 	movedVersions: readonly string[];
 	/** Moves a closed session to another folder, whole and under its id. The folder exists. */
 	move: (session: { id: string; folder: string; program: string }, context: SessionContext) => Promise<void>;
+	/** What its own record says of a session's load. */
+	load: (id: string, context: SessionContext) => Promise<StoreLoad>;
 }
 
 type Run = Pick<CliRunOptions, "program" | "args"> & Partial<Pick<CliRunOptions, "cwd" | "text">>;

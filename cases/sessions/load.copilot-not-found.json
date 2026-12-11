@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.load",
+	"name": "copilot-not-found",
+	"input": {
+		"tree": [],
+		"cli": "copilot",
+		"id": "nope",
+		"windows": []
+	},
+	"expected": {
+		"refused": {
+			"ok": false,
+			"reason": "not_found",
+			"detail": "GitHub Copilot CLI has no session nope."
+		}
+	}
+}

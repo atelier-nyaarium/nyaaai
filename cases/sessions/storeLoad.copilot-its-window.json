@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "copilot-its-window",
+	"input": {
+		"cli": "copilot",
+		"lines": [
+			"{\"type\":\"session.usage_record\",\"data\":{\"usage\":{\"inputTokens\":100,\"maxPromptTokens\":1000}}}",
+			"{\"type\":\"session.usage_record\",\"data\":{\"usage\":{\"model\":\"made-1\",\"inputTokens\":120,\"maxPromptTokens\":272000}}}",
+			"{\"type\":\"session.usage_record\",\"data\":{\"usage\":{\"inputTokens\":130,\"maxPromptTokens\":0}}}"
+		]
+	},
+	"expected": {
+		"held": {
+			"tokens": 130,
+			"model": "made-1",
+			"bytes": 292
+		}
+	}
+}

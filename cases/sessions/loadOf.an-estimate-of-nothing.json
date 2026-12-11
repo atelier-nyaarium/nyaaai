@@ -1,0 +1,25 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.loadOf",
+	"name": "an-estimate-of-nothing",
+	"input": {
+		"held": {
+			"bytes": 0
+		},
+		"windows": [
+			{
+				"model": "made-1",
+				"window": 5
+			}
+		]
+	},
+	"expected": {
+		"load": {
+			"tokens": 0,
+			"counted": "estimate",
+			"window": 200000,
+			"windowFrom": "default"
+		}
+	}
+}

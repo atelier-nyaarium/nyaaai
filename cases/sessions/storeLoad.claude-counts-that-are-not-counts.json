@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "claude-counts-that-are-not-counts",
+	"input": {
+		"cli": "claude",
+		"lines": [
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-1\",\"usage\":{\"input_tokens\":1.5,\"cache_creation_input_tokens\":-4,\"cache_read_input_tokens\":\"9\"}}}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-2\",\"usage\":{\"input_tokens\":1e+300,\"cache_read_input_tokens\":null}}}",
+			"{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compactMetadata\":{\"postTokens\":\"many\"}}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-3\",\"usage\":{\"input_tokens\":5,\"cache_creation_input_tokens\":2.5,\"cache_read_input_tokens\":[]}}}",
+			"{",
+			"",
+			"[1]",
+			"\"text\""
+		]
+	},
+	"expected": {
+		"held": {
+			"tokens": 5,
+			"model": "claude-made-3",
+			"bytes": 267
+		}
+	}
+}

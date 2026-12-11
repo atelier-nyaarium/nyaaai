@@ -1,0 +1,29 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.load",
+	"name": "claude",
+	"input": {
+		"tree": [
+			{
+				"path": ".claude/projects/-work/ld.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/work\",\"message\":{\"role\":\"user\",\"content\":\"Go on.\"}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-1\",\"usage\":{\"input_tokens\":2,\"cache_read_input_tokens\":4000}}}\n"
+			}
+		],
+		"cli": "claude",
+		"id": "ld",
+		"windows": []
+	},
+	"expected": {
+		"load": {
+			"ok": true,
+			"cli": "claude",
+			"id": "ld",
+			"tokens": 4002,
+			"counted": "cli",
+			"window": 200000,
+			"windowFrom": "table",
+			"model": "claude-made-1"
+		}
+	}
+}

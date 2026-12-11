@@ -101,6 +101,43 @@ export type MoveCommand = z.infer<typeof MoveCommand>;
 export const MoveOutcome = z.union([SessionWritten, SessionRefused]);
 export type MoveOutcome = z.infer<typeof MoveOutcome>;
 
+/** What a store's own record says of a session's load. */
+export const StoreLoad = z.object({
+	/** The last request's input, as the CLI counted it. */
+	tokens: z.int().min(0).exactOptional(),
+	model: z.string().exactOptional(),
+	/** The CLI's own, for that model. */
+	window: z.int().min(1).exactOptional(),
+	/** Of the record since the last compaction. */
+	bytes: z.int().min(0),
+});
+export type StoreLoad = z.infer<typeof StoreLoad>;
+
+/** `estimate` is bytes over 4. */
+export const LoadCount = z.enum(["cli", "estimate"]);
+export type LoadCount = z.infer<typeof LoadCount>;
+
+/** Whose a window is, in the order looked. */
+export const LoadWindow = z.enum(["host", "cli", "table", "default"]);
+export type LoadWindow = z.infer<typeof LoadWindow>;
+
+/** A host's window for one model, by the id its CLI records. */
+export const ModelWindow = z.object({ model: z.string(), window: z.int().min(1) });
+export type ModelWindow = z.infer<typeof ModelWindow>;
+
+/** What a session's last request put in its model's window. */
+export const Load = z.object({
+	tokens: z.int().min(0),
+	counted: LoadCount,
+	window: z.int().min(1),
+	windowFrom: LoadWindow,
+	model: z.string().exactOptional(),
+});
+export type Load = z.infer<typeof Load>;
+
+export const SessionLoad = z.object({ ok: z.literal(true), cli: CliName, id: z.string(), ...Load.shape });
+export type SessionLoad = z.infer<typeof SessionLoad>;
+
 export const sessionsSet = shapeSet("sessions", {
 	CliName,
 	InstalledCli,
@@ -113,4 +150,10 @@ export const sessionsSet = shapeSet("sessions", {
 	SessionRefused,
 	MoveCommand,
 	MoveOutcome,
+	StoreLoad,
+	LoadCount,
+	LoadWindow,
+	ModelWindow,
+	Load,
+	SessionLoad,
 });

@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.load",
+	"name": "copilot",
+	"input": {
+		"tree": [
+			{
+				"path": ".copilot/session-state/ld/workspace.yaml",
+				"text": "id: ld\ncwd: /work\n"
+			},
+			{
+				"path": ".copilot/session-state/ld/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"session.usage_record\",\"data\":{\"usage\":{\"model\":\"made-1\",\"inputTokens\":120,\"maxPromptTokens\":272000}}}\n"
+			}
+		],
+		"cli": "copilot",
+		"id": "ld",
+		"windows": [
+			{
+				"model": "made-1",
+				"window": 150
+			}
+		]
+	},
+	"expected": {
+		"load": {
+			"ok": true,
+			"cli": "copilot",
+			"id": "ld",
+			"tokens": 120,
+			"counted": "cli",
+			"window": 150,
+			"windowFrom": "host",
+			"model": "made-1"
+		}
+	}
+}

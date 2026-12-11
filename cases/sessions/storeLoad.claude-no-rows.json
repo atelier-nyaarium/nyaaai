@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "claude-no-rows",
+	"input": {
+		"cli": "claude",
+		"lines": []
+	},
+	"expected": {
+		"held": {
+			"bytes": 0
+		}
+	}
+}

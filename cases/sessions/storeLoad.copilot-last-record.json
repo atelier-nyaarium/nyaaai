@@ -1,0 +1,25 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "copilot-last-record",
+	"input": {
+		"cli": "copilot",
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{\"selectedModel\":\"made-1\"}}",
+			"{\"type\":\"session.usage_record\",\"data\":{\"usage\":{\"model\":\"made-1\",\"inputTokens\":100,\"cacheReadTokens\":0,\"cacheWriteTokens\":97,\"maxPromptTokens\":272000}}}",
+			"{\"type\":\"assistant.message\",\"data\":{\"model\":\"made-1\"}}",
+			"{\"type\":\"session.usage_record\",\"data\":{\"usage\":{\"model\":\"made-2\",\"inputTokens\":150,\"cacheReadTokens\":100,\"cacheWriteTokens\":47}}}",
+			"{\"type\":\"session.usage_record\",\"data\":{\"usage\":{\"model\":\"made-3\",\"inputTokens\":0,\"maxPromptTokens\":9}}}",
+			"{\"type\":\"session.usage_record\"}",
+			"{\"type\":\"session.usage_checkpoint\",\"data\":{\"usage\":{\"inputTokens\":999}}}"
+		]
+	},
+	"expected": {
+		"held": {
+			"tokens": 150,
+			"model": "made-2",
+			"bytes": 606
+		}
+	}
+}

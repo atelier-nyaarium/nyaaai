@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.loadOf",
+	"name": "the-default",
+	"input": {
+		"held": {
+			"tokens": 150,
+			"model": "made/up-1",
+			"bytes": 0
+		},
+		"windows": []
+	},
+	"expected": {
+		"load": {
+			"tokens": 150,
+			"counted": "cli",
+			"window": 200000,
+			"windowFrom": "default",
+			"model": "made/up-1"
+		}
+	}
+}

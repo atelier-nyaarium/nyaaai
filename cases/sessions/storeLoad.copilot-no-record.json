@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "copilot-no-record",
+	"input": {
+		"cli": "copilot",
+		"lines": [
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"Go on.\"}}"
+		]
+	},
+	"expected": {
+		"held": {
+			"bytes": 52
+		}
+	}
+}

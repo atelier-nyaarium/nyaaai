@@ -3281,6 +3281,115 @@
 			],
 			"additionalProperties": false
 		},
+		"SessionsStoreLoadInput": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"$ref": "sessions.output.json#/$defs/CliName"
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"text": {
+					"type": "string"
+				},
+				"models": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"cli"
+			],
+			"additionalProperties": false
+		},
+		"SessionsStoreLoadResult": {
+			"type": "object",
+			"properties": {
+				"held": {
+					"$ref": "sessions.output.json#/$defs/StoreLoad"
+				}
+			},
+			"required": [
+				"held"
+			],
+			"additionalProperties": false
+		},
+		"SessionsLoadOfInput": {
+			"type": "object",
+			"properties": {
+				"held": {
+					"$ref": "sessions.output.json#/$defs/StoreLoad"
+				},
+				"windows": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.output.json#/$defs/ModelWindow"
+					}
+				}
+			},
+			"required": [
+				"held",
+				"windows"
+			],
+			"additionalProperties": false
+		},
+		"SessionsLoadOfResult": {
+			"type": "object",
+			"properties": {
+				"load": {
+					"$ref": "sessions.output.json#/$defs/Load"
+				}
+			},
+			"required": [
+				"load"
+			],
+			"additionalProperties": false
+		},
+		"SessionsLoadInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.output.json#/$defs/TreeEntry"
+					}
+				},
+				"cli": {
+					"$ref": "sessions.output.json#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"windows": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.output.json#/$defs/ModelWindow"
+					}
+				}
+			},
+			"required": [
+				"tree",
+				"cli",
+				"id",
+				"windows"
+			],
+			"additionalProperties": false
+		},
+		"SessionsLoadResult": {
+			"type": "object",
+			"properties": {
+				"load": {
+					"$ref": "sessions.output.json#/$defs/SessionLoad"
+				},
+				"refused": {
+					"$ref": "sessions.output.json#/$defs/SessionRefused"
+				}
+			},
+			"additionalProperties": false
+		},
 		"SessionsOpenInput": {
 			"type": "object",
 			"properties": {

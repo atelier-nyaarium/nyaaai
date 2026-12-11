@@ -6,8 +6,8 @@ use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::order::compare_text;
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::shapes::sessions::{
-    CliName, InstalledCli, SessionInfo, SessionMessage, SessionRead, SessionRefusal,
-    SessionRefused, SessionWritten,
+    CliName, InstalledCli, ModelWindow, SessionInfo, SessionLoad, SessionMessage, SessionRead,
+    SessionRefusal, SessionRefused, SessionWritten,
 };
 use nyaaai_process::threads::on_thread;
 
@@ -21,6 +21,7 @@ use crate::cli_sessions::{
 };
 use crate::copilot::sessions::CopilotSessions;
 use crate::opencode::sessions::OpenCodeSessions;
+use crate::session_load::load_of;
 
 #[derive(Clone, Default)]
 pub struct SessionOptions {
@@ -35,6 +36,8 @@ pub struct SessionOptions {
     pub timeout_ms: Option<u64>,
     /// Scrubbed from what is read.
     pub secrets: Vec<String>,
+    /// The host's windows, ahead of a CLI's own.
+    pub windows: Vec<ModelWindow>,
 }
 
 #[derive(Debug, Clone)]
@@ -348,6 +351,29 @@ pub async fn session_messages(
         claude_messages(&id, context)
     };
     answered(options, said).await
+}
+
+/// What a session's last request put in its model's window. An estimate where its CLI recorded no count.
+pub async fn session_load(
+    cli: CliName,
+    id: String,
+    options: SessionOptions,
+) -> SessionAnswer<SessionLoad> {
+    let windows = options.windows.clone();
+    answered(options, move |context| {
+        let held = cli_sessions(cli).load(&id, context)?;
+        let load = load_of(&held, &windows);
+        Ok(SessionLoad {
+            cli,
+            id: id.clone(),
+            tokens: load.tokens,
+            counted: load.counted,
+            window: load.window,
+            window_from: load.window_from,
+            model: load.model,
+        })
+    })
+    .await
 }
 
 /// Claude Code only. The caller stops the session between turns first; its file stays.

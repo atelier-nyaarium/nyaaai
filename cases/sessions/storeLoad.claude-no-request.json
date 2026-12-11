@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "claude-no-request",
+	"input": {
+		"cli": "claude",
+		"lines": [
+			"{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Go on.\"}}",
+			"café 😀"
+		]
+	},
+	"expected": {
+		"held": {
+			"bytes": 72
+		}
+	}
+}

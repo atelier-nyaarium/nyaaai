@@ -5,4 +5,5 @@ pub mod copilot;
 pub mod handoff_reader;
 pub mod opencode;
 pub mod prompts;
+pub mod session_load;
 pub mod sessions;

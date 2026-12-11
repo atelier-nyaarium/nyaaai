@@ -7,7 +7,7 @@ use nyaaai_contract::id::RandomIds;
 use nyaaai_contract::json::{Value, parse_json, quote_json};
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::shapes::sessions::{
-    CliName, Command, SessionInfo, SessionRead, SessionRefusal,
+    CliName, Command, SessionInfo, SessionRead, SessionRefusal, StoreLoad,
 };
 use nyaaai_contract::text::{has_control, trim_text};
 use nyaaai_contract::time::SystemClock;
@@ -18,10 +18,11 @@ use crate::claude::session_row::is_file_name;
 use crate::cli_run::{replace_file, unless_cancelled};
 use crate::cli_sessions::{
     CliSessions, Failure, MoveTarget, OpenTarget, Run, SessionAt, SessionContext, WriteTarget,
-    file_time, named_file, names_in, printed_by, read_as, refusal, resumed, seen_lines,
+    file_time, held_lines, named_file, names_in, printed_by, read_as, refusal, resumed, seen_lines,
     unknown_session,
 };
 use crate::handoff_reader::{HandoffOptions, text_at};
+use crate::session_load::{NO_LOAD, copilot_row_load};
 
 /// A whole session was moved on these by hand.
 const COPILOT_MOVE_VERSIONS: &[&str] = &["1.0.117"];
@@ -264,5 +265,14 @@ impl CliSessions for CopilotSessions {
             context.cancel.as_ref(),
         )?;
         Ok(())
+    }
+
+    fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure> {
+        let file = file_of(id, context)?;
+        let mut held = NO_LOAD;
+        for line in held_lines(&file, context)? {
+            held = copilot_row_load(held, &line?);
+        }
+        Ok(held)
     }
 }

@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.loadOf",
+	"name": "the-table-by-prefix",
+	"input": {
+		"held": {
+			"tokens": 150,
+			"model": "claude-made-1",
+			"bytes": 0
+		},
+		"windows": []
+	},
+	"expected": {
+		"load": {
+			"tokens": 150,
+			"counted": "cli",
+			"window": 200000,
+			"windowFrom": "table",
+			"model": "claude-made-1"
+		}
+	}
+}

@@ -22,6 +22,7 @@ import {
 	unknownSession,
 } from "../cliSessions";
 import { rowOf, textAt } from "../handoffReader";
+import { copilotRowLoad, NO_LOAD } from "../sessionLoad";
 import { handoffOfCopilot } from "./handoff";
 import { COPILOT_SEED_VERSIONS, copilotSeed } from "./seed";
 
@@ -142,5 +143,10 @@ export const copilotSessions: CliSessions = {
 		const file = workspaceOf(id, context);
 		const text = await readFile(file, "utf8").catch(() => "");
 		await replaceFile(file, yamlWith(text, "cwd", folder), context.signal);
+	},
+	async load(id, context) {
+		let held = NO_LOAD;
+		for await (const line of seenLines(await fileOf(id, context), context)) held = copilotRowLoad(held, line);
+		return held;
 	},
 };

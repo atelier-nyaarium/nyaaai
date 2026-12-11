@@ -4,12 +4,16 @@ use std::fs::File;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
-use nyaaai_contract::shapes::sessions::SessionInfo;
+use nyaaai_contract::json::parse_json;
+use nyaaai_contract::shapes::sessions::{CliName, SessionInfo};
 use nyaaai_operator::cli_run::Env;
 use nyaaai_operator::cli_sessions::{Failure, MoveTarget, OpenTarget, SessionContext};
+use nyaaai_operator::session_load::{
+    NO_LOAD, claude_row_load, copilot_row_load, load_of as estimate_of, open_code_load,
+};
 use nyaaai_operator::sessions::{
     SessionAt, SessionOptions, SessionSource, SessionsWhere, cli_sessions, list_sessions,
-    read_session, session_messages,
+    read_session, session_load, session_messages,
 };
 use nyaaai_testkit::cases::{CaseContext, Outcome, block_on, failed};
 use nyaaai_testkit::tree::{dumped, plant};
@@ -120,6 +124,51 @@ pub fn move_(input: SessionsMoveInput, context: &CaseContext) -> Outcome<Session
         tree: dumped(Path::new(&home), "").map_err(failed)?,
         sessions: found,
         refused,
+    })
+}
+
+/// A store's record as the load reader takes it: rows for Claude Code and Copilot, an export and a model list for OpenCode.
+pub fn store_load(input: SessionsStoreLoadInput) -> Outcome<SessionsStoreLoadResult> {
+    let lines = input.lines.unwrap_or_default();
+    let text = input.text.unwrap_or_default();
+    let models = parse_json(&input.models.unwrap_or_else(|| "null".to_owned()));
+    let held = if input.cli == CliName::Opencode {
+        open_code_load(&text, models.as_ref())
+    } else if input.cli == CliName::Claude {
+        lines
+            .iter()
+            .fold(NO_LOAD, |held, line| claude_row_load(held, line))
+    } else {
+        lines
+            .iter()
+            .fold(NO_LOAD, |held, line| copilot_row_load(held, line))
+    };
+    Ok(SessionsStoreLoadResult { held })
+}
+
+pub fn load_of(input: SessionsLoadOfInput) -> Outcome<SessionsLoadOfResult> {
+    Ok(SessionsLoadOfResult {
+        load: estimate_of(&input.held, &input.windows),
+    })
+}
+
+/// A session's load from the stores of a tree.
+pub fn load(input: SessionsLoadInput, context: &CaseContext) -> Outcome<SessionsLoadResult> {
+    let (_, options) = home_of(context, &input.tree, false)?;
+    let options = SessionOptions {
+        windows: input.windows,
+        ..options
+    };
+    let made = block_on(session_load(input.cli, input.id, options))?;
+    Ok(match made {
+        Ok(load) => SessionsLoadResult {
+            load: Some(load),
+            refused: None,
+        },
+        Err(refused) => SessionsLoadResult {
+            load: None,
+            refused: Some(*refused),
+        },
     })
 }
 

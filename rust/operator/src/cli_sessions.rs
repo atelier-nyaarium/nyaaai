@@ -12,6 +12,7 @@ use nyaaai_contract::shapes::handoff::{Handoff, HandoffMade, HandoffRefusal, Han
 use nyaaai_contract::shapes::session_cut::CutRefused;
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, InstalledCli, SessionInfo, SessionRead, SessionRefusal, SessionRefused,
+    StoreLoad,
 };
 
 use crate::claude::cli_version::version_in;
@@ -102,6 +103,8 @@ pub trait CliSessions: Sync {
     fn moved_versions(&self) -> &'static [&'static str];
     /// Moves a closed session to another folder, whole and under its id. The folder exists.
     fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure>;
+    /// What its own record says of a session's load.
+    fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure>;
 }
 
 /// Both that resume find a session from its folder.

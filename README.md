@@ -96,6 +96,15 @@ const moved = await moveSession("claude", "<session id>", "/path/to/folder");
 if (!moved.ok) console.error(moved.reason, moved.detail);
 ```
 
+Ask how full one is. The count is the CLI's own where it records one:
+
+```ts
+import { sessionLoad } from "@nyaaai/operator/sessions";
+
+const load = await sessionLoad("copilot", "<session id>");
+if (load.ok) console.log(`${load.tokens} of ${load.window}`);
+```
+
 Compact a Claude Code session above a message. Stop the session between turns first. The compacted session is a new one; the old file stays:
 
 ```ts

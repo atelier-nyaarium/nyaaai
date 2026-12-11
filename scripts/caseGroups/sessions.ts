@@ -1,15 +1,28 @@
 import { utimesSync } from "node:fs";
+import { parseJson } from "@nyaaai/contract/json";
 import { z } from "@nyaaai/contract/shape";
 import {
 	CliName,
 	Command,
+	Load,
+	ModelWindow,
 	SessionInfo,
+	SessionLoad,
 	SessionMessage,
 	SessionRead,
 	SessionRefused,
+	StoreLoad,
 } from "@nyaaai/contract/shapes/sessions";
 import { Refusal } from "@nyaaai/operator/cliSessions";
-import { CLIS, listSessions, readSession, type SessionOptions, sessionMessages } from "@nyaaai/operator/sessions";
+import { claudeRowLoad, copilotRowLoad, loadOf, NO_LOAD, openCodeLoad } from "@nyaaai/operator/sessionLoad";
+import {
+	CLIS,
+	listSessions,
+	readSession,
+	type SessionOptions,
+	sessionLoad,
+	sessionMessages,
+} from "@nyaaai/operator/sessions";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { dumped, plant, TreeEntry } from "@nyaaai/testkit/tree";
 import { sessionCases } from "../caseSources/sessions";
@@ -92,6 +105,38 @@ export const sessions = caseGroup("sessions", {
 					sessions: found.sort((a, b) => (a.id < b.id ? -1 : 1)),
 					...(refused === undefined ? {} : { refused }),
 				};
+			},
+			{ context: true },
+		),
+		/** A store's record as the load reader takes it: rows for Claude Code and Copilot, an export and a model list for OpenCode. */
+		storeLoad: kind(
+			z.object({
+				cli: CliName,
+				lines: z.array(z.string()).exactOptional(),
+				text: z.string().exactOptional(),
+				/** JSON. */
+				models: z.string().exactOptional(),
+			}),
+			z.object({ held: StoreLoad }),
+			({ cli, lines = [], text = "", models = "null" }) => ({
+				held:
+					cli === "opencode"
+						? openCodeLoad(text, parseJson(models))
+						: lines.reduce(cli === "claude" ? claudeRowLoad : copilotRowLoad, NO_LOAD),
+			}),
+		),
+		loadOf: kind(
+			z.object({ held: StoreLoad, windows: z.array(ModelWindow) }),
+			z.object({ load: Load }),
+			({ held, windows }) => ({ load: loadOf(held, windows) }),
+		),
+		/** A session's load from the stores of a tree. */
+		load: kind(
+			z.object({ tree: z.array(TreeEntry), cli: CliName, id: z.string(), windows: z.array(ModelWindow) }),
+			z.object({ load: SessionLoad.exactOptional(), refused: SessionRefused.exactOptional() }),
+			async ({ tree, cli, id, windows }, context) => {
+				const made = await sessionLoad(cli, id, { ...homeOf(context.tmp(), tree), windows });
+				return made.ok ? { load: made } : { refused: made };
 			},
 			{ context: true },
 		),

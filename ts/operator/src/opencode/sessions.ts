@@ -18,6 +18,7 @@ import {
 	unknownSession,
 } from "../cliSessions";
 import { rowOf, rowsOf, textAt } from "../handoffReader";
+import { openCodeLoad } from "../sessionLoad";
 import { handoffOfOpenCode } from "./handoff";
 import { OPENCODE_SEED_VERSIONS, type OpenCodeModel, openCodeSeed } from "./seed";
 
@@ -147,5 +148,14 @@ export const openCodeSessions: CliSessions = {
 		if (back !== undefined) throw new Refusal("failed", `OpenCode did not take session ${id} in ${folder}.`);
 		const kept = await keptText(`${id}.json`, text, context);
 		throw new Refusal("failed", `OpenCode did not take session ${id} back. Its export is kept in ${kept}.`);
+	},
+	async load(id, context) {
+		const text = await exported(id, context);
+		const program = await programOf(openCodeSessions, context);
+		// A window is its service's to give; the count stands without one.
+		const models =
+			program === undefined ? undefined : await asked(program, "/api/model", context).catch(() => undefined);
+		context.signal?.throwIfAborted();
+		return openCodeLoad(text, models);
 	},
 };

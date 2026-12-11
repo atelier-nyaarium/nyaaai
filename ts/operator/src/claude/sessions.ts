@@ -22,6 +22,7 @@ import {
 	unknownSession,
 } from "../cliSessions";
 import { rowOf, textAt } from "../handoffReader";
+import { claudeRowLoad, NO_LOAD } from "../sessionLoad";
 import { runCompact } from "./compactRun";
 import { handoffOfClaude, personText } from "./handoff";
 import { CLAUDE_SEED_VERSIONS, claudeSeed, claudeSessionPlace } from "./seed";
@@ -214,6 +215,11 @@ export const claudeSessions: CliSessions = {
 		if (to === from) return;
 		if (carried) await rename(beside, besideTo);
 		await rm(from);
+	},
+	async load(id, context) {
+		let held = NO_LOAD;
+		for await (const line of seenLines(await fileOf(id, context), context)) held = claudeRowLoad(held, line);
+		return held;
 	},
 };
 

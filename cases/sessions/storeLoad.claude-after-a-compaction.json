@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "claude-after-a-compaction",
+	"input": {
+		"cli": "claude",
+		"lines": [
+			"{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Go on.\"}}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-1\",\"usage\":{\"input_tokens\":150000}}}",
+			"{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compactMetadata\":{\"trigger\":\"auto\",\"preTokens\":150000,\"postTokens\":4000}}",
+			"{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"What came before.\"}}"
+		]
+	},
+	"expected": {
+		"held": {
+			"tokens": 4000,
+			"model": "claude-made-1",
+			"bytes": 217
+		}
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.loadOf",
+	"name": "the-host-over-the-table",
+	"input": {
+		"held": {
+			"tokens": 150,
+			"model": "claude-made-1",
+			"bytes": 0
+		},
+		"windows": [
+			{
+				"model": "claude-made-1",
+				"window": 1000000
+			}
+		]
+	},
+	"expected": {
+		"load": {
+			"tokens": 150,
+			"counted": "cli",
+			"window": 1000000,
+			"windowFrom": "host",
+			"model": "claude-made-1"
+		}
+	}
+}

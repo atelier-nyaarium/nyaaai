@@ -3114,6 +3114,109 @@
 				"sessions"
 			]
 		},
+		"SessionsStoreLoadInput": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"$ref": "sessions.input.json#/$defs/CliName"
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"text": {
+					"type": "string"
+				},
+				"models": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"cli"
+			]
+		},
+		"SessionsStoreLoadResult": {
+			"type": "object",
+			"properties": {
+				"held": {
+					"$ref": "sessions.input.json#/$defs/StoreLoad"
+				}
+			},
+			"required": [
+				"held"
+			]
+		},
+		"SessionsLoadOfInput": {
+			"type": "object",
+			"properties": {
+				"held": {
+					"$ref": "sessions.input.json#/$defs/StoreLoad"
+				},
+				"windows": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.input.json#/$defs/ModelWindow"
+					}
+				}
+			},
+			"required": [
+				"held",
+				"windows"
+			]
+		},
+		"SessionsLoadOfResult": {
+			"type": "object",
+			"properties": {
+				"load": {
+					"$ref": "sessions.input.json#/$defs/Load"
+				}
+			},
+			"required": [
+				"load"
+			]
+		},
+		"SessionsLoadInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"cli": {
+					"$ref": "sessions.input.json#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"windows": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.input.json#/$defs/ModelWindow"
+					}
+				}
+			},
+			"required": [
+				"tree",
+				"cli",
+				"id",
+				"windows"
+			]
+		},
+		"SessionsLoadResult": {
+			"type": "object",
+			"properties": {
+				"load": {
+					"$ref": "sessions.input.json#/$defs/SessionLoad"
+				},
+				"refused": {
+					"$ref": "sessions.input.json#/$defs/SessionRefused"
+				}
+			}
+		},
 		"SessionsOpenInput": {
 			"type": "object",
 			"properties": {

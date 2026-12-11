@@ -23,6 +23,7 @@
 		"./opencode/seed": "./src/opencode/seed.ts",
 		"./opencode/sessions": "./src/opencode/sessions.ts",
 		"./prompts": "./src/prompts.ts",
+		"./sessionLoad": "./src/sessionLoad.ts",
 		"./sessions": "./src/sessions.ts"
 	},
 	"dependencies": {

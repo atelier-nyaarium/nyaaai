@@ -7,7 +7,9 @@ import type { Handoff } from "@nyaaai/contract/shapes/handoff";
 import type {
 	CliName,
 	InstalledCli,
+	ModelWindow,
 	SessionInfo,
+	SessionLoad,
 	SessionMessage,
 	SessionRead,
 	SessionRefused,
@@ -18,6 +20,7 @@ import type { Env } from "./cliRun";
 import { type CliSessions, installedCli, neededCli, Refusal, type SessionContext } from "./cliSessions";
 import { copilotSessions } from "./copilot/sessions";
 import { openCodeSessions } from "./opencode/sessions";
+import { loadOf } from "./sessionLoad";
 
 export type { CompactTarget } from "./claude/sessions";
 
@@ -36,6 +39,8 @@ export interface SessionOptions {
 	timeoutMs?: number;
 	/** Scrubbed from what is read. */
 	secrets?: readonly string[];
+	/** The host's windows, ahead of a CLI's own. */
+	windows?: readonly ModelWindow[];
 }
 
 /** A file holds what the CLI keeps; OpenCode's is an export. */
@@ -206,6 +211,18 @@ export function sessionMessages(
 	return answered(options, async (context) => {
 		claudeOnly(cli);
 		return { ok: true as const, messages: await claudeMessages(id, context) };
+	});
+}
+
+/** What a session's last request put in its model's window. An estimate where its CLI recorded no count. */
+export function sessionLoad(
+	cli: CliName,
+	id: string,
+	options: SessionOptions = {},
+): Promise<SessionLoad | SessionRefused> {
+	return answered(options, async (context): Promise<SessionLoad> => {
+		const held = await CLIS[cli].load(id, context);
+		return { ok: true, cli, id, ...loadOf(held, options.windows) };
 	});
 }
 

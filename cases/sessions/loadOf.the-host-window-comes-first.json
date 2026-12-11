@@ -1,0 +1,37 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.loadOf",
+	"name": "the-host-window-comes-first",
+	"input": {
+		"held": {
+			"tokens": 150,
+			"model": "made-1",
+			"window": 1000,
+			"bytes": 4000
+		},
+		"windows": [
+			{
+				"model": "made-2",
+				"window": 5
+			},
+			{
+				"model": "made-1",
+				"window": 500
+			},
+			{
+				"model": "made-1",
+				"window": 700
+			}
+		]
+	},
+	"expected": {
+		"load": {
+			"tokens": 150,
+			"counted": "cli",
+			"window": 500,
+			"windowFrom": "host",
+			"model": "made-1"
+		}
+	}
+}

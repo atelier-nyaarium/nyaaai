@@ -421,6 +421,237 @@ impl Shape for MoveOutcome {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoreLoad {
+    pub tokens: Option<u64>,
+    pub model: Option<String>,
+    pub window: Option<u64>,
+    pub bytes: u64,
+}
+
+impl Shape for StoreLoad {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tokens = shape::optional(object, "tokens", at, shape::natural)?;
+        let model = shape::optional(object, "model", at, shape::text)?;
+        let window = shape::optional(object, "window", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let bytes = shape::required(object, "bytes", at, shape::natural)?;
+        Ok(Self {
+            tokens,
+            model,
+            window,
+            bytes,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.tokens {
+            object.insert("tokens", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.model {
+            object.insert("model", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.window {
+            object.insert("window", Value::Number(*held as f64));
+        }
+        object.insert("bytes", Value::Number(self.bytes as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LoadCount {
+    Cli,
+    Estimate,
+}
+
+impl LoadCount {
+    pub const ALL: [Self; 2] = [Self::Cli, Self::Estimate];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Cli => "cli",
+            Self::Estimate => "estimate",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for LoadCount {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LoadWindow {
+    Host,
+    Cli,
+    Table,
+    Default,
+}
+
+impl LoadWindow {
+    pub const ALL: [Self; 4] = [Self::Host, Self::Cli, Self::Table, Self::Default];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Host => "host",
+            Self::Cli => "cli",
+            Self::Table => "table",
+            Self::Default => "default",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for LoadWindow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ModelWindow {
+    pub model: String,
+    pub window: u64,
+}
+
+impl Shape for ModelWindow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let model = shape::required(object, "model", at, shape::text)?;
+        let window = shape::required(object, "window", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { model, window })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("model", Value::from(self.model.as_str()));
+        object.insert("window", Value::Number(self.window as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Load {
+    pub tokens: u64,
+    pub counted: LoadCount,
+    pub window: u64,
+    pub window_from: LoadWindow,
+    pub model: Option<String>,
+}
+
+impl Shape for Load {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tokens = shape::required(object, "tokens", at, shape::natural)?;
+        let counted = shape::required(object, "counted", at, LoadCount::decode_at)?;
+        let window = shape::required(object, "window", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let window_from = shape::required(object, "windowFrom", at, LoadWindow::decode_at)?;
+        let model = shape::optional(object, "model", at, shape::text)?;
+        Ok(Self {
+            tokens,
+            counted,
+            window,
+            window_from,
+            model,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("tokens", Value::Number(self.tokens as f64));
+        object.insert("counted", self.counted.encode());
+        object.insert("window", Value::Number(self.window as f64));
+        object.insert("windowFrom", self.window_from.encode());
+        if let Some(held) = &self.model {
+            object.insert("model", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionLoad {
+    pub cli: CliName,
+    pub id: String,
+    pub tokens: u64,
+    pub counted: LoadCount,
+    pub window: u64,
+    pub window_from: LoadWindow,
+    pub model: Option<String>,
+}
+
+impl Shape for SessionLoad {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let cli = shape::required(object, "cli", at, CliName::decode_at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let tokens = shape::required(object, "tokens", at, shape::natural)?;
+        let counted = shape::required(object, "counted", at, LoadCount::decode_at)?;
+        let window = shape::required(object, "window", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let window_from = shape::required(object, "windowFrom", at, LoadWindow::decode_at)?;
+        let model = shape::optional(object, "model", at, shape::text)?;
+        Ok(Self {
+            cli,
+            id,
+            tokens,
+            counted,
+            window,
+            window_from,
+            model,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert("cli", self.cli.encode());
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("tokens", Value::Number(self.tokens as f64));
+        object.insert("counted", self.counted.encode());
+        object.insert("window", Value::Number(self.window as f64));
+        object.insert("windowFrom", self.window_from.encode());
+        if let Some(held) = &self.model {
+            object.insert("model", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
 /// Decodes then encodes a named shape.
 pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
     let at = &mut Path::new();
@@ -436,6 +667,12 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "SessionRefused" => SessionRefused::decode_at(value, at).map(|held| held.encode()),
         "MoveCommand" => MoveCommand::decode_at(value, at).map(|held| held.encode()),
         "MoveOutcome" => MoveOutcome::decode_at(value, at).map(|held| held.encode()),
+        "StoreLoad" => StoreLoad::decode_at(value, at).map(|held| held.encode()),
+        "LoadCount" => LoadCount::decode_at(value, at).map(|held| held.encode()),
+        "LoadWindow" => LoadWindow::decode_at(value, at).map(|held| held.encode()),
+        "ModelWindow" => ModelWindow::decode_at(value, at).map(|held| held.encode()),
+        "Load" => Load::decode_at(value, at).map(|held| held.encode()),
+        "SessionLoad" => SessionLoad::decode_at(value, at).map(|held| held.encode()),
         _ => return None,
     })
 }

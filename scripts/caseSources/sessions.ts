@@ -3,6 +3,7 @@
 import { compactedSession, SyntheticSession } from "@nyaaai/testkit/claudeSession";
 import type { TreeEntry } from "@nyaaai/testkit/tree";
 import type { CaseSource } from "../caseAdapter";
+import { loadCases } from "./sessionLoads";
 
 const fileOf = (lines: string[]): string => lines.map((line) => `${line}\n`).join("");
 
@@ -200,4 +201,5 @@ export const sessionCases: CaseSource[] = [
 		{ kind: "sessions.open", name: `${cli}-model`, input: { cli, id: "s1", folder: "/work", model: "made/up-1" } },
 	]),
 	...moveCases,
+	...loadCases,
 ];

@@ -6,7 +6,7 @@ use nyaaai_contract::id::RandomIds;
 use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::shapes::sessions::{
-    CliName, Command, SessionInfo, SessionRead, SessionRefusal,
+    CliName, Command, SessionInfo, SessionRead, SessionRefusal, StoreLoad,
 };
 use nyaaai_contract::text::encode_path_segment;
 use nyaaai_contract::time::SystemClock;
@@ -20,6 +20,7 @@ use crate::cli_sessions::{
     unknown_session,
 };
 use crate::handoff_reader::{HandoffOptions, text_at};
+use crate::session_load::open_code_load;
 
 /// A whole session was moved on these by hand.
 const OPENCODE_MOVE_VERSIONS: &[&str] = &["2.4.3"];
@@ -301,5 +302,17 @@ impl CliSessions for OpenCodeSessions {
             SessionRefusal::Failed,
             format!("OpenCode did not take session {id} back. Its export is kept in {kept}."),
         ))
+    }
+
+    fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure> {
+        let text = exported(id, context)?;
+        let program = program_of(&OpenCodeSessions, context);
+        // A window is its service's to give; the count stands without one.
+        let models = match program {
+            None => None,
+            Some(program) => asked(&program, "/api/model", context).ok().flatten(),
+        };
+        unless_cancelled(context.cancel.as_ref())?;
+        Ok(open_code_load(&text, models.as_ref()))
     }
 }

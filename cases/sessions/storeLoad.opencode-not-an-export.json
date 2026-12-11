@@ -1,0 +1,16 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "opencode-not-an-export",
+	"input": {
+		"cli": "opencode",
+		"text": "café",
+		"models": "[{\"providerID\":\"other\",\"id\":\"up-1\",\"limit\":{\"context\":5,\"output\":1}},{\"providerID\":\"made\",\"id\":\"up-1\",\"limit\":{\"context\":1000,\"output\":50}},{\"providerID\":\"made\",\"id\":\"up-2\",\"limit\":{\"context\":1050,\"input\":922,\"output\":128}},{\"providerID\":\"made\",\"id\":\"up-3\"}]"
+	},
+	"expected": {
+		"held": {
+			"bytes": 5
+		}
+	}
+}

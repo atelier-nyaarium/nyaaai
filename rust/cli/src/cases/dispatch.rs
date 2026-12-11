@@ -281,6 +281,19 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             root,
             super::sessions::move_,
         ),
+        "sessions.storeLoad" => run::<
+            shapes::SessionsStoreLoadInput,
+            shapes::SessionsStoreLoadResult,
+        >(input, super::sessions::store_load),
+        "sessions.loadOf" => run::<shapes::SessionsLoadOfInput, shapes::SessionsLoadOfResult>(
+            input,
+            super::sessions::load_of,
+        ),
+        "sessions.load" => run_with::<shapes::SessionsLoadInput, shapes::SessionsLoadResult>(
+            input,
+            root,
+            super::sessions::load,
+        ),
         "sessions.open" => run::<shapes::SessionsOpenInput, shapes::SessionsOpenResult>(
             input,
             super::sessions::open,

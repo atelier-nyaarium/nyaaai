@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "claude-last-request",
+	"input": {
+		"cli": "claude",
+		"lines": [
+			"{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Go on.\"}}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-1\",\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":0}}}",
+			"{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Go on.\"}}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-2\",\"usage\":{\"input_tokens\":3,\"cache_creation_input_tokens\":7,\"cache_read_input_tokens\":90}}}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-made-3\",\"usage\":{\"input_tokens\":900}},\"isSidechain\":true}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"<synthetic>\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}}}",
+			"{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\"}}",
+			"{\"type\":\"assistant\"}"
+		]
+	},
+	"expected": {
+		"held": {
+			"tokens": 100,
+			"model": "claude-made-2",
+			"bytes": 767
+		}
+	}
+}
