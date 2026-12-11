@@ -453,8 +453,8 @@ impl Jobs {
         }
     }
 
-    /// Blocks while the journal records it. `admitted` runs just before the job is listed.
-    /// A `dispose` may still refuse the job after it.
+    /// Blocks while the journal records it. `admitted` runs once the job is listed, before its
+    /// end can be told.
     pub fn start(&self, spec: JobStart, admitted: impl FnOnce(&Job)) -> Result<Job, JobRefused> {
         let mut starting = Starting::take(&self.inner)?;
         let job = self.launched(spec, &mut starting, admitted)?;
@@ -539,8 +539,8 @@ impl Jobs {
         if let Some(journal) = journal {
             journal.bind(&job.marker, pid);
         }
-        admitted(&job);
         starting.admit()?;
+        admitted(&job);
         let waiter = Arc::clone(inner);
         // Without it nothing would record the end.
         start(move || waiter.settle(&held)).map_err(|_| JobRefused::LaunchFailed(String::new()))?;

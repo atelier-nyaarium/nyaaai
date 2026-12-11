@@ -395,24 +395,25 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		seconds === 0 ? 0 : Math.max(seconds, caps.minRemindersSeconds);
 
 	/**
-	 * Runs `work` from the job's cursor and moves the cursor to its `next`. A `counted` call gives
-	 * its count back in the same step, so an end it shows is its own.
+	 * Runs `work` from the job's cursor and moves the cursor to its `next`. A counted call gives
+	 * its count back through `answer` once `work` returns, in the same step, so an end it shows is
+	 * its own.
 	 */
 	const windowed = <T>(
 		id: string,
-		counted: boolean,
+		answer: () => boolean,
 		work: (cursor: number, job: Job, output: JobOutput) => { next: number; out: T },
 	): T | undefined => {
 		const rec = recordOf(id);
 		if (rec === undefined) return undefined;
-		if (counted) {
-			rec.waiting -= 1;
-			rec.heldEnd = false;
-		}
 		const job = jobs.get(id);
 		const output = jobs.output(id);
 		if (job === undefined || output === undefined) return undefined;
 		const { next, out } = work(rec.cursor, job, output);
+		if (answer()) {
+			rec.waiting -= 1;
+			rec.heldEnd = false;
+		}
 		rec.cursor = Math.max(rec.cursor, next);
 		return out;
 	};
@@ -634,20 +635,20 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	};
 
 	/** A job's status with the first rows of its unread window that fit. Moves the cursor past them. */
-	const unreadAnswer = (id: string, counted: boolean, drift: Drift, room: number | undefined): Ran => {
-		const value = windowed(id, counted, (cursor, job, output) => {
+	const unreadAnswer = (id: string, answer: () => boolean, drift: Drift, room: number | undefined): Ran => {
+		const value = windowed(id, answer, (cursor, job, output) => {
 			const first = output.droppedLines + 1;
 			const page = cursorRows(output.text, first, Math.max(cursor, first), caps.lines);
 			const status = statusOf(job, scheduler.nowMs(), output);
-			const answer = (rows: readonly Row[]): Json => ({
+			const shown = (rows: readonly Row[]): Json => ({
 				...status,
 				output: plainText(rows),
 				shown: shownSpan(rows, page.start),
 				...(output.droppedLines > 0 ? { dropped: output.droppedLines } : {}),
 				...drift,
 			});
-			const rows = fittedRows(page.rows, true, (kept) => fitsRoom(room, answer(kept)));
-			return { next: nextAfter(job, output, page, rows), out: answer(rows) };
+			const rows = fittedRows(page.rows, true, (kept) => fitsRoom(room, shown(kept)));
+			return { next: nextAfter(job, output, page, rows), out: shown(rows) };
 		});
 		return value === undefined ? unknown(id) : { ok: true as const, value };
 	};
@@ -697,6 +698,9 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 					(job) => {
 						const watch: Watch = { interval, mute: muted, finder: made, timer: undefined };
 						records.set(job.id, fresh(watch, waits ? 1 : 0, false));
+						// Counted by its record from here.
+						if (holdsStart) releaseStart(who.owner);
+						holdsStart = false;
 					},
 				);
 			} catch (error) {
@@ -709,8 +713,6 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				return { ok: false, error: SHELL_REFUSALS.launchFailed() };
 			}
 			const { id } = started.job;
-			// The record is in: a start in flight no longer counts.
-			if (holdsStart) releaseStart(who.owner);
 			const rec = records.get(id);
 			if (rec === undefined) return unknown(id);
 			return claiming(id, rec, waits, async (answer) => {
@@ -720,7 +722,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				// A cancelled command does not run on.
 				if (call.signal.aborted) void jobs.stop(id);
 				call.signal.throwIfAborted();
-				return unreadAnswer(id, answer(), drift, call.room);
+				return unreadAnswer(id, answer, drift, call.room);
 			});
 		}),
 
@@ -763,7 +765,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				if (waits) await waited(id, rec, seconds, call.signal);
 				call.signal.throwIfAborted();
 				if (offset === undefined) {
-					const value = windowed(id, answer(), (cursor, job, output) => render(job, output, cursor));
+					const value = windowed(id, answer, (cursor, job, output) => render(job, output, cursor));
 					return value === undefined ? unknown(id) : { ok: true, value };
 				}
 				// A peek leaves the cursor.
@@ -791,7 +793,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				if (seconds > 0) await waited(id, rec, seconds, call.signal);
 				const drift = await drifted(after, call.signal);
 				call.signal.throwIfAborted();
-				return unreadAnswer(id, answer(), drift, call.room);
+				return unreadAnswer(id, answer, drift, call.room);
 			});
 		}),
 

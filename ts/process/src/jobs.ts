@@ -176,7 +176,7 @@ export class Jobs {
 		};
 	}
 
-	/** `admitted` runs just before the job is listed. */
+	/** `admitted` runs as the job is listed, before its end can be told. */
 	async start(spec: JobStart, admitted?: (job: Job) => void): Promise<{ job: Job } | JobRefused> {
 		if (this.closed) return { refused: "closed" };
 		const { owner, run, conversation, workflow, command, folder } = spec;

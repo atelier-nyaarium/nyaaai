@@ -744,16 +744,30 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         work: impl FnOnce(u64, &Job, &JobOutput) -> (u64, T),
     ) -> Option<T> {
         let rec = self.record_of(id)?;
-        let mut rec = lock(&rec);
-        if counted {
-            rec.waiting = rec.waiting.saturating_sub(1);
-            rec.held_end = false;
+        let (out, armed) = {
+            let mut rec = lock(&rec);
+            if counted {
+                rec.waiting = rec.waiting.saturating_sub(1);
+                rec.held_end = false;
+            }
+            // The job first: its output, read after its end, is whole.
+            let job = self.ports.jobs.get(id)?;
+            let output = self.ports.jobs.output(id)?;
+            // An end shown before `ended` is told is this answer's.
+            let armed = if counted && job.state == JobState::Ended && !rec.ended {
+                rec.ended = true;
+                rec.watch.generation += 1;
+                rec.watch.timer.take()
+            } else {
+                None
+            };
+            let (next, out) = work(rec.cursor, &job, &output);
+            rec.cursor = rec.cursor.max(next);
+            (out, armed)
+        };
+        if let Some(armed) = armed {
+            armed.cancel();
         }
-        // The output first: a state read after it is never older.
-        let output = self.ports.jobs.output(id)?;
-        let job = self.ports.jobs.get(id)?;
-        let (next, out) = work(rec.cursor, &job, &output);
-        rec.cursor = rec.cursor.max(next);
         Some(out)
     }
 
@@ -931,9 +945,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         let Some(output) = self.ports.jobs.output(&job.id) else {
             return;
         };
-        // Read after the output, so never older.
-        let now = self.ports.jobs.get(&job.id);
-        let job = now.as_ref().unwrap_or(job);
         let first = output.dropped_lines + 1;
         let start = rec.cursor.max(first);
         let page = cursor_rows(
@@ -1167,13 +1178,24 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             },
             // The record and this call's wait are in before the job can end.
             |job| {
-                let record = JobRecord::new(
-                    Watch::new(interval, muted, finder),
-                    usize::from(waits),
-                    false,
-                );
-                lock(&self.records).insert(job.id.clone(), Arc::new(Mutex::new(record)));
+                let rec = Arc::clone(lock(&self.records).entry(job.id.clone()).or_insert_with(
+                    || {
+                        Arc::new(Mutex::new(JobRecord::new(
+                            Watch::new(0, None, None),
+                            0,
+                            false,
+                        )))
+                    },
+                ));
+                {
+                    // Another call may have named it first.
+                    let mut rec = lock(&rec);
+                    rec.watch = Watch::new(interval, muted, finder);
+                    rec.waiting += usize::from(waits);
+                }
                 recorded = Some(job.id.clone());
+                // Counted by its record from here.
+                held.take();
             },
         );
         let job = match started {
@@ -1196,8 +1218,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             waits,
             answered: false,
         };
-        // The record is in: a start in flight no longer counts.
-        drop(held);
         self.arm(&id);
         if waits {
             self.waited(&id, Some(seconds), &call.cancel).await;
@@ -1414,12 +1434,15 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         };
         let armed = {
             let mut rec = lock(&rec);
-            rec.ended = true;
-            rec.watch.generation += 1;
-            if rec.waiting > 0 {
-                rec.held_end = true;
-            } else {
-                self.draw(&mut rec, job);
+            // Else an answer already showed it.
+            if !rec.ended {
+                rec.ended = true;
+                rec.watch.generation += 1;
+                if rec.waiting > 0 {
+                    rec.held_end = true;
+                } else {
+                    self.draw(&mut rec, job);
+                }
             }
             rec.watch.timer.take()
         };
