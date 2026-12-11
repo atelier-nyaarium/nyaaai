@@ -137,6 +137,22 @@ const REMINDED = past(1, ["read", path("a"), LONG]).flatMap((event): ThreadEvent
 
 const summed = (text: string, ...restore: number[]): Json => says(JSON.stringify({ summary: text, restore }));
 
+const skill = (name: string, body: string): Json => ({ key: `skill:${name}`, lines: [body], skill: name });
+
+/** Three loaded skills, oldest first, below a pinned item no compaction drops. */
+const skilled = (lines: number) => ({
+	...OPTIONS,
+	pinned: [
+		{ key: "workspace", lines: ["Folder: /home/a"] },
+		skill("debug", `Debug: ${"trace first. ".repeat(lines)}`),
+		skill("prose", `Prose: ${"short lines. ".repeat(lines)}`),
+		skill("tests", `Tests: ${"by behavior. ".repeat(lines)}`),
+	],
+});
+const SKILLED = skilled(4);
+
+const keeps = (text: string, ...skills: string[]): Json => says(JSON.stringify({ summary: text, skills }));
+
 const host = (answers: Json = {}, over: Json = {}): Json => ({
 	answers,
 	states: [],
@@ -291,6 +307,32 @@ export const compactionCases: CaseSource[] = [
 		exchanges: [says("Plain."), says("Plain."), says("Plain."), says("Done.")],
 	}),
 	compacts("run-an-empty-summary-drops-history", { exchanges: [summed(" "), says("Done.")] }),
+	compacts("run-a-compaction-keeps-the-skills-its-summary-names", {
+		options: SKILLED,
+		exchanges: [keeps("## Goal\nShip it.", "tests", "debug"), says("Done."), says("Done again.")],
+		steps: [send("Go on."), send("Again.")],
+	}),
+	compacts("run-a-summary-that-names-every-skill-drops-none", {
+		options: SKILLED,
+		exchanges: [keeps("## Goal\nShip it.", "debug", "prose", "tests", "other"), says("Done.")],
+	}),
+	compacts("run-a-summary-that-names-no-skill-drops-them-all", {
+		options: SKILLED,
+		exchanges: [keeps("## Goal\nShip it."), says("Done.")],
+	}),
+	compacts("run-a-summary-with-no-skills-list-keeps-the-newest-that-fit", {
+		options: skilled(8),
+		exchanges: [
+			says('{"summary":"Read a."}'),
+			says('{"summary":"Read a."}'),
+			says('{"summary":"Read a."}'),
+			says("Done."),
+		],
+	}),
+	compacts("run-an-empty-summary-drops-history-and-no-skill", {
+		options: SKILLED,
+		exchanges: [keeps(" ", "debug"), says("Done.")],
+	}),
 	compacts("run-a-failed-summarizer-ends-the-run-and-drops-nothing", { exchanges: [says("Plain."), refuses] }),
 	compacts("run-a-stop-during-the-summarizers-request", {
 		exchanges: [summed("Short.")],

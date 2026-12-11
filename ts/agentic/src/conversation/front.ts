@@ -70,7 +70,8 @@ export const DEFAULT_CACHE_LIFETIME_MS = LONG_LIFETIME_MS;
 ////////////////////////////////
 //  Functions & Helpers
 
-const pinnedText = (item: PinnedItem): string => item.lines.filter((line) => line !== "").join("\n");
+/** A pinned item as the top holds it. */
+export const pinnedText = (item: PinnedItem): string => item.lines.filter((line) => line !== "").join("\n");
 
 /** Sections, rules, reminder legend, then pinned items. */
 export function systemOf(options: ConversationOptions): string[] {

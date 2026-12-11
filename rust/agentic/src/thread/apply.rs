@@ -336,6 +336,7 @@ fn summary(thread: &mut Thread, event: ThreadEventSummary) -> Applied {
             after: event.after,
             tokens: event.tokens,
             cost: event.cost,
+            dropped: event.dropped,
         }),
     );
     for read in event.restored {

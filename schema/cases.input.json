@@ -5597,6 +5597,286 @@
 				"commands"
 			]
 		},
+		"SourcesSkillsListingInput": {
+			"type": "object",
+			"properties": {
+				"skills": {
+					"type": "array",
+					"items": {
+						"$ref": "sources.input.json#/$defs/HeldSkill"
+					}
+				}
+			},
+			"required": [
+				"skills"
+			]
+		},
+		"SourcesSkillsListingResult": {
+			"type": "object",
+			"properties": {
+				"section": {
+					"$ref": "conversation.input.json#/$defs/PromptSection"
+				},
+				"descriptors": {
+					"type": "array",
+					"items": {
+						"$ref": "tool.input.json#/$defs/ToolDescriptor"
+					}
+				}
+			},
+			"required": [
+				"descriptors"
+			]
+		},
+		"SourcesHeldSkillsInput": {
+			"type": "object",
+			"properties": {
+				"sources": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string",
+								"minLength": 1
+							},
+							"what": {
+								"$ref": "sources.input.json#/$defs/SourceKind"
+							},
+							"files": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"path": {
+											"type": "string"
+										},
+										"text": {
+											"type": "string"
+										},
+										"base64": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"path"
+									]
+								}
+							},
+							"unapproved": {
+								"type": "boolean",
+								"const": true
+							}
+						},
+						"required": [
+							"name",
+							"what",
+							"files"
+						]
+					}
+				}
+			},
+			"required": [
+				"sources"
+			]
+		},
+		"SourcesHeldSkillsResult": {
+			"type": "object",
+			"properties": {
+				"skills": {
+					"type": "array",
+					"items": {
+						"$ref": "sources.input.json#/$defs/HeldSkill"
+					}
+				}
+			},
+			"required": [
+				"skills"
+			]
+		},
+		"SourcesHeldTextInput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							},
+							"base64": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						]
+					}
+				},
+				"file": {
+					"type": "string"
+				},
+				"after": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"files",
+				"file"
+			]
+		},
+		"SourcesHeldTextResult": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			}
+		},
+		"SourcesLoadSkillInput": {
+			"type": "object",
+			"properties": {
+				"skills": {
+					"type": "array",
+					"items": {
+						"$ref": "sources.input.json#/$defs/HeldSkill"
+					}
+				},
+				"texts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"at": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"at",
+							"text"
+						]
+					}
+				},
+				"loaded": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"calls": {
+					"type": "array",
+					"items": {
+						"$ref": "sources.input.json#/$defs/LoadSkillInput"
+					}
+				}
+			},
+			"required": [
+				"skills",
+				"texts",
+				"calls"
+			]
+		},
+		"SourcesLoadSkillResult": {
+			"type": "object",
+			"properties": {
+				"answers": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"value": {
+								"type": "string"
+							},
+							"effect": {
+								"$ref": "thread.input.json#/$defs/CallEffect"
+							},
+							"error": {
+								"$ref": "tool.input.json#/$defs/ToolFailure"
+							}
+						}
+					}
+				},
+				"pinned": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.input.json#/$defs/PinnedItem"
+					}
+				}
+			},
+			"required": [
+				"answers",
+				"pinned"
+			]
+		},
+		"SourcesLoadedSkillsInput": {
+			"type": "object",
+			"properties": {
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"$ref": "sources.input.json#/$defs/HeldSkill"
+					}
+				},
+				"texts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"at": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"at",
+							"text"
+						]
+					}
+				}
+			},
+			"required": [
+				"events"
+			]
+		},
+		"SourcesLoadedSkillsResult": {
+			"type": "object",
+			"properties": {
+				"loaded": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"items": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.input.json#/$defs/PinnedItem"
+					}
+				}
+			},
+			"required": [
+				"loaded",
+				"items"
+			]
+		},
 		"EnvMap": {
 			"type": "object",
 			"propertyNames": {

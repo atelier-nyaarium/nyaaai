@@ -1,0 +1,74 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.heldSkills",
+	"name": "a-plugin-and-a-skill",
+	"input": {
+		"sources": [
+			{
+				"name": "tools",
+				"what": "plugin",
+				"files": [
+					{
+						"path": "skills/debug/SKILL.md",
+						"text": "---\nname: debug\ndescription: How to find a cause.\n---\n\nThe debug skill.\n"
+					},
+					{
+						"path": "skills/debug/notes/more.md",
+						"text": "More."
+					},
+					{
+						"path": "skills/prose/SKILL.md",
+						"text": "---\nname: prose\n---\n\nThe prose skill.\n"
+					},
+					{
+						"path": "README.md",
+						"text": "A plugin."
+					}
+				]
+			},
+			{
+				"name": "notes",
+				"what": "skill",
+				"files": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: notes\ndescription: Keep notes.\n---\n\nThe notes skill.\n"
+					},
+					{
+						"path": "reference.md",
+						"text": "A reference."
+					}
+				]
+			}
+		]
+	},
+	"expected": {
+		"skills": [
+			{
+				"name": "debug",
+				"description": "How to find a cause.",
+				"hash": "9cf5714d453195af7a41db234f6ce7d3d4ff629581e847a811be051565192189",
+				"under": "skills/debug/",
+				"files": [
+					"notes/more.md"
+				]
+			},
+			{
+				"name": "prose",
+				"hash": "9cf5714d453195af7a41db234f6ce7d3d4ff629581e847a811be051565192189",
+				"under": "skills/prose/",
+				"files": []
+			},
+			{
+				"name": "notes",
+				"description": "Keep notes.",
+				"hash": "962809c0ed30cdf326af56d78a6ef30e6d6d24e2d2b241900ef8975bde066d74",
+				"under": "",
+				"files": [
+					"reference.md"
+				]
+			}
+		]
+	}
+}

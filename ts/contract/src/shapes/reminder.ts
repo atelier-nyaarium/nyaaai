@@ -34,6 +34,8 @@ export type StoredReminder = z.infer<typeof StoredReminder>;
 export const PinnedItem = z.object({
 	key: z.string(),
 	lines: z.array(z.string()),
+	/** A loaded skill's name. A compaction may drop such an item. */
+	skill: z.string().exactOptional(),
 });
 export type PinnedItem = z.infer<typeof PinnedItem>;
 

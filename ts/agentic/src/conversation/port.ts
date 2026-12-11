@@ -4,6 +4,7 @@ import type { Ids } from "@nyaaai/contract/id";
 import type { AnswerSpec, ConversationOptions, LiveFrame } from "@nyaaai/contract/shapes/conversation";
 import type { Notice } from "@nyaaai/contract/shapes/health";
 import type { Unresolved } from "@nyaaai/contract/shapes/model";
+import type { PinnedItem } from "@nyaaai/contract/shapes/reminder";
 import type { Thread, TurnEndEntry, TurnOutcome } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import type { Scheduler } from "@nyaaai/contract/time";
@@ -27,6 +28,10 @@ export interface Fronts {
 	reloading(): number | undefined;
 	/** The next request takes the live front. */
 	reload(): void;
+	/** The loaded skills among the current options' pinned items, oldest first. */
+	skills(): readonly PinnedItem[];
+	/** Takes those skills' items out of the current options. */
+	drop(skills: readonly string[]): void;
 }
 
 /** What a run reads and does through its conversation. */

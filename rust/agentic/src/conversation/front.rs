@@ -89,7 +89,8 @@ const LONG_LIFETIME_MS: u64 = 3_600_000;
 /// Longer TTLs avoid early cache rereads.
 pub const DEFAULT_CACHE_LIFETIME_MS: u64 = LONG_LIFETIME_MS;
 
-fn pinned_text(item: &PinnedItem) -> String {
+/// A pinned item as the top holds it.
+pub fn pinned_text(item: &PinnedItem) -> String {
     let lines: Vec<&str> = item
         .lines
         .iter()

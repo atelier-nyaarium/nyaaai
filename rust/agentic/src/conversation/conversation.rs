@@ -25,7 +25,7 @@ use nyaaai_contract::shapes::conversation::{
 use nyaaai_contract::shapes::health::Notice;
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
-use nyaaai_contract::shapes::reminder::Reminder;
+use nyaaai_contract::shapes::reminder::{PinnedItem, Reminder};
 use nyaaai_contract::shapes::thread::{Coverage, RunEnd, Slots, Thread, TurnOutcome};
 use nyaaai_contract::shapes::thread_event::{
     ThreadEvent, ThreadEventClear, ThreadEventMessage, ThreadEventMessageBound,
@@ -951,6 +951,40 @@ impl RunPort {
         self.inner.reloads.fetch_add(1, Ordering::SeqCst);
     }
 
+    /// The loaded skills among the current options' pinned items, oldest first.
+    pub fn skills(&self) -> Vec<PinnedItem> {
+        let options = locked(&self.inner.options);
+        options
+            .pinned
+            .iter()
+            .flatten()
+            .filter(|item| item.skill.is_some())
+            .cloned()
+            .collect()
+    }
+
+    /// Takes those skills' items out of the current options.
+    pub fn drop(&self, skills: &[String]) {
+        let gone: HashSet<&str> = skills.iter().map(String::as_str).collect();
+        let mut live = locked(&self.inner.live);
+        let mut options = locked(&self.inner.options);
+        let mut next = options.as_ref().clone();
+        next.pinned = Some(
+            next.pinned
+                .iter()
+                .flatten()
+                .filter(|item| {
+                    item.skill
+                        .as_deref()
+                        .is_none_or(|skill| !gone.contains(skill))
+                })
+                .cloned()
+                .collect(),
+        );
+        *options = Arc::new(next);
+        *live = None;
+    }
+
     pub fn new_id(&self) -> String {
         self.inner.ids.new_id()
     }
@@ -1560,6 +1594,7 @@ impl Conversation {
                         after: None,
                         tokens: spend.tokens,
                         cost: spend.cost,
+                        dropped: None,
                         restored: Vec::new(),
                         retired: Vec::new(),
                     }));

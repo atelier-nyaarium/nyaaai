@@ -498,6 +498,70 @@ pub fn shell_write_job(wait: &str, max_wait: &str) -> String {
     ["Send text to a job's stdin.\u{a}\u{a}`job`\u{a}The job's id.\u{a}\u{a}`text`\u{a}Text to send. Does not auto-send line feeds. Send `\\n` when needed.\u{a}\u{a}`end`\u{a}Close stdin after sending.\u{a}\u{a}`wait`   Default: ", wait, "   Max: ", max_wait, "\u{a}Seconds to wait for the job to end after sending.\u{a}\u{a}`output` is the lines since the last read."].concat()
 }
 
+/// prompts/agentic/skills-already-loaded-fix.md
+pub const SKILLS_ALREADY_LOADED_FIX: &str = "Follow it as loaded.";
+
+/// prompts/agentic/skills-already-loaded.md
+pub fn skills_already_loaded(name: &str) -> String {
+    ["Skill ", name, " is already loaded."].concat()
+}
+
+/// prompts/agentic/skills-dropped.md
+pub fn skills_dropped(skills: &str) -> String {
+    ["Skills no longer loaded: ", skills, ""].concat()
+}
+
+/// prompts/agentic/skills-listing.md
+pub fn skills_listing(skills: &str) -> String {
+    ["Each skill below contains specialized patterns and instructions for a kind of task. When you encounter a situation where a skill's description applies, load the relevant ones with `load_skill` before moving on.\u{a}\u{a}Example: You realize you are stuck in a bug loop. You need to think critically about how to debug this. You should load the skill called `debug` before writing any more failing code. Then you begin debugging with the knowledge of how to debug properly.\u{a}\u{a}List of skills:\u{a}", skills, ""].concat()
+}
+
+/// prompts/agentic/skills-load-skill.md
+pub const SKILLS_LOAD_SKILL: &str = "# Load Skill\u{a}\u{a}Load a skill from the list of skills. Follow its guidance and instructions from now on.";
+
+/// prompts/agentic/skills-loaded.md
+pub const SKILLS_LOADED: &str =
+    "Skill content as below. Follow this guidance and instructions from now on.";
+
+/// prompts/agentic/skills-no-files-fix.md
+pub const SKILLS_NO_FILES_FIX: &str = "It has no other files.";
+
+/// prompts/agentic/skills-other-files.md
+pub fn skills_other_files(files: &str) -> String {
+    [
+        "Other files: ",
+        files,
+        ". Read one with `load_skill` and `file`.",
+    ]
+    .concat()
+}
+
+/// prompts/agentic/skills-unknown-file-fix.md
+pub fn skills_unknown_file_fix(files: &str) -> String {
+    ["Its other files: ", files, ""].concat()
+}
+
+/// prompts/agentic/skills-unknown-file.md
+pub fn skills_unknown_file(name: &str, file: &str) -> String {
+    ["Skill ", name, " has no file ", file, "."].concat()
+}
+
+/// prompts/agentic/skills-unknown-fix.md
+pub const SKILLS_UNKNOWN_FIX: &str = "Load one from the list of skills.";
+
+/// prompts/agentic/skills-unknown.md
+pub fn skills_unknown(name: &str) -> String {
+    ["Skill ", name, " doesn't exist."].concat()
+}
+
+/// prompts/agentic/skills-unreadable-fix.md
+pub const SKILLS_UNREADABLE_FIX: &str = "Carry on without it, and tell the person.";
+
+/// prompts/agentic/skills-unreadable.md
+pub fn skills_unreadable(name: &str) -> String {
+    ["Skill ", name, " could not be read."].concat()
+}
+
 /// prompts/agentic/summary-input.md
 pub fn summary_input(summary: &str, turns: &str, candidates: &str) -> String {
     [
@@ -514,6 +578,11 @@ pub fn summary_input(summary: &str, turns: &str, candidates: &str) -> String {
 
 /// prompts/agentic/summary-restore.md
 pub const SUMMARY_RESTORE: &str = "In `restore`, name the reads the agent needs to carry on with Next steps, by their number in the restore candidates, most important first. Take the narrowest read that is enough. Include every file named in Next steps or Open problems. Leave out anything the summary already holds in full.";
+
+/// prompts/agentic/summary-skills.md
+pub fn summary_skills(skills: &str) -> String {
+    ["In `skills`, name the loaded skills the agent needs to carry on with Next steps. The rest are unloaded, and the agent can load one again later. Loaded skills: ", skills, ""].concat()
+}
 
 /// prompts/agentic/summary-system.md
 pub fn summary_system(budget: &str) -> String {

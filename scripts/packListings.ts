@@ -2,6 +2,7 @@
 
 import { FILES_DESCRIPTORS } from "@nyaaai/agentic/files/pack";
 import { SHELL_DESCRIPTORS } from "@nyaaai/agentic/shell/pack";
+import { SKILL_DESCRIPTORS } from "@nyaaai/agentic/skills/pack";
 import type { Declared } from "@nyaaai/agentic/tools/tool";
 import { stringifyJson } from "@nyaaai/contract/json";
 import { snake } from "@nyaaai/testkit/rustNames";
@@ -24,6 +25,7 @@ interface Pack {
 const PACKS: readonly Pack[] = [
 	{ name: "files", descriptors: FILES_DESCRIPTORS, file: "rust/agentic/src/files/listings.rs" },
 	{ name: "shell", descriptors: SHELL_DESCRIPTORS, file: "rust/agentic/src/shell/listings.rs" },
+	{ name: "skills", descriptors: SKILL_DESCRIPTORS, file: "rust/agentic/src/skills/listings.rs" },
 ];
 
 ////////////////////////////////

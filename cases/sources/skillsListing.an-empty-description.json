@@ -1,0 +1,52 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skillsListing",
+	"name": "an-empty-description",
+	"input": {
+		"skills": [
+			{
+				"name": "debug",
+				"description": " \n",
+				"hash": "h1",
+				"under": "skills/debug/",
+				"files": []
+			}
+		]
+	},
+	"expected": {
+		"section": {
+			"title": "Skills",
+			"body": "Each skill below contains specialized patterns and instructions for a kind of task. When you encounter a situation where a skill's description applies, load the relevant ones with `load_skill` before moving on.\n\nExample: You realize you are stuck in a bug loop. You need to think critically about how to debug this. You should load the skill called `debug` before writing any more failing code. Then you begin debugging with the knowledge of how to debug properly.\n\nList of skills:\n- `debug`"
+		},
+		"descriptors": [
+			{
+				"name": "load_skill",
+				"description": "# Load Skill\n\nLoad a skill from the list of skills. Follow its guidance and instructions from now on.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The skill to load."
+						},
+						"file": {
+							"type": "string",
+							"minLength": 1,
+							"description": "Optional. One of the skill's other files. Reads that file."
+						}
+					},
+					"required": [
+						"name"
+					]
+				},
+				"source": "skills",
+				"outputSchema": {
+					"type": "string"
+				},
+				"readOnly": true
+			}
+		]
+	}
+}

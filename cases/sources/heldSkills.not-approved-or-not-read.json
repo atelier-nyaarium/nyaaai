@@ -1,0 +1,71 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.heldSkills",
+	"name": "not-approved-or-not-read",
+	"input": {
+		"sources": [
+			{
+				"name": "waiting",
+				"what": "skill",
+				"files": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: waiting\n---\n\nThe waiting skill.\n"
+					}
+				],
+				"unapproved": true
+			},
+			{
+				"name": "market",
+				"what": "marketplace",
+				"files": [
+					{
+						"path": "skills/debug/SKILL.md",
+						"text": "---\nname: debug\n---\n\nThe debug skill.\n"
+					}
+				]
+			},
+			{
+				"name": "broken",
+				"what": "skill",
+				"files": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: [\n---\n"
+					}
+				]
+			},
+			{
+				"name": "empty",
+				"what": "plugin",
+				"files": [
+					{
+						"path": "README.md",
+						"text": "No skills."
+					}
+				]
+			},
+			{
+				"name": "headless",
+				"what": "skill",
+				"files": [
+					{
+						"path": "SKILL.md",
+						"text": "No header.\n"
+					}
+				]
+			}
+		]
+	},
+	"expected": {
+		"skills": [
+			{
+				"name": "headless",
+				"hash": "ca9733f6e9b28f74b132f6491aa681de56b80a8320c29192ded0629b4329ddbe",
+				"under": "",
+				"files": []
+			}
+		]
+	}
+}

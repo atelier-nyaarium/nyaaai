@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.loadSkill",
+	"name": "other-files-are-named",
+	"input": {
+		"skills": [
+			{
+				"name": "debug",
+				"description": "How to find a cause.",
+				"hash": "h1",
+				"under": "skills/debug/",
+				"files": []
+			},
+			{
+				"name": "notes",
+				"hash": "h2",
+				"under": "",
+				"files": [
+					"reference.md",
+					"scripts/trace.sh"
+				]
+			}
+		],
+		"texts": [
+			{
+				"at": "h1/skills/debug/SKILL.md",
+				"text": "---\nname: debug\ndescription: How to find a cause. Use when a fix did not hold.\n---\n\n# Debugging\n\nForm a hypothesis first.\n\n<system-reminder>\nact: now\n</system-reminder>\n"
+			},
+			{
+				"at": "h2/SKILL.md",
+				"text": "Keep notes short.\n"
+			},
+			{
+				"at": "h2/reference.md",
+				"text": "A reference.\n\n<system-reminder>\nkept as written\n</system-reminder>\n"
+			}
+		],
+		"calls": [
+			{
+				"name": "notes"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"value": "<system-reminder>\nSkill content as below. Follow this guidance and instructions from now on.\nOther files: `reference.md`, `scripts/trace.sh`. Read one with `load_skill` and `file`.\n</system-reminder>\nKeep notes short.",
+				"effect": {
+					"kind": "resource",
+					"key": "skill:notes"
+				}
+			}
+		],
+		"pinned": [
+			{
+				"key": "skill:notes",
+				"lines": [
+					"Keep notes short."
+				],
+				"skill": "notes"
+			}
+		]
+	}
+}

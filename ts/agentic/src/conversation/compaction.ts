@@ -14,6 +14,7 @@ import type {
 	VisibleFile,
 } from "@nyaaai/contract/shapes/history";
 import type { ModelUse } from "@nyaaai/contract/shapes/model";
+import type { PinnedItem } from "@nyaaai/contract/shapes/reminder";
 import type {
 	CallEffect,
 	Coverage,
@@ -29,7 +30,16 @@ import { headOf, trimText } from "@nyaaai/contract/text";
 import type { Scheduler } from "@nyaaai/contract/time";
 import { type RunRoute, tooLong, tooLongNotice } from "../lifecycle/lifecycle";
 import { COMPACTION } from "../models/uses";
-import { historySummary, notRestored, resultElided, summaryInput, summaryRestore, summarySystem } from "../prompts";
+import {
+	historySummary,
+	notRestored,
+	resultElided,
+	skillsDropped,
+	summaryInput,
+	summaryRestore,
+	summarySkills,
+	summarySystem,
+} from "../prompts";
 import type { Candidates } from "../provider/resolver";
 import { branchOf } from "../thread/branch";
 import { callsOf, fileKey, visibleFilesOf } from "../thread/effects";
@@ -52,6 +62,7 @@ import {
 	tightest,
 } from "./budget";
 import type { ConversationEngine } from "./conversation";
+import { pinnedText } from "./front";
 import { asked, ended, endedAs, type RunEnded, type RunPort, refused, STOPPED } from "./port";
 import { cutAnswer } from "./results";
 import { capSummaryToBudget, chunkAt, mergeCoverage, planRotation, type Rotation, sameCoverage } from "./rotation";
@@ -83,6 +94,8 @@ export interface SummaryWork {
 	candidates: readonly string[];
 	/** What the conversation's budget leaves a summary. */
 	summaryTokens: number;
+	/** The loaded skills it chooses from. */
+	skills?: readonly string[];
 }
 
 /** What a summary came to. Every end holds what it cost. */
@@ -96,7 +109,8 @@ export type Summarized = {
 	| { end: "threw"; error: unknown }
 	| { end: "failed"; notice: Notice }
 	/** No text: it answered nothing usable. */
-	| { end: "done"; text: string | undefined; restore: number[]; maxChars: number }
+	/** `keep`: the loaded skills it named. Undefined: it named none it could read. */
+	| { end: "done"; text: string | undefined; restore: number[]; keep?: string[]; maxChars: number }
 );
 
 /** A read the engine may run again. */
@@ -125,20 +139,12 @@ const NONE = "None";
 
 const TEXT = { type: "string" };
 
-const SUMMARY: AnswerSpec = {
-	name: "summary",
-	schema: { type: "object", properties: { summary: TEXT }, required: ["summary"], additionalProperties: false },
-};
+/** Of the pool, for loaded skills when a summary names none. */
+const SKILLS_SHARE = 0.1;
 
-const SUMMARY_AND_READS: AnswerSpec = {
-	name: "summary",
-	schema: {
-		type: "object",
-		properties: { summary: TEXT, restore: { type: "array", items: { type: "integer" } } },
-		required: ["summary", "restore"],
-		additionalProperties: false,
-	},
-};
+const RESTORE = { restore: { type: "array", items: { type: "integer" } } };
+
+const SKILLS = { skills: { type: "array", items: TEXT } };
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -176,6 +182,22 @@ function turnsText(runs: readonly HistoryRun[], elided: ReadonlySet<string>): st
 		.join("\n\n");
 }
 
+/** The summary, with the reads to restore and the skills to keep where it is asked for them. */
+function answerOf(restores: boolean, skills: boolean): AnswerSpec {
+	const properties = { summary: TEXT, ...(restores ? RESTORE : {}), ...(skills ? SKILLS : {}) };
+	return {
+		name: "summary",
+		schema: { type: "object", properties, required: Object.keys(properties), additionalProperties: false },
+	};
+}
+
+/** The loaded skills an answer names, each once. Undefined: it holds no list. */
+function keptIn(answer: unknown, loaded: readonly string[]): string[] | undefined {
+	const named = (answer as { skills?: unknown } | null | undefined)?.skills;
+	if (!Array.isArray(named)) return undefined;
+	return loaded.filter((skill) => named.includes(skill));
+}
+
 /** The summary an answer holds, also one its schema refused. */
 function summaryIn(answer: unknown): string | undefined {
 	const summary = (answer as { summary?: unknown } | null | undefined)?.summary;
@@ -201,19 +223,23 @@ export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Sum
 	if (!routes.ok) return { end: "failed", notice: refused(routes), spend, rows };
 
 	const candidates = work.candidates.map((text, at) => `${numberText(at + 1)}. ${text}`).join("\n");
+	const loaded = work.skills ?? [];
+	const skills = loaded.map((skill) => `\`${skill}\``).join(", ");
 	const tag = onBehalfOf(d.tag, "summary");
 	/** One piece's question. Empty `turns` leaves its slot empty. */
 	const questionOf = (maxChars: number, summary: string, turns: string, last: boolean) => {
 		const restores = last && candidates !== "";
+		const keeps = last && skills !== "";
 		return {
 			use: COMPACTION,
 			tag,
 			system: [
 				{ title: "Summary", body: summarySystem({ budget: numberText(maxChars) }) },
 				...(restores ? [{ title: "Restore", body: summaryRestore }] : []),
+				...(keeps ? [{ title: "Skills", body: summarySkills({ skills }) }] : []),
 			],
 			text: summaryInput({ summary: orNone(summary), turns, candidates: orNone(last ? candidates : "") }),
-			answer: restores ? SUMMARY_AND_READS : SUMMARY,
+			answer: answerOf(restores, keeps),
 		};
 	};
 	/** The turns a piece may hold on a route, beside its summary. */
@@ -280,7 +306,8 @@ export async function summarized(d: SummaryDeps, work: SummaryWork): Promise<Sum
 		if (trimText(text) === "") return { end: "done", text: undefined, restore: [], maxChars, spend, rows };
 		if (last) {
 			const { restore = [] } = (result.answer ?? {}) as { restore?: number[] };
-			return { end: "done", text, restore, maxChars, spend, rows };
+			const keep = keptIn(result.answer, loaded);
+			return { end: "done", text, restore, ...(keep === undefined ? {} : { keep }), maxChars, spend, rows };
 		}
 		summary = capSummaryToBudget(text, maxChars);
 	}
@@ -422,6 +449,16 @@ function keptThoughts(keep: readonly HistoryRun[]): CoveredStep[] {
 	);
 }
 
+/** The loaded skills that stay when a summary names none: the newest that fit `room`. */
+function fittingSkills(loaded: readonly PinnedItem[], room: number): string[] {
+	let over = loaded.reduce((sum, item) => sum + pinnedText(item).length, 0) - room;
+	return loaded.flatMap((item) => {
+		if (over <= 0) return item.skill ?? [];
+		over -= pinnedText(item).length;
+		return [];
+	});
+}
+
 /** What a summary cost when no summary lands. */
 function spentRow(d: { ids: Ids; scheduler: Scheduler }, model: string, spend: Spend): UsageEntry {
 	return { kind: "usage", id: d.ids.newId(), at: d.scheduler.nowMs(), ...spend, model, purpose: "summary" };
@@ -458,6 +495,7 @@ async function compact(
 
 	const elided = new Set(plan.elide);
 	const { pinned, others } = lostReads(thread, plan, history.restored, tools);
+	const loaded = p.fronts.skills();
 	const made = await p.quiet(() =>
 		summarized(
 			{
@@ -480,6 +518,7 @@ async function compact(
 				elided,
 				candidates: others.map((read) => read.text),
 				summaryTokens: budget.summaryTokens,
+				skills: loaded.flatMap((item) => item.skill ?? []),
 			},
 		),
 	);
@@ -509,10 +548,16 @@ async function compact(
 		visibleFilesOf(plan.keep, elided),
 	);
 	const named = left.map((read) => read.text).join("; ");
+	const noteRoom = Math.floor(made.maxChars * OMITTED_SHARE);
+	const kept = new Set(
+		made.keep ?? fittingSkills(loaded, sizer.charsOf(Math.floor(budget.poolTokens * SKILLS_SHARE))),
+	);
+	const gone = loaded.flatMap(({ skill }) => (skill === undefined || kept.has(skill) ? [] : skill));
 	const omitted =
-		left.length === 0
+		(left.length === 0 ? "" : `\n\n${headOf(notRestored({ reads: named }), noteRoom)}`) +
+		(gone.length === 0
 			? ""
-			: `\n\n${headOf(notRestored({ reads: named }), Math.floor(made.maxChars * OMITTED_SHARE))}`;
+			: `\n\n${headOf(skillsDropped({ skills: gone.map((skill) => `\`${skill}\``).join(", ") }), noteRoom)}`);
 	await p.land({
 		kind: "summary",
 		id: summaryId,
@@ -522,9 +567,11 @@ async function compact(
 		covers,
 		...head,
 		...made.spend,
+		...(gone.length === 0 ? {} : { dropped: gone }),
 		restored,
 		retired: keptThoughts(plan.keep),
 	});
+	if (gone.length > 0) p.fronts.drop(gone);
 	// The summary is paid for; it stands.
 	if (failure !== undefined) throw failure.error;
 	return undefined;

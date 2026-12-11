@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skillsListing",
+	"name": "none",
+	"input": {
+		"skills": []
+	},
+	"expected": {
+		"descriptors": [
+			{
+				"name": "load_skill",
+				"description": "# Load Skill\n\nLoad a skill from the list of skills. Follow its guidance and instructions from now on.",
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The skill to load."
+						},
+						"file": {
+							"type": "string",
+							"minLength": 1,
+							"description": "Optional. One of the skill's other files. Reads that file."
+						}
+					},
+					"required": [
+						"name"
+					]
+				},
+				"source": "skills",
+				"outputSchema": {
+					"type": "string"
+				},
+				"readOnly": true
+			}
+		]
+	}
+}

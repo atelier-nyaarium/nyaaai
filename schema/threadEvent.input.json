@@ -494,6 +494,12 @@
 						"cost": {
 							"$ref": "usage.input.json#/$defs/Cost"
 						},
+						"dropped": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
 						"restored": {
 							"type": "array",
 							"items": {

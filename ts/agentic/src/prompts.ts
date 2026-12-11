@@ -431,6 +431,57 @@ Seconds to wait for the job to end after sending.
 
 \`output\` is the lines since the last read.`;
 
+/** prompts/agentic/skills-already-loaded-fix.md */
+export const skillsAlreadyLoadedFix = "Follow it as loaded.";
+
+/** prompts/agentic/skills-already-loaded.md */
+export const skillsAlreadyLoaded = (slots: { name: string }): string => `Skill ${slots.name} is already loaded.`;
+
+/** prompts/agentic/skills-dropped.md */
+export const skillsDropped = (slots: { skills: string }): string => `Skills no longer loaded: ${slots.skills}`;
+
+/** prompts/agentic/skills-listing.md */
+export const skillsListing = (slots: { skills: string }): string =>
+	`Each skill below contains specialized patterns and instructions for a kind of task. When you encounter a situation where a skill's description applies, load the relevant ones with \`load_skill\` before moving on.
+
+Example: You realize you are stuck in a bug loop. You need to think critically about how to debug this. You should load the skill called \`debug\` before writing any more failing code. Then you begin debugging with the knowledge of how to debug properly.
+
+List of skills:
+${slots.skills}`;
+
+/** prompts/agentic/skills-load-skill.md */
+export const skillsLoadSkill =
+	"# Load Skill\n\nLoad a skill from the list of skills. Follow its guidance and instructions from now on.";
+
+/** prompts/agentic/skills-loaded.md */
+export const skillsLoaded = "Skill content as below. Follow this guidance and instructions from now on.";
+
+/** prompts/agentic/skills-no-files-fix.md */
+export const skillsNoFilesFix = "It has no other files.";
+
+/** prompts/agentic/skills-other-files.md */
+export const skillsOtherFiles = (slots: { files: string }): string =>
+	`Other files: ${slots.files}. Read one with \`load_skill\` and \`file\`.`;
+
+/** prompts/agentic/skills-unknown-file-fix.md */
+export const skillsUnknownFileFix = (slots: { files: string }): string => `Its other files: ${slots.files}`;
+
+/** prompts/agentic/skills-unknown-file.md */
+export const skillsUnknownFile = (slots: { name: string; file: string }): string =>
+	`Skill ${slots.name} has no file ${slots.file}.`;
+
+/** prompts/agentic/skills-unknown-fix.md */
+export const skillsUnknownFix = "Load one from the list of skills.";
+
+/** prompts/agentic/skills-unknown.md */
+export const skillsUnknown = (slots: { name: string }): string => `Skill ${slots.name} doesn't exist.`;
+
+/** prompts/agentic/skills-unreadable-fix.md */
+export const skillsUnreadableFix = "Carry on without it, and tell the person.";
+
+/** prompts/agentic/skills-unreadable.md */
+export const skillsUnreadable = (slots: { name: string }): string => `Skill ${slots.name} could not be read.`;
+
 /** prompts/agentic/summary-input.md */
 export const summaryInput = (slots: { summary: string; turns: string; candidates: string }): string =>
 	`<current_summary>
@@ -448,6 +499,10 @@ ${slots.candidates}
 /** prompts/agentic/summary-restore.md */
 export const summaryRestore =
 	"In `restore`, name the reads the agent needs to carry on with Next steps, by their number in the restore candidates, most important first. Take the narrowest read that is enough. Include every file named in Next steps or Open problems. Leave out anything the summary already holds in full.";
+
+/** prompts/agentic/summary-skills.md */
+export const summarySkills = (slots: { skills: string }): string =>
+	`In \`skills\`, name the loaded skills the agent needs to carry on with Next steps. The rest are unloaded, and the agent can load one again later. Loaded skills: ${slots.skills}`;
 
 /** prompts/agentic/summary-system.md */
 export const summarySystem = (slots: { budget: string }): string =>

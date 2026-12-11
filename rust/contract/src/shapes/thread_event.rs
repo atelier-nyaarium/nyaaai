@@ -857,6 +857,7 @@ pub struct ThreadEventSummary {
     pub after: Option<String>,
     pub tokens: Option<crate::shapes::thread::StepTokens>,
     pub cost: Option<crate::shapes::usage::Cost>,
+    pub dropped: Option<Vec<String>>,
     pub restored: Vec<RestoredRead>,
     pub retired: Vec<crate::shapes::thread::CoveredStep>,
 }
@@ -885,6 +886,9 @@ impl Shape for ThreadEventSummary {
             crate::shapes::thread::StepTokens::decode_at,
         )?;
         let cost = shape::optional(object, "cost", at, crate::shapes::usage::Cost::decode_at)?;
+        let dropped = shape::optional(object, "dropped", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
         let restored = shape::required(object, "restored", at, |value, at| {
             shape::list(value, at, RestoredRead::decode_at)
         })?;
@@ -900,6 +904,7 @@ impl Shape for ThreadEventSummary {
             after,
             tokens,
             cost,
+            dropped,
             restored,
             retired,
         })
@@ -923,6 +928,12 @@ impl Shape for ThreadEventSummary {
         }
         if let Some(held) = &self.cost {
             object.insert("cost", held.encode());
+        }
+        if let Some(held) = &self.dropped {
+            object.insert(
+                "dropped",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
         object.insert(
             "restored",

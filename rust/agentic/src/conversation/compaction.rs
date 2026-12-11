@@ -1,7 +1,6 @@
 //! Folds history that no longer fits into a summary, and runs the reads it still needs again.
 
 use std::collections::HashSet;
-use std::sync::LazyLock;
 
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::json::{Value, canonical_json, parse_json};
@@ -16,6 +15,7 @@ use nyaaai_contract::shapes::history::{
 };
 use nyaaai_contract::shapes::model::ModelUse;
 use nyaaai_contract::shapes::provider::NoticeKind;
+use nyaaai_contract::shapes::reminder::PinnedItem;
 use nyaaai_contract::shapes::thread::{
     CallEffect, Coverage, CoveredStep, Entry, KnownEntry, SkippedEntry, Spend, Thread, TurnOutcome,
     UsageEntry,
@@ -34,6 +34,7 @@ use super::budget::{
     history_chars, limit_of, tightest,
 };
 use super::conversation::{ConversationError, ConversationHost, Ready, Refused, RunPort};
+use super::front::pinned_text;
 use super::port::{RunEnded, STOPPED, asked, ended, ended_as, refused};
 use super::results::cut_answer;
 use super::rotation::{
@@ -44,7 +45,8 @@ use super::tools::{CheckedInput, Listed, checked_input};
 use crate::lifecycle::lifecycle::{Ended, RunRoute, empty_notice, too_long, too_long_notice};
 use crate::models::uses::COMPACTION;
 use crate::prompts::{
-    RESULT_ELIDED, SUMMARY_RESTORE, history_summary, not_restored, summary_input, summary_system,
+    RESULT_ELIDED, SUMMARY_RESTORE, history_summary, not_restored, skills_dropped, summary_input,
+    summary_skills, summary_system,
 };
 use crate::provider::resolver::{Planned, Resolved};
 use crate::thread::branch::{BranchInit, branch_of};
@@ -81,6 +83,8 @@ struct SummaryWork<'a> {
     candidates: Vec<&'a str>,
     /// What the conversation's budget leaves a summary.
     summary_tokens: f64,
+    /// The loaded skills it chooses from.
+    skills: Option<&'a [String]>,
 }
 
 /// A failed request, or a skipped provider.
@@ -111,6 +115,8 @@ struct Made {
     text: String,
     /// Candidate numbers.
     restore: Vec<f64>,
+    /// The loaded skills it named. Undefined: it named none it could read.
+    keep: Option<Vec<String>>,
     max_chars: usize,
 }
 
@@ -182,17 +188,12 @@ const OMITTED_SHARE: f64 = 0.25;
 
 const NONE: &str = "None";
 
-static SUMMARY: LazyLock<AnswerSpec> = LazyLock::new(|| {
-    answer_spec(
-        r#"{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"],"additionalProperties":false}"#,
-    )
-});
+/// Of the pool, for loaded skills when a summary names none.
+const SKILLS_SHARE: f64 = 0.1;
 
-static SUMMARY_AND_READS: LazyLock<AnswerSpec> = LazyLock::new(|| {
-    answer_spec(
-        r#"{"type":"object","properties":{"summary":{"type":"string"},"restore":{"type":"array","items":{"type":"integer"}}},"required":["summary","restore"],"additionalProperties":false}"#,
-    )
-});
+const RESTORE: &str = "\"restore\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}";
+
+const SKILLS: &str = "\"skills\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -205,6 +206,42 @@ fn answer_spec(schema: &str) -> AnswerSpec {
         name: "summary".to_owned(),
         schema,
     }
+}
+
+/// The summary, with the reads to restore and the skills to keep where it is asked for them.
+fn answer_of(restores: bool, skills: bool) -> AnswerSpec {
+    let mut properties = vec!["\"summary\":{\"type\":\"string\"}".to_owned()];
+    let mut required = vec!["\"summary\"".to_owned()];
+    if restores {
+        properties.push(RESTORE.to_owned());
+        required.push("\"restore\"".to_owned());
+    }
+    if skills {
+        properties.push(SKILLS.to_owned());
+        required.push("\"skills\"".to_owned());
+    }
+    answer_spec(&format!(
+        "{{\"type\":\"object\",\"properties\":{{{}}},\"required\":[{}],\"additionalProperties\":false}}",
+        properties.join(","),
+        required.join(",")
+    ))
+}
+
+/// The loaded skills an answer names, each once. Undefined: it holds no list.
+fn kept_in(answer: Option<&Value>, loaded: &[String]) -> Option<Vec<String>> {
+    let named = answer?.as_object()?.get("skills")?;
+    let named = named.as_array()?;
+    Some(
+        loaded
+            .iter()
+            .filter(|skill| {
+                named
+                    .iter()
+                    .any(|held| held.as_str() == Some(skill.as_str()))
+            })
+            .cloned()
+            .collect(),
+    )
 }
 
 fn step_text(step: &HistoryStep, elided: &HashSet<String>) -> Vec<String> {
@@ -375,10 +412,17 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
         .map(|(at, text)| format!("{}. {text}", at + 1))
         .collect::<Vec<_>>()
         .join("\n");
+    let loaded = work.skills.unwrap_or(&[]);
+    let skills = loaded
+        .iter()
+        .map(|skill| format!("`{skill}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
     let tag = on_behalf_of(&d.tag, "summary");
     // One piece's question. Empty `turns` leaves its slot empty.
     let question_of = |max_chars: usize, summary: &str, turns: &str, last: bool| {
         let restores = last && !candidates.is_empty();
+        let keeps = last && !skills.is_empty();
         let mut system = vec![PromptSection {
             title: "Summary".to_owned(),
             body: summary_system(&max_chars.to_string()),
@@ -389,12 +433,13 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
                 body: SUMMARY_RESTORE.to_owned(),
             });
         }
+        if keeps {
+            system.push(PromptSection {
+                title: "Skills".to_owned(),
+                body: summary_skills(&skills),
+            });
+        }
         let offered = if last { candidates.as_str() } else { "" };
-        let answer = if restores {
-            &*SUMMARY_AND_READS
-        } else {
-            &*SUMMARY
-        };
         Question {
             model: model.clone(),
             effort: work.model.effort,
@@ -402,7 +447,7 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
             tag: tag.clone(),
             system,
             text: summary_input(or_none(summary), turns, or_none(offered)),
-            answer: Some(AnswerSpec::clone(answer)),
+            answer: Some(answer_of(restores, keeps)),
             deadline_ms: None,
             signal: Some(d.signal.clone()),
             ready: d.ready.clone(),
@@ -512,6 +557,7 @@ async fn summary_end(d: &SummaryDeps, work: &SummaryWork<'_>, paid: &mut Paid) -
                     .iter()
                     .filter_map(Value::as_f64)
                     .collect(),
+                keep: kept_in(result.answer.as_ref(), loaded),
                 max_chars,
             });
         }
@@ -724,6 +770,26 @@ fn kept_thoughts(keep: &[HistoryRun]) -> Vec<CoveredStep> {
         .collect()
 }
 
+/// The loaded skills that stay when a summary names none: the newest that fit `room`.
+fn fitting_skills(loaded: &[PinnedItem], room: f64) -> Vec<String> {
+    let mut over = loaded
+        .iter()
+        .map(|item| text_length(&pinned_text(item)) as f64)
+        .sum::<f64>()
+        - room;
+    let mut kept = Vec::new();
+    for item in loaded {
+        if over <= 0.0 {
+            if let Some(skill) = &item.skill {
+                kept.push(skill.clone());
+            }
+        } else {
+            over -= text_length(&pinned_text(item)) as f64;
+        }
+    }
+    kept
+}
+
 /// What a summary cost when no summary lands.
 fn spent_row(d: &AskDeps, model: &str, spend: Spend) -> ThreadEventUsage {
     ThreadEventUsage {
@@ -788,6 +854,11 @@ async fn compact(
 
     let elided: HashSet<String> = plan.elide.iter().cloned().collect();
     let lost = lost_reads(&p.thread(), plan, &history.restored, tools);
+    let loaded = p.skills();
+    let skill_names: Vec<String> = loaded
+        .iter()
+        .filter_map(|item| item.skill.clone())
+        .collect();
     let deps = p.summary_deps();
     let ask = deps.ask.clone();
     let summarizing = p
@@ -799,6 +870,7 @@ async fn compact(
                 elided: &elided,
                 candidates: lost.others.iter().map(|read| read.text.as_str()).collect(),
                 summary_tokens: budget.summary_tokens,
+                skills: Some(&skill_names),
             };
             summarized(deps, work)
         })
@@ -857,13 +929,44 @@ async fn compact(
         &visible_files_of(&plan.keep, &elided, &[]),
     )
     .await?;
-    let omitted = if left.is_empty() {
-        String::new()
-    } else {
+    let note_room = (made.max_chars as f64 * OMITTED_SHARE).floor() as usize;
+    let kept: HashSet<String> = made
+        .keep
+        .clone()
+        .unwrap_or_else(|| {
+            fitting_skills(
+                &loaded,
+                p.sizer()
+                    .chars_of((budget.pool_tokens * SKILLS_SHARE).floor()),
+            )
+        })
+        .into_iter()
+        .collect();
+    let gone: Vec<String> = loaded
+        .iter()
+        .filter_map(|item| item.skill.as_ref())
+        .filter(|skill| !kept.contains(*skill))
+        .cloned()
+        .collect();
+    let mut omitted = String::new();
+    if !left.is_empty() {
         let named: Vec<&str> = left.iter().map(|read| read.text.as_str()).collect();
-        let room = (made.max_chars as f64 * OMITTED_SHARE).floor() as usize;
-        format!("\n\n{}", head_of(&not_restored(&named.join("; ")), room))
-    };
+        omitted.push_str(&format!(
+            "\n\n{}",
+            head_of(&not_restored(&named.join("; ")), note_room)
+        ));
+    }
+    if !gone.is_empty() {
+        let skills = gone
+            .iter()
+            .map(|skill| format!("`{skill}`"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        omitted.push_str(&format!(
+            "\n\n{}",
+            head_of(&skills_dropped(&skills), note_room)
+        ));
+    }
     let room = made.max_chars.saturating_sub(text_length(&omitted));
     let spend = paid.spend.unwrap_or(Spend {
         tokens: None,
@@ -878,6 +981,11 @@ async fn compact(
         after: head.cloned(),
         tokens: spend.tokens,
         cost: spend.cost,
+        dropped: if gone.is_empty() {
+            None
+        } else {
+            Some(gone.clone())
+        },
         restored: restored
             .into_iter()
             .map(|read| RestoredRead {
@@ -893,6 +1001,9 @@ async fn compact(
         retired: kept_thoughts(&plan.keep),
     }))
     .await?;
+    if !gone.is_empty() {
+        p.drop(&gone);
+    }
     // The summary is paid for; it stands.
     match failure {
         Some(error) => Err(error),
@@ -1043,6 +1154,7 @@ async fn through_end(
         elided: &history.covers.elided.iter().cloned().collect(),
         candidates: Vec::new(),
         summary_tokens: budget_of(view.as_ref()).summary_tokens,
+        skills: None,
     };
     let (paid, end) = summarized(d, summary).await;
     rows.extend(paid.rows.into_iter().filter_map(|row| match row {

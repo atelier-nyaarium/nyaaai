@@ -83,6 +83,9 @@
 					"items": {
 						"type": "string"
 					}
+				},
+				"skill": {
+					"type": "string"
 				}
 			},
 			"required": [

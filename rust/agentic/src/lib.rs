@@ -24,6 +24,7 @@ pub mod responses;
 pub mod schema_projection;
 pub mod settings;
 pub mod shell;
+pub mod skills;
 pub mod sources;
 pub mod sse;
 pub mod step;

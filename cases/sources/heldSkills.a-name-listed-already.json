@@ -1,0 +1,58 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.heldSkills",
+	"name": "a-name-listed-already",
+	"input": {
+		"sources": [
+			{
+				"name": "first",
+				"what": "skill",
+				"files": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: debug\ndescription: The first.\n---\n\nThe debug skill.\n"
+					}
+				]
+			},
+			{
+				"name": "second",
+				"what": "skill",
+				"files": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: debug\ndescription: The second.\n---\n\nThe debug skill.\n"
+					}
+				]
+			},
+			{
+				"name": "second",
+				"what": "skill",
+				"files": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: debug\ndescription: The third.\n---\n\nThe debug skill.\n"
+					}
+				]
+			}
+		]
+	},
+	"expected": {
+		"skills": [
+			{
+				"name": "debug",
+				"description": "The first.",
+				"hash": "40b54e07e79b8a028a396d168d106012e9f71bb5d67732e0c7c198b2ef424098",
+				"under": "",
+				"files": []
+			},
+			{
+				"name": "second:debug",
+				"description": "The second.",
+				"hash": "12d22d073f9c182235894044d1af42b7aab05ba71815f6987dad9b9ab6d350bf",
+				"under": "",
+				"files": []
+			}
+		]
+	}
+}

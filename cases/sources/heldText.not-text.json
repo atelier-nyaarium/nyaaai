@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.heldText",
+	"name": "not-text",
+	"input": {
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "Text."
+			},
+			{
+				"path": "bin",
+				"base64": "//4="
+			}
+		],
+		"file": "bin"
+	},
+	"expected": {}
+}

@@ -124,6 +124,7 @@ export const ThreadEvent = z.discriminatedUnion("kind", [
 		after: z.string().exactOptional(),
 		tokens: StepTokens.exactOptional(),
 		cost: Cost.exactOptional(),
+		dropped: z.array(z.string()).exactOptional(),
 		restored: z.array(RestoredRead),
 		retired: z.array(CoveredStep),
 	}),

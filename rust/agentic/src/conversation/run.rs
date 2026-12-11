@@ -260,12 +260,16 @@ async fn fronted_history(
     if matches!(fitted, Fitted::Ended(_)) {
         return Ok((front, fitted));
     }
-    if cold.is_none() && p.quiet(|| history_shape(&p.thread(), None)).await? != shape {
-        cold = Some(ColdReason::Rewritten);
-        front = live;
-        fitted = fitted_history(p, run, candidates, &front.listed, &fixed_of(&front), true).await?;
-        if matches!(fitted, Fitted::Ended(_)) {
-            return Ok((front, fitted));
+    if p.quiet(|| history_shape(&p.thread(), None)).await? != shape {
+        // A compaction may have dropped skills from the top.
+        front = p.live_front();
+        if cold.is_none() {
+            cold = Some(ColdReason::Rewritten);
+            fitted =
+                fitted_history(p, run, candidates, &front.listed, &fixed_of(&front), true).await?;
+            if matches!(fitted, Fitted::Ended(_)) {
+                return Ok((front, fitted));
+            }
         }
     }
     p.hold_front(Arc::clone(&front), reloaded);

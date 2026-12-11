@@ -1,14 +1,21 @@
 // Source kinds that hold content: the store, a fetch, a review and an update.
 
 import { mkdirSync } from "node:fs";
+import { loadedSkills } from "@nyaaai/agentic/skills/loaded";
+import { heldSkills, heldText, loadedItems, skillsPack, skillsSection } from "@nyaaai/agentic/skills/pack";
 import { review, skillCommands } from "@nyaaai/agentic/sources/review";
 import { heldPath, hold, type Incoming, STORE_CAPS, sweepStore, treeHash } from "@nyaaai/agentic/sources/store";
 import { checkUpdate, fetchSource } from "@nyaaai/agentic/sources/update";
+import { applyEvents } from "@nyaaai/agentic/thread/apply";
 import { base64Decode } from "@nyaaai/contract/base64";
 import { z } from "@nyaaai/contract/shape";
+import { PromptSection } from "@nyaaai/contract/shapes/conversation";
+import { PinnedItem } from "@nyaaai/contract/shapes/reminder";
 import {
 	FetchedSource,
 	FetchRefused,
+	HeldSkill,
+	LoadSkillInput,
 	Lock,
 	Place,
 	Review,
@@ -18,12 +25,17 @@ import {
 	Took,
 } from "@nyaaai/contract/shapes/sources";
 import { HeaderList } from "@nyaaai/contract/shapes/step";
+import { CallEffect } from "@nyaaai/contract/shapes/thread";
+import { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
+import { ToolDescriptor, ToolFailure } from "@nyaaai/contract/shapes/tool";
 import { asciiLower, utf8Bytes } from "@nyaaai/contract/text";
 import { diskFolder, type Folder } from "@nyaaai/process/folder";
 import { kind } from "@nyaaai/testkit/caseGroup";
 import { fakeScheduler } from "@nyaaai/testkit/scheduler";
 import { type ScriptedFetch, scriptedFetch } from "@nyaaai/testkit/scriptedFetch";
 import { dumped, plant, TreeEntry } from "@nyaaai/testkit/tree";
+import { EMPTY } from "../caseSources/threadKit";
+import { packDescriptors } from "./toolHost";
 
 ////////////////////////////////
 //  Shapes
@@ -245,4 +257,131 @@ export const storeKinds = {
 	commands: kind(z.object({ text: z.string() }), z.object({ commands: z.array(z.string()) }), (input) => ({
 		commands: skillCommands(input.text),
 	})),
+	/** The section that lists skills, and the load tool as a host lists it. */
+	skillsListing: kind(
+		z.object({ skills: z.array(HeldSkill) }),
+		z.object({ section: PromptSection.exactOptional(), descriptors: z.array(ToolDescriptor) }),
+		({ skills }) => {
+			const section = skillsSection(skills);
+			const pack = skillsPack<string>({
+				skills: () => skills,
+				text: async () => undefined,
+				loaded: () => false,
+				pin: () => {},
+			});
+			return { ...(section === undefined ? {} : { section }), descriptors: packDescriptors("skills", pack) };
+		},
+	),
+	/** Sources held and approved in order, then the skills a lock of them gives. `unapproved` holds one with no approval. */
+	heldSkills: kind(
+		z.object({
+			sources: z.array(
+				z.object({
+					name: z.string().min(1),
+					what: SourceKind,
+					files: z.array(GivenFile),
+					unapproved: z.literal(true).exactOptional(),
+				}),
+			),
+		}),
+		z.object({ skills: z.array(HeldSkill) }),
+		async ({ sources }, context) => {
+			const store = await storeOf(context.tmp());
+			const locked = [];
+			for (const [at, source] of sources.entries()) {
+				const held = await hold(store, TEMP, arriving(source.files, undefined));
+				if (!held.ok) throw new Error(`the case's files are not held: ${held.why}`);
+				locked.push({
+					id: `s${at}`,
+					what: source.what,
+					name: source.name,
+					place: { kind: "local" as const, path: `/sources/${source.name}` },
+					held: [{ hash: held.hash, fetchedMs: at }],
+					...(source.unapproved === true ? {} : { current: held.hash }),
+				});
+			}
+			return { skills: await heldSkills(store, { version: 1, sources: locked, trusted: [] }) };
+		},
+		{ context: true },
+	),
+	/** Files held, then one read back by the held folder's hash. `after` changes the held folder first. */
+	heldText: kind(
+		z.object({ files: z.array(GivenFile), file: z.string(), after: z.array(TreeEntry).exactOptional() }),
+		z.object({ text: z.string().exactOptional() }),
+		async (input, context) => {
+			const root = context.tmp();
+			const store = await storeOf(root);
+			const held = await hold(store, TEMP, arriving(input.files, undefined));
+			if (!held.ok) throw new Error(`the case's files are not held: ${held.why}`);
+			if (input.after !== undefined) plant(`${root}/${STORE}/${held.hash}`, input.after);
+			const text = await heldText(store, held.hash, input.file);
+			return text === undefined ? {} : { text };
+		},
+		{ context: true },
+	),
+	/** Calls of `load_skill` in order over given skills and texts, and the items pinned. A pinned skill is loaded from then on. */
+	loadSkill: kind(
+		z.object({
+			skills: z.array(HeldSkill),
+			/** By `<hash>/<file>`. */
+			texts: z.array(z.object({ at: z.string(), text: z.string() })),
+			loaded: z.array(z.string()).exactOptional(),
+			calls: z.array(LoadSkillInput),
+		}),
+		z.object({
+			answers: z.array(
+				z.object({
+					value: z.string().exactOptional(),
+					effect: CallEffect.exactOptional(),
+					error: ToolFailure.exactOptional(),
+				}),
+			),
+			pinned: z.array(PinnedItem),
+		}),
+		async (input) => {
+			const loaded = new Set(input.loaded ?? []);
+			const pinned: PinnedItem[] = [];
+			const [tool] = skillsPack<string>({
+				skills: () => input.skills,
+				text: async (hash, file) => input.texts.find(({ at }) => at === `${hash}/${file}`)?.text,
+				loaded: (name) => loaded.has(name),
+				pin: (item) => {
+					pinned.push(item);
+					if (item.skill !== undefined) loaded.add(item.skill);
+				},
+			});
+			if (tool === undefined) throw new Error("the pack holds no tool");
+			const answers = [];
+			for (const [at, call] of input.calls.entries()) {
+				const ran = await tool.run(call, {
+					id: `call-${at}`,
+					signal: new AbortController().signal,
+					context: "case",
+					restores: false,
+				});
+				answers.push({
+					...(ran.ok && typeof ran.value === "string" ? { value: ran.value } : {}),
+					...(ran.effect === undefined ? {} : { effect: ran.effect }),
+					...(ran.ok ? {} : { error: ran.error }),
+				});
+			}
+			return { answers, pinned };
+		},
+	),
+	/** The skills a record holds loaded, after events on an empty thread, and their items over given skills and texts. */
+	loadedSkills: kind(
+		z.object({
+			events: z.array(ThreadEvent),
+			skills: z.array(HeldSkill).exactOptional(),
+			/** By `<hash>/<file>`. */
+			texts: z.array(z.object({ at: z.string(), text: z.string() })).exactOptional(),
+		}),
+		z.object({ loaded: z.array(z.string()), items: z.array(PinnedItem) }),
+		async ({ events, skills = [], texts = [] }) => {
+			const thread = applyEvents(EMPTY, events);
+			if (typeof thread === "string") throw new Error(`the case's events are refused: ${thread}`);
+			const text = async (hash: string, file: string) => texts.find(({ at }) => at === `${hash}/${file}`)?.text;
+			return { loaded: loadedSkills(thread), items: await loadedItems(thread, skills, text) };
+		},
+	),
 };

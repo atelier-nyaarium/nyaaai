@@ -443,6 +443,15 @@ export class Conversation {
 				},
 				reloading: () => (this.reloads === this.reloadsTaken ? undefined : this.reloads),
 				reload: () => this.reload(),
+				skills: () => (this.options.pinned ?? []).filter((item) => item.skill !== undefined),
+				drop: (skills) => {
+					const { pinned = [], ...rest } = this.options;
+					const gone = new Set(skills);
+					this.use({
+						...rest,
+						pinned: pinned.filter((item) => item.skill === undefined || !gone.has(item.skill)),
+					});
+				},
 			},
 			ids,
 			scheduler,

@@ -611,6 +611,58 @@
 				"changed",
 				"unreadable"
 			]
+		},
+		"HeldSkill": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"description": {
+					"type": "string"
+				},
+				"hash": {
+					"type": "string",
+					"minLength": 1
+				},
+				"under": {
+					"type": "string"
+				},
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"hash",
+				"under",
+				"files"
+			],
+			"additionalProperties": false
+		},
+		"LoadSkillInput": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"file": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"name"
+			],
+			"additionalProperties": false
+		},
+		"LoadSkillOutput": {
+			"type": "string"
 		}
 	}
 }

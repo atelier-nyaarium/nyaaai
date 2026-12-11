@@ -421,11 +421,14 @@ async function frontedHistory(
 	let front = cold === undefined && held !== undefined && heldHash === record.standing?.hash ? held : live;
 	let fitted = await fittedHistory(p, run, candidates, front.listed, fixedOf(front), cold !== undefined);
 	if ("ended" in fitted) return { front, fitted };
-	if (cold === undefined && (await p.quiet(() => historyShape(p.thread()))) !== shape) {
-		cold = "rewritten";
-		front = live;
-		fitted = await fittedHistory(p, run, candidates, front.listed, fixedOf(front), true);
-		if ("ended" in fitted) return { front, fitted };
+	if ((await p.quiet(() => historyShape(p.thread()))) !== shape) {
+		// A compaction may have dropped skills from the top.
+		front = p.fronts.live();
+		if (cold === undefined) {
+			cold = "rewritten";
+			fitted = await fittedHistory(p, run, candidates, front.listed, fixedOf(front), true);
+			if ("ended" in fitted) return { front, fitted };
+		}
 	}
 	p.fronts.hold(front, reloaded);
 	if (cold !== undefined)

@@ -224,6 +224,8 @@ export const SummaryEntry = z.object({
 	after: z.string().exactOptional(),
 	tokens: StepTokens.exactOptional(),
 	cost: Cost.exactOptional(),
+	/** Loaded skills it took out of the top. */
+	dropped: z.array(z.string()).exactOptional(),
 });
 export type SummaryEntry = z.infer<typeof SummaryEntry>;
 

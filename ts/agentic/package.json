@@ -96,6 +96,8 @@
 		"./settings/text": "./src/settings/text.ts",
 		"./shell/pack": "./src/shell/pack.ts",
 		"./shell/lines": "./src/shell/lines.ts",
+		"./skills/loaded": "./src/skills/loaded.ts",
+		"./skills/pack": "./src/skills/pack.ts",
 		"./sources/fetch": "./src/sources/fetch.ts",
 		"./sources/frontMatter": "./src/sources/frontMatter.ts",
 		"./sources/github": "./src/sources/github.ts",

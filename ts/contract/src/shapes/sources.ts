@@ -225,6 +225,26 @@ export type Review = z.infer<typeof Review>;
 export const ReviewRefusal = z.enum(["missing", "changed", "unreadable"]);
 export type ReviewRefusal = z.infer<typeof ReviewRefusal>;
 
+/** An approved skill, and where its files are held. */
+export const HeldSkill = z.object({
+	name,
+	description: z.string().exactOptional(),
+	/** The held folder. */
+	hash: name,
+	/** Its own folder in the held one, ending in `/`; empty for a source that is one skill. */
+	under: z.string(),
+	/** Its other files, under its folder, sorted. */
+	files: z.array(z.string()),
+});
+export type HeldSkill = z.infer<typeof HeldSkill>;
+
+export const LoadSkillInput = z.object({ name, file: name.exactOptional() });
+export type LoadSkillInput = z.infer<typeof LoadSkillInput>;
+
+/** The skill's text under its reminder, or a file's text alone. */
+export const LoadSkillOutput = z.string();
+export type LoadSkillOutput = z.infer<typeof LoadSkillOutput>;
+
 export const sourcesSet = shapeSet("sources", {
 	Place,
 	PlaceRefusal,
@@ -251,4 +271,7 @@ export const sourcesSet = shapeSet("sources", {
 	SkillReview,
 	Review,
 	ReviewRefusal,
+	HeldSkill,
+	LoadSkillInput,
+	LoadSkillOutput,
 });

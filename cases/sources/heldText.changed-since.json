@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.heldText",
+	"name": "changed-since",
+	"input": {
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "Text."
+			}
+		],
+		"file": "SKILL.md",
+		"after": [
+			{
+				"path": "SKILL.md",
+				"kind": "file",
+				"text": "Other."
+			}
+		]
+	},
+	"expected": {}
+}

@@ -1,0 +1,91 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.loadedSkills",
+	"name": "a-failed-load",
+	"input": {
+		"events": [
+			{
+				"kind": "runStarted",
+				"id": "r1",
+				"at": 1
+			},
+			{
+				"kind": "message",
+				"id": "m1",
+				"at": 1,
+				"text": "m1"
+			},
+			{
+				"kind": "messageBound",
+				"message": "m1",
+				"runId": "r1",
+				"startsRun": true
+			},
+			{
+				"kind": "stepEnded",
+				"id": "s1",
+				"runId": "r1",
+				"at": 2,
+				"producer": {
+					"entry": "main",
+					"label": "Main",
+					"kind": "openrouter",
+					"model": "m/one"
+				},
+				"parts": [
+					{
+						"kind": "call",
+						"index": 0,
+						"tool": "load_skill",
+						"arguments": "{}"
+					},
+					{
+						"kind": "call",
+						"index": 1,
+						"tool": "load_skill",
+						"arguments": "{}"
+					}
+				]
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "s1",
+				"index": 0,
+				"status": "failed",
+				"result": {
+					"text": "no",
+					"isError": true
+				}
+			},
+			{
+				"kind": "toolResult",
+				"runId": "r1",
+				"stepId": "s1",
+				"index": 1,
+				"status": "ok",
+				"result": {
+					"text": "s1/1",
+					"isError": false
+				},
+				"effect": {
+					"kind": "resource",
+					"key": "skill:prose"
+				}
+			},
+			{
+				"kind": "runSettled",
+				"runId": "r1",
+				"at": 3,
+				"end": "done"
+			}
+		]
+	},
+	"expected": {
+		"loaded": [
+			"prose"
+		],
+		"items": []
+	}
+}

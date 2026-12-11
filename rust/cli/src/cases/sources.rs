@@ -3,8 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use nyaaai_agentic::skills::loaded::loaded_skills as loaded_of;
+use nyaaai_agentic::skills::pack::{
+    HeldTextPort, SkillsPorts, held_skills as skills_of, held_text as read_held, loaded_items,
+    skills_pack, skills_section,
+};
 use nyaaai_agentic::sources::fetch::{LocalPorts, OpenFolder, StorePorts};
 use nyaaai_agentic::sources::front_matter::front_matter as read_front_matter;
 use nyaaai_agentic::sources::github::GitHubPorts;
@@ -21,19 +26,27 @@ use nyaaai_agentic::sources::store::{
     tree_hash as hash_tree,
 };
 use nyaaai_agentic::sources::update::{SourcePorts, check_update, fetch_source};
+use nyaaai_agentic::thread::apply::apply_events;
+use nyaaai_agentic::tools::tool::{Invocation, Ran};
 use nyaaai_contract::base64::base64_decode;
 use nyaaai_contract::cancel::CancelToken;
+use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::headers::header_of;
-use nyaaai_contract::shapes::sources::{HeldContent, SourceKind, StoreCaps};
+use nyaaai_contract::shape::Shape;
+use nyaaai_contract::shapes::sources::{
+    HeldContent, Lock, LockedSource, Place, PlaceLocal, SourceKind, StoreCaps,
+};
 use nyaaai_contract::shapes::step::HeaderList;
 use nyaaai_contract::text::utf8_bytes;
 use nyaaai_process::folder::{Folder, disk_folder};
+use nyaaai_process::threads::lock as hold_lock;
 use nyaaai_testkit::cases::{CaseContext, Outcome, block_on, failed};
 use nyaaai_testkit::scheduler::{FakeScheduler, TimerWheel};
 use nyaaai_testkit::scripted_fetch::{ScriptedChunk, ScriptedEnd, ScriptedExchange, ScriptedFetch};
 use nyaaai_testkit::tree::{dumped, plant};
 
 use super::shapes::*;
+use super::tool_host::pack_descriptors;
 
 const STORE: &str = "store";
 
@@ -541,4 +554,206 @@ pub fn commands(input: SourcesCommandsInput) -> Outcome<SourcesCommandsResult> {
     Ok(SourcesCommandsResult {
         commands: skill_commands(&input.text),
     })
+}
+
+pub fn skills_listing(input: SourcesSkillsListingInput) -> Outcome<SourcesSkillsListingResult> {
+    let section = skills_section(&input.skills);
+    let skills = Arc::new(input.skills);
+    let pack = skills_pack::<String>(SkillsPorts {
+        skills: {
+            let skills = Arc::clone(&skills);
+            Arc::new(move |_: &String| (*skills).clone())
+        },
+        text: Arc::new(|_, _| Box::pin(async { None })),
+        loaded: Arc::new(|_, _| false),
+        pin: Arc::new(|_, _| {}),
+    });
+    Ok(SourcesSkillsListingResult {
+        section,
+        descriptors: pack_descriptors("skills", pack)?,
+    })
+}
+
+pub fn held_skills(
+    input: SourcesHeldSkillsInput,
+    context: &CaseContext,
+) -> Outcome<SourcesHeldSkillsResult> {
+    let store = store_of(context.tmp()?, None)?;
+    let mut sources = Vec::new();
+    for (at, source) in input.sources.into_iter().enumerate() {
+        let files: Vec<SourcesHeldSkillsInputSourcesItemFilesItem> = source.files;
+        let mut incoming = Vec::new();
+        for file in files {
+            incoming.push(Incoming::File(SourceFile {
+                path: file.path,
+                bytes: bytes_of(file.text.as_deref(), file.base64.as_deref())?,
+            }));
+        }
+        let held = match hold_files(Arc::clone(&store), TEMP, incoming, &STORE_CAPS) {
+            Ok(held) => held,
+            Err(refused) => {
+                return Err(format!(
+                    "the case's files are not held: {}",
+                    refused.why.as_str()
+                ));
+            }
+        };
+        sources.push(LockedSource {
+            id: format!("s{at}"),
+            what: source.what,
+            name: source.name.clone(),
+            place: Place::Local(PlaceLocal {
+                path: format!("/sources/{}", source.name),
+            }),
+            from: None,
+            auto_update: None,
+            held: vec![HeldContent {
+                hash: held.hash.clone(),
+                sha: None,
+                fetched_ms: u64::try_from(at).unwrap_or(u64::MAX),
+                approved: None,
+            }],
+            current: if source.unapproved.is_some() {
+                None
+            } else {
+                Some(held.hash)
+            },
+        });
+    }
+    let lock = Lock {
+        sources,
+        trusted: Vec::new(),
+    };
+    let skills = block_on(skills_of(&*store, &lock, &STORE_CAPS))?;
+    Ok(SourcesHeldSkillsResult { skills })
+}
+
+pub fn held_text(
+    input: SourcesHeldTextInput,
+    context: &CaseContext,
+) -> Outcome<SourcesHeldTextResult> {
+    let root = context.tmp()?;
+    let store = store_of(root, None)?;
+    let mut incoming = Vec::new();
+    for file in input.files {
+        incoming.push(Incoming::File(SourceFile {
+            path: file.path,
+            bytes: bytes_of(file.text.as_deref(), file.base64.as_deref())?,
+        }));
+    }
+    let held = match hold_files(Arc::clone(&store), TEMP, incoming, &STORE_CAPS) {
+        Ok(held) => held,
+        Err(refused) => {
+            return Err(format!(
+                "the case's files are not held: {}",
+                refused.why.as_str()
+            ));
+        }
+    };
+    if let Some(after) = input.after {
+        plant(&root.join(STORE).join(&held.hash), &after).map_err(failed)?;
+    }
+    Ok(SourcesHeldTextResult {
+        text: read_held(&*store, &held.hash, &input.file, &STORE_CAPS),
+    })
+}
+
+pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResult> {
+    let skills = Arc::new(input.skills);
+    let texts = Arc::new(input.texts);
+    let loaded: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(input.loaded.unwrap_or_default()));
+    let pinned: Arc<Mutex<Vec<nyaaai_contract::shapes::reminder::PinnedItem>>> =
+        Arc::new(Mutex::new(Vec::new()));
+    let pack = skills_pack::<String>(SkillsPorts {
+        skills: {
+            let skills = Arc::clone(&skills);
+            Arc::new(move |_: &String| (*skills).clone())
+        },
+        text: {
+            let texts = Arc::clone(&texts);
+            Arc::new(
+                move |hash: String, file: String| -> BoxFuture<'static, Option<String>> {
+                    let texts = Arc::clone(&texts);
+                    Box::pin(async move {
+                        let at = format!("{hash}/{file}");
+                        texts
+                            .iter()
+                            .find(|held| held.at == at)
+                            .map(|held| held.text.clone())
+                    })
+                },
+            ) as HeldTextPort
+        },
+        loaded: {
+            let loaded = Arc::clone(&loaded);
+            Arc::new(move |name: &str, _: &String| {
+                hold_lock(&loaded).iter().any(|held| held == name)
+            })
+        },
+        pin: {
+            let loaded = Arc::clone(&loaded);
+            let pinned = Arc::clone(&pinned);
+            Arc::new(
+                move |item: nyaaai_contract::shapes::reminder::PinnedItem, _: &String| {
+                    if let Some(skill) = item.skill.clone() {
+                        hold_lock(&loaded).push(skill);
+                    }
+                    hold_lock(&pinned).push(item);
+                },
+            )
+        },
+    });
+    let Some(tool) = pack.into_iter().next() else {
+        return Err("the pack holds no tool".to_owned());
+    };
+    let mut answers = Vec::new();
+    for (at, call) in input.calls.into_iter().enumerate() {
+        let ran = block_on(tool.run(
+            call.encode(),
+            Invocation {
+                id: format!("call-{at}"),
+                cancel: CancelToken::new(),
+                context: "case".to_owned(),
+                room: None,
+                restores: false,
+            },
+        ))?
+        .map_err(|error| error.to_string())?;
+        let answer = match ran {
+            Ran::Value { value, effect, .. } => SourcesLoadSkillResultAnswersItem {
+                value: value.as_str().map(str::to_owned),
+                effect,
+                error: None,
+            },
+            Ran::Failure { error, effect, .. } => SourcesLoadSkillResultAnswersItem {
+                value: None,
+                effect,
+                error: Some(error),
+            },
+        };
+        answers.push(answer);
+    }
+    let pinned = std::mem::take(&mut *hold_lock(&pinned));
+    Ok(SourcesLoadSkillResult { answers, pinned })
+}
+
+pub fn loaded_skills(input: SourcesLoadedSkillsInput) -> Outcome<SourcesLoadedSkillsResult> {
+    let mut thread = super::thread::empty();
+    apply_events(&mut thread, input.events)
+        .map_err(|refusal| format!("the case's events are refused: {}", refusal.as_str()))?;
+    let skills = input.skills.unwrap_or_default();
+    let texts = Arc::new(input.texts.unwrap_or_default());
+    let text: HeldTextPort = Arc::new(move |hash, file| -> BoxFuture<'static, Option<String>> {
+        let texts = Arc::clone(&texts);
+        Box::pin(async move {
+            let at = format!("{hash}/{file}");
+            texts
+                .iter()
+                .find(|held| held.at == at)
+                .map(|held| held.text.clone())
+        })
+    });
+    let loaded = loaded_of(&thread);
+    let items = block_on(loaded_items(&thread, &skills, &text))?;
+    Ok(SourcesLoadedSkillsResult { loaded, items })
 }

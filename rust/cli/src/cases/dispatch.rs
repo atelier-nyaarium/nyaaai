@@ -439,6 +439,31 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::sources::commands,
         ),
+        "sources.skillsListing" => run::<
+            shapes::SourcesSkillsListingInput,
+            shapes::SourcesSkillsListingResult,
+        >(input, super::sources::skills_listing),
+        "sources.heldSkills" => run_with::<
+            shapes::SourcesHeldSkillsInput,
+            shapes::SourcesHeldSkillsResult,
+        >(input, root, super::sources::held_skills),
+        "sources.heldText" => {
+            run_with::<shapes::SourcesHeldTextInput, shapes::SourcesHeldTextResult>(
+                input,
+                root,
+                super::sources::held_text,
+            )
+        }
+        "sources.loadSkill" => {
+            run::<shapes::SourcesLoadSkillInput, shapes::SourcesLoadSkillResult>(
+                input,
+                super::sources::load_skill,
+            )
+        }
+        "sources.loadedSkills" => run::<
+            shapes::SourcesLoadedSkillsInput,
+            shapes::SourcesLoadedSkillsResult,
+        >(input, super::sources::loaded_skills),
         "env.shell" => {
             run::<shapes::EnvShellInput, shapes::EnvShellResult>(input, super::env::shell)
         }

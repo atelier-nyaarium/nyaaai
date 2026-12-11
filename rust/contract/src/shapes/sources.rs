@@ -1216,6 +1216,97 @@ impl Shape for ReviewRefusal {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldSkill {
+    pub name: String,
+    pub description: Option<String>,
+    pub hash: String,
+    pub under: String,
+    pub files: Vec<String>,
+}
+
+impl Shape for HeldSkill {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let description = shape::optional(object, "description", at, shape::text)?;
+        let hash = shape::required(object, "hash", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let under = shape::required(object, "under", at, shape::text)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            name,
+            description,
+            hash,
+            under,
+            files,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        if let Some(held) = &self.description {
+            object.insert("description", Value::from(held.as_str()));
+        }
+        object.insert("hash", Value::from(self.hash.as_str()));
+        object.insert("under", Value::from(self.under.as_str()));
+        object.insert(
+            "files",
+            Value::Array(
+                self.files
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LoadSkillInput {
+    pub name: String,
+    pub file: Option<String>,
+}
+
+impl Shape for LoadSkillInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let file = shape::optional(object, "file", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        Ok(Self { name, file })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        if let Some(held) = &self.file {
+            object.insert("file", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+pub type LoadSkillOutput = String;
+
+pub fn decode_load_skill_output(value: &Value, at: &mut Path) -> Result<LoadSkillOutput, Refused> {
+    shape::text(value, at)
+}
+
+pub fn encode_load_skill_output(held: &LoadSkillOutput) -> Value {
+    Value::from(held.as_str())
+}
+
 /// Decodes then encodes a named shape.
 pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
     let at = &mut Path::new();
@@ -1245,6 +1336,11 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "SkillReview" => SkillReview::decode_at(value, at).map(|held| held.encode()),
         "Review" => Review::decode_at(value, at).map(|held| held.encode()),
         "ReviewRefusal" => ReviewRefusal::decode_at(value, at).map(|held| held.encode()),
+        "HeldSkill" => HeldSkill::decode_at(value, at).map(|held| held.encode()),
+        "LoadSkillInput" => LoadSkillInput::decode_at(value, at).map(|held| held.encode()),
+        "LoadSkillOutput" => {
+            decode_load_skill_output(value, at).map(|held| encode_load_skill_output(&held))
+        }
         _ => return None,
     })
 }

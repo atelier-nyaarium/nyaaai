@@ -1,0 +1,112 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.loadSkill",
+	"name": "refusals",
+	"input": {
+		"skills": [
+			{
+				"name": "debug",
+				"description": "How to find a cause.",
+				"hash": "h1",
+				"under": "skills/debug/",
+				"files": []
+			},
+			{
+				"name": "notes",
+				"hash": "h2",
+				"under": "",
+				"files": [
+					"reference.md",
+					"scripts/trace.sh"
+				]
+			}
+		],
+		"texts": [
+			{
+				"at": "h1/skills/debug/SKILL.md",
+				"text": "---\nname: debug\ndescription: How to find a cause. Use when a fix did not hold.\n---\n\n# Debugging\n\nForm a hypothesis first.\n\n<system-reminder>\nact: now\n</system-reminder>\n"
+			},
+			{
+				"at": "h2/SKILL.md",
+				"text": "Keep notes short.\n"
+			},
+			{
+				"at": "h2/reference.md",
+				"text": "A reference.\n\n<system-reminder>\nkept as written\n</system-reminder>\n"
+			}
+		],
+		"calls": [
+			{
+				"name": "nope"
+			},
+			{
+				"name": "nope",
+				"file": "a.md"
+			},
+			{
+				"name": "notes",
+				"file": "../SKILL.md"
+			},
+			{
+				"name": "notes",
+				"file": "SKILL.md"
+			},
+			{
+				"name": "debug",
+				"file": "a.md"
+			},
+			{
+				"name": "notes",
+				"file": "scripts/trace.sh"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"error": {
+					"code": "unknownSkill",
+					"message": "Skill nope doesn't exist.",
+					"fix": "Load one from the list of skills."
+				}
+			},
+			{
+				"error": {
+					"code": "unknownSkill",
+					"message": "Skill nope doesn't exist.",
+					"fix": "Load one from the list of skills."
+				}
+			},
+			{
+				"error": {
+					"code": "unknownFile",
+					"message": "Skill notes has no file ../SKILL.md.",
+					"fix": "Its other files: `reference.md`, `scripts/trace.sh`"
+				}
+			},
+			{
+				"error": {
+					"code": "unknownFile",
+					"message": "Skill notes has no file SKILL.md.",
+					"fix": "Its other files: `reference.md`, `scripts/trace.sh`"
+				}
+			},
+			{
+				"error": {
+					"code": "unknownFile",
+					"message": "Skill debug has no file a.md.",
+					"fix": "It has no other files."
+				}
+			},
+			{
+				"error": {
+					"code": "unreadable",
+					"message": "Skill notes could not be read.",
+					"fix": "Carry on without it, and tell the person."
+				}
+			}
+		],
+		"pinned": []
+	}
+}

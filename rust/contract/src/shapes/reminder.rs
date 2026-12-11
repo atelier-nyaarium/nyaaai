@@ -169,6 +169,7 @@ impl Shape for StoredReminder {
 pub struct PinnedItem {
     pub key: String,
     pub lines: Vec<String>,
+    pub skill: Option<String>,
 }
 
 impl Shape for PinnedItem {
@@ -178,7 +179,8 @@ impl Shape for PinnedItem {
         let lines = shape::required(object, "lines", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
-        Ok(Self { key, lines })
+        let skill = shape::optional(object, "skill", at, shape::text)?;
+        Ok(Self { key, lines, skill })
     }
 
     fn encode(&self) -> Value {
@@ -193,6 +195,9 @@ impl Shape for PinnedItem {
                     .collect(),
             ),
         );
+        if let Some(held) = &self.skill {
+            object.insert("skill", Value::from(held.as_str()));
+        }
         Value::Object(object)
     }
 }

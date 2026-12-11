@@ -1332,6 +1332,7 @@ pub struct SummaryEntry {
     pub after: Option<String>,
     pub tokens: Option<StepTokens>,
     pub cost: Option<crate::shapes::usage::Cost>,
+    pub dropped: Option<Vec<String>>,
 }
 
 impl Shape for SummaryEntry {
@@ -1348,6 +1349,9 @@ impl Shape for SummaryEntry {
         let after = shape::optional(object, "after", at, shape::text)?;
         let tokens = shape::optional(object, "tokens", at, StepTokens::decode_at)?;
         let cost = shape::optional(object, "cost", at, crate::shapes::usage::Cost::decode_at)?;
+        let dropped = shape::optional(object, "dropped", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
         Ok(Self {
             id,
             at: at_field,
@@ -1357,6 +1361,7 @@ impl Shape for SummaryEntry {
             after,
             tokens,
             cost,
+            dropped,
         })
     }
 
@@ -1378,6 +1383,12 @@ impl Shape for SummaryEntry {
         }
         if let Some(held) = &self.cost {
             object.insert("cost", held.encode());
+        }
+        if let Some(held) = &self.dropped {
+            object.insert(
+                "dropped",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
         Value::Object(object)
     }

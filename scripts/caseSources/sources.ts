@@ -1,6 +1,7 @@
 // Sources cases: pasted strings, source files and the lock.
 
 import type { CaseSource } from "../caseAdapter";
+import { skillCases } from "./skills";
 import { storeCases } from "./sourcesStore";
 
 ////////////////////////////////
@@ -297,4 +298,5 @@ export const sourcesCases: CaseSource[] = [
 		},
 	},
 	...storeCases,
+	...skillCases,
 ];
