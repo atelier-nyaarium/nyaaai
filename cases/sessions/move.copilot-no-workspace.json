@@ -28,19 +28,19 @@
 			{
 				"path": ".copilot/session-state/s1/events.jsonl",
 				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/s1/workspace.yaml",
+				"text": "cwd: /other\n"
 			}
 		],
 		"sessions": [
 			{
 				"cli": "copilot",
 				"id": "s1",
+				"folder": "/other",
 				"updatedAt": 0
 			}
-		],
-		"refused": {
-			"ok": false,
-			"reason": "damaged",
-			"detail": "GitHub Copilot CLI's workspace file for session s1 does not read."
-		}
+		]
 	}
 }

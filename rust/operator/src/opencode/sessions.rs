@@ -25,7 +25,7 @@ use crate::cli_sessions::{
     SessionContext, WriteTarget, kept_text, named_file, no_summary, not_installed, printed_by,
     program_of, read_as, refusal, too_short, unknown_session,
 };
-use crate::handoff_reader::{HandoffOptions, row_of, rows_of, text_at};
+use crate::handoff_reader::{HandoffOptions, row_of, text_at};
 use crate::session_load::open_code_load;
 
 /// A session's export, and the folder it goes under.
@@ -156,12 +156,6 @@ fn no_subagent_running(
     Ok(())
 }
 
-/// An export's messages.
-fn messages_in(text: &str) -> usize {
-    let parsed = parse_json(text);
-    rows_of(row_of(parsed.as_ref()).and_then(|row| row.get("messages"))).len()
-}
-
 /// Deletes a session and imports `made` under its id. Past the delete it runs whole, stopped or not.
 /// Answers whether `made` landed. One that did not goes back as `was`; one that cannot leaves `was` in a file the refusal names.
 fn replaced(
@@ -208,20 +202,16 @@ fn replaced(
     let landed = into(made)?;
     if let Some(landed) = &landed {
         if made.folder.is_none() || landed.folder == made.folder {
-            let again = exported(id, &whole).ok();
-            if again.is_some_and(|text| messages_in(&text) == messages_in(&made.text)) {
-                return Ok(true);
-            }
-        } else {
-            let folder = landed
-                .folder
-                .clone()
-                .unwrap_or_else(|| "another folder".to_owned());
-            return Err(refusal(
-                SessionRefusal::Failed,
-                format!("OpenCode kept session {id} in {folder}."),
-            ));
+            return Ok(true);
         }
+        let folder = landed
+            .folder
+            .clone()
+            .unwrap_or_else(|| "another folder".to_owned());
+        return Err(refusal(
+            SessionRefusal::Failed,
+            format!("OpenCode kept session {id} in {folder}."),
+        ));
     }
     if into(was)?.is_some() {
         return Ok(false);

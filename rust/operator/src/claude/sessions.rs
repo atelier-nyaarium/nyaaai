@@ -1,6 +1,5 @@
 //! Claude Code's session store.
 
-use std::cell::Cell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File, FileTimes, OpenOptions};
@@ -77,16 +76,8 @@ fn is_there(at: &Path) -> bool {
 fn refoldered_lines<'a>(
     lines: impl Iterator<Item = io::Result<String>> + 'a,
     folder: &'a str,
-    named: &'a Cell<usize>,
 ) -> impl Iterator<Item = io::Result<String>> + 'a {
-    lines.map(move |line| {
-        line.map(|line| {
-            if parse_row(&line).is_some_and(|row| text_of_key(&row, "cwd").is_some()) {
-                named.set(named.get() + 1);
-            }
-            refoldered(&line, folder)
-        })
-    })
+    lines.map(move |line| line.map(|line| refoldered(&line, folder)))
 }
 
 /// A moved file, under the mode it had.
@@ -336,32 +327,15 @@ impl CliSessions for ClaudeSessions {
             private_folder(parent, true)?;
         }
         let mut file = moving_file(&temp, &held)?;
-        let named = Cell::new(0usize);
         let written = seen_lines(&from, context, |_| {})
-            .and_then(|lines| write_lines(&mut file, refoldered_lines(lines, folder, &named)));
-        if let Err(error) = written {
-            drop(file);
-            let _ = fs::remove_file(&temp);
-            return Err(error.into());
-        }
-        if named.get() == 0 {
-            drop(file);
-            let _ = fs::remove_file(&temp);
-            return Err(refusal(
-                SessionRefusal::Damaged,
-                format!(
-                    "Claude Code's session {} names no folder to change.",
-                    session.id
-                ),
-            ));
-        }
+            .and_then(|lines| write_lines(&mut file, refoldered_lines(lines, folder)));
         // A list orders by it.
-        let written = {
+        let written = written.and_then(|()| {
             let times = FileTimes::new()
                 .set_accessed(held.accessed()?)
                 .set_modified(held.modified()?);
             file.set_times(times)
-        };
+        });
         drop(file);
         if let Err(error) = written.and_then(|()| fs::rename(&temp, &to)) {
             let _ = fs::remove_file(&temp);

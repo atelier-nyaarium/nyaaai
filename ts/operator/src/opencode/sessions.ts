@@ -125,9 +125,6 @@ async function noSubagentRunning(
 	}
 }
 
-/** An export's messages. */
-const messagesIn = (text: string): number => rowsOf(rowOf(parseJson(text))?.["messages"]).length;
-
 /**
  * Deletes a session and imports `made` under its id. Past the delete it runs whole, stopped or not.
  * Answers whether `made` landed. One that did not goes back as `was`; one that cannot leaves `was` in a file the refusal names.
@@ -151,12 +148,9 @@ async function replaced(
 	context.signal?.throwIfAborted();
 	await printedBy(openCodeSessions, whole, { program, args: () => ["session", "delete", id] });
 	const landed = await into(made);
-	if (landed !== undefined && (made.folder === undefined || landed.folder === made.folder)) {
-		const again = await exported(id, whole).catch(() => undefined);
-		if (again !== undefined && messagesIn(again) === messagesIn(made.text)) return true;
-	} else if (landed !== undefined) {
+	if (landed !== undefined && (made.folder === undefined || landed.folder === made.folder)) return true;
+	if (landed !== undefined)
 		throw new Refusal("failed", `OpenCode kept session ${id} in ${landed.folder ?? "another folder"}.`);
-	}
 	if ((await into(was)) !== undefined) return false;
 	const kept = await keptText(`${id}.json`, was.text, context);
 	throw new Refusal("failed", `OpenCode did not take session ${id} back. Its export is kept in ${kept}.`);

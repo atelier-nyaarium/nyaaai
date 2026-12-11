@@ -166,9 +166,7 @@ export const copilotSessions: CliSessions = {
 	async move({ id, folder }, context) {
 		await fileOf(id, context);
 		const file = workspaceOf(id, context);
-		const text = await readFile(file, "utf8").catch(() => undefined);
-		if (text === undefined || yamlText(text, "cwd") === undefined)
-			throw new Refusal("damaged", `GitHub Copilot CLI's workspace file for session ${id} does not read.`);
+		const text = await readFile(file, "utf8").catch(() => "");
 		await replaceFile(file, yamlWith(text, "cwd", folder), context.signal);
 	},
 	// The session's last model summarizes it. The events before stay beside the events.

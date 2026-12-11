@@ -316,19 +316,7 @@ impl CliSessions for CopilotSessions {
     fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure> {
         file_of(session.id, context)?;
         let file = workspace_of(session.id, context);
-        let text = fs::read(&file)
-            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-            .ok()
-            .filter(|text| yaml_text(text, "cwd").is_some())
-            .ok_or_else(|| {
-                refusal(
-                    SessionRefusal::Damaged,
-                    format!(
-                        "GitHub Copilot CLI's workspace file for session {} does not read.",
-                        session.id
-                    ),
-                )
-            })?;
+        let text = String::from_utf8_lossy(&fs::read(&file).unwrap_or_default()).into_owned();
         replace_file(
             &file,
             &yaml_with(&text, "cwd", session.folder),

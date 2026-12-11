@@ -68,15 +68,8 @@ const projectsOf = ({ env, home }: SessionContext): string =>
 
 const isThere = async (at: string): Promise<boolean> => (await lstat(at).catch(() => undefined)) !== undefined;
 
-async function* refolderedLines(
-	lines: AsyncIterable<string>,
-	folder: string,
-	named: { count: number },
-): AsyncGenerator<string> {
-	for await (const line of lines) {
-		if (typeof parseRow(line)?.["cwd"] === "string") named.count += 1;
-		yield refoldered(line, folder);
-	}
+async function* refolderedLines(lines: AsyncIterable<string>, folder: string): AsyncGenerator<string> {
+	for await (const line of lines) yield refoldered(line, folder);
 }
 
 async function timed(file: string): Promise<HeldFile[]> {
@@ -205,12 +198,9 @@ export const claudeSessions: CliSessions = {
 		const temp = `${to}${MOVING}`;
 		await mkdir(path.dirname(to), { recursive: true, mode: 0o700 });
 		const file = await open(temp, "w", mode & 0o777);
-		const named = { count: 0 };
 		try {
-			await writeLines(file, refolderedLines(seenLines(from, context), folder, named));
+			await writeLines(file, refolderedLines(seenLines(from, context), folder));
 			await file.close();
-			if (named.count === 0)
-				throw new Refusal("damaged", `Claude Code's session ${id} names no folder to change.`);
 			// A list orders by it.
 			await utimes(temp, atime, mtime);
 			await rename(temp, to);
