@@ -117,12 +117,12 @@ interface Watch {
 /** A compiled mute filter. */
 type Mute = Extract<Finder, { ok: true }>;
 
-/** One job's state here. */
+/** One job's state. */
 interface JobRecord {
 	/** Next line to show. Moves forward only. */
 	cursor: number;
 	watch: Watch;
-	/** Calls waiting on the job. */
+	/** Waiting calls that take its end. */
 	waiting: number;
 	/** The end is a waiting call's to answer. */
 	heldEnd: boolean;
@@ -384,7 +384,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			records.delete(id);
 		}
 	};
-	/** Unended jobs of the owner with reminders on. */
+	/** Counts the owner's unended jobs with reminders on, but `except`. */
 	const onReminders = (owner: string, except?: string): number =>
 		jobs
 			.list(owner)
@@ -394,8 +394,10 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	const heldReminders = (seconds: number): number =>
 		seconds === 0 ? 0 : Math.max(seconds, caps.minRemindersSeconds);
 
-	/** Shows the job's lines from its cursor and moves it past them. */
-	/** A `counted` call gives its count back in the same step: an end it shows is its own. */
+	/**
+	 * Runs `work` from the job's cursor and moves the cursor to its `next`. A `counted` call gives
+	 * its count back in the same step, so an end it shows is its own.
+	 */
 	const windowed = <T>(
 		id: string,
 		counted: boolean,
@@ -510,7 +512,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		}
 	}
 
-	/** Schedules the job's next reminder in place of any armed. None when off or ended. */
+	/** Schedules the job's next reminder in place of any armed, or none when off or ended. */
 	function arm(id: string, rec: JobRecord): void {
 		disarm(rec.watch);
 		if (rec.ended || rec.watch.interval <= 0) return;
@@ -524,7 +526,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		const job = jobs.get(id);
 		// The end posts an ended job's reminder.
 		const running = job !== undefined && job.state !== "ended";
-		// A waiting call answers with this output. An owed reminder goes first.
+		// A waiting call answers with this output. An owed reminder goes in place of a new one.
 		if (running && rec.waiting === 0 && rec.queue.length === 0) draw(rec, job);
 		drain(rec);
 		if (running) arm(id, rec);
@@ -587,8 +589,8 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		drain(rec);
 	};
 	/**
-	 * Runs a call on a job. `answer` takes a counted call's count, for the answer's own step to
-	 * give back. A call that leaves any other way, thrown or cancelled, gives it back unanswered.
+	 * Runs a call on a job. `answer` hands a counted call's count to the step that answers.
+	 * A call that leaves any other way, thrown or cancelled, gives it back unanswered.
 	 */
 	const claiming = async (
 		id: string,

@@ -156,17 +156,17 @@ impl Watch {
     }
 }
 
-/// One job's state here. Changed only under its lock, which no port call is made under
-/// but reads of `jobs`: `remind`, `schedule` and a timer's cancel come after.
+/// One job's state. Changed only under its lock, under which only `jobs` and the clock are
+/// read. `remind`, `schedule` and a timer's cancel come after.
 struct JobRecord {
     /// Next line to show. Moves forward only.
     cursor: u64,
     watch: Watch,
-    /// Calls waiting on the job.
+    /// Waiting calls that take its end.
     waiting: usize,
     /// The end is a waiting call's to answer.
     held_end: bool,
-    /// `ended` was told.
+    /// `ended` was told, or the job had ended when the record was made.
     ended: bool,
     /// Reminders not yet delivered, oldest first.
     queue: VecDeque<(Job, Reminder)>,
@@ -202,8 +202,8 @@ struct Claim<'a, C: Clone + Send + Sync + 'static> {
 }
 
 impl<C: Clone + Send + Sync + 'static> Claim<'_, C> {
-    /// A cancelled call answers nothing. Answers whether the call was counted: the answer's
-    /// own step then gives the count back, so no end lands between the two.
+    /// A cancelled call answers nothing. Returns whether the call was counted, so the answer's
+    /// own step gives the count back and no end lands between the two.
     fn close(mut self, cancel: &CancelToken) -> Result<bool, Thrown> {
         if cancel.is_cancelled() {
             return Err("cancelled".into());
@@ -780,7 +780,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// Schedules the job's next reminder in place of any armed. None when off or ended.
+    /// Schedules the job's next reminder in place of any armed, or none when off or ended.
     fn arm(&self, id: &str) {
         let Some(rec) = self.record(id) else {
             return;
@@ -833,7 +833,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             rec.watch.timer = None;
             match self.ports.jobs.get(id) {
                 Some(job) if job.state != JobState::Ended => {
-                    // A waiting call answers with this output. An owed reminder goes first.
+                    // A waiting call answers with this output. An owed reminder goes in place of a new one.
                     if rec.waiting == 0 && rec.queue.is_empty() {
                         self.draw(&mut rec, &job);
                     }
@@ -857,7 +857,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         })
     }
 
-    /// Unended jobs of the owner with reminders on.
+    /// Counts the owner's unended jobs with reminders on, but `except`.
     fn on_reminders(&self, owner: &str, except: Option<&str>) -> usize {
         self.ports
             .jobs
@@ -1003,9 +1003,9 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// A call on a job, which from now on is told its end. One that `waits` is counted in the
-    /// same step that reads whether the end was told, so that end is either this call's to
-    /// answer or already a reminder.
+    /// A call on a job, whose end `ended` tells from now on. One that `waits` is counted in the
+    /// same step that reads whether the job ended, so an end after the count is this call's
+    /// to answer.
     fn claim<'a>(&'a self, id: &'a str, waits: bool) -> Claim<'a, C> {
         let rec = self.record_of(id);
         let counted = waits

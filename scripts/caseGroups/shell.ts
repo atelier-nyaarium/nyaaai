@@ -175,7 +175,7 @@ export const shell = caseGroup("shell", {
 				tree: z.array(TreeEntry),
 				shellCaps: ShellCaps.exactOptional(),
 				jobCaps: ShellJobCaps.exactOptional(),
-				/** The first this many `remind` calls fail. */
+				/** How many `remind` calls fail first. */
 				refusedReminders: z.int().min(0).exactOptional(),
 				calls: z.array(ShellCall),
 			}),

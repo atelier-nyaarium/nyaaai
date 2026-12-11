@@ -454,6 +454,7 @@ impl Jobs {
     }
 
     /// Blocks while the journal records it. `admitted` runs just before the job is listed.
+    /// A `dispose` may still refuse the job after it.
     pub fn start(&self, spec: JobStart, admitted: impl FnOnce(&Job)) -> Result<Job, JobRefused> {
         let mut starting = Starting::take(&self.inner)?;
         let job = self.launched(spec, &mut starting, admitted)?;

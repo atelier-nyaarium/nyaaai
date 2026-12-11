@@ -14,7 +14,7 @@
 			{
 				"tool": "run_command",
 				"input": {
-					"command": "echo first; sleep 1.6; echo second",
+					"command": "sleep 0.2; echo first; sleep 1.6; echo second",
 					"wait": 0,
 					"reminders": 1
 				}
@@ -72,7 +72,7 @@
 						"<output>",
 						"first",
 						"</output>",
-						"<job id=\"case-1\" command=\"echo first; sleep 1.6; echo second\" state=\"running\" seconds=\"0\" quiet=\"0\" lines=\"1-1\" muted=\"0\" unread=\"0\"/>"
+						"<job id=\"case-1\" command=\"sleep 0.2; echo first; sleep 1.6; echo second\" state=\"running\" seconds=\"0\" quiet=\"0\" lines=\"1-1\" muted=\"0\" unread=\"0\"/>"
 					],
 					"verbatim": true
 				}
@@ -84,7 +84,7 @@
 						"<output>",
 						"second",
 						"</output>",
-						"<job id=\"case-1\" command=\"echo first; sleep 1.6; echo second\" state=\"ended\" end=\"exited\" code=\"0\" seconds=\"0\" lines=\"2-2\" muted=\"0\" unread=\"0\"/>"
+						"<job id=\"case-1\" command=\"sleep 0.2; echo first; sleep 1.6; echo second\" state=\"ended\" end=\"exited\" code=\"0\" seconds=\"0\" lines=\"2-2\" muted=\"0\" unread=\"0\"/>"
 					],
 					"verbatim": true
 				}
