@@ -227,17 +227,32 @@ impl<C: Clone + Send + Sync + 'static> Drop for Claim<'_, C> {
 /// One start in flight that counts against the reminder cap.
 struct StartHold<'a> {
     starts: &'a Mutex<BTreeMap<String, usize>>,
-    owner: String,
+    /// None once given back.
+    owner: Option<String>,
+}
+
+impl StartHold<'_> {
+    /// Gives the count back under a `starts` lock the caller holds.
+    fn release_in(mut self, starts: &mut BTreeMap<String, usize>) {
+        if let Some(owner) = self.owner.take() {
+            give_back(starts, &owner);
+        }
+    }
 }
 
 impl Drop for StartHold<'_> {
     fn drop(&mut self) {
-        let mut starts = lock(self.starts);
-        if let Some(count) = starts.get_mut(&self.owner) {
-            *count = count.saturating_sub(1);
-            if *count == 0 {
-                starts.remove(&self.owner);
-            }
+        if let Some(owner) = self.owner.take() {
+            give_back(&mut lock(self.starts), &owner);
+        }
+    }
+}
+
+fn give_back(starts: &mut BTreeMap<String, usize>, owner: &str) {
+    if let Some(count) = starts.get_mut(owner) {
+        *count = count.saturating_sub(1);
+        if *count == 0 {
+            starts.remove(owner);
         }
     }
 }
@@ -1157,7 +1172,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             drop(starts);
             held = Some(StartHold {
                 starts: &self.starts,
-                owner: who.owner.clone(),
+                owner: Some(who.owner.clone()),
             });
         }
         let after = self.began(call).await?;
@@ -1178,6 +1193,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             },
             // The record and this call's wait are in before the job can end.
             |job| {
+                // Under `starts`, so a cap count sees this start once.
+                let mut starts = lock(&self.starts);
                 let rec = Arc::clone(lock(&self.records).entry(job.id.clone()).or_insert_with(
                     || {
                         Arc::new(Mutex::new(JobRecord::new(
@@ -1190,12 +1207,16 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 {
                     // Another call may have named it first.
                     let mut rec = lock(&rec);
-                    rec.watch = Watch::new(interval, muted, finder);
+                    rec.watch.interval = interval;
+                    rec.watch.mute = muted;
+                    rec.watch.finder = finder;
                     rec.waiting += usize::from(waits);
                 }
                 recorded = Some(job.id.clone());
                 // Counted by its record from here.
-                held.take();
+                if let Some(hold) = held.take() {
+                    hold.release_in(&mut starts);
+                }
             },
         );
         let job = match started {
