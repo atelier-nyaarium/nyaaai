@@ -413,7 +413,7 @@ One process, many runs. `ts/adapter/src/runtime.ts` and `rust/adapter/src/runtim
 
 Rust's adapter is awaited, as TypeScript's is. A command is `fn(&str, Value, RunContext) -> Option<Command>`, `Command` a boxed future; `None` is an unknown command. `receive`, `reply` and `request` are awaited; `emit`, `ask` and `steers` are plain calls. `RunContext` is `Clone`, `Send` and `Sync`, and holds the run's `CancelToken`: an interrupt frame and the input closing cancel it, besides ending the awaits on the inbox. `typed` holds a blocking command to its shapes, `typed_async` an awaited one. `serve` owns a multi-thread `tokio` runtime and reads frames on the calling thread; each run is a task, and at end of input every run is cancelled and awaited. A table of blocking work uses `serve_blocking` with `fn(&str, &Value, &BlockingContext)`, which offers the clock, the ids and `is_cancelled()`; one blocking arm in an awaited table wraps in `blocking(&context, ..)`. A panic in either kind fails the run with `the command crashed`. A run carries a cancel signal in both languages: Rust's `CancelToken`, TypeScript's `signal`.
 
-Commands: `sessionCut.plan`, `sessionCut.apply`. A compact with no summary handed over asks the host: request `sessionCut.summarize`, reply the summary text.
+Commands: `sessionCut.plan`, `sessionCut.apply`, `sessions.move` (`MoveCommand` in, a `SessionWritten` or a `SessionRefused` out). A compact with no summary handed over asks the host: request `sessionCut.summarize`, reply the summary text.
 
 ## Prompts
 

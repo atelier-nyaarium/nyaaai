@@ -371,6 +371,56 @@ impl Shape for SessionRefused {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct MoveCommand {
+    pub cli: CliName,
+    pub id: String,
+    pub folder: String,
+}
+
+impl Shape for MoveCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let cli = shape::required(object, "cli", at, CliName::decode_at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        Ok(Self { cli, id, folder })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("cli", self.cli.encode());
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("folder", Value::from(self.folder.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum MoveOutcome {
+    SessionWritten(SessionWritten),
+    SessionRefused(SessionRefused),
+}
+
+impl Shape for MoveOutcome {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SessionWritten::decode_at(value, at) {
+            return Ok(Self::SessionWritten(held));
+        }
+        if let Ok(held) = SessionRefused::decode_at(value, at) {
+            return Ok(Self::SessionRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::SessionWritten(held) => held.encode(),
+            Self::SessionRefused(held) => held.encode(),
+        }
+    }
+}
+
 /// Decodes then encodes a named shape.
 pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
     let at = &mut Path::new();
@@ -384,6 +434,8 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "SessionMessage" => SessionMessage::decode_at(value, at).map(|held| held.encode()),
         "SessionRefusal" => SessionRefusal::decode_at(value, at).map(|held| held.encode()),
         "SessionRefused" => SessionRefused::decode_at(value, at).map(|held| held.encode()),
+        "MoveCommand" => MoveCommand::decode_at(value, at).map(|held| held.encode()),
+        "MoveOutcome" => MoveOutcome::decode_at(value, at).map(|held| held.encode()),
         _ => return None,
     })
 }

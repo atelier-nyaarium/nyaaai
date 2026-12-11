@@ -10,11 +10,13 @@ use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::session_cut::{
     ApplyCommand, CutOutcome, PlanCommand, PlanOutcome, SummarizeRequest,
 };
+use nyaaai_contract::shapes::sessions::{MoveCommand, MoveOutcome};
 use nyaaai_contract::time::Clock;
 use nyaaai_operator::claude::session_cut::{
     CutError, CutPorts, Lines, Summarizer, Summary, cut_session, index_session, plan_cut,
 };
 use nyaaai_operator::claude::session_file::{FileCutPorts, session_lines};
+use nyaaai_operator::sessions::{SessionOptions, move_session};
 
 use nyaaai_adapter::runtime::{Command, RunContext, RunError, blocking, typed, typed_async};
 
@@ -25,6 +27,7 @@ pub fn run(name: &str, input: Value, context: RunContext) -> Option<Command> {
     Some(match name {
         "sessionCut.plan" => blocking(&context, move |_| plan(&input)),
         "sessionCut.apply" => Box::pin(apply(input, context)),
+        "sessions.move" => Box::pin(moved(input, context)),
         _ => return None,
     })
 }
@@ -129,6 +132,22 @@ async fn apply(input: Value, context: RunContext) -> Result<Value, RunError> {
             Err(CutError::Io(error)) => Err(error.into()),
             Err(error) => Err(RunError::Failed(error.to_string())),
         }
+    })
+    .await
+}
+
+async fn moved(input: Value, context: RunContext) -> Result<Value, RunError> {
+    typed_async(&input, |input: MoveCommand| async move {
+        let options = SessionOptions {
+            cancel: Some(context.token().clone()),
+            ..SessionOptions::default()
+        };
+        Ok(
+            match move_session(input.cli, input.id, input.folder, options).await {
+                Ok(written) => MoveOutcome::SessionWritten(written),
+                Err(refused) => MoveOutcome::SessionRefused(*refused),
+            },
+        )
     })
     .await
 }

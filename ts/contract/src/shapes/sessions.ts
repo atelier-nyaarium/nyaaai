@@ -90,6 +90,17 @@ export const SessionRefused = z.object({
 });
 export type SessionRefused = z.infer<typeof SessionRefused>;
 
+/** Command `sessions.move`. The caller closes the session first. */
+export const MoveCommand = z.object({
+	cli: CliName,
+	id: z.string(),
+	folder: z.string(),
+});
+export type MoveCommand = z.infer<typeof MoveCommand>;
+
+export const MoveOutcome = z.union([SessionWritten, SessionRefused]);
+export type MoveOutcome = z.infer<typeof MoveOutcome>;
+
 export const sessionsSet = shapeSet("sessions", {
 	CliName,
 	InstalledCli,
@@ -100,4 +111,6 @@ export const sessionsSet = shapeSet("sessions", {
 	SessionMessage,
 	SessionRefusal,
 	SessionRefused,
+	MoveCommand,
+	MoveOutcome,
 });

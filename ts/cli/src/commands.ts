@@ -8,8 +8,10 @@ import {
 	PlanOutcome,
 	type SummarizeRequest,
 } from "@nyaaai/contract/shapes/sessionCut";
+import { MoveCommand, MoveOutcome } from "@nyaaai/contract/shapes/sessions";
 import { cutSession, indexSession, planCut } from "@nyaaai/operator/claude/sessionCut";
 import { fileCutPorts, sessionLines } from "@nyaaai/operator/claude/sessionFile";
+import { moveSession } from "@nyaaai/operator/sessions";
 
 ////////////////////////////////
 //  Constants
@@ -40,5 +42,11 @@ export const COMMANDS: ReadonlyMap<string, Command> = new Map([
 			});
 			return cutSession({ ...ports, ids: context.ids, clock: context.clock }, input.request);
 		}),
+	],
+	[
+		"sessions.move",
+		command(MoveCommand, MoveOutcome, (input, context) =>
+			moveSession(input.cli, input.id, input.folder, { signal: context.signal }),
+		),
 	],
 ]);

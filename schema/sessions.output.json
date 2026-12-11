@@ -196,6 +196,36 @@
 				"detail"
 			],
 			"additionalProperties": false
+		},
+		"MoveCommand": {
+			"type": "object",
+			"properties": {
+				"cli": {
+					"$ref": "#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"folder": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"cli",
+				"id",
+				"folder"
+			],
+			"additionalProperties": false
+		},
+		"MoveOutcome": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SessionWritten"
+				},
+				{
+					"$ref": "#/$defs/SessionRefused"
+				}
+			]
 		}
 	}
 }
