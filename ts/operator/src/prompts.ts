@@ -20,6 +20,8 @@ export const summaryAsk =
 
 /** prompts/operator/summary-stands.md */
 export const summaryStands = (slots: { summary: string }): string =>
-	`The earlier part of this conversation was compacted. This summary stands for it. The messages after it are kept as they were.
+	`The earlier part of this conversation was compacted. The following is the summary.
+
+---
 
 ${slots.summary}`;

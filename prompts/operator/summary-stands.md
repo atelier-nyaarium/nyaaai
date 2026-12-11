@@ -1,3 +1,5 @@
-The earlier part of this conversation was compacted. This summary stands for it. The messages after it are kept as they were.
+The earlier part of this conversation was compacted. The following is the summary.
+
+---
 
 {{summary}}

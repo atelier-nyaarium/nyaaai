@@ -15,5 +15,5 @@ pub const SUMMARY_ASK: &str = "Summarize this conversation for the model that co
 
 /// prompts/operator/summary-stands.md
 pub fn summary_stands(summary: &str) -> String {
-    ["The earlier part of this conversation was compacted. This summary stands for it. The messages after it are kept as they were.\u{a}\u{a}", summary, ""].concat()
+    ["The earlier part of this conversation was compacted. The following is the summary.\u{a}\u{a}---\u{a}\u{a}", summary, ""].concat()
 }
