@@ -4264,6 +4264,11 @@
 				"jobCaps": {
 					"$ref": "#/$defs/ShellJobCaps"
 				},
+				"refusedReminders": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
 				"calls": {
 					"type": "array",
 					"items": {

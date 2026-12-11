@@ -391,6 +391,35 @@ export const shellCases: CaseSource[] = [
 	},
 	{
 		kind: "shell.pack",
+		name: "reminders-owed",
+		input: {
+			tree: [],
+			shellCaps: { minRemindersSeconds: 1, remindersSeconds: 1 },
+			refusedReminders: 1,
+			calls: [
+				{
+					tool: "run_command",
+					input: { command: "echo first; sleep 1.6; echo second", wait: 0, reminders: 1 },
+				},
+				start("sleep 2.5"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
+		name: "reminders-end-refused",
+		input: {
+			tree: [],
+			refusedReminders: 1,
+			calls: [
+				{ tool: "run_command", input: { command: "sleep 0.2; echo lost", wait: 0 } },
+				{ tool: "run_command", input: { command: "sleep 0.7; echo kept", wait: 0 } },
+				start("sleep 1.2"),
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
 		name: "other-owner",
 		input: {
 			tree: [],

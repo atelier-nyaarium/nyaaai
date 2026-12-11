@@ -395,14 +395,21 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		seconds === 0 ? 0 : Math.max(seconds, caps.minRemindersSeconds);
 
 	/** Shows the job's lines from its cursor and moves it past them. */
+	/** A `counted` call gives its count back in the same step: an end it shows is its own. */
 	const windowed = <T>(
 		id: string,
+		counted: boolean,
 		work: (cursor: number, job: Job, output: JobOutput) => { next: number; out: T },
 	): T | undefined => {
 		const rec = recordOf(id);
+		if (rec === undefined) return undefined;
+		if (counted) {
+			rec.waiting -= 1;
+			rec.heldEnd = false;
+		}
 		const job = jobs.get(id);
 		const output = jobs.output(id);
-		if (rec === undefined || job === undefined || output === undefined) return undefined;
+		if (job === undefined || output === undefined) return undefined;
 		const { next, out } = work(rec.cursor, job, output);
 		rec.cursor = Math.max(rec.cursor, next);
 		return out;
@@ -529,11 +536,12 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		if (wakes === undefined) {
 			const first = new Set<() => void>();
 			rec.wakes = first;
-			// One listener a job, however many waits.
-			void jobs.wait(id).then(() => {
+			const wake = (): void => {
 				rec.wakes = undefined;
 				for (const woken of first) woken();
-			});
+			};
+			// One listener a job, however many waits.
+			void jobs.wait(id).then(wake, wake);
 			wakes = first;
 		}
 		const among = wakes;
@@ -568,24 +576,37 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		rec.waiting += 1;
 		return true;
 	};
+	/** A counted call leaves the job unanswered. The last one out sends a held end to a reminder. */
+	const abandoned = (id: string, rec: JobRecord): void => {
+		rec.waiting -= 1;
+		if (rec.waiting > 0 || !rec.heldEnd) return;
+		rec.heldEnd = false;
+		const job = jobs.get(id);
+		if (job === undefined) return;
+		draw(rec, job);
+		drain(rec);
+	};
 	/**
-	 * A call leaves the job; a cancelled one throws. A counted call that answers took the end.
-	 * The last one out unanswered sends a held end to a reminder.
+	 * Runs a call on a job. `answer` takes a counted call's count, for the answer's own step to
+	 * give back. A call that leaves any other way, thrown or cancelled, gives it back unanswered.
 	 */
-	const released = (id: string, rec: JobRecord, counted: boolean, signal: AbortSignal): void => {
-		if (counted) {
-			rec.waiting -= 1;
-			if (!signal.aborted) rec.heldEnd = false;
-			else if (rec.waiting === 0 && rec.heldEnd) {
-				rec.heldEnd = false;
-				const job = jobs.get(id);
-				if (job !== undefined) {
-					draw(rec, job);
-					drain(rec);
-				}
-			}
+	const claiming = async (
+		id: string,
+		rec: JobRecord,
+		counted: boolean,
+		run: (answer: () => boolean) => Promise<Ran>,
+	): Promise<Ran> => {
+		let owed = counted;
+		const answer = (): boolean => {
+			const was = owed;
+			owed = false;
+			return was;
+		};
+		try {
+			return await run(answer);
+		} finally {
+			if (owed) abandoned(id, rec);
 		}
-		signal.throwIfAborted();
 	};
 	const waitOf = (asked: number | undefined, most: number): number => Math.min(asked ?? most, caps.maxWaitSeconds);
 	/** The drift port's first read. A cancelled call goes no further. */
@@ -602,15 +623,17 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		if (after === undefined) return driftFields(unread);
 		// A cancelled call answers nothing.
 		const seen = await raced(
-			after().catch(() => unread),
+			Promise.resolve()
+				.then(after)
+				.catch(() => unread),
 			signal,
 		).catch(() => undefined);
 		return seen === undefined ? {} : driftFields(seen);
 	};
 
 	/** A job's status with the first rows of its unread window that fit. Moves the cursor past them. */
-	const unreadAnswer = (id: string, drift: Drift, room: number | undefined): Ran => {
-		const value = windowed(id, (cursor, job, output) => {
+	const unreadAnswer = (id: string, counted: boolean, drift: Drift, room: number | undefined): Ran => {
+		const value = windowed(id, counted, (cursor, job, output) => {
 			const first = output.droppedLines + 1;
 			const page = cursorRows(output.text, first, Math.max(cursor, first), caps.lines);
 			const status = statusOf(job, scheduler.nowMs(), output);
@@ -688,13 +711,15 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			if (holdsStart) releaseStart(who.owner);
 			const rec = records.get(id);
 			if (rec === undefined) return unknown(id);
-			arm(id, rec);
-			if (waits) await waited(id, rec, seconds, call.signal);
-			const drift = await drifted(after, call.signal);
-			// A cancelled command does not run on.
-			if (call.signal.aborted) void jobs.stop(id);
-			released(id, rec, waits, call.signal);
-			return unreadAnswer(id, drift, call.room);
+			return claiming(id, rec, waits, async (answer) => {
+				arm(id, rec);
+				if (waits) await waited(id, rec, seconds, call.signal);
+				const drift = await drifted(after, call.signal);
+				// A cancelled command does not run on.
+				if (call.signal.aborted) void jobs.stop(id);
+				call.signal.throwIfAborted();
+				return unreadAnswer(id, answer(), drift, call.room);
+			});
 		}),
 
 		tool(descriptors.read_job, async (input, call): Promise<Ran> => {
@@ -703,14 +728,10 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			if (asked === undefined) return unknown(id);
 			const finder = pattern === undefined ? undefined : lineFinder(pattern);
 			if (finder !== undefined && !finder.ok) return finder;
+			const rec = recordOf(id);
+			if (rec === undefined) return unknown(id);
 			const seconds = waitOf(wait, 0);
-			if (seconds > 0 && asked.state !== "ended") {
-				const rec = recordOf(id);
-				if (rec === undefined) return unknown(id);
-				const counted = claimed(rec);
-				await waited(id, rec, seconds, call.signal);
-				released(id, rec, counted, call.signal);
-			}
+			const waits = seconds > 0 && asked.state !== "ended";
 			const limit = most ?? caps.lines;
 			const render = (job: Job, output: JobOutput, from: number): { next: number; out: Json } => {
 				const status = statusOf(job, scheduler.nowMs(), output);
@@ -734,15 +755,21 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				const rows = fittedRows(page.rows, true, (kept) => fitsRoom(call.room, answer(kept)));
 				return { next: nextAfter(job, output, page, rows), out: answer(rows) };
 			};
-			if (offset === undefined) {
-				const value = windowed(id, (cursor, job, output) => render(job, output, cursor));
-				return value === undefined ? unknown(id) : { ok: true, value };
-			}
-			// A peek leaves the cursor.
-			const job = jobs.get(id);
-			const output = jobs.output(id);
-			if (job === undefined || output === undefined) return unknown(id);
-			return { ok: true, value: render(job, output, offset).out };
+			// Only a read from the cursor shows the end's lines, so only it takes the end.
+			const counted = waits && offset === undefined && claimed(rec);
+			return claiming(id, rec, counted, async (answer) => {
+				if (waits) await waited(id, rec, seconds, call.signal);
+				call.signal.throwIfAborted();
+				if (offset === undefined) {
+					const value = windowed(id, answer(), (cursor, job, output) => render(job, output, cursor));
+					return value === undefined ? unknown(id) : { ok: true, value };
+				}
+				// A peek leaves the cursor.
+				const job = jobs.get(id);
+				const output = jobs.output(id);
+				if (job === undefined || output === undefined) return unknown(id);
+				return { ok: true, value: render(job, output, offset).out };
+			});
 		}),
 
 		tool(descriptors.write_job, async (input, call): Promise<Ran> => {
@@ -758,22 +785,23 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const rec = recordOf(id);
 			if (rec === undefined) return unknown(id);
 			const counted = seconds > 0 && claimed(rec);
-			if (seconds > 0) await waited(id, rec, seconds, call.signal);
-			const drift = await drifted(after, call.signal);
-			released(id, rec, counted, call.signal);
-			return unreadAnswer(id, drift, call.room);
+			return claiming(id, rec, counted, async (answer) => {
+				if (seconds > 0) await waited(id, rec, seconds, call.signal);
+				const drift = await drifted(after, call.signal);
+				call.signal.throwIfAborted();
+				return unreadAnswer(id, answer(), drift, call.room);
+			});
 		}),
 
 		tool(descriptors.stop_job, async (input, call): Promise<Ran> => {
 			const { job: id } = input as StopJobInput;
 			if (owned(id, call) === undefined) return unknown(id);
+			// Named here, so its end is told. Its answer shows no lines, so the end goes to a reminder.
 			const rec = recordOf(id);
 			if (rec === undefined) return unknown(id);
-			// Counted before the stop, so its end is this call's to answer.
-			const counted = claimed(rec);
 			void jobs.stop(id);
 			await waited(id, rec, undefined, call.signal);
-			released(id, rec, counted, call.signal);
+			call.signal.throwIfAborted();
 			const stopped = jobs.get(id);
 			if (stopped === undefined) return unknown(id);
 			return { ok: true, value: statusOf(stopped, scheduler.nowMs()) };
@@ -820,6 +848,8 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				watch.finder = made;
 			}
 			if (asked !== undefined) arm(id, rec);
+			// A reminder still owed goes out now, whether or not a timer comes.
+			drain(rec);
 			return { ok: true, value: setStatus(job, watch.interval, watch.mute) };
 		}),
 	];

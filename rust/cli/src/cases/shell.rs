@@ -239,6 +239,7 @@ pub fn pack(input: ShellPackInput, context: &CaseContext) -> Outcome<ShellPackRe
     });
     let jobs = Arc::new(jobs);
     let collected = Arc::clone(&reminders);
+    let refusing = Mutex::new(input.refused_reminders.unwrap_or(0));
     let mut env = Env::new();
     env.insert("PATH".to_owned(), std::env::var("PATH").unwrap_or_default());
     let folder = Arc::new(disk_folder(root).map_err(failed)?) as Arc<dyn Folder>;
@@ -259,6 +260,13 @@ pub fn pack(input: ShellPackInput, context: &CaseContext) -> Outcome<ShellPackRe
         caps: shell_caps(input.shell_caps.as_ref()),
         drift: None,
         remind: Some(Arc::new(move |job, reminder| {
+            let refused = {
+                let mut left = lock(&refusing);
+                let refused = *left > 0;
+                *left = left.saturating_sub(1);
+                refused
+            };
+            assert!(!refused, "refused");
             lock(&collected).push(ShellReminder {
                 job: job.id.clone(),
                 reminder: reminder.clone(),

@@ -175,6 +175,8 @@ export const shell = caseGroup("shell", {
 				tree: z.array(TreeEntry),
 				shellCaps: ShellCaps.exactOptional(),
 				jobCaps: ShellJobCaps.exactOptional(),
+				/** The first this many `remind` calls fail. */
+				refusedReminders: z.int().min(0).exactOptional(),
 				calls: z.array(ShellCall),
 			}),
 			z.object({
@@ -185,6 +187,7 @@ export const shell = caseGroup("shell", {
 			async (input, context) => {
 				const root = context.tmp();
 				const reminders: Array<z.infer<typeof ShellReminder>> = [];
+				let refusing = input.refusedReminders ?? 0;
 				let pack: ShellPack<string> | undefined;
 				const jobs = new Jobs({
 					clock: steppedClock(CASE_NOW_MS),
@@ -207,7 +210,13 @@ export const shell = caseGroup("shell", {
 						},
 					},
 					...(input.shellCaps === undefined ? {} : { caps: input.shellCaps }),
-					remind: (job, reminder) => reminders.push({ job: job.id, reminder }),
+					remind: (job, reminder) => {
+						if (refusing > 0) {
+							refusing -= 1;
+							throw new Error("refused");
+						}
+						reminders.push({ job: job.id, reminder });
+					},
 				});
 				const played = await mountedPack({
 					folder: root,

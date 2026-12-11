@@ -1,0 +1,95 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "reminders-owed",
+	"input": {
+		"tree": [],
+		"shellCaps": {
+			"minRemindersSeconds": 1,
+			"remindersSeconds": 1
+		},
+		"refusedReminders": 1,
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "echo first; sleep 1.6; echo second",
+					"wait": 0,
+					"reminders": 1
+				}
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "sleep 2.5"
+				},
+				"caller": "case"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "running",
+					"seconds": 0,
+					"quiet": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 0,
+					"bytes": 0,
+					"output": "",
+					"shown": {
+						"from": 1,
+						"to": 0
+					}
+				}
+			}
+		],
+		"reminders": [
+			{
+				"job": "case-1",
+				"reminder": {
+					"lines": [
+						"<output>",
+						"first",
+						"</output>",
+						"<job id=\"case-1\" command=\"echo first; sleep 1.6; echo second\" state=\"running\" seconds=\"0\" quiet=\"0\" lines=\"1-1\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-1",
+				"reminder": {
+					"lines": [
+						"<output>",
+						"second",
+						"</output>",
+						"<job id=\"case-1\" command=\"echo first; sleep 1.6; echo second\" state=\"ended\" end=\"exited\" code=\"0\" seconds=\"0\" lines=\"2-2\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			}
+		],
+		"tree": []
+	}
+}

@@ -176,7 +176,7 @@ export class Jobs {
 		};
 	}
 
-	/** `admitted` runs as the job is listed, before `ended` can be told. */
+	/** `admitted` runs just before the job is listed. */
 	async start(spec: JobStart, admitted?: (job: Job) => void): Promise<{ job: Job } | JobRefused> {
 		if (this.closed) return { refused: "closed" };
 		const { owner, run, conversation, workflow, command, folder } = spec;
@@ -251,13 +251,13 @@ export class Jobs {
 					held.endedAt = this.ends++;
 					// Begun before the report, done before the waits end.
 					const retired = bound.then(() => journal?.retire(kept)).catch(() => {});
-					const told = viewed(held);
-					this.forget(owner);
+					// Told while the job is still listed.
 					try {
-						this.ports.ended?.(told);
+						this.ports.ended?.(viewed(held));
 					} catch {
 						// A listener's failure ends no wait.
 					}
+					this.forget(owner);
 					await retired;
 				}),
 			};

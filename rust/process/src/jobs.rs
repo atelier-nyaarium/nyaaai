@@ -392,10 +392,12 @@ impl Inner {
             *lock(&held.ended_at) = Some(state.ends);
             state.ends += 1;
         }
-        self.forget(&told.who.owner);
+        let owner = told.who.owner.clone();
+        // Told while the job is still listed.
         if let Some(ended) = &self.ports.ended {
             ended(told);
         }
+        self.forget(&owner);
     }
 
     /// Starts the stop on its own thread; the end comes through `settle`.
@@ -451,7 +453,7 @@ impl Jobs {
         }
     }
 
-    /// Blocks while the journal records it. `admitted` runs once the job is listed, before `ended` can be told.
+    /// Blocks while the journal records it. `admitted` runs just before the job is listed.
     pub fn start(&self, spec: JobStart, admitted: impl FnOnce(&Job)) -> Result<Job, JobRefused> {
         let mut starting = Starting::take(&self.inner)?;
         let job = self.launched(spec, &mut starting, admitted)?;
@@ -536,8 +538,8 @@ impl Jobs {
         if let Some(journal) = journal {
             journal.bind(&job.marker, pid);
         }
-        starting.admit()?;
         admitted(&job);
+        starting.admit()?;
         let waiter = Arc::clone(inner);
         // Without it nothing would record the end.
         start(move || waiter.settle(&held)).map_err(|_| JobRefused::LaunchFailed(String::new()))?;

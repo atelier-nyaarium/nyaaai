@@ -175,15 +175,57 @@
 					"seconds": 0,
 					"lines": 30,
 					"bytes": 230,
-					"text": "1\tline 0\n2\tline 1\n3\tline 2\n4\tline 3\n5\tline 4\n6\tline 5\n7\tline 6\n8\tline 7\n9\tline 8\n10\tline 9\n11\tline 10\n12\tline 11\n13\tline 12\n14\tline 13\n15\tline 14\n16\tline 15\n17\tline 16\n18\tline 17\n19\tline 18\n20\tline 19\n21\tline 20\n22\tline 21\n23\tline 22\n24\tline 23\n25\tline 24\n26\tline 25\n27\tline 26\n28\tline 27\n29\tline 28\n30\tline 29",
+					"text": "",
 					"shown": {
-						"from": 1,
+						"from": 31,
 						"to": 30
 					}
 				}
 			}
 		],
-		"reminders": [],
+		"reminders": [
+			{
+				"job": "case-1",
+				"reminder": {
+					"lines": [
+						"<output>",
+						"line 0",
+						"line 1",
+						"line 2",
+						"line 3",
+						"line 4",
+						"line 5",
+						"line 6",
+						"line 7",
+						"line 8",
+						"line 9",
+						"line 10",
+						"line 11",
+						"line 12",
+						"line 13",
+						"line 14",
+						"line 15",
+						"line 16",
+						"line 17",
+						"line 18",
+						"line 19",
+						"line 20",
+						"line 21",
+						"line 22",
+						"line 23",
+						"line 24",
+						"line 25",
+						"line 26",
+						"line 27",
+						"line 28",
+						"line 29",
+						"</output>",
+						"<job id=\"case-1\" command=\"sleep 0.2; i=0; while [ $i -lt 30 ]; do ...[truncated]\" state=\"ended\" end=\"exited\" code=\"0\" seconds=\"0\" lines=\"1-30\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			}
+		],
 		"tree": []
 	}
 }

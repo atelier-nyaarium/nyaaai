@@ -380,7 +380,80 @@
 				}
 			}
 		],
-		"reminders": [],
+		"reminders": [
+			{
+				"job": "case-1",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-1\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-2",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-2\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-3",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-3\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-4",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-4\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-5",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-5\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-6",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-6\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-7",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-7\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			},
+			{
+				"job": "case-8",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-8\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			}
+		],
 		"tree": []
 	}
 }

@@ -7993,6 +7993,7 @@ pub struct ShellPackInput {
     pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
     pub shell_caps: Option<ShellCaps>,
     pub job_caps: Option<ShellJobCaps>,
+    pub refused_reminders: Option<u64>,
     pub calls: Vec<ShellCall>,
 }
 
@@ -8004,6 +8005,7 @@ impl Shape for ShellPackInput {
         })?;
         let shell_caps = shape::optional(object, "shellCaps", at, ShellCaps::decode_at)?;
         let job_caps = shape::optional(object, "jobCaps", at, ShellJobCaps::decode_at)?;
+        let refused_reminders = shape::optional(object, "refusedReminders", at, shape::natural)?;
         let calls = shape::required(object, "calls", at, |value, at| {
             shape::list(value, at, ShellCall::decode_at)
         })?;
@@ -8011,6 +8013,7 @@ impl Shape for ShellPackInput {
             tree,
             shell_caps,
             job_caps,
+            refused_reminders,
             calls,
         })
     }
@@ -8026,6 +8029,9 @@ impl Shape for ShellPackInput {
         }
         if let Some(held) = &self.job_caps {
             object.insert("jobCaps", held.encode());
+        }
+        if let Some(held) = &self.refused_reminders {
+            object.insert("refusedReminders", Value::Number(*held as f64));
         }
         object.insert(
             "calls",

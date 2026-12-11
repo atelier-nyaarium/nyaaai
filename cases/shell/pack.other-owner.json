@@ -68,7 +68,17 @@
 				}
 			}
 		],
-		"reminders": [],
+		"reminders": [
+			{
+				"job": "case-1",
+				"reminder": {
+					"lines": [
+						"<job id=\"case-1\" command=\"sleep 30\" state=\"ended\" end=\"stopped\" seconds=\"0\" muted=\"0\" unread=\"0\"/>"
+					],
+					"verbatim": true
+				}
+			}
+		],
 		"tree": []
 	}
 }
