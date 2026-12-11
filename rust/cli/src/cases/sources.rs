@@ -42,7 +42,8 @@ use nyaaai_contract::id::{CountedIds, Ids};
 use nyaaai_contract::order::compare_text;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::sources::{
-    HeldContent, HeldRefused, Lock, LockedSource, Place, PlaceLocal, SourceKind, StoreCaps,
+    HeldContent, HeldRefused, Lock, LockedSource, Place, PlaceLocal, SkillSeen, SourceKind,
+    StoreCaps,
 };
 use nyaaai_contract::shapes::step::HeaderList;
 use nyaaai_contract::text::utf8_bytes;
@@ -65,6 +66,9 @@ const SOURCE: &str = "source";
 const TEMP: &str = ".incoming";
 
 const HELD_START_MS: i64 = 1_794_535_200_000;
+
+/// The window a skill pinned in a case is seen at the end of.
+const PINNED_WINDOW: u64 = 100_000;
 
 fn take(
     next: Locked,
@@ -579,7 +583,7 @@ pub fn skills_listing(input: SourcesSkillsListingInput) -> Outcome<SourcesSkills
             Arc::new(move |_: &String| (*skills).clone())
         },
         text: Arc::new(|_, _| Box::pin(async { None })),
-        loaded: Arc::new(|_, _| false),
+        loaded: Arc::new(|_, _| None),
         pin: Arc::new(|_, _| {}),
     });
     Ok(SourcesSkillsListingResult {
@@ -676,7 +680,8 @@ pub fn held_text(
 pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResult> {
     let skills = Arc::new(input.skills);
     let texts = Arc::new(input.texts);
-    let loaded: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(input.loaded.unwrap_or_default()));
+    let loaded: Arc<Mutex<Vec<SourcesLoadSkillInputLoadedItem>>> =
+        Arc::new(Mutex::new(input.loaded.unwrap_or_default()));
     let pinned: Arc<Mutex<Vec<nyaaai_contract::shapes::reminder::PinnedItem>>> =
         Arc::new(Mutex::new(Vec::new()));
     let pack = skills_pack::<String>(SkillsPorts {
@@ -702,7 +707,11 @@ pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResul
         loaded: {
             let loaded = Arc::clone(&loaded);
             Arc::new(move |name: &str, _: &String| {
-                hold_lock(&loaded).iter().any(|held| held == name)
+                hold_lock(&loaded)
+                    .iter()
+                    .rev()
+                    .find(|held| held.name == name)
+                    .map(|held| held.seen.clone())
             })
         },
         pin: {
@@ -710,8 +719,14 @@ pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResul
             let pinned = Arc::clone(&pinned);
             Arc::new(
                 move |item: nyaaai_contract::shapes::reminder::PinnedItem, _: &String| {
-                    if let Some(skill) = item.skill.clone() {
-                        hold_lock(&loaded).push(skill);
+                    if let Some(name) = item.skill.clone() {
+                        hold_lock(&loaded).push(SourcesLoadSkillInputLoadedItem {
+                            name,
+                            seen: SkillSeen {
+                                after: 0,
+                                window: PINNED_WINDOW,
+                            },
+                        });
                     }
                     hold_lock(&pinned).push(item);
                 },

@@ -8,6 +8,7 @@ import {
 	LoadSkillInput,
 	LoadSkillOutput,
 	type Lock,
+	type SkillSeen,
 	type StoreCaps,
 } from "@nyaaai/contract/shapes/sources";
 import type { Thread } from "@nyaaai/contract/shapes/thread";
@@ -47,8 +48,8 @@ export interface SkillsPorts<C> {
 	/** The skills the caller's listing names. */
 	skills(context: C): readonly HeldSkill[];
 	text: HeldTextPort;
-	/** Whether the caller's top holds the skill. */
-	loaded(name: string, context: C): boolean;
+	/** Where the caller's context last held the skill's text. Undefined: not loaded. */
+	loaded(name: string, context: C): SkillSeen | undefined;
 	/** Takes a loaded skill's item for the caller's top. */
 	pin(item: PinnedItem, context: C): void;
 }
@@ -58,6 +59,9 @@ export interface SkillsPorts<C> {
 
 /** Characters of a description the listing shows. */
 export const DESCRIPTION_CHARS = 1024;
+
+/** A loaded skill within this part of the window from its end is refused; one further back loads again. */
+export const RECENT_PARTS = 5;
 
 const FIELD_TEXTS = {
 	name: "The skill to load.",
@@ -187,7 +191,10 @@ export function skillsPack<C>(ports: SkillsPorts<C>): Tool<C>[] {
 				? { ok: false, error: SKILL_REFUSALS.unreadable(name) }
 				: { ok: true, value: text };
 		}
-		if (ports.loaded(name, call.context)) return { ok: false, error: SKILL_REFUSALS.loaded(name) };
+		const seen = ports.loaded(name, call.context);
+		// A model weighs a skill's text less the further back it sits.
+		if (seen !== undefined && seen.after * RECENT_PARTS < seen.window)
+			return { ok: false, error: SKILL_REFUSALS.loaded(name) };
 		const text = await skillText(ports.text, skill);
 		if (text === undefined) return { ok: false, error: SKILL_REFUSALS.unreadable(name) };
 		const others = skill.files.length === 0 ? [] : [skillsOtherFiles({ files: quoted(skill.files) })];

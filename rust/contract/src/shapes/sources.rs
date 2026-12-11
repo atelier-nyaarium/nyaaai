@@ -2011,6 +2011,30 @@ pub fn encode_load_skill_output(held: &LoadSkillOutput) -> Value {
     Value::from(held.as_str())
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct SkillSeen {
+    pub after: u64,
+    pub window: u64,
+}
+
+impl Shape for SkillSeen {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let after = shape::required(object, "after", at, shape::natural)?;
+        let window = shape::required(object, "window", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self { after, window })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("after", Value::Number(self.after as f64));
+        object.insert("window", Value::Number(self.window as f64));
+        Value::Object(object)
+    }
+}
+
 /// Decodes then encodes a named shape.
 pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
     let at = &mut Path::new();
@@ -2062,6 +2086,7 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "LoadSkillOutput" => {
             decode_load_skill_output(value, at).map(|held| encode_load_skill_output(&held))
         }
+        "SkillSeen" => SkillSeen::decode_at(value, at).map(|held| held.encode()),
         _ => return None,
     })
 }

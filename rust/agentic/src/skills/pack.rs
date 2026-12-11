@@ -8,7 +8,9 @@ use nyaaai_contract::reminder::{neutralize_markup, reminder_block};
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::conversation::PromptSection;
 use nyaaai_contract::shapes::reminder::{PinnedItem, Reminder};
-use nyaaai_contract::shapes::sources::{HeldSkill, LoadSkillInput, Lock, SourceKind, StoreCaps};
+use nyaaai_contract::shapes::sources::{
+    HeldSkill, LoadSkillInput, Lock, SkillSeen, SourceKind, StoreCaps,
+};
 use nyaaai_contract::shapes::thread::{CallEffect, CallEffectResource, Thread};
 use nyaaai_contract::shapes::tool::ToolFailure;
 use nyaaai_contract::text::{collapse_space, head_of, strict_utf8, trim_text};
@@ -38,8 +40,8 @@ pub type HeldTextPort =
 /// The skills the caller's listing names.
 pub type SkillsPort<C> = Arc<dyn Fn(&C) -> Vec<HeldSkill> + Send + Sync>;
 
-/// Whether the caller's top holds the skill.
-pub type LoadedPort<C> = Arc<dyn Fn(&str, &C) -> bool + Send + Sync>;
+/// Where the caller's context last held the skill's text. None: not loaded.
+pub type LoadedPort<C> = Arc<dyn Fn(&str, &C) -> Option<SkillSeen> + Send + Sync>;
 
 /// Takes a loaded skill's item for the caller's top.
 pub type PinPort<C> = Arc<dyn Fn(PinnedItem, &C) + Send + Sync>;
@@ -67,6 +69,9 @@ struct SkillsTool<C> {
 
 /// Characters of a description the listing shows.
 pub const DESCRIPTION_CHARS: usize = 1024;
+
+/// A loaded skill within this part of the window from its end is refused; one further back loads again.
+pub const RECENT_PARTS: u64 = 5;
 
 pub static SKILL_DESCRIPTORS: LazyLock<SkillsDescriptors> = LazyLock::new(|| SkillsDescriptors {
     load_skill: declared(
@@ -286,7 +291,9 @@ impl<C: Clone + Send + Sync + 'static> SkillsTool<C> {
                 },
             };
         }
-        if (self.ports.loaded)(&input.name, &call.context) {
+        let seen = (self.ports.loaded)(&input.name, &call.context);
+        // A model weighs a skill's text less the further back it sits.
+        if seen.is_some_and(|seen| seen.after.saturating_mul(RECENT_PARTS) < seen.window) {
             return Ran::Failure {
                 error: already_loaded(&input.name),
                 effect: None,

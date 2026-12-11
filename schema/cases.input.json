@@ -6753,7 +6753,19 @@
 				"loaded": {
 					"type": "array",
 					"items": {
-						"type": "string"
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string"
+							},
+							"seen": {
+								"$ref": "sources.input.json#/$defs/SkillSeen"
+							}
+						},
+						"required": [
+							"name",
+							"seen"
+						]
 					}
 				},
 				"calls": {

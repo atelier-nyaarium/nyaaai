@@ -43,7 +43,13 @@
 			}
 		],
 		"loaded": [
-			"notes"
+			{
+				"name": "notes",
+				"seen": {
+					"after": 0,
+					"window": 100000
+				}
+			}
 		]
 	},
 	"expected": {

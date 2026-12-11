@@ -38,6 +38,7 @@ import {
 	Place,
 	Review,
 	ReviewRefusal,
+	SkillSeen,
 	SourceChanged,
 	SourceKind,
 	SourceReviewed,
@@ -119,6 +120,8 @@ const STORE = "store";
 const SOURCE = "source";
 const TEMP = ".incoming";
 const HELD_START_MS = 1_794_535_200_000;
+/** The window a skill pinned in a case is seen at the end of. */
+const PINNED_WINDOW = 100_000;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -405,7 +408,7 @@ export const storeKinds = {
 			const pack = skillsPack<string>({
 				skills: () => skills,
 				text: async () => undefined,
-				loaded: () => false,
+				loaded: () => undefined,
 				pin: () => {},
 			});
 			return { ...(section === undefined ? {} : { section }), descriptors: packDescriptors("skills", pack) };
@@ -458,13 +461,13 @@ export const storeKinds = {
 		},
 		{ context: true },
 	),
-	/** Calls of `load_skill` in order over given skills and texts, and the items pinned. A pinned skill is loaded from then on. */
+	/** Calls of `load_skill` in order over given skills and texts, and the items pinned. A pinned skill is seen at the end of the window from then on. */
 	loadSkill: kind(
 		z.object({
 			skills: z.array(HeldSkill),
 			/** By `<hash>/<file>`. */
 			texts: z.array(z.object({ at: z.string(), text: z.string() })),
-			loaded: z.array(z.string()).exactOptional(),
+			loaded: z.array(z.object({ name: z.string(), seen: SkillSeen })).exactOptional(),
 			calls: z.array(LoadSkillInput),
 		}),
 		z.object({
@@ -478,15 +481,15 @@ export const storeKinds = {
 			pinned: z.array(PinnedItem),
 		}),
 		async (input) => {
-			const loaded = new Set(input.loaded ?? []);
+			const loaded = new Map((input.loaded ?? []).map(({ name, seen }) => [name, seen]));
 			const pinned: PinnedItem[] = [];
 			const [tool] = skillsPack<string>({
 				skills: () => input.skills,
 				text: async (hash, file) => input.texts.find(({ at }) => at === `${hash}/${file}`)?.text,
-				loaded: (name) => loaded.has(name),
+				loaded: (name) => loaded.get(name),
 				pin: (item) => {
 					pinned.push(item);
-					if (item.skill !== undefined) loaded.add(item.skill);
+					if (item.skill !== undefined) loaded.set(item.skill, { after: 0, window: PINNED_WINDOW });
 				},
 			});
 			if (tool === undefined) throw new Error("the pack holds no tool");

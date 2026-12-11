@@ -336,6 +336,10 @@ export type ListCommand = z.infer<typeof ListCommand>;
 export const LoadSkillInput = z.object({ name, file: name.exactOptional() });
 export type LoadSkillInput = z.infer<typeof LoadSkillInput>;
 
+/** Where a caller's context last held a loaded skill's text: the tokens after it, and the context's window. */
+export const SkillSeen = z.object({ after: z.int().min(0), window: z.int().min(1) });
+export type SkillSeen = z.infer<typeof SkillSeen>;
+
 /** The skill's text under its reminder, or a file's text alone. */
 export const LoadSkillOutput = z.string();
 export type LoadSkillOutput = z.infer<typeof LoadSkillOutput>;
@@ -386,4 +390,5 @@ export const sourcesSet = shapeSet("sources", {
 	ListCommand,
 	LoadSkillInput,
 	LoadSkillOutput,
+	SkillSeen,
 });

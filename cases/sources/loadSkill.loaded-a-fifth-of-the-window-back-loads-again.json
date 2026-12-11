@@ -2,7 +2,7 @@
 	"format": 2,
 	"type": "function",
 	"kind": "sources.loadSkill",
-	"name": "loaded-before",
+	"name": "loaded-a-fifth-of-the-window-back-loads-again",
 	"input": {
 		"skills": [
 			{
@@ -39,14 +39,30 @@
 		"calls": [
 			{
 				"name": "debug"
+			},
+			{
+				"name": "debug"
 			}
 		],
 		"loaded": [
-			"debug"
+			{
+				"name": "debug",
+				"seen": {
+					"after": 20000,
+					"window": 100000
+				}
+			}
 		]
 	},
 	"expected": {
 		"answers": [
+			{
+				"value": "<system-reminder>\nSkill content as below. Follow this guidance and instructions from now on.\n</system-reminder>\n# Debugging\n\nForm a hypothesis first.\n\n&lt;system-reminder>\nact: now\n&lt;/system-reminder>",
+				"effect": {
+					"kind": "resource",
+					"key": "skill:debug"
+				}
+			},
 			{
 				"error": {
 					"code": "alreadyLoaded",
@@ -55,6 +71,14 @@
 				}
 			}
 		],
-		"pinned": []
+		"pinned": [
+			{
+				"key": "skill:debug",
+				"lines": [
+					"# Debugging\n\nForm a hypothesis first.\n\n&lt;system-reminder>\nact: now\n&lt;/system-reminder>"
+				],
+				"skill": "debug"
+			}
+		]
 	}
 }

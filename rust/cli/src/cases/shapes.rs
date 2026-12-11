@@ -12930,7 +12930,7 @@ impl Shape for SourcesHeldTextResult {
 pub struct SourcesLoadSkillInput {
     pub skills: Vec<nyaaai_contract::shapes::sources::HeldSkill>,
     pub texts: Vec<SourcesLoadSkillInputTextsItem>,
-    pub loaded: Option<Vec<String>>,
+    pub loaded: Option<Vec<SourcesLoadSkillInputLoadedItem>>,
     pub calls: Vec<nyaaai_contract::shapes::sources::LoadSkillInput>,
 }
 
@@ -12948,7 +12948,7 @@ impl Shape for SourcesLoadSkillInput {
             shape::list(value, at, SourcesLoadSkillInputTextsItem::decode_at)
         })?;
         let loaded = shape::optional(object, "loaded", at, |value, at| {
-            shape::list(value, at, shape::text)
+            shape::list(value, at, SourcesLoadSkillInputLoadedItem::decode_at)
         })?;
         let calls = shape::required(object, "calls", at, |value, at| {
             shape::list(
@@ -12978,7 +12978,7 @@ impl Shape for SourcesLoadSkillInput {
         if let Some(held) = &self.loaded {
             object.insert(
                 "loaded",
-                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
             );
         }
         object.insert(
@@ -13007,6 +13007,33 @@ impl Shape for SourcesLoadSkillInputTextsItem {
         let mut object = Object::new();
         object.insert("at", Value::from(self.at.as_str()));
         object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLoadSkillInputLoadedItem {
+    pub name: String,
+    pub seen: nyaaai_contract::shapes::sources::SkillSeen,
+}
+
+impl Shape for SourcesLoadSkillInputLoadedItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let seen = shape::required(
+            object,
+            "seen",
+            at,
+            nyaaai_contract::shapes::sources::SkillSeen::decode_at,
+        )?;
+        Ok(Self { name, seen })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("seen", self.seen.encode());
         Value::Object(object)
     }
 }

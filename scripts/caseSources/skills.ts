@@ -58,6 +58,9 @@ const loads = (name: string, calls: object[], more: object = {}): CaseSource => 
 	input: { skills: [debug, notes], texts, calls, ...more },
 });
 
+/** A skill loaded `after` tokens back in a window of 100,000. */
+const seen = (name: string, after: number) => ({ name, seen: { after, window: 100_000 } });
+
 const loaded = (name: string, events: ThreadEvent[], more: object = {}): CaseSource => ({
 	kind: "sources.loadedSkills",
 	name,
@@ -149,8 +152,12 @@ export const skillCases: CaseSource[] = [
 	loads("a-load-then-the-same-again", [{ name: "debug" }, { name: "debug" }]),
 	loads("other-files-are-named", [{ name: "notes" }]),
 	loads("a-file", [{ name: "notes", file: "reference.md" }]),
-	loads("a-file-of-a-loaded-skill", [{ name: "notes", file: "reference.md" }], { loaded: ["notes"] }),
-	loads("loaded-before", [{ name: "debug" }], { loaded: ["debug"] }),
+	loads("a-file-of-a-loaded-skill", [{ name: "notes", file: "reference.md" }], { loaded: [seen("notes", 0)] }),
+	loads("loaded-just-before", [{ name: "debug" }], { loaded: [seen("debug", 0)] }),
+	loads("loaded-within-a-fifth-of-the-window", [{ name: "debug" }], { loaded: [seen("debug", 19_999)] }),
+	loads("loaded-a-fifth-of-the-window-back-loads-again", [{ name: "debug" }, { name: "debug" }], {
+		loaded: [seen("debug", 20_000)],
+	}),
 	loads("refusals", [
 		{ name: "nope" },
 		{ name: "nope", file: "a.md" },
