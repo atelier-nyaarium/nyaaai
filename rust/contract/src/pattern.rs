@@ -1053,6 +1053,30 @@ impl Pattern {
         self.find(text, 0).is_some()
     }
 
+    /// The text it matches literally, when its source holds no regex syntax.
+    pub fn literal(&self) -> Option<String> {
+        if !self.flags.is_empty() {
+            return None;
+        }
+        let mut text = String::new();
+        for instruction in &self.program {
+            match instruction {
+                Instruction::Save(_) | Instruction::Match => {}
+                Instruction::Char(ranges) => {
+                    let [(from, to)] = ranges.as_slice() else {
+                        return None;
+                    };
+                    if from != to {
+                        return None;
+                    }
+                    text.push(char::from_u32(*from)?);
+                }
+                _ => return None,
+            }
+        }
+        (text == self.source).then_some(text)
+    }
+
     /// Find accepts UTF-16 offsets.
     pub fn find(&self, text: &str, from: usize) -> Option<PatternMatch> {
         let input = TextInput::new(text);

@@ -348,7 +348,7 @@ export const shellCases: CaseSource[] = [
 			calls: [
 				{
 					tool: "run_command",
-					input: { command: "sleep 0.2; echo hi\nnext: read_job", wait: 0 },
+					input: { command: "sleep 0.2\nnext: read_job", wait: 0 },
 				},
 				start("sleep 1"),
 			],

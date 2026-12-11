@@ -702,13 +702,19 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
     }
 
     /// Holds the job's cursor from the read through the store, so a reminder and an answer
-    /// can never take the same window, nor a later write move the cursor back.
-    fn holding_cursor<T>(&self, id: &str, work: impl FnOnce(u64) -> (u64, T)) -> T {
+    /// can never take the same window, nor a later write move the cursor back. The output is
+    /// read under the lock, so its clamp never pulls the cursor behind a newer post.
+    fn holding_cursor<T>(
+        &self,
+        id: &str,
+        work: impl FnOnce(u64, &JobOutput) -> (u64, T),
+    ) -> Option<T> {
         let mut cursors = lock(&self.cursors);
+        let output = self.ports.jobs.output(id)?;
         let start = cursors.get(id).copied().unwrap_or(1);
-        let (next, out) = work(start);
+        let (next, out) = work(start, &output);
         cursors.insert(id.to_owned(), next);
-        out
+        Some(out)
     }
 
     /// Drops the cursor, watch and early end of each job gone from `jobs`.
@@ -825,10 +831,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         let Some(remind) = self.ports.remind.clone() else {
             return;
         };
-        let Some(output) = self.ports.jobs.output(&job.id) else {
-            return;
-        };
-        let Some((before, next, made)) = self.take_reminder(job, &output, running_only) else {
+        let Some((before, next, made)) = self.take_reminder(job, running_only) else {
             return;
         };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| remind(job, &made))).is_err() {
@@ -841,14 +844,10 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
     }
 
     /// Reads the job's cursor, renders the next reminder and stores the new cursor under one lock,
-    /// so a reminder and an answer never take the same window.
-    fn take_reminder(
-        &self,
-        job: &Job,
-        output: &JobOutput,
-        running_only: bool,
-    ) -> Option<(u64, u64, Reminder)> {
+    /// so a reminder and an answer never take the same window. The output is read under it too.
+    fn take_reminder(&self, job: &Job, running_only: bool) -> Option<(u64, u64, Reminder)> {
         let mut cursors = lock(&self.cursors);
+        let output = self.ports.jobs.output(&job.id)?;
         let before = cursors.get(&job.id).copied().unwrap_or(1);
         if running_only
             && self
@@ -882,11 +881,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 .count() as u64
         };
         let mut fits = |kept: &[Row]| {
-            let next = next_after(job, output, &page, kept);
+            let next = next_after(job, &output, &page, kept);
             let made = body(
                 job,
                 &status,
-                output,
+                &output,
                 page.start,
                 kept,
                 muted(kept, next),
@@ -895,11 +894,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             text_length(reminder_block(&made).as_str()) as u64 <= self.caps.reminder_chars
         };
         let rows = fitted_rows(&page.rows, true, &mut fits);
-        let next = next_after(job, output, &page, &rows);
+        let next = next_after(job, &output, &page, &rows);
         let made = body(
             job,
             &status,
-            output,
+            &output,
             page.start,
             &rows,
             muted(&rows, next),
@@ -988,11 +987,10 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
 
     /// A job's status with the first rows of its unread window that fit. Moves the cursor past them.
     fn unread_answer(&self, id: &str, drift: Drift, room: Option<u64>) -> Ran {
-        let (Some(job), Some(output)) = (self.ports.jobs.get(id), self.ports.jobs.output(id))
-        else {
+        let Some(job) = self.ports.jobs.get(id) else {
             return unknown(id);
         };
-        let value = self.holding_cursor(id, |cursor| {
+        let Some(value) = self.holding_cursor(id, |cursor, output| {
             let first = output.dropped_lines + 1;
             let start = cursor.max(first);
             let page = cursor_rows(&output.text, first, start, self.caps.lines, None, None);
@@ -1017,9 +1015,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 .encode()
             };
             let rows = fitted_rows(&page.rows, true, &mut |kept| fits_room(room, &value(kept)));
-            let next = next_after(&job, &output, &page, &rows);
+            let next = next_after(&job, output, &page, &rows);
             (next, value(&rows))
-        });
+        }) else {
+            return unknown(id);
+        };
         answered(value)
     }
 
@@ -1127,6 +1127,10 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             self.arm(&id);
         }
         let open = self.open(&id, true);
+        if early && seconds > 0 {
+            // The end came before the watch: this call's answer consumes it, or its cancel posts it.
+            lock(&self.waits).held.insert(id.clone());
+        }
         if seconds > 0 {
             self.waited(&id, Some(seconds), &call.cancel).await;
         }
@@ -1152,16 +1156,13 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             self.waited(&input.job, Some(seconds), &call.cancel).await;
             open.close(&call.cancel)?;
         }
-        let (Some(job), Some(output)) = (
-            self.ports.jobs.get(&input.job),
-            self.ports.jobs.output(&input.job),
-        ) else {
+        let Some(job) = self.ports.jobs.get(&input.job) else {
             return Ok(unknown(&input.job));
         };
-        let status = status_of(&job, self.now_ms(), Some((output.lines, output.bytes)));
-        let first = output.dropped_lines + 1;
         let limit = input.limit.unwrap_or(self.caps.lines as u64) as usize;
-        let render = |start: u64| -> (u64, Value) {
+        let render = |output: &JobOutput, start: u64| -> (u64, Value) {
+            let status = status_of(&job, self.now_ms(), Some((output.lines, output.bytes)));
+            let first = output.dropped_lines + 1;
             let page = cursor_rows(&output.text, first, start, limit, finder.as_ref(), None);
             let value = |rows: &[Row]| {
                 ReadJobOutput {
@@ -1185,12 +1186,24 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             let rows = fitted_rows(&page.rows, true, &mut |kept| {
                 fits_room(call.room, &value(kept))
             });
-            let next = next_after(&job, &output, &page, &rows);
+            let next = next_after(&job, output, &page, &rows);
             (next, value(&rows))
         };
         let value = match input.offset {
-            Some(offset) => render(offset.max(first)).1,
-            None => self.holding_cursor(&input.job, render),
+            Some(offset) => {
+                let Some(output) = self.ports.jobs.output(&input.job) else {
+                    return Ok(unknown(&input.job));
+                };
+                render(&output, offset.max(output.dropped_lines + 1)).1
+            }
+            None => {
+                let Some(value) = self.holding_cursor(&input.job, |cursor, output| {
+                    render(output, cursor.max(output.dropped_lines + 1))
+                }) else {
+                    return Ok(unknown(&input.job));
+                };
+                value
+            }
         };
         Ok(answered(value))
     }
@@ -1310,7 +1323,9 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         if let Some(asked) = input.reminders {
             let asked = self.caps.held_reminders(asked);
             if asked > 0 && current == 0 {
-                let count = self.on_reminders(&job.who.owner, Some(&input.job));
+                let starts = lock(&self.starts);
+                let count = self.on_reminders(&job.who.owner, Some(&input.job))
+                    + starts.get(&job.who.owner).copied().unwrap_or(0);
                 if count as u64 >= self.caps.reminder_jobs {
                     return Ok(refused(too_many_reminders(count)));
                 }

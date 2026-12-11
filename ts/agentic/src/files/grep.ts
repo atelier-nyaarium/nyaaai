@@ -84,23 +84,38 @@ const SLASH = "/";
 ////////////////////////////////
 //  Functions & Helpers
 
-/** Slash form needs lowercase flags; otherwise whole input is the source. */
+/** Slash form needs `ims` flags, each once, and a non-empty source; otherwise whole input is the source. */
 function regexParts(pattern: string): { source: string; flags: string } {
 	const close = pattern.lastIndexOf(SLASH);
-	if (!pattern.startsWith(SLASH) || close === 0) return { source: pattern, flags: "" };
+	if (!pattern.startsWith(SLASH) || close <= 0) return { source: pattern, flags: "" };
+	const source = pattern.slice(1, close);
+	if (source === "") return { source: pattern, flags: "" };
 	const flags = pattern.slice(close + 1);
+	let seen = "";
 	for (let at = 0; at < flags.length; at++) {
-		const unit = flags.charCodeAt(at);
-		if (unit < 0x61 || unit > 0x7a) return { source: pattern, flags: "" };
+		const flag = flags[at] as string;
+		if (flag !== "i" && flag !== "m" && flag !== "s") return { source: pattern, flags: "" };
+		if (seen.includes(flag)) return { source: pattern, flags: "" };
+		seen += flag;
 	}
-	return { source: pattern.slice(1, close), flags };
+	return { source, flags };
 }
 
-/** Regex, bare or `/source/flags`. */
+/** Regex, bare or `/source/flags`; a bare literal searches the whole line. */
 export function lineFinder(pattern: string): Finder {
 	const { source, flags } = regexParts(pattern);
 	try {
 		const compiled = Pattern.compile(source, flags);
+		const literal = source === pattern ? compiled.literal() : undefined;
+		if (literal !== undefined) {
+			return {
+				ok: true,
+				find: (line) => {
+					const at = line.indexOf(literal);
+					return at < 0 ? undefined : at;
+				},
+			};
+		}
 		return { ok: true, find: (line) => compiled.find(line)?.start, lineCap: GREP_PATTERN_LINE };
 	} catch (error) {
 		if (!(error instanceof PatternError)) throw error;

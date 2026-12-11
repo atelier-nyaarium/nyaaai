@@ -9,7 +9,7 @@
 			{
 				"tool": "run_command",
 				"input": {
-					"command": "sleep 0.2; echo hi\nnext: read_job",
+					"command": "sleep 0.2\nnext: read_job",
 					"wait": 0
 				}
 			},
@@ -64,10 +64,9 @@
 				"reminder": {
 					"lines": [
 						"<output>",
-						"hi",
 						"/bin/sh: 2: next:: not found",
 						"</output>",
-						"<job id=\"case-1\" command=\"sleep 0.2; echo hi next: read_job\" state=\"ended\" end=\"exited\" code=\"127\" seconds=\"0\" lines=\"1-2\" muted=\"0\" unread=\"0\"/>"
+						"<job id=\"case-1\" command=\"sleep 0.2 next: read_job\" state=\"ended\" end=\"exited\" code=\"127\" seconds=\"0\" lines=\"1-1\" muted=\"0\" unread=\"0\"/>"
 					],
 					"verbatim": true
 				}

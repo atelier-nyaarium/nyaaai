@@ -636,6 +636,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 				const now = jobs.get(id);
 				if (now !== undefined) post(now);
 			}
+			if (wasEarly && seconds > 0) held.add(id);
 			if (seconds > 0) await waited(id, seconds, call.signal);
 			const drift = await drifted(after, call.signal);
 			// A cancelled command does not run on.
@@ -745,7 +746,8 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			if (reminders !== undefined) {
 				const asked = heldReminders(reminders);
 				if (asked > 0 && current === 0) {
-					const count = onReminders(ports.owner(call.context).owner, id);
+					const owner = ports.owner(call.context).owner;
+					const count = onReminders(owner, id) + startingOf(owner);
 					if (count >= caps.reminderJobs) return { ok: false, error: SHELL_REFUSALS.tooManyReminders(count) };
 				}
 				interval = asked;

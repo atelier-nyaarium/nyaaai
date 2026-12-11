@@ -824,6 +824,20 @@ export class Pattern {
 		return this.find(text) !== undefined;
 	}
 
+	/** The text it matches literally, when its source holds no regex syntax. */
+	literal(): string | undefined {
+		if (this.flags !== "") return undefined;
+		let text = "";
+		for (const instruction of this.program) {
+			if (instruction.kind === "Save" || instruction.kind === "Match") continue;
+			if (instruction.kind !== "Char" || instruction.ranges.length !== 1) return undefined;
+			const [from, to] = instruction.ranges[0] as Range;
+			if (from !== to) return undefined;
+			text += String.fromCodePoint(from);
+		}
+		return text === this.source ? text : undefined;
+	}
+
 	find(text: string, from = 0): PatternMatch | undefined {
 		const input = textInput(text);
 		const index = offsetIndex(input, offset(text, from));

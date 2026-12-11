@@ -5,7 +5,7 @@ use std::sync::Arc;
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::pattern::Pattern;
 use nyaaai_contract::shapes::tool::ToolFailure;
-use nyaaai_contract::text::{head_of, slice_text, strict_utf8, text_length};
+use nyaaai_contract::text::{head_of, index_of_text, slice_text, strict_utf8, text_length};
 use nyaaai_contract::time::Scheduler;
 use nyaaai_process::folder::{Folder, FolderFault};
 
@@ -35,7 +35,10 @@ pub struct GrepAnswer {
 
 /// First match's UTF-16 offset.
 #[derive(Debug)]
-pub struct LineFinder(Pattern);
+pub enum LineFinder {
+    Plain(String),
+    Regex(Pattern),
+}
 
 pub type Finder = Result<LineFinder, ToolFailure>;
 
@@ -101,7 +104,7 @@ const SLASH: char = '/';
 ////////////////////////////////
 //  Functions & Helpers
 
-/// Slash flags lowercase.
+/// Slash form needs `ims` flags, each once, and a non-empty source; otherwise the whole input is the source.
 fn regex_parts(pattern: &str) -> (&str, &str) {
     let Some(close) = pattern.rfind(SLASH) else {
         return (pattern, "");
@@ -109,30 +112,55 @@ fn regex_parts(pattern: &str) -> (&str, &str) {
     if !pattern.starts_with(SLASH) || close == 0 {
         return (pattern, "");
     }
-    let flags = &pattern[close + 1..];
-    if !flags.bytes().all(|unit| unit.is_ascii_lowercase()) {
+    let source = &pattern[1..close];
+    if source.is_empty() {
         return (pattern, "");
     }
-    (&pattern[1..close], flags)
+    let flags = &pattern[close + 1..];
+    let mut seen = [false; 3];
+    for unit in flags.bytes() {
+        let place = match unit {
+            b'i' => 0,
+            b'm' => 1,
+            b's' => 2,
+            _ => return (pattern, ""),
+        };
+        if seen[place] {
+            return (pattern, "");
+        }
+        seen[place] = true;
+    }
+    (source, flags)
 }
 
 impl LineFinder {
     pub fn find(&self, line: &str) -> Option<usize> {
-        self.0.find(line, 0).map(|found| found.start)
+        match self {
+            Self::Plain(text) => index_of_text(line, text, 0),
+            Self::Regex(compiled) => compiled.find(line, 0).map(|found| found.start),
+        }
     }
 
-    /// Regex input cap.
+    /// Regex input cap; a plain literal reads the whole line.
     pub fn line_cap(&self) -> Option<usize> {
-        Some(GREP_PATTERN_LINE)
+        match self {
+            Self::Plain(_) => None,
+            Self::Regex(_) => Some(GREP_PATTERN_LINE),
+        }
     }
 }
 
-/// Regex, bare or `/source/flags`.
+/// Regex, bare or `/source/flags`; a bare literal searches the whole line.
 pub fn line_finder(pattern: &str) -> Finder {
     let (source, flags) = regex_parts(pattern);
-    Pattern::compile(source, flags)
-        .map(LineFinder)
-        .map_err(|error| refusals::bad_pattern(&error.to_string()))
+    let compiled = Pattern::compile(source, flags)
+        .map_err(|error| refusals::bad_pattern(&error.to_string()))?;
+    if source == pattern
+        && let Some(literal) = compiled.literal()
+    {
+        return Ok(LineFinder::Plain(literal));
+    }
+    Ok(LineFinder::Regex(compiled))
 }
 
 fn shown(line: &str, at: usize) -> String {
