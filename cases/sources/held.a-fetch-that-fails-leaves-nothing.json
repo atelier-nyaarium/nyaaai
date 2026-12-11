@@ -1,0 +1,83 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-fetch-that-fails-leaves-nothing",
+	"input": {
+		"net": [
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"more.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"status": 500,
+				"text": "down"
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "acme/tools"
+			},
+			{
+				"do": "list"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": false,
+				"step": "fetch",
+				"why": "unreachable",
+				"file": "more.md"
+			},
+			{
+				"ok": true,
+				"sources": [],
+				"trusted": []
+			}
+		],
+		"lock": "",
+		"store": [],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/more.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

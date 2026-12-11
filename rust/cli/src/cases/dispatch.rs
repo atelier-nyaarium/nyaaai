@@ -474,6 +474,15 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             root,
             super::sources::update,
         ),
+        "sources.lockOf" => run::<shapes::SourcesLockOfInput, shapes::SourcesLockOfResult>(
+            input,
+            super::sources::lock_of,
+        ),
+        "sources.held" => run_with::<shapes::SourcesHeldInput, shapes::SourcesHeldResult>(
+            input,
+            root,
+            super::sources::held,
+        ),
         "sources.review" => run_with::<shapes::SourcesReviewInput, shapes::SourcesReviewResult>(
             input,
             root,

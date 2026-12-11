@@ -1,0 +1,61 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-plugin-in-part-past-the-caps-whole",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"as": "plugin",
+		"skills": [
+			"notes"
+		],
+		"folder": [
+			{
+				"path": "skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "a.md",
+				"text": "1"
+			},
+			{
+				"path": "b.md",
+				"text": "2"
+			}
+		],
+		"caps": {
+			"files": 1,
+			"fileBytes": 999,
+			"totalBytes": 999
+		}
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "plugin",
+			"hash": "8265959e21c845a6fbdb6fab0e0c12bc2e18b5d530ac19250954cd73e4b3a12a",
+			"files": [
+				"skills/notes/SKILL.md"
+			]
+		},
+		"store": [
+			{
+				"path": "8265959e21c845a6fbdb6fab0e0c12bc2e18b5d530ac19250954cd73e4b3a12a"
+			},
+			{
+				"path": "8265959e21c845a6fbdb6fab0e0c12bc2e18b5d530ac19250954cd73e4b3a12a/skills"
+			},
+			{
+				"path": "8265959e21c845a6fbdb6fab0e0c12bc2e18b5d530ac19250954cd73e4b3a12a/skills/notes"
+			},
+			{
+				"path": "8265959e21c845a6fbdb6fab0e0c12bc2e18b5d530ac19250954cd73e4b3a12a/skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"asked": []
+	}
+}

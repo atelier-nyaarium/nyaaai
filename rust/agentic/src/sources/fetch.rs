@@ -8,7 +8,7 @@ use nyaaai_contract::shapes::sources::{
 };
 use nyaaai_process::folder::{Folder, FolderFault};
 
-use crate::sources::parse::{MARKETPLACE_FILE, holds_kind, kind_of};
+use crate::sources::parse::{MARKETPLACE_FILE, PLUGIN_FILE, SKILLS_FOLDER, holds_kind, kind_of};
 use crate::sources::store::{Holding, list_tree, refusal, size_of};
 
 /// A source's files, wherever they are. Paths are under the source's root.
@@ -25,6 +25,7 @@ pub trait Reader: Send + Sync {
     fn list(&self, max: usize) -> BoxFuture<'_, Result<Vec<String>, FetchRefused>>;
 }
 
+#[derive(Clone)]
 pub struct StorePorts {
     /// Where content is held.
     pub store: Arc<dyn Folder>,
@@ -36,6 +37,7 @@ pub struct StorePorts {
 pub type OpenFolder =
     Arc<dyn Fn(&str) -> BoxFuture<'static, Option<Arc<dyn Folder>>> + Send + Sync>;
 
+#[derive(Clone)]
 pub struct LocalPorts {
     pub store: StorePorts,
     /// The folder at a local place's path. Undefined: none there.
@@ -60,6 +62,9 @@ enum Wanted {
 pub struct LocalReader {
     folder: Arc<dyn Folder>,
 }
+
+/// The most files listed of a source that is held in part.
+const LISTED_WHOLE: usize = 50_000;
 
 pub fn local_reader(folder: Arc<dyn Folder>) -> LocalReader {
     LocalReader { folder }
@@ -138,13 +143,70 @@ async fn wanted(
     })
 }
 
+/// A plugin read in part: its manifest, and the named folders under `skills`.
+struct Narrowed<'a> {
+    reader: &'a dyn Reader,
+    kept: Vec<String>,
+}
+
+impl<'a> Narrowed<'a> {
+    fn new(reader: &'a dyn Reader, skills: &[String]) -> Self {
+        Self {
+            reader,
+            kept: skills
+                .iter()
+                .map(|name| format!("{SKILLS_FOLDER}/{name}/"))
+                .collect(),
+        }
+    }
+}
+
+impl Reader for Narrowed<'_> {
+    fn sha(&self) -> Option<&str> {
+        self.reader.sha()
+    }
+
+    fn read(&self, path: &str, max_bytes: usize) -> BoxFuture<'_, Result<Vec<u8>, FetchRefused>> {
+        let reader = self.reader;
+        let path = path.to_owned();
+        Box::pin(async move { reader.read(&path, max_bytes).await })
+    }
+
+    fn list(&self, max: usize) -> BoxFuture<'_, Result<Vec<String>, FetchRefused>> {
+        Box::pin(async move {
+            let listed = self.reader.list(LISTED_WHOLE).await?;
+            let files: Vec<String> = listed
+                .into_iter()
+                .filter(|file| {
+                    file == PLUGIN_FILE || self.kept.iter().any(|under| file.starts_with(under))
+                })
+                .collect();
+            if files.len() > max {
+                Err(refusal(FetchRefusal::TooManyFiles, None))
+            } else {
+                Ok(files)
+            }
+        })
+    }
+}
+
 /// `as`: the kind the source must be. With none, it is the first kind its files make it.
+/// `skills`: the folders under `skills` to hold, of a plugin its marketplace lists in part.
 pub async fn fetch_from(
     reader: &dyn Reader,
     ports: &StorePorts,
     as_: Option<SourceKind>,
     caps: &StoreCaps,
+    skills: Option<&[String]>,
 ) -> Fetched {
+    let narrowed;
+    let reader: &dyn Reader = match skills {
+        None => reader,
+        Some(names) => {
+            narrowed = Narrowed::new(reader, names);
+            &narrowed
+        }
+    };
     let wanted = wanted(reader, as_, caps).await?;
     let mut holding = Holding::begin(Arc::clone(&ports.store), &(ports.temp)(), caps)?;
     let what = match wanted {
@@ -183,10 +245,11 @@ pub async fn fetch_local(
     place: &PlaceLocal,
     as_: Option<SourceKind>,
     caps: &StoreCaps,
+    skills: Option<&[String]>,
 ) -> Fetched {
     let folder = (ports.open)(&place.path).await;
     let Some(folder) = folder else {
         return Err(refusal(FetchRefusal::Missing, None));
     };
-    fetch_from(&local_reader(folder), &ports.store, as_, caps).await
+    fetch_from(&local_reader(folder), &ports.store, as_, caps, skills).await
 }

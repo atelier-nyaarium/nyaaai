@@ -1,0 +1,82 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-plugin-in-part",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"as": "plugin",
+		"skills": [
+			"notes",
+			"absent"
+		],
+		"folder": [
+			{
+				"path": ".claude-plugin/plugin.json",
+				"text": "{\"name\":\"linter\",\"version\":\"1.2.0\",\"description\":\"Lints.\"}"
+			},
+			{
+				"path": "skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "skills/notes/more.md",
+				"text": "More.\n"
+			},
+			{
+				"path": "skills/notes-too/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "skills/other/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "README.md",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "plugin",
+			"hash": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c",
+			"files": [
+				".claude-plugin/plugin.json",
+				"skills/notes/SKILL.md",
+				"skills/notes/more.md"
+			]
+		},
+		"store": [
+			{
+				"path": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c"
+			},
+			{
+				"path": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c/.claude-plugin"
+			},
+			{
+				"path": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c/.claude-plugin/plugin.json",
+				"text": "{\"name\":\"linter\",\"version\":\"1.2.0\",\"description\":\"Lints.\"}"
+			},
+			{
+				"path": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c/skills"
+			},
+			{
+				"path": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c/skills/notes"
+			},
+			{
+				"path": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c/skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "6a0b192e0d7698f754a66e09074c8de755d343c4a51202980e60bab197ffb89c/skills/notes/more.md",
+				"text": "More.\n"
+			}
+		],
+		"asked": []
+	}
+}

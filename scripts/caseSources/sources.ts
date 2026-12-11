@@ -2,6 +2,7 @@
 
 import type { CaseSource } from "../caseAdapter";
 import { skillCases } from "./skills";
+import { heldCases } from "./sourcesHeld";
 import { storeCases } from "./sourcesStore";
 
 ////////////////////////////////
@@ -166,6 +167,28 @@ export const sourcesCases: CaseSource[] = [
 		},
 	},
 	{ kind: "sources.marketplace", name: "not-json", input: { text: "{", at: { kind: "local", path: "/m" } } },
+	{
+		kind: "sources.marketplace",
+		name: "plugins-made-of-skills",
+		input: {
+			text: JSON.stringify({
+				name: "tools",
+				plugins: [
+					{ name: "two", source: "./", skills: ["./skills/pdf", "skills/docx/", "./skills/pdf"] },
+					{ name: "none", source: "./", skills: [] },
+					{ name: "all", source: "./", skills: null },
+					{ name: "elsewhere", source: "./", skills: ["./extras/pdf"] },
+					{ name: "deeper", source: "./", skills: ["./skills/pdf/inner"] },
+					{ name: "the-folder-itself", source: "./", skills: ["./skills"] },
+					{ name: "leaving", source: "./", skills: ["../skills/pdf"] },
+					{ name: "not-a-list", source: "./", skills: "./skills/pdf" },
+					{ name: "not-text", source: "./", skills: [7] },
+					{ name: "no-place", source: { source: "npm", package: "x" }, skills: ["./skills/pdf"] },
+				],
+			}),
+			at: { kind: "github", owner: "acme", repo: "market" },
+		},
+	},
 
 	{
 		kind: "sources.plugin",
@@ -259,6 +282,22 @@ export const sourcesCases: CaseSource[] = [
 	},
 	{
 		kind: "sources.lock",
+		name: "parts-of-one-place",
+		input: {
+			steps: [
+				{ op: "add", source: MARKET },
+				{ op: "add", source: { ...PLUGIN, skills: ["pdf", "docx"] } },
+				{ op: "add", source: { ...PLUGIN, id: "p2", skills: ["docx", "pdf"] } },
+				{ op: "add", source: { ...PLUGIN, id: "p3", skills: ["pdf"] } },
+				{ op: "add", source: { ...PLUGIN, id: "p4", skills: [] } },
+				{ op: "add", source: { ...PLUGIN, id: "p5" } },
+				{ op: "add", source: { ...PLUGIN, id: "p6" } },
+				{ op: "add", source: { ...PLUGIN, id: "p7", skills: ["pdf", "pdf"] } },
+			],
+		},
+	},
+	{
+		kind: "sources.lock",
 		name: "trust-and-auto-update",
 		input: {
 			steps: [
@@ -298,5 +337,6 @@ export const sourcesCases: CaseSource[] = [
 		},
 	},
 	...storeCases,
+	...heldCases,
 	...skillCases,
 ];

@@ -2,8 +2,18 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
+use nyaaai_agentic::fetch::ReqwestFetch;
+use nyaaai_agentic::sources::fetch::{LocalPorts, OpenFolder, StorePorts};
+use nyaaai_agentic::sources::github::GitHubPorts;
+use nyaaai_agentic::sources::held::{
+    HeldPorts, add_pasted, approve_held, auto_update_held, list_held, remove_held, review_held,
+    roll_back_held, trust_held, update_held,
+};
+use nyaaai_agentic::sources::parse::parse_source;
+use nyaaai_agentic::sources::update::SourcePorts;
+use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::id::Ids;
 use nyaaai_contract::json::Value;
 use nyaaai_contract::shape::Shape;
@@ -11,23 +21,314 @@ use nyaaai_contract::shapes::session_cut::{
     ApplyCommand, CutOutcome, PlanCommand, PlanOutcome, SummarizeRequest,
 };
 use nyaaai_contract::shapes::sessions::{MoveCommand, MoveOutcome};
-use nyaaai_contract::time::Clock;
+use nyaaai_contract::shapes::sources::{
+    AddCommand, AutoUpdateCommand, ChangedOutcome, HashCommand, HeldRefused, ListCommand,
+    ListedOutcome, ParseCommand, ReviewCommand, ReviewedOutcome, SourceChanged, SourceCommand,
+    SourceReviewed, SourcesListed, TrustCommand,
+};
+use nyaaai_contract::time::{Clock, SystemScheduler};
 use nyaaai_operator::claude::session_cut::{
     CutError, CutPorts, Lines, Summarizer, Summary, cut_session, index_session, plan_cut,
 };
 use nyaaai_operator::claude::session_file::{FileCutPorts, session_lines};
 use nyaaai_operator::sessions::{SessionOptions, move_session};
+use nyaaai_process::folder::{Folder, disk_folder};
 
-use nyaaai_adapter::runtime::{Command, RunContext, RunError, blocking, typed, typed_async};
+use nyaaai_adapter::runtime::{
+    BlockingContext, Command, RunContext, RunError, blocking, typed, typed_async,
+};
 
 /// Host summary request.
 pub const SUMMARIZE: &str = "sessionCut.summarize";
+
+/// The tool's own name and version, as its requests say it.
+pub const USER_AGENT: &str = concat!("nyaaai-cli/", env!("CARGO_PKG_VERSION"));
+
+//////////////////////////////
+//  Functions & Helpers
+
+/// A sources command's ports, with the runtime that runs them.
+pub(crate) fn held_ports(
+    store: &str,
+    clock: Arc<dyn Clock + Send + Sync>,
+    ids: Arc<dyn Ids + Send + Sync>,
+    cancel: CancelToken,
+) -> Result<(tokio::runtime::Runtime, HeldPorts), String> {
+    std::fs::create_dir_all(store).map_err(|error| error.to_string())?;
+    let folder = Arc::new(disk_folder(Path::new(store)).map_err(|error| error.to_string())?)
+        as Arc<dyn Folder>;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| error.to_string())?;
+    let scheduler = Arc::new(SystemScheduler::new(runtime.handle().clone()));
+    let fetch = Arc::new(ReqwestFetch::new(scheduler).map_err(|error| match error {
+        nyaaai_contract::fetch::FetchError::Failed(text) => text,
+        other => format!("{other:?}"),
+    })?);
+    let temp_ids = Arc::clone(&ids);
+    let now_clock = Arc::clone(&clock);
+    let open: OpenFolder = Arc::new(move |path: &str| {
+        let path = path.to_owned();
+        Box::pin(async move {
+            disk_folder(Path::new(&path))
+                .ok()
+                .map(|folder| Arc::new(folder) as Arc<dyn Folder>)
+        })
+    });
+    let ports = HeldPorts {
+        source: SourcePorts {
+            local: LocalPorts {
+                store: StorePorts {
+                    store: Arc::clone(&folder),
+                    temp: Arc::new(move || format!(".incoming-{}", temp_ids.new_id())),
+                },
+                open,
+            },
+            github: GitHubPorts {
+                fetch,
+                user_agent: USER_AGENT.to_owned(),
+                token: None,
+                cancel,
+                budget: None,
+            },
+            now_ms: Arc::new(move || u64::try_from(now_clock.now_ms()).unwrap_or(u64::MAX)),
+        },
+        lock_file: Path::new(store).join("sources.lock.json"),
+        ids,
+        caps: None,
+    };
+    Ok((runtime, ports))
+}
+
+fn reviewed_outcome(made: Result<SourceReviewed, HeldRefused>) -> ReviewedOutcome {
+    match made {
+        Ok(answer) => ReviewedOutcome::SourceReviewed(answer),
+        Err(refused) => ReviewedOutcome::HeldRefused(refused),
+    }
+}
+
+fn changed_outcome(made: Result<SourceChanged, HeldRefused>) -> ChangedOutcome {
+    match made {
+        Ok(answer) => ChangedOutcome::SourceChanged(answer),
+        Err(refused) => ChangedOutcome::HeldRefused(refused),
+    }
+}
+
+fn listed_outcome(made: Result<SourcesListed, HeldRefused>) -> ListedOutcome {
+    match made {
+        Ok(answer) => ListedOutcome::SourcesListed(answer),
+        Err(refused) => ListedOutcome::HeldRefused(refused),
+    }
+}
+
+fn parse(input: &Value) -> Result<Value, RunError> {
+    typed(input, |input: ParseCommand| Ok(parse_source(&input.text)))
+}
+
+fn add(input: &Value, context: &BlockingContext, cancel: CancelToken) -> Result<Value, RunError> {
+    typed(input, |input: AddCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(reviewed_outcome(
+            runtime.block_on(add_pasted(&ports, input.text, input.as_)),
+        ))
+    })
+}
+
+fn review(
+    input: &Value,
+    context: &BlockingContext,
+    cancel: CancelToken,
+) -> Result<Value, RunError> {
+    typed(input, |input: ReviewCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(reviewed_outcome(
+            runtime.block_on(review_held(&ports, input.id, input.hash)),
+        ))
+    })
+}
+
+fn approve(
+    input: &Value,
+    context: &BlockingContext,
+    cancel: CancelToken,
+) -> Result<Value, RunError> {
+    typed(input, |input: HashCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(changed_outcome(
+            runtime.block_on(approve_held(&ports, input.id, input.hash)),
+        ))
+    })
+}
+
+fn roll_back(
+    input: &Value,
+    context: &BlockingContext,
+    cancel: CancelToken,
+) -> Result<Value, RunError> {
+    typed(input, |input: HashCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(changed_outcome(
+            runtime.block_on(roll_back_held(&ports, input.id, input.hash)),
+        ))
+    })
+}
+
+fn auto_update(
+    input: &Value,
+    context: &BlockingContext,
+    cancel: CancelToken,
+) -> Result<Value, RunError> {
+    typed(input, |input: AutoUpdateCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(changed_outcome(
+            runtime.block_on(auto_update_held(&ports, input.id, input.on)),
+        ))
+    })
+}
+
+fn update(
+    input: &Value,
+    context: &BlockingContext,
+    cancel: CancelToken,
+) -> Result<Value, RunError> {
+    typed(input, |input: SourceCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(changed_outcome(
+            runtime.block_on(update_held(&ports, input.id)),
+        ))
+    })
+}
+
+fn trust(input: &Value, context: &BlockingContext, cancel: CancelToken) -> Result<Value, RunError> {
+    typed(input, |input: TrustCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(listed_outcome(runtime.block_on(trust_held(
+            &ports,
+            input.author,
+            input.on,
+        ))))
+    })
+}
+
+fn remove(
+    input: &Value,
+    context: &BlockingContext,
+    cancel: CancelToken,
+) -> Result<Value, RunError> {
+    typed(input, |input: SourceCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(listed_outcome(
+            runtime.block_on(remove_held(&ports, input.id)),
+        ))
+    })
+}
+
+fn list(input: &Value, context: &BlockingContext, cancel: CancelToken) -> Result<Value, RunError> {
+    typed(input, |input: ListCommand| {
+        let (runtime, ports) = held_ports(
+            &input.store,
+            Arc::clone(&context.clock),
+            Arc::clone(&context.ids),
+            cancel,
+        )
+        .map_err(RunError::Failed)?;
+        Ok(listed_outcome(
+            runtime.block_on(list_held(&ports.lock_file)),
+        ))
+    })
+}
 
 pub fn run(name: &str, input: Value, context: RunContext) -> Option<Command> {
     Some(match name {
         "sessionCut.plan" => blocking(&context, move |_| plan(&input)),
         "sessionCut.apply" => Box::pin(apply(input, context)),
         "sessions.move" => Box::pin(moved(input, context)),
+        "sources.parse" => blocking(&context, move |_| parse(&input)),
+        "sources.add" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| add(&input, held, cancel))
+        }
+        "sources.review" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| review(&input, held, cancel))
+        }
+        "sources.approve" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| approve(&input, held, cancel))
+        }
+        "sources.rollBack" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| roll_back(&input, held, cancel))
+        }
+        "sources.autoUpdate" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| auto_update(&input, held, cancel))
+        }
+        "sources.update" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| update(&input, held, cancel))
+        }
+        "sources.trust" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| trust(&input, held, cancel))
+        }
+        "sources.remove" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| remove(&input, held, cancel))
+        }
+        "sources.list" => {
+            let cancel = context.token().clone();
+            blocking(&context, move |held| list(&input, held, cancel))
+        }
         _ => return None,
     })
 }

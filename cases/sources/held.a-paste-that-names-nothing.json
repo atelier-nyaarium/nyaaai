@@ -1,0 +1,52 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-paste-that-names-nothing",
+	"input": {
+		"calls": [
+			{
+				"do": "add",
+				"text": ""
+			},
+			{
+				"do": "add",
+				"text": "https://example.com/acme/tools"
+			},
+			{
+				"do": "add",
+				"text": "../up"
+			},
+			{
+				"do": "list"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": false,
+				"step": "paste",
+				"why": "empty"
+			},
+			{
+				"ok": false,
+				"step": "paste",
+				"why": "otherHost"
+			},
+			{
+				"ok": false,
+				"step": "fetch",
+				"why": "missing"
+			},
+			{
+				"ok": true,
+				"sources": [],
+				"trusted": []
+			}
+		],
+		"lock": "",
+		"store": [],
+		"asked": []
+	}
+}

@@ -1,0 +1,305 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "removing-a-marketplace",
+	"input": {
+		"folders": [
+			{
+				"path": "/work/market",
+				"tree": [
+					{
+						"path": ".claude-plugin/marketplace.json",
+						"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"},{\"name\":\"docs\",\"source\":\"./\",\"skills\":[\"./skills/pdf\",\"./skills/docx\"]},{\"name\":\"one\",\"source\":\"./\",\"skills\":[\"./skills/pdf\"]},{\"name\":\"far\",\"source\":{\"source\":\"npm\",\"package\":\"far\"}}]}"
+					},
+					{
+						"path": "skills/pdf/SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					},
+					{
+						"path": "skills/docx/SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					},
+					{
+						"path": "skills/docx/form.md",
+						"text": "A form.\n"
+					},
+					{
+						"path": "skills/other/SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					},
+					{
+						"path": "README.md",
+						"text": "Tools.\n"
+					}
+				]
+			},
+			{
+				"path": "/work/market/plugins/linter",
+				"tree": [
+					{
+						"path": ".claude-plugin/plugin.json",
+						"text": "{\"name\":\"linter\",\"version\":\"1.2.0\"}"
+					},
+					{
+						"path": "skills/lint/SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					}
+				]
+			},
+			{
+				"path": "/work/notes",
+				"tree": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					},
+					{
+						"path": "more.md",
+						"text": "More.\n"
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "/work/market"
+			},
+			{
+				"do": "add",
+				"text": "linter@tools"
+			},
+			{
+				"do": "add",
+				"text": "/work/notes"
+			},
+			{
+				"do": "trust",
+				"author": {
+					"kind": "marketplace",
+					"id": "s1"
+				},
+				"on": true
+			},
+			{
+				"do": "remove",
+				"id": "s1"
+			},
+			{
+				"do": "remove",
+				"id": "s1"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "local",
+						"path": "/work/market"
+					},
+					"current": "4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"review": {
+					"what": "marketplace",
+					"hash": "4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+					"marketplace": {
+						"name": "tools",
+						"owner": "Acme",
+						"plugins": [
+							{
+								"name": "linter",
+								"place": {
+									"kind": "local",
+									"path": "/work/market/plugins/linter"
+								}
+							},
+							{
+								"name": "docs",
+								"place": {
+									"kind": "local",
+									"path": "/work/market"
+								},
+								"skills": [
+									"pdf",
+									"docx"
+								]
+							},
+							{
+								"name": "one",
+								"place": {
+									"kind": "local",
+									"path": "/work/market"
+								},
+								"skills": [
+									"pdf"
+								]
+							},
+							{
+								"name": "far",
+								"refused": "unsupported"
+							}
+						]
+					},
+					"skills": [],
+					"notLoaded": []
+				},
+				"took": "applied"
+			},
+			{
+				"ok": true,
+				"source": {
+					"id": "s2",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "local",
+						"path": "/work/market/plugins/linter"
+					},
+					"from": "s1",
+					"current": "9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"review": {
+					"what": "plugin",
+					"hash": "9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a",
+					"plugin": {
+						"name": "linter",
+						"version": "1.2.0"
+					},
+					"skills": [
+						{
+							"folder": "lint",
+							"name": "notes",
+							"description": "Keeps notes.",
+							"files": [
+								"SKILL.md"
+							],
+							"commands": []
+						}
+					],
+					"notLoaded": []
+				},
+				"took": "applied"
+			},
+			{
+				"ok": true,
+				"source": {
+					"id": "s3",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/work/notes"
+					},
+					"current": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"review": {
+					"what": "skill",
+					"hash": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+					"skills": [
+						{
+							"folder": "",
+							"name": "notes",
+							"description": "Keeps notes.",
+							"files": [
+								"SKILL.md",
+								"more.md"
+							],
+							"commands": []
+						}
+					],
+					"notLoaded": []
+				},
+				"took": "applied"
+			},
+			{
+				"ok": true,
+				"sources": [
+					{
+						"id": "s1",
+						"what": "marketplace",
+						"name": "tools",
+						"place": {
+							"kind": "local",
+							"path": "/work/market"
+						},
+						"current": "4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+						"trusted": true,
+						"policy": "apply"
+					},
+					{
+						"id": "s2",
+						"what": "plugin",
+						"name": "linter",
+						"place": {
+							"kind": "local",
+							"path": "/work/market/plugins/linter"
+						},
+						"from": "s1",
+						"current": "9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a",
+						"trusted": true,
+						"policy": "apply"
+					},
+					{
+						"id": "s3",
+						"what": "skill",
+						"name": "notes",
+						"place": {
+							"kind": "local",
+							"path": "/work/notes"
+						},
+						"current": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+						"trusted": false,
+						"policy": "apply"
+					}
+				],
+				"trusted": [
+					{
+						"kind": "marketplace",
+						"id": "s1"
+					}
+				]
+			},
+			{
+				"ok": true,
+				"sources": [
+					{
+						"id": "s3",
+						"what": "skill",
+						"name": "notes",
+						"place": {
+							"kind": "local",
+							"path": "/work/notes"
+						},
+						"current": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+						"trusted": false,
+						"policy": "apply"
+					}
+				],
+				"trusted": []
+			},
+			{
+				"ok": false,
+				"step": "lock",
+				"why": "missing"
+			}
+		],
+		"lock": "{\"sources\":[{\"current\":\"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26\",\"held\":[{\"approved\":true,\"fetchedMs\":1794535202000,\"hash\":\"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26\"}],\"id\":\"s3\",\"name\":\"notes\",\"place\":{\"kind\":\"local\",\"path\":\"/work/notes\"},\"what\":\"skill\"}],\"trusted\":[],\"version\":1}",
+		"store": [
+			"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26"
+		],
+		"asked": []
+	}
+}

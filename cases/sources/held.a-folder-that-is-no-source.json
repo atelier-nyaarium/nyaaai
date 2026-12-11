@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-folder-that-is-no-source",
+	"input": {
+		"folders": [
+			{
+				"path": "/work/plain",
+				"tree": [
+					{
+						"path": "README.md",
+						"text": "Plain.\n"
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "/work/plain"
+			},
+			{
+				"do": "add",
+				"text": "/work/none"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": false,
+				"step": "fetch",
+				"why": "notSource"
+			},
+			{
+				"ok": false,
+				"step": "fetch",
+				"why": "missing"
+			}
+		],
+		"lock": "",
+		"store": [],
+		"asked": []
+	}
+}

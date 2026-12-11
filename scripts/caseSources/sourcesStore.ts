@@ -8,7 +8,7 @@ import type { CaseSource } from "../caseAdapter";
 ////////////////////////////////
 //  Constants
 
-const SHA = "0123456789abcdef0123456789abcdef01234567";
+export const SHA = "0123456789abcdef0123456789abcdef01234567";
 
 const API = "https://api.github.com/repos/acme/tools";
 
@@ -27,9 +27,9 @@ const GITHUB = { kind: "github", owner: "acme", repo: "tools" };
 const LOCAL = { kind: "local", path: "/home/me/skills/notes" };
 
 /** A commit's hash, as the API answers it alone. */
-const COMMIT = { status: 200, text: `${SHA}\n` };
+export const COMMIT = { status: 200, text: `${SHA}\n` };
 
-const GONE = { status: 404, text: "Not Found" };
+export const GONE = { status: 404, text: "Not Found" };
 
 /** What one `SKILL.md` holding `x` is held under. */
 const HASH_OF_X = treeHash(new Map([["SKILL.md", sha256Hex(utf8Bytes("x"))]]));
@@ -37,18 +37,18 @@ const HASH_OF_X = treeHash(new Map([["SKILL.md", sha256Hex(utf8Bytes("x"))]]));
 ////////////////////////////////
 //  Functions & Helpers
 
-const file = (path: string, text: string) => ({ path, text });
+export const file = (path: string, text: string) => ({ path, text });
 
-const blob = (path: string, mode = "100644") => ({ path, mode, type: "blob", sha: "b".repeat(40) });
+export const blob = (path: string, mode = "100644") => ({ path, mode, type: "blob", sha: "b".repeat(40) });
 
 const folder = (path: string, sha = "c".repeat(40)) => ({ path, mode: "040000", type: "tree", sha });
 
-const tree = (entries: object[], truncated = false) => ({
+export const tree = (entries: object[], truncated = false) => ({
 	status: 200,
 	text: JSON.stringify({ tree: entries, truncated }),
 });
 
-const raw = (text: string) => ({ status: 200, text });
+export const raw = (text: string) => ({ status: 200, text });
 
 const hold = (name: string, input: object): CaseSource => ({ kind: "sources.hold", name, input });
 
@@ -214,6 +214,38 @@ const localFetches: CaseSource[] = [
 	}),
 	fetch("local-as-a-marketplace-it-is-not", { place: LOCAL, as: "marketplace", folder: [file("SKILL.md", SKILL)] }),
 	fetch("local-as-a-skill-it-is-not", { place: LOCAL, as: "skill", folder: [file("skills/notes/SKILL.md", SKILL)] }),
+	fetch("local-plugin-in-part", {
+		place: LOCAL,
+		as: "plugin",
+		skills: ["notes", "absent"],
+		folder: [
+			file(".claude-plugin/plugin.json", MANIFEST),
+			file("skills/notes/SKILL.md", SKILL),
+			file("skills/notes/more.md", "More.\n"),
+			file("skills/notes-too/SKILL.md", SKILL),
+			file("skills/other/SKILL.md", SKILL),
+			file("README.md", "x"),
+		],
+	}),
+	fetch("local-plugin-in-part-with-no-manifest", {
+		place: LOCAL,
+		as: "plugin",
+		skills: ["notes"],
+		folder: [file("skills/notes/SKILL.md", SKILL), file("skills/other/SKILL.md", SKILL)],
+	}),
+	fetch("local-plugin-of-no-skill-it-has", {
+		place: LOCAL,
+		as: "plugin",
+		skills: ["absent"],
+		folder: [file("skills/notes/SKILL.md", SKILL)],
+	}),
+	fetch("local-plugin-in-part-past-the-caps-whole", {
+		place: LOCAL,
+		as: "plugin",
+		skills: ["notes"],
+		folder: [file("skills/notes/SKILL.md", SKILL), file("a.md", "1"), file("b.md", "2")],
+		caps: { files: 1, fileBytes: 999, totalBytes: 999 },
+	}),
 	fetch("local-not-a-source", { place: LOCAL, folder: [file("README.md", "x")] }),
 	fetch("local-empty-folder", { place: LOCAL, folder: [] }),
 	fetch("local-no-folder", { place: LOCAL }),
@@ -273,6 +305,21 @@ const gitHubFetches: CaseSource[] = [
 			]),
 			raw(MANIFEST),
 			raw(SKILL),
+		],
+	}),
+	fetch("github-plugin-in-part", {
+		place: { ...GITHUB, sha: SHA },
+		as: "plugin",
+		skills: ["pdf"],
+		net: [
+			tree([
+				blob("README.md"),
+				blob("skills/pdf/SKILL.md"),
+				blob("skills/pdf/form.md"),
+				blob("skills/docx/SKILL.md"),
+			]),
+			raw(SKILL),
+			raw("A form.\n"),
 		],
 	}),
 	fetch("github-folder-of-a-truncated-tree", {

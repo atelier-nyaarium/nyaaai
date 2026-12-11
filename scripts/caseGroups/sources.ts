@@ -57,6 +57,7 @@ const LockStep = z.discriminatedUnion("op", [
 			name: z.string().min(1),
 			place: Place,
 			from: z.string().min(1).exactOptional(),
+			skills: z.array(z.string().min(1)).exactOptional(),
 		}),
 	}),
 	z.object({ op: z.literal("remove"), id: z.string() }),

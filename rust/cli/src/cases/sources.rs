@@ -13,10 +13,16 @@ use nyaaai_agentic::skills::pack::{
 use nyaaai_agentic::sources::fetch::{LocalPorts, OpenFolder, StorePorts};
 use nyaaai_agentic::sources::front_matter::front_matter as read_front_matter;
 use nyaaai_agentic::sources::github::GitHubPorts;
+use nyaaai_agentic::sources::held::{
+    HeldPorts, add_pasted, approve_held, auto_update_held, list_held, remove_held,
+    review_held as held_review, roll_back_held, trust_held, update_held,
+};
 use nyaaai_agentic::sources::lock::{
     Locked, NewSource, add_source, approve, empty_lock, is_trusted, pending_of, record_fetch,
     remove_source, roll_back, set_auto_update, set_trust, take_fetch, update_policy,
 };
+use nyaaai_agentic::sources::lock_file::lock_of as held_lock_of;
+use nyaaai_agentic::sources::lock_file::lock_text;
 use nyaaai_agentic::sources::parse::{
     holds_kind, kind_of, parse_source, read_marketplace, read_plugin, read_skill, skill_folders,
 };
@@ -32,18 +38,22 @@ use nyaaai_contract::base64::base64_decode;
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::headers::header_of;
+use nyaaai_contract::id::{CountedIds, Ids};
+use nyaaai_contract::order::compare_text;
 use nyaaai_contract::shape::Shape;
 use nyaaai_contract::shapes::sources::{
-    HeldContent, Lock, LockedSource, Place, PlaceLocal, SourceKind, StoreCaps,
+    HeldContent, HeldRefused, Lock, LockedSource, Place, PlaceLocal, SourceKind, StoreCaps,
 };
 use nyaaai_contract::shapes::step::HeaderList;
 use nyaaai_contract::text::utf8_bytes;
+use nyaaai_contract::time::{Clock, SteppedClock};
 use nyaaai_process::folder::{Folder, disk_folder};
 use nyaaai_process::threads::lock as hold_lock;
 use nyaaai_testkit::cases::{CaseContext, Outcome, block_on, failed};
 use nyaaai_testkit::scheduler::{FakeScheduler, TimerWheel};
 use nyaaai_testkit::scripted_fetch::{ScriptedChunk, ScriptedEnd, ScriptedExchange, ScriptedFetch};
 use nyaaai_testkit::tree::{dumped, plant};
+use nyaaai_testkit::tree_shapes::TreeEntry;
 
 use super::shapes::*;
 use super::tool_host::pack_descriptors;
@@ -53,6 +63,8 @@ const STORE: &str = "store";
 const SOURCE: &str = "source";
 
 const TEMP: &str = ".incoming";
+
+const HELD_START_MS: i64 = 1_794_535_200_000;
 
 fn take(
     next: Locked,
@@ -302,6 +314,7 @@ pub fn lock(input: SourcesLockInput) -> Outcome<SourcesLockResult> {
                     name: held.source.name,
                     place: held.source.place,
                     from: held.source.from,
+                    skills: held.source.skills,
                 };
                 take(add_source(&lock, &source), &mut lock, &mut answers);
             }
@@ -462,6 +475,7 @@ pub fn fetch(input: SourcesFetchInput, context: &CaseContext) -> Outcome<Sources
         &input.place,
         input.as_,
         &ports.caps,
+        input.skills.as_deref(),
     ))?;
     let fetched = match fetched {
         Ok(held) => SourcesFetchResultFetched::FetchedSource(held),
@@ -606,6 +620,7 @@ pub fn held_skills(
                 path: format!("/sources/{}", source.name),
             }),
             from: None,
+            skills: None,
             auto_update: None,
             held: vec![HeldContent {
                 hash: held.hash.clone(),
@@ -756,4 +771,199 @@ pub fn loaded_skills(input: SourcesLoadedSkillsInput) -> Outcome<SourcesLoadedSk
     let loaded = loaded_of(&thread);
     let items = block_on(loaded_items(&thread, &skills, &text))?;
     Ok(SourcesLoadedSkillsResult { loaded, items })
+}
+
+pub fn lock_of(input: SourcesLockOfInput) -> Outcome<SourcesLockOfResult> {
+    Ok(match held_lock_of(&input.text) {
+        None => SourcesLockOfResult {
+            lock: None,
+            text: None,
+        },
+        Some(lock) => SourcesLockOfResult {
+            text: Some(lock_text(&lock)),
+            lock: Some(lock),
+        },
+    })
+}
+
+fn held_exchanges(input: &[SourcesHeldInputNetItem]) -> Outcome<Vec<ScriptedExchange>> {
+    input
+        .iter()
+        .map(|held| {
+            exchange(
+                held.status,
+                held.headers.as_ref(),
+                held.text.as_deref(),
+                held.base64.as_deref(),
+                held.end.map(SourcesHeldInputNetItemEnd::as_str),
+            )
+        })
+        .collect()
+}
+
+type Answer = SourcesHeldResultAnswersItem;
+
+fn held_answer<T>(made: Result<T, HeldRefused>, of: fn(T) -> Answer) -> Answer {
+    made.map_or_else(Answer::HeldRefused, of)
+}
+
+fn plant_held(
+    root: &Path,
+    folders: &Arc<Mutex<BTreeMap<String, PathBuf>>>,
+    path: &str,
+    tree: &[TreeEntry],
+) -> Outcome<()> {
+    let mut held = hold_lock(folders);
+    let folder = match held.get(path) {
+        Some(folder) => folder.clone(),
+        None => {
+            let folder = root.join(format!("{SOURCE}{}", held.len()));
+            held.insert(path.to_owned(), folder.clone());
+            folder
+        }
+    };
+    drop(held);
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).map_err(failed)?;
+    plant(&folder, tree).map_err(failed)
+}
+
+/// A hash a call names by where it stands, since a case cannot know one.
+fn held_hash(lock_file: &Path, id: &str, at: Option<u64>) -> String {
+    let lock = fs::read_to_string(lock_file)
+        .ok()
+        .and_then(|text| held_lock_of(&text));
+    let held = lock.and_then(|lock| {
+        let source = lock.sources.into_iter().find(|held| held.id == id)?;
+        match at {
+            None => pending_of(&source).map(|held| held.hash.clone()),
+            Some(index) => source
+                .held
+                .get(usize::try_from(index).unwrap_or(usize::MAX))
+                .map(|held| held.hash.clone()),
+        }
+    });
+    held.unwrap_or_else(|| "none".to_owned())
+}
+
+pub fn held(input: SourcesHeldInput, context: &CaseContext) -> Outcome<SourcesHeldResult> {
+    let root = context.tmp()?;
+    let store_folder = store_of(root, None)?;
+    let lock_file = root.join("lock.json");
+    if let Some(text) = &input.lock {
+        fs::write(&lock_file, text).map_err(failed)?;
+    }
+    let folders: Arc<Mutex<BTreeMap<String, PathBuf>>> = Arc::default();
+    for item in input.folders.unwrap_or_default() {
+        plant_held(root, &folders, &item.path, &item.tree)?;
+    }
+    let net = held_exchanges(input.net.as_deref().unwrap_or(&[]))?;
+    let scheduler = Arc::new(FakeScheduler::new(Arc::new(TimerWheel::new(0))));
+    let played = Arc::new(ScriptedFetch::new(net, scheduler));
+    let clock = Arc::new(SteppedClock::new(HELD_START_MS, 1000));
+    let ids: Arc<dyn Ids + Send + Sync> = Arc::new(CountedIds::new("s"));
+    let opening = Arc::clone(&folders);
+    let open: OpenFolder = Arc::new(move |path: &str| {
+        let opening = Arc::clone(&opening);
+        let at = path.to_owned();
+        Box::pin(async move {
+            let path = hold_lock(&opening).get(&at).cloned()?;
+            disk_folder(&path)
+                .ok()
+                .map(|folder| Arc::new(folder) as Arc<dyn Folder>)
+        })
+    });
+    let now = Arc::clone(&clock);
+    let ports = HeldPorts {
+        source: SourcePorts {
+            local: LocalPorts {
+                store: StorePorts {
+                    store: store_folder,
+                    temp: Arc::new(|| TEMP.to_owned()),
+                },
+                open,
+            },
+            github: GitHubPorts {
+                fetch: played.clone(),
+                user_agent: "cases/1.0".to_owned(),
+                token: None,
+                cancel: CancelToken::new(),
+                budget: None,
+            },
+            now_ms: Arc::new(move || u64::try_from(now.now_ms()).unwrap_or(u64::MAX)),
+        },
+        lock_file: lock_file.clone(),
+        ids,
+        caps: input.caps,
+    };
+    let mut answers: Vec<Answer> = Vec::new();
+    for call in input.calls {
+        match call {
+            SourcesHeldInputCallsItem::Add(held) => {
+                let made = block_on(add_pasted(&ports, held.text, held.as_))?;
+                answers.push(held_answer(made, Answer::SourceReviewed));
+            }
+            SourcesHeldInputCallsItem::Review(held) => {
+                let made = block_on(held_review(&ports, held.id, None))?;
+                answers.push(held_answer(made, Answer::SourceReviewed));
+            }
+            SourcesHeldInputCallsItem::Approve(held) => {
+                let hash = held_hash(&lock_file, &held.id, held.at);
+                let made = block_on(approve_held(&ports, held.id, hash))?;
+                answers.push(held_answer(made, Answer::SourceChanged));
+            }
+            SourcesHeldInputCallsItem::RollBack(held) => {
+                let hash = held_hash(&lock_file, &held.id, Some(held.at));
+                let made = block_on(roll_back_held(&ports, held.id, hash))?;
+                answers.push(held_answer(made, Answer::SourceChanged));
+            }
+            SourcesHeldInputCallsItem::AutoUpdate(held) => {
+                let made = block_on(auto_update_held(&ports, held.id, held.on))?;
+                answers.push(held_answer(made, Answer::SourceChanged));
+            }
+            SourcesHeldInputCallsItem::Update(held) => {
+                let made = block_on(update_held(&ports, held.id))?;
+                answers.push(held_answer(made, Answer::SourceChanged));
+            }
+            SourcesHeldInputCallsItem::Remove(held) => {
+                let made = block_on(remove_held(&ports, held.id))?;
+                answers.push(held_answer(made, Answer::SourcesListed));
+            }
+            SourcesHeldInputCallsItem::Trust(held) => {
+                let made = block_on(trust_held(&ports, held.author, held.on))?;
+                answers.push(held_answer(made, Answer::SourcesListed));
+            }
+            SourcesHeldInputCallsItem::List(_) => {
+                let made = block_on(list_held(&ports.lock_file))?;
+                answers.push(held_answer(made, Answer::SourcesListed));
+            }
+            SourcesHeldInputCallsItem::Plant(held) => {
+                plant_held(root, &folders, &held.path, &held.tree)?;
+            }
+        }
+    }
+    let lock = fs::read_to_string(&lock_file).unwrap_or_default();
+    let mut store: Vec<String> = fs::read_dir(root.join(STORE))
+        .map_err(failed)?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    store.sort_by(|left, right| compare_text(left, right));
+    let asked = played
+        .requests()
+        .iter()
+        .map(|request| SourcesHeldResultAskedItem {
+            url: request.url.clone(),
+            accept: header_of(&request.headers, "accept")
+                .unwrap_or("")
+                .to_owned(),
+            token: header_of(&request.headers, "authorization").is_some(),
+        })
+        .collect();
+    Ok(SourcesHeldResult {
+        answers,
+        lock,
+        store,
+        asked,
+    })
 }

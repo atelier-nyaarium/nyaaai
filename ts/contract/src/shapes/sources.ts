@@ -59,6 +59,8 @@ export const MarketPlugin = z.object({
 	name,
 	description: z.string().exactOptional(),
 	place: Place.exactOptional(),
+	/** The folders under `skills` it is made of. None: all its place holds. */
+	skills: z.array(name).exactOptional(),
 	/** Why it has no place. */
 	refused: PlaceRefusal.exactOptional(),
 });
@@ -124,6 +126,8 @@ export const LockedSource = z.object({
 	place: Place,
 	/** The marketplace source that lists it. */
 	from: name.exactOptional(),
+	/** The folders under `skills` it holds, as its marketplace lists them. None: all its place holds. */
+	skills: z.array(name).exactOptional(),
 	autoUpdate: z.literal(true).exactOptional(),
 	/** Oldest first. */
 	held: z.array(HeldContent),
@@ -238,6 +242,97 @@ export const HeldSkill = z.object({
 });
 export type HeldSkill = z.infer<typeof HeldSkill>;
 
+/** A held source as a list shows it. */
+export const SourceRow = z.object({
+	id: name,
+	what: SourceKind,
+	name,
+	place: Place,
+	/** The marketplace source that lists it. */
+	from: name.exactOptional(),
+	/** The hash in use. */
+	current: name.exactOptional(),
+	/** A newer hash that waits for approval. */
+	pending: name.exactOptional(),
+	/** One of its authors is trusted. */
+	trusted: z.boolean(),
+	policy: UpdatePolicy,
+});
+export type SourceRow = z.infer<typeof SourceRow>;
+
+/** Why a `plugin@marketplace` name has no place. `notApproved`: the marketplace's listing is not in use yet. */
+export const ListedRefusal = z.enum(["noMarketplace", "notApproved", "notListed", "noPlace"]);
+export type ListedRefusal = z.infer<typeof ListedRefusal>;
+
+/** Why a call on the held sources did nothing, by the step that refused. */
+export const HeldRefused = z.discriminatedUnion("step", [
+	z.object({ ok: z.literal(false), step: z.literal("paste"), why: PlaceRefusal }),
+	z.object({ ok: z.literal(false), step: z.literal("listed"), why: ListedRefusal }),
+	z.object({ ok: z.literal(false), step: z.literal("fetch"), why: FetchRefusal, file: z.string().exactOptional() }),
+	z.object({ ok: z.literal(false), step: z.literal("review"), why: ReviewRefusal }),
+	z.object({ ok: z.literal(false), step: z.literal("lock"), why: LockRefusal }),
+]);
+export type HeldRefused = z.infer<typeof HeldRefused>;
+
+/** A source and what its content would do. `took`: what the fetch came to. */
+export const SourceReviewed = z.object({
+	ok: z.literal(true),
+	source: SourceRow,
+	review: Review,
+	took: Took.exactOptional(),
+});
+export type SourceReviewed = z.infer<typeof SourceReviewed>;
+
+export const SourceChanged = z.object({ ok: z.literal(true), source: SourceRow, took: Took.exactOptional() });
+export type SourceChanged = z.infer<typeof SourceChanged>;
+
+export const SourcesListed = z.object({ ok: z.literal(true), sources: z.array(SourceRow), trusted: z.array(Author) });
+export type SourcesListed = z.infer<typeof SourcesListed>;
+
+export const ReviewedOutcome = z.union([SourceReviewed, HeldRefused]);
+export type ReviewedOutcome = z.infer<typeof ReviewedOutcome>;
+
+export const ChangedOutcome = z.union([SourceChanged, HeldRefused]);
+export type ChangedOutcome = z.infer<typeof ChangedOutcome>;
+
+export const ListedOutcome = z.union([SourcesListed, HeldRefused]);
+export type ListedOutcome = z.infer<typeof ListedOutcome>;
+
+/** The store's folder, made when absent. The lock is `sources.lock.json` in it. */
+const store = z.string().min(1);
+
+/** Command `sources.parse`. */
+export const ParseCommand = z.object({ text: z.string() });
+export type ParseCommand = z.infer<typeof ParseCommand>;
+
+/** Command `sources.add`. */
+export const AddCommand = z.object({ store, text: z.string(), as: SourceKind.exactOptional() });
+export type AddCommand = z.infer<typeof AddCommand>;
+
+/** Command `sources.review`. */
+export const ReviewCommand = z.object({ store, id: name, hash: name.exactOptional() });
+export type ReviewCommand = z.infer<typeof ReviewCommand>;
+
+/** Commands `sources.approve` and `sources.rollBack`. */
+export const HashCommand = z.object({ store, id: name, hash: name });
+export type HashCommand = z.infer<typeof HashCommand>;
+
+/** Command `sources.autoUpdate`. */
+export const AutoUpdateCommand = z.object({ store, id: name, on: z.boolean() });
+export type AutoUpdateCommand = z.infer<typeof AutoUpdateCommand>;
+
+/** Commands `sources.update` and `sources.remove`. */
+export const SourceCommand = z.object({ store, id: name });
+export type SourceCommand = z.infer<typeof SourceCommand>;
+
+/** Command `sources.trust`. */
+export const TrustCommand = z.object({ store, author: Author, on: z.boolean() });
+export type TrustCommand = z.infer<typeof TrustCommand>;
+
+/** Command `sources.list`. */
+export const ListCommand = z.object({ store });
+export type ListCommand = z.infer<typeof ListCommand>;
+
 export const LoadSkillInput = z.object({ name, file: name.exactOptional() });
 export type LoadSkillInput = z.infer<typeof LoadSkillInput>;
 
@@ -272,6 +367,23 @@ export const sourcesSet = shapeSet("sources", {
 	Review,
 	ReviewRefusal,
 	HeldSkill,
+	SourceRow,
+	ListedRefusal,
+	HeldRefused,
+	SourceReviewed,
+	SourceChanged,
+	SourcesListed,
+	ReviewedOutcome,
+	ChangedOutcome,
+	ListedOutcome,
+	ParseCommand,
+	AddCommand,
+	ReviewCommand,
+	HashCommand,
+	AutoUpdateCommand,
+	SourceCommand,
+	TrustCommand,
+	ListCommand,
 	LoadSkillInput,
 	LoadSkillOutput,
 });

@@ -5698,6 +5698,13 @@
 											"from": {
 												"type": "string",
 												"minLength": 1
+											},
+											"skills": {
+												"type": "array",
+												"items": {
+													"type": "string",
+													"minLength": 1
+												}
 											}
 										},
 										"required": [
@@ -6172,6 +6179,12 @@
 				"as": {
 					"$ref": "sources.output.json#/$defs/SourceKind"
 				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
 				"folder": {
 					"type": "array",
 					"items": {
@@ -6421,6 +6434,367 @@
 			},
 			"required": [
 				"checked",
+				"store",
+				"asked"
+			],
+			"additionalProperties": false
+		},
+		"SourcesLockOfInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			],
+			"additionalProperties": false
+		},
+		"SourcesLockOfResult": {
+			"type": "object",
+			"properties": {
+				"lock": {
+					"$ref": "sources.output.json#/$defs/Lock"
+				},
+				"text": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false
+		},
+		"SourcesHeldInput": {
+			"type": "object",
+			"properties": {
+				"folders": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"tree": {
+								"type": "array",
+								"items": {
+									"$ref": "tree.output.json#/$defs/TreeEntry"
+								}
+							}
+						},
+						"required": [
+							"path",
+							"tree"
+						],
+						"additionalProperties": false
+					}
+				},
+				"net": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"status": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							"headers": {
+								"$ref": "step.output.json#/$defs/HeaderList"
+							},
+							"text": {
+								"type": "string"
+							},
+							"base64": {
+								"type": "string"
+							},
+							"end": {
+								"type": "string",
+								"enum": [
+									"closed",
+									"dropped",
+									"refused"
+								]
+							}
+						},
+						"required": [
+							"status"
+						],
+						"additionalProperties": false
+					}
+				},
+				"lock": {
+					"type": "string"
+				},
+				"caps": {
+					"$ref": "sources.output.json#/$defs/StoreCaps"
+				},
+				"calls": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "add"
+									},
+									"text": {
+										"type": "string"
+									},
+									"as": {
+										"$ref": "sources.output.json#/$defs/SourceKind"
+									}
+								},
+								"required": [
+									"do",
+									"text"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "review"
+									},
+									"id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"do",
+									"id"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "approve"
+									},
+									"id": {
+										"type": "string"
+									},
+									"at": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"do",
+									"id"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "rollBack"
+									},
+									"id": {
+										"type": "string"
+									},
+									"at": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"do",
+									"id",
+									"at"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "autoUpdate"
+									},
+									"id": {
+										"type": "string"
+									},
+									"on": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"do",
+									"id",
+									"on"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "update"
+									},
+									"id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"do",
+									"id"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "remove"
+									},
+									"id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"do",
+									"id"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "trust"
+									},
+									"author": {
+										"$ref": "sources.output.json#/$defs/Author"
+									},
+									"on": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"do",
+									"author",
+									"on"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "list"
+									}
+								},
+								"required": [
+									"do"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"do": {
+										"type": "string",
+										"const": "plant"
+									},
+									"path": {
+										"type": "string"
+									},
+									"tree": {
+										"type": "array",
+										"items": {
+											"$ref": "tree.output.json#/$defs/TreeEntry"
+										}
+									}
+								},
+								"required": [
+									"do",
+									"path",
+									"tree"
+								],
+								"additionalProperties": false
+							}
+						],
+						"x-tag": "do"
+					}
+				}
+			},
+			"required": [
+				"calls"
+			],
+			"additionalProperties": false
+		},
+		"SourcesHeldResult": {
+			"type": "object",
+			"properties": {
+				"answers": {
+					"type": "array",
+					"items": {
+						"anyOf": [
+							{
+								"$ref": "sources.output.json#/$defs/SourceReviewed"
+							},
+							{
+								"$ref": "sources.output.json#/$defs/SourcesListed"
+							},
+							{
+								"$ref": "sources.output.json#/$defs/SourceChanged"
+							},
+							{
+								"$ref": "sources.output.json#/$defs/HeldRefused"
+							}
+						]
+					}
+				},
+				"lock": {
+					"type": "string"
+				},
+				"store": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"asked": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"url": {
+								"type": "string"
+							},
+							"accept": {
+								"type": "string"
+							},
+							"token": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"url",
+							"accept",
+							"token"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"answers",
+				"lock",
 				"store",
 				"asked"
 			],

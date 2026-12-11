@@ -1,0 +1,143 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-local-folder-that-changed",
+	"input": {
+		"folders": [
+			{
+				"path": "/work/notes",
+				"tree": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					},
+					{
+						"path": "more.md",
+						"text": "More.\n"
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "/work/notes"
+			},
+			{
+				"do": "plant",
+				"path": "/work/notes",
+				"tree": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n\nDate each one.\n"
+					}
+				]
+			},
+			{
+				"do": "update",
+				"id": "s1"
+			},
+			{
+				"do": "rollBack",
+				"id": "s1",
+				"at": 0
+			},
+			{
+				"do": "update",
+				"id": "s1"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/work/notes"
+					},
+					"current": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"review": {
+					"what": "skill",
+					"hash": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+					"skills": [
+						{
+							"folder": "",
+							"name": "notes",
+							"description": "Keeps notes.",
+							"files": [
+								"SKILL.md",
+								"more.md"
+							],
+							"commands": []
+						}
+					],
+					"notLoaded": []
+				},
+				"took": "applied"
+			},
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/work/notes"
+					},
+					"current": "3b99faf15c592b4908dab4d308efbe5597d648d67796f763404ec2246952a9b9",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"took": "applied"
+			},
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/work/notes"
+					},
+					"current": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+					"pending": "3b99faf15c592b4908dab4d308efbe5597d648d67796f763404ec2246952a9b9",
+					"trusted": false,
+					"policy": "apply"
+				}
+			},
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/work/notes"
+					},
+					"current": "3b99faf15c592b4908dab4d308efbe5597d648d67796f763404ec2246952a9b9",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"took": "applied"
+			}
+		],
+		"lock": "{\"sources\":[{\"current\":\"3b99faf15c592b4908dab4d308efbe5597d648d67796f763404ec2246952a9b9\",\"held\":[{\"approved\":true,\"fetchedMs\":1794535200000,\"hash\":\"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26\"},{\"approved\":true,\"fetchedMs\":1794535202000,\"hash\":\"3b99faf15c592b4908dab4d308efbe5597d648d67796f763404ec2246952a9b9\"}],\"id\":\"s1\",\"name\":\"notes\",\"place\":{\"kind\":\"local\",\"path\":\"/work/notes\"},\"what\":\"skill\"}],\"trusted\":[],\"version\":1}",
+		"store": [
+			"3b99faf15c592b4908dab4d308efbe5597d648d67796f763404ec2246952a9b9",
+			"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26"
+		],
+		"asked": []
+	}
+}

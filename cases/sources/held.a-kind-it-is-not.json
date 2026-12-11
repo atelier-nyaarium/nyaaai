@@ -1,0 +1,50 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-kind-it-is-not",
+	"input": {
+		"folders": [
+			{
+				"path": "/work/notes",
+				"tree": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					},
+					{
+						"path": "more.md",
+						"text": "More.\n"
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "/work/notes",
+				"as": "plugin"
+			},
+			{
+				"do": "list"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": false,
+				"step": "fetch",
+				"why": "notSource"
+			},
+			{
+				"ok": true,
+				"sources": [],
+				"trusted": []
+			}
+		],
+		"lock": "",
+		"store": [],
+		"asked": []
+	}
+}

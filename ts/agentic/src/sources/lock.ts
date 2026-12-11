@@ -25,7 +25,7 @@ export interface Taken {
 }
 
 /** What `addSource` takes: a source that holds nothing yet. */
-export type NewSource = Pick<LockedSource, "id" | "what" | "name" | "place" | "from">;
+export type NewSource = Pick<LockedSource, "id" | "what" | "name" | "place" | "from" | "skills">;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -60,15 +60,36 @@ function changed(lock: Lock, id: string, change: (source: LockedSource) => Locke
 	return { ...lock, sources: lock.sources.map((source) => (source.id === id ? next : source)) };
 }
 
-/** A listed id, or the same place under the same kind, is refused. `from` names a marketplace source. */
+/** Whether two sources hold the same part of a place. */
+const sameSkills = (left: readonly string[] | undefined, right: readonly string[] | undefined): boolean =>
+	left === undefined || right === undefined
+		? left === right
+		: left.every((name) => right.includes(name)) && right.every((name) => left.includes(name));
+
+/**
+ * A listed id, or the same part of the same place under the same kind, is refused.
+ * `from` names a marketplace source.
+ */
 export function addSource(lock: Lock, source: NewSource): Locked {
 	const taken = lock.sources.some(
-		(held) => held.id === source.id || (held.what === source.what && samePlace(held.place, source.place)),
+		(held) =>
+			held.id === source.id ||
+			(held.what === source.what &&
+				samePlace(held.place, source.place) &&
+				sameSkills(held.skills, source.skills)),
 	);
 	if (taken) return "exists";
 	if (source.from !== undefined && sourceOf(lock, source.from)?.what !== "marketplace") return "missing";
-	const { id, what, name, place, from } = source;
-	const added: LockedSource = { id, what, name, place, ...(from === undefined ? {} : { from }), held: [] };
+	const { id, what, name, place, from, skills } = source;
+	const added: LockedSource = {
+		id,
+		what,
+		name,
+		place,
+		...(from === undefined ? {} : { from }),
+		...(skills === undefined ? {} : { skills }),
+		held: [],
+	};
 	return { ...lock, sources: [...lock.sources, added] };
 }
 
@@ -140,11 +161,35 @@ export function isTrusted(lock: Lock, source: LockedSource): boolean {
 }
 
 /** A local folder is its person's own. Trust implies auto update. */
-export function updatePolicy(lock: Lock, id: string): UpdatePolicy | "missing" {
-	const source = sourceOf(lock, id);
-	if (source === undefined) return "missing";
+export function policyOf(lock: Lock, source: LockedSource): UpdatePolicy {
 	if (source.place.kind === "local") return "apply";
 	return source.autoUpdate === true || isTrusted(lock, source) ? "apply" : "offer";
+}
+
+export function updatePolicy(lock: Lock, id: string): UpdatePolicy | "missing" {
+	const source = sourceOf(lock, id);
+	return source === undefined ? "missing" : policyOf(lock, source);
+}
+
+/**
+ * Whether a lock read from outside holds what the changes here keep:
+ * ids and held hashes listed once, a hash in use that is held and approved,
+ * and a marketplace named by `from` or a trusted author that is one.
+ */
+export function soundLock(lock: Lock): boolean {
+	const markets = new Set(lock.sources.filter((source) => source.what === "marketplace").map((source) => source.id));
+	const once = (texts: string[]) => new Set(texts).size === texts.length;
+	return (
+		once(lock.sources.map((source) => source.id)) &&
+		lock.sources.every(
+			(source) =>
+				once(source.held.map((held) => held.hash)) &&
+				(source.current === undefined ||
+					source.held.some((held) => held.hash === source.current && held.approved === true)) &&
+				(source.from === undefined || markets.has(source.from)),
+		) &&
+		lock.trusted.every((author) => author.kind !== "marketplace" || markets.has(author.id))
+	);
 }
 
 /** The newest content, when it is not the one in use. */

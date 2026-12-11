@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lockOf",
+	"name": "keys-in-another-order",
+	"input": {
+		"text": "{\"trusted\":[],\"sources\":[],\"version\":1}"
+	},
+	"expected": {
+		"lock": {
+			"version": 1,
+			"sources": [],
+			"trusted": []
+		},
+		"text": "{\"sources\":[],\"trusted\":[],\"version\":1}"
+	}
+}

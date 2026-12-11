@@ -161,6 +161,13 @@
 				"place": {
 					"$ref": "#/$defs/Place"
 				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				},
 				"refused": {
 					"$ref": "#/$defs/PlaceRefusal"
 				}
@@ -346,6 +353,13 @@
 				"from": {
 					"type": "string",
 					"minLength": 1
+				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
 				},
 				"autoUpdate": {
 					"type": "boolean",
@@ -620,6 +634,414 @@
 				"hash",
 				"under",
 				"files"
+			]
+		},
+		"SourceRow": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"what": {
+					"$ref": "#/$defs/SourceKind"
+				},
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"place": {
+					"$ref": "#/$defs/Place"
+				},
+				"from": {
+					"type": "string",
+					"minLength": 1
+				},
+				"current": {
+					"type": "string",
+					"minLength": 1
+				},
+				"pending": {
+					"type": "string",
+					"minLength": 1
+				},
+				"trusted": {
+					"type": "boolean"
+				},
+				"policy": {
+					"$ref": "#/$defs/UpdatePolicy"
+				}
+			},
+			"required": [
+				"id",
+				"what",
+				"name",
+				"place",
+				"trusted",
+				"policy"
+			]
+		},
+		"ListedRefusal": {
+			"type": "string",
+			"enum": [
+				"noMarketplace",
+				"notApproved",
+				"notListed",
+				"noPlace"
+			]
+		},
+		"HeldRefused": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"ok": {
+							"type": "boolean",
+							"const": false
+						},
+						"step": {
+							"type": "string",
+							"const": "paste"
+						},
+						"why": {
+							"$ref": "#/$defs/PlaceRefusal"
+						}
+					},
+					"required": [
+						"ok",
+						"step",
+						"why"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"ok": {
+							"type": "boolean",
+							"const": false
+						},
+						"step": {
+							"type": "string",
+							"const": "listed"
+						},
+						"why": {
+							"$ref": "#/$defs/ListedRefusal"
+						}
+					},
+					"required": [
+						"ok",
+						"step",
+						"why"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"ok": {
+							"type": "boolean",
+							"const": false
+						},
+						"step": {
+							"type": "string",
+							"const": "fetch"
+						},
+						"why": {
+							"$ref": "#/$defs/FetchRefusal"
+						},
+						"file": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"ok",
+						"step",
+						"why"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"ok": {
+							"type": "boolean",
+							"const": false
+						},
+						"step": {
+							"type": "string",
+							"const": "review"
+						},
+						"why": {
+							"$ref": "#/$defs/ReviewRefusal"
+						}
+					},
+					"required": [
+						"ok",
+						"step",
+						"why"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"ok": {
+							"type": "boolean",
+							"const": false
+						},
+						"step": {
+							"type": "string",
+							"const": "lock"
+						},
+						"why": {
+							"$ref": "#/$defs/LockRefusal"
+						}
+					},
+					"required": [
+						"ok",
+						"step",
+						"why"
+					]
+				}
+			],
+			"x-tag": "step"
+		},
+		"SourceReviewed": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"source": {
+					"$ref": "#/$defs/SourceRow"
+				},
+				"review": {
+					"$ref": "#/$defs/Review"
+				},
+				"took": {
+					"$ref": "#/$defs/Took"
+				}
+			},
+			"required": [
+				"ok",
+				"source",
+				"review"
+			]
+		},
+		"SourceChanged": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"source": {
+					"$ref": "#/$defs/SourceRow"
+				},
+				"took": {
+					"$ref": "#/$defs/Took"
+				}
+			},
+			"required": [
+				"ok",
+				"source"
+			]
+		},
+		"SourcesListed": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"sources": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/SourceRow"
+					}
+				},
+				"trusted": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/Author"
+					}
+				}
+			},
+			"required": [
+				"ok",
+				"sources",
+				"trusted"
+			]
+		},
+		"ReviewedOutcome": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SourceReviewed"
+				},
+				{
+					"$ref": "#/$defs/HeldRefused"
+				}
+			]
+		},
+		"ChangedOutcome": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SourceChanged"
+				},
+				{
+					"$ref": "#/$defs/HeldRefused"
+				}
+			]
+		},
+		"ListedOutcome": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SourcesListed"
+				},
+				{
+					"$ref": "#/$defs/HeldRefused"
+				}
+			]
+		},
+		"ParseCommand": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"AddCommand": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "string",
+					"minLength": 1
+				},
+				"text": {
+					"type": "string"
+				},
+				"as": {
+					"$ref": "#/$defs/SourceKind"
+				}
+			},
+			"required": [
+				"store",
+				"text"
+			]
+		},
+		"ReviewCommand": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "string",
+					"minLength": 1
+				},
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"hash": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"store",
+				"id"
+			]
+		},
+		"HashCommand": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "string",
+					"minLength": 1
+				},
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"hash": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"store",
+				"id",
+				"hash"
+			]
+		},
+		"AutoUpdateCommand": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "string",
+					"minLength": 1
+				},
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"on": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"store",
+				"id",
+				"on"
+			]
+		},
+		"SourceCommand": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "string",
+					"minLength": 1
+				},
+				"id": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"store",
+				"id"
+			]
+		},
+		"TrustCommand": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "string",
+					"minLength": 1
+				},
+				"author": {
+					"$ref": "#/$defs/Author"
+				},
+				"on": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"store",
+				"author",
+				"on"
+			]
+		},
+		"ListCommand": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"store"
 			]
 		},
 		"LoadSkillInput": {

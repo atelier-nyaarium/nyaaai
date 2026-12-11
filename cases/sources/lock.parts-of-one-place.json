@@ -1,0 +1,244 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lock",
+	"name": "parts-of-one-place",
+	"input": {
+		"steps": [
+			{
+				"op": "add",
+				"source": {
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					}
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": [
+						"pdf",
+						"docx"
+					]
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p2",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": [
+						"docx",
+						"pdf"
+					]
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p3",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": [
+						"pdf"
+					]
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p4",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": []
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p5",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1"
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p6",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1"
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p7",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": [
+						"pdf",
+						"pdf"
+					]
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			"ok",
+			"ok",
+			"exists",
+			"ok",
+			"ok",
+			"ok",
+			"exists",
+			"exists"
+		],
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					},
+					"held": []
+				},
+				{
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": [
+						"pdf",
+						"docx"
+					],
+					"held": []
+				},
+				{
+					"id": "p3",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": [
+						"pdf"
+					],
+					"held": []
+				},
+				{
+					"id": "p4",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"skills": [],
+					"held": []
+				},
+				{
+					"id": "p5",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"held": []
+				}
+			],
+			"trusted": []
+		},
+		"sources": [
+			{
+				"id": "m1",
+				"trusted": false
+			},
+			{
+				"id": "p1",
+				"trusted": false
+			},
+			{
+				"id": "p3",
+				"trusted": false
+			},
+			{
+				"id": "p4",
+				"trusted": false
+			},
+			{
+				"id": "p5",
+				"trusted": false
+			}
+		]
+	}
+}

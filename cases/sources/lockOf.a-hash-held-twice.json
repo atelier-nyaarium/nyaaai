@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lockOf",
+	"name": "a-hash-held-twice",
+	"input": {
+		"text": "{\"version\":1,\"sources\":[{\"id\":\"a\",\"what\":\"skill\",\"name\":\"a\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"a\"},\"held\":[{\"hash\":\"h1\",\"fetchedMs\":1},{\"hash\":\"h1\",\"fetchedMs\":2}]}],\"trusted\":[]}"
+	},
+	"expected": {}
+}

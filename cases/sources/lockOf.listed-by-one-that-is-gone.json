@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lockOf",
+	"name": "listed-by-one-that-is-gone",
+	"input": {
+		"text": "{\"version\":1,\"sources\":[{\"id\":\"b\",\"what\":\"skill\",\"name\":\"b\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"b\"},\"held\":[],\"from\":\"a\"}],\"trusted\":[]}"
+	},
+	"expected": {}
+}

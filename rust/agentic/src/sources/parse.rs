@@ -20,7 +20,7 @@ pub const PLUGIN_FILE: &str = ".claude-plugin/plugin.json";
 
 pub const SKILL_FILE: &str = "SKILL.md";
 
-const SKILLS_FOLDER: &str = "skills";
+pub const SKILLS_FOLDER: &str = "skills";
 
 const GITHUB: &str = "github.com";
 
@@ -444,6 +444,37 @@ fn name_of(value: Option<&Value>) -> Option<String> {
     text_field(fields, "name").map(str::to_owned)
 }
 
+/// The skills a listed plugin names, by folder under `skills`.
+/// `None`: it names none. `Some(Err)` means a list this does not read, or a skill kept elsewhere.
+fn listed_skills(value: Option<&Value>) -> Option<Result<Vec<String>, ()>> {
+    let value = value?;
+    if value.is_null() {
+        return None;
+    }
+    let Some(items) = value.as_array() else {
+        return Some(Err(()));
+    };
+    let mut names: Vec<String> = Vec::new();
+    for item in items {
+        let inner = item
+            .as_str()
+            .map(|text| inner_path(&text.split('/').collect::<Vec<_>>()));
+        let joined = inner.flatten().unwrap_or_default();
+        let parts: Vec<&str> = joined.split('/').collect();
+        let folder = parts.first().copied();
+        let name = parts.get(1).copied();
+        if folder != Some(SKILLS_FOLDER) || name.is_none() || parts.len() > 2 {
+            return Some(Err(()));
+        }
+        if let Some(name) = name
+            && !names.iter().any(|held| held.as_str() == name)
+        {
+            names.push(name.to_owned());
+        }
+    }
+    Some(Ok(names))
+}
+
 /// A marketplace file read at `at`. Undefined: not one.
 pub fn read_marketplace(text: &str, at: &Place) -> Option<Marketplace> {
     let parsed = parse_json(text)?;
@@ -468,11 +499,24 @@ pub fn read_marketplace(text: &str, at: &Place) -> Option<Marketplace> {
             return None;
         }
         let placed = source_place(field_of(entry, "source"), at, root);
+        let skills = listed_skills(field_of(entry, "skills"));
+        let (place, refused) = match &skills {
+            Some(Err(())) => (None, Some(PlaceRefusal::Unsupported)),
+            _ => match &placed {
+                Ok(place) => (Some(place.clone()), None),
+                Err(refused) => (None, Some(*refused)),
+            },
+        };
+        let skills = match (&skills, &place) {
+            (Some(Ok(names)), Some(_)) => Some(names.clone()),
+            _ => None,
+        };
         plugins.push(MarketPlugin {
             name: plugin.to_owned(),
             description: text_field(entry, "description").map(str::to_owned),
-            place: placed.as_ref().ok().cloned(),
-            refused: placed.as_ref().err().copied(),
+            place,
+            skills,
+            refused,
         });
     }
     Some(Marketplace {

@@ -11,6 +11,7 @@ use crate::sources::github::{GitHubPorts, fetch_github};
 use crate::sources::lock::take_fetch;
 use crate::sources::store::refusal;
 
+#[derive(Clone)]
 pub struct SourcePorts {
     pub local: LocalPorts,
     pub github: GitHubPorts,
@@ -29,11 +30,12 @@ pub async fn fetch_source(
     place: &Place,
     as_: Option<SourceKind>,
     caps: &StoreCaps,
+    skills: Option<&[String]>,
 ) -> Fetched {
     match place {
-        Place::Local(place) => fetch_local(&ports.local, place, as_, caps).await,
+        Place::Local(place) => fetch_local(&ports.local, place, as_, caps, skills).await,
         Place::Github(place) => {
-            fetch_github(&ports.github, &ports.local.store, place, as_, caps).await
+            fetch_github(&ports.github, &ports.local.store, place, as_, caps, skills).await
         }
     }
 }
@@ -51,7 +53,14 @@ pub async fn check_update(
             None,
         ));
     };
-    let fetched = fetch_source(ports, &source.place, Some(source.what), caps).await?;
+    let fetched = fetch_source(
+        ports,
+        &source.place,
+        Some(source.what),
+        caps,
+        source.skills.as_deref(),
+    )
+    .await?;
     let content = HeldContent {
         hash: fetched.hash.clone(),
         sha: fetched.sha.clone(),

@@ -1,0 +1,79 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.marketplace",
+	"name": "plugins-made-of-skills",
+	"input": {
+		"text": "{\"name\":\"tools\",\"plugins\":[{\"name\":\"two\",\"source\":\"./\",\"skills\":[\"./skills/pdf\",\"skills/docx/\",\"./skills/pdf\"]},{\"name\":\"none\",\"source\":\"./\",\"skills\":[]},{\"name\":\"all\",\"source\":\"./\",\"skills\":null},{\"name\":\"elsewhere\",\"source\":\"./\",\"skills\":[\"./extras/pdf\"]},{\"name\":\"deeper\",\"source\":\"./\",\"skills\":[\"./skills/pdf/inner\"]},{\"name\":\"the-folder-itself\",\"source\":\"./\",\"skills\":[\"./skills\"]},{\"name\":\"leaving\",\"source\":\"./\",\"skills\":[\"../skills/pdf\"]},{\"name\":\"not-a-list\",\"source\":\"./\",\"skills\":\"./skills/pdf\"},{\"name\":\"not-text\",\"source\":\"./\",\"skills\":[7]},{\"name\":\"no-place\",\"source\":{\"source\":\"npm\",\"package\":\"x\"},\"skills\":[\"./skills/pdf\"]}]}",
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "market"
+		}
+	},
+	"expected": {
+		"marketplace": {
+			"name": "tools",
+			"owner": "",
+			"plugins": [
+				{
+					"name": "two",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					},
+					"skills": [
+						"pdf",
+						"docx"
+					]
+				},
+				{
+					"name": "none",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					},
+					"skills": []
+				},
+				{
+					"name": "all",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					}
+				},
+				{
+					"name": "elsewhere",
+					"refused": "unsupported"
+				},
+				{
+					"name": "deeper",
+					"refused": "unsupported"
+				},
+				{
+					"name": "the-folder-itself",
+					"refused": "unsupported"
+				},
+				{
+					"name": "leaving",
+					"refused": "unsupported"
+				},
+				{
+					"name": "not-a-list",
+					"refused": "unsupported"
+				},
+				{
+					"name": "not-text",
+					"refused": "unsupported"
+				},
+				{
+					"name": "no-place",
+					"refused": "unsupported"
+				}
+			]
+		}
+	}
+}

@@ -25,8 +25,11 @@ export function fetchSource(
 	place: Place,
 	as?: SourceKind,
 	caps: StoreCaps = STORE_CAPS,
+	skills?: readonly string[],
 ): Promise<Fetched> {
-	return place.kind === "local" ? fetchLocal(ports, place, as, caps) : fetchGitHub(ports, place, as, caps);
+	return place.kind === "local"
+		? fetchLocal(ports, place, as, caps, skills)
+		: fetchGitHub(ports, place, as, caps, skills);
 }
 
 /** Fetches a held source again as the kind it is, and takes what came by its update policy. */
@@ -38,7 +41,7 @@ export async function checkUpdate(
 ): Promise<Checked> {
 	const source = lock.sources.find((held) => held.id === id);
 	if (source === undefined) return refusal("missing");
-	const fetched = await fetchSource(ports, source.place, source.what, caps);
+	const fetched = await fetchSource(ports, source.place, source.what, caps, source.skills);
 	if (!fetched.ok) return fetched;
 	const { hash, sha } = fetched;
 	const content = { hash, ...(sha === undefined ? {} : { sha }), fetchedMs: ports.clock.nowMs() };

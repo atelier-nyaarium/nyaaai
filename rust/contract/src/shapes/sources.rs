@@ -338,6 +338,7 @@ pub struct MarketPlugin {
     pub name: String,
     pub description: Option<String>,
     pub place: Option<Place>,
+    pub skills: Option<Vec<String>>,
     pub refused: Option<PlaceRefusal>,
 }
 
@@ -349,11 +350,17 @@ impl Shape for MarketPlugin {
         })?;
         let description = shape::optional(object, "description", at, shape::text)?;
         let place = shape::optional(object, "place", at, Place::decode_at)?;
+        let skills = shape::optional(object, "skills", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::text_within(value, at, Some(1), None)
+            })
+        })?;
         let refused = shape::optional(object, "refused", at, PlaceRefusal::decode_at)?;
         Ok(Self {
             name,
             description,
             place,
+            skills,
             refused,
         })
     }
@@ -366,6 +373,12 @@ impl Shape for MarketPlugin {
         }
         if let Some(held) = &self.place {
             object.insert("place", held.encode());
+        }
+        if let Some(held) = &self.skills {
+            object.insert(
+                "skills",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
         if let Some(held) = &self.refused {
             object.insert("refused", held.encode());
@@ -665,6 +678,7 @@ pub struct LockedSource {
     pub name: String,
     pub place: Place,
     pub from: Option<String>,
+    pub skills: Option<Vec<String>>,
     pub auto_update: Option<()>,
     pub held: Vec<HeldContent>,
     pub current: Option<String>,
@@ -684,6 +698,11 @@ impl Shape for LockedSource {
         let from = shape::optional(object, "from", at, |value, at| {
             shape::text_within(value, at, Some(1), None)
         })?;
+        let skills = shape::optional(object, "skills", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::text_within(value, at, Some(1), None)
+            })
+        })?;
         let auto_update = shape::optional(object, "autoUpdate", at, |value, at| {
             shape::is_flag(value, at, true)
         })?;
@@ -699,6 +718,7 @@ impl Shape for LockedSource {
             name,
             place,
             from,
+            skills,
             auto_update,
             held: held_field,
             current,
@@ -713,6 +733,12 @@ impl Shape for LockedSource {
         object.insert("place", self.place.encode());
         if let Some(held) = &self.from {
             object.insert("from", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.skills {
+            object.insert(
+                "skills",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
         if self.auto_update.is_some() {
             object.insert("autoUpdate", Value::Bool(true));
@@ -1270,6 +1296,684 @@ impl Shape for HeldSkill {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct SourceRow {
+    pub id: String,
+    pub what: SourceKind,
+    pub name: String,
+    pub place: Place,
+    pub from: Option<String>,
+    pub current: Option<String>,
+    pub pending: Option<String>,
+    pub trusted: bool,
+    pub policy: UpdatePolicy,
+}
+
+impl Shape for SourceRow {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let what = shape::required(object, "what", at, SourceKind::decode_at)?;
+        let name = shape::required(object, "name", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let place = shape::required(object, "place", at, Place::decode_at)?;
+        let from = shape::optional(object, "from", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let current = shape::optional(object, "current", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let pending = shape::optional(object, "pending", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let trusted = shape::required(object, "trusted", at, shape::flag)?;
+        let policy = shape::required(object, "policy", at, UpdatePolicy::decode_at)?;
+        Ok(Self {
+            id,
+            what,
+            name,
+            place,
+            from,
+            current,
+            pending,
+            trusted,
+            policy,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("what", self.what.encode());
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("place", self.place.encode());
+        if let Some(held) = &self.from {
+            object.insert("from", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.current {
+            object.insert("current", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.pending {
+            object.insert("pending", Value::from(held.as_str()));
+        }
+        object.insert("trusted", Value::Bool(self.trusted));
+        object.insert("policy", self.policy.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ListedRefusal {
+    NoMarketplace,
+    NotApproved,
+    NotListed,
+    NoPlace,
+}
+
+impl ListedRefusal {
+    pub const ALL: [Self; 4] = [
+        Self::NoMarketplace,
+        Self::NotApproved,
+        Self::NotListed,
+        Self::NoPlace,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::NoMarketplace => "noMarketplace",
+            Self::NotApproved => "notApproved",
+            Self::NotListed => "notListed",
+            Self::NoPlace => "noPlace",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for ListedRefusal {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HeldRefused {
+    Paste(HeldRefusedPaste),
+    Listed(HeldRefusedListed),
+    Fetch(HeldRefusedFetch),
+    Review(HeldRefusedReview),
+    Lock(HeldRefusedLock),
+}
+
+impl HeldRefused {
+    pub const TAGS: &[&str] = &["paste", "listed", "fetch", "review", "lock"];
+}
+
+impl Shape for HeldRefused {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "step", at)? {
+            "paste" => HeldRefusedPaste::decode_at(value, at).map(Self::Paste),
+            "listed" => HeldRefusedListed::decode_at(value, at).map(Self::Listed),
+            "fetch" => HeldRefusedFetch::decode_at(value, at).map(Self::Fetch),
+            "review" => HeldRefusedReview::decode_at(value, at).map(Self::Review),
+            "lock" => HeldRefusedLock::decode_at(value, at).map(Self::Lock),
+            _ => Err(shape::no_branch(at, "step")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Paste(held) => held.encode(),
+            Self::Listed(held) => held.encode(),
+            Self::Fetch(held) => held.encode(),
+            Self::Review(held) => held.encode(),
+            Self::Lock(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldRefusedPaste {
+    pub why: PlaceRefusal,
+}
+
+impl Shape for HeldRefusedPaste {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, false)
+        })?;
+        shape::required(object, "step", at, |value, at| {
+            shape::is_text(value, at, "paste")
+        })?;
+        let why = shape::required(object, "why", at, PlaceRefusal::decode_at)?;
+        Ok(Self { why })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(false));
+        object.insert("step", Value::from("paste"));
+        object.insert("why", self.why.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldRefusedListed {
+    pub why: ListedRefusal,
+}
+
+impl Shape for HeldRefusedListed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, false)
+        })?;
+        shape::required(object, "step", at, |value, at| {
+            shape::is_text(value, at, "listed")
+        })?;
+        let why = shape::required(object, "why", at, ListedRefusal::decode_at)?;
+        Ok(Self { why })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(false));
+        object.insert("step", Value::from("listed"));
+        object.insert("why", self.why.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldRefusedFetch {
+    pub why: FetchRefusal,
+    pub file: Option<String>,
+}
+
+impl Shape for HeldRefusedFetch {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, false)
+        })?;
+        shape::required(object, "step", at, |value, at| {
+            shape::is_text(value, at, "fetch")
+        })?;
+        let why = shape::required(object, "why", at, FetchRefusal::decode_at)?;
+        let file = shape::optional(object, "file", at, shape::text)?;
+        Ok(Self { why, file })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(false));
+        object.insert("step", Value::from("fetch"));
+        object.insert("why", self.why.encode());
+        if let Some(held) = &self.file {
+            object.insert("file", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldRefusedReview {
+    pub why: ReviewRefusal,
+}
+
+impl Shape for HeldRefusedReview {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, false)
+        })?;
+        shape::required(object, "step", at, |value, at| {
+            shape::is_text(value, at, "review")
+        })?;
+        let why = shape::required(object, "why", at, ReviewRefusal::decode_at)?;
+        Ok(Self { why })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(false));
+        object.insert("step", Value::from("review"));
+        object.insert("why", self.why.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldRefusedLock {
+    pub why: LockRefusal,
+}
+
+impl Shape for HeldRefusedLock {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, false)
+        })?;
+        shape::required(object, "step", at, |value, at| {
+            shape::is_text(value, at, "lock")
+        })?;
+        let why = shape::required(object, "why", at, LockRefusal::decode_at)?;
+        Ok(Self { why })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(false));
+        object.insert("step", Value::from("lock"));
+        object.insert("why", self.why.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourceReviewed {
+    pub source: SourceRow,
+    pub review: Review,
+    pub took: Option<Took>,
+}
+
+impl Shape for SourceReviewed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let source = shape::required(object, "source", at, SourceRow::decode_at)?;
+        let review = shape::required(object, "review", at, Review::decode_at)?;
+        let took = shape::optional(object, "took", at, Took::decode_at)?;
+        Ok(Self {
+            source,
+            review,
+            took,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert("source", self.source.encode());
+        object.insert("review", self.review.encode());
+        if let Some(held) = &self.took {
+            object.insert("took", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourceChanged {
+    pub source: SourceRow,
+    pub took: Option<Took>,
+}
+
+impl Shape for SourceChanged {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let source = shape::required(object, "source", at, SourceRow::decode_at)?;
+        let took = shape::optional(object, "took", at, Took::decode_at)?;
+        Ok(Self { source, took })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert("source", self.source.encode());
+        if let Some(held) = &self.took {
+            object.insert("took", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesListed {
+    pub sources: Vec<SourceRow>,
+    pub trusted: Vec<Author>,
+}
+
+impl Shape for SourcesListed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let sources = shape::required(object, "sources", at, |value, at| {
+            shape::list(value, at, SourceRow::decode_at)
+        })?;
+        let trusted = shape::required(object, "trusted", at, |value, at| {
+            shape::list(value, at, Author::decode_at)
+        })?;
+        Ok(Self { sources, trusted })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert(
+            "sources",
+            Value::Array(self.sources.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "trusted",
+            Value::Array(self.trusted.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReviewedOutcome {
+    SourceReviewed(SourceReviewed),
+    HeldRefused(HeldRefused),
+}
+
+impl Shape for ReviewedOutcome {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SourceReviewed::decode_at(value, at) {
+            return Ok(Self::SourceReviewed(held));
+        }
+        if let Ok(held) = HeldRefused::decode_at(value, at) {
+            return Ok(Self::HeldRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::SourceReviewed(held) => held.encode(),
+            Self::HeldRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChangedOutcome {
+    SourceChanged(SourceChanged),
+    HeldRefused(HeldRefused),
+}
+
+impl Shape for ChangedOutcome {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SourceChanged::decode_at(value, at) {
+            return Ok(Self::SourceChanged(held));
+        }
+        if let Ok(held) = HeldRefused::decode_at(value, at) {
+            return Ok(Self::HeldRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::SourceChanged(held) => held.encode(),
+            Self::HeldRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ListedOutcome {
+    SourcesListed(SourcesListed),
+    HeldRefused(HeldRefused),
+}
+
+impl Shape for ListedOutcome {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SourcesListed::decode_at(value, at) {
+            return Ok(Self::SourcesListed(held));
+        }
+        if let Ok(held) = HeldRefused::decode_at(value, at) {
+            return Ok(Self::HeldRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::SourcesListed(held) => held.encode(),
+            Self::HeldRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParseCommand {
+    pub text: String,
+}
+
+impl Shape for ParseCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AddCommand {
+    pub store: String,
+    pub text: String,
+    pub as_: Option<SourceKind>,
+}
+
+impl Shape for AddCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let as_ = shape::optional(object, "as", at, SourceKind::decode_at)?;
+        Ok(Self { store, text, as_ })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("store", Value::from(self.store.as_str()));
+        object.insert("text", Value::from(self.text.as_str()));
+        if let Some(held) = &self.as_ {
+            object.insert("as", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReviewCommand {
+    pub store: String,
+    pub id: String,
+    pub hash: Option<String>,
+}
+
+impl Shape for ReviewCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let id = shape::required(object, "id", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let hash = shape::optional(object, "hash", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        Ok(Self { store, id, hash })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("store", Value::from(self.store.as_str()));
+        object.insert("id", Value::from(self.id.as_str()));
+        if let Some(held) = &self.hash {
+            object.insert("hash", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HashCommand {
+    pub store: String,
+    pub id: String,
+    pub hash: String,
+}
+
+impl Shape for HashCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let id = shape::required(object, "id", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let hash = shape::required(object, "hash", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        Ok(Self { store, id, hash })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("store", Value::from(self.store.as_str()));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AutoUpdateCommand {
+    pub store: String,
+    pub id: String,
+    pub on: bool,
+}
+
+impl Shape for AutoUpdateCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let id = shape::required(object, "id", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let on = shape::required(object, "on", at, shape::flag)?;
+        Ok(Self { store, id, on })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("store", Value::from(self.store.as_str()));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("on", Value::Bool(self.on));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourceCommand {
+    pub store: String,
+    pub id: String,
+}
+
+impl Shape for SourceCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let id = shape::required(object, "id", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        Ok(Self { store, id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("store", Value::from(self.store.as_str()));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TrustCommand {
+    pub store: String,
+    pub author: Author,
+    pub on: bool,
+}
+
+impl Shape for TrustCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let author = shape::required(object, "author", at, Author::decode_at)?;
+        let on = shape::required(object, "on", at, shape::flag)?;
+        Ok(Self { store, author, on })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("store", Value::from(self.store.as_str()));
+        object.insert("author", self.author.encode());
+        object.insert("on", Value::Bool(self.on));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListCommand {
+    pub store: String,
+}
+
+impl Shape for ListCommand {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        Ok(Self { store })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("store", Value::from(self.store.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LoadSkillInput {
     pub name: String,
     pub file: Option<String>,
@@ -1337,6 +2041,23 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
         "Review" => Review::decode_at(value, at).map(|held| held.encode()),
         "ReviewRefusal" => ReviewRefusal::decode_at(value, at).map(|held| held.encode()),
         "HeldSkill" => HeldSkill::decode_at(value, at).map(|held| held.encode()),
+        "SourceRow" => SourceRow::decode_at(value, at).map(|held| held.encode()),
+        "ListedRefusal" => ListedRefusal::decode_at(value, at).map(|held| held.encode()),
+        "HeldRefused" => HeldRefused::decode_at(value, at).map(|held| held.encode()),
+        "SourceReviewed" => SourceReviewed::decode_at(value, at).map(|held| held.encode()),
+        "SourceChanged" => SourceChanged::decode_at(value, at).map(|held| held.encode()),
+        "SourcesListed" => SourcesListed::decode_at(value, at).map(|held| held.encode()),
+        "ReviewedOutcome" => ReviewedOutcome::decode_at(value, at).map(|held| held.encode()),
+        "ChangedOutcome" => ChangedOutcome::decode_at(value, at).map(|held| held.encode()),
+        "ListedOutcome" => ListedOutcome::decode_at(value, at).map(|held| held.encode()),
+        "ParseCommand" => ParseCommand::decode_at(value, at).map(|held| held.encode()),
+        "AddCommand" => AddCommand::decode_at(value, at).map(|held| held.encode()),
+        "ReviewCommand" => ReviewCommand::decode_at(value, at).map(|held| held.encode()),
+        "HashCommand" => HashCommand::decode_at(value, at).map(|held| held.encode()),
+        "AutoUpdateCommand" => AutoUpdateCommand::decode_at(value, at).map(|held| held.encode()),
+        "SourceCommand" => SourceCommand::decode_at(value, at).map(|held| held.encode()),
+        "TrustCommand" => TrustCommand::decode_at(value, at).map(|held| held.encode()),
+        "ListCommand" => ListCommand::decode_at(value, at).map(|held| held.encode()),
         "LoadSkillInput" => LoadSkillInput::decode_at(value, at).map(|held| held.encode()),
         "LoadSkillOutput" => {
             decode_load_skill_output(value, at).map(|held| encode_load_skill_output(&held))

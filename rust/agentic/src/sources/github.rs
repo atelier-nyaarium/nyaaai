@@ -434,7 +434,8 @@ pub async fn fetch_github(
     place: &GitHubPlace,
     as_: Option<SourceKind>,
     caps: &StoreCaps,
+    skills: Option<&[String]>,
 ) -> Fetched {
     let reader = git_hub_reader(ports, place).await?;
-    fetch_from(&reader, store, as_, caps).await
+    fetch_from(&reader, store, as_, caps, skills).await
 }

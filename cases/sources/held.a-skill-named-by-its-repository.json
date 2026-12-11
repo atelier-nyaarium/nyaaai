@@ -1,0 +1,94 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-skill-named-by-its-repository",
+	"input": {
+		"net": [
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "# A skill\n\nIt has no header.\n"
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "acme/tools"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools"
+					},
+					"pending": "55e8917e54db433d8a3d535be1db7c7a406712520a360880a7fd72c92b8a3ed9",
+					"trusted": false,
+					"policy": "offer"
+				},
+				"review": {
+					"what": "skill",
+					"hash": "55e8917e54db433d8a3d535be1db7c7a406712520a360880a7fd72c92b8a3ed9",
+					"skills": [
+						{
+							"folder": "",
+							"name": "tools",
+							"files": [
+								"SKILL.md"
+							],
+							"commands": []
+						}
+					],
+					"notLoaded": []
+				},
+				"took": "offered"
+			}
+		],
+		"lock": "{\"sources\":[{\"held\":[{\"fetchedMs\":1794535200000,\"hash\":\"55e8917e54db433d8a3d535be1db7c7a406712520a360880a7fd72c92b8a3ed9\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\"}],\"id\":\"s1\",\"name\":\"tools\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"tools\"},\"what\":\"skill\"}],\"trusted\":[],\"version\":1}",
+		"store": [
+			"55e8917e54db433d8a3d535be1db7c7a406712520a360880a7fd72c92b8a3ed9"
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

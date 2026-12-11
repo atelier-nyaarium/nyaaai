@@ -34,8 +34,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@nyaaai/adapter": "workspace:*",
+        "@nyaaai/agentic": "workspace:*",
         "@nyaaai/contract": "workspace:*",
         "@nyaaai/operator": "workspace:*",
+        "@nyaaai/process": "workspace:*",
       },
     },
     "contract": {

@@ -4,6 +4,7 @@
 mod cases;
 mod commands;
 mod cut;
+mod sources;
 #[cfg(feature = "cases")]
 mod test_commands;
 
@@ -53,12 +54,17 @@ fn main() -> ExitCode {
     project_root();
     let outcome = match args.split_first() {
         Some((command, rest)) if command == "cut" => cut::run(rest),
+        Some((command, rest)) if command == "sources" => sources::run(rest),
         Some((command, [])) if command == "serve" => Ok(ExitCode::from(serve(
             io::stdin().lock(),
             Box::new(io::stdout()),
             run,
         ))),
-        _ => Err(format!("usage:\n  {}\n  {SERVE_USAGE}", cut::USAGE)),
+        _ => Err(format!(
+            "usage:\n  {}\n  {}\n  {SERVE_USAGE}",
+            cut::USAGE,
+            sources::USAGE
+        )),
     };
     match outcome {
         Ok(code) => code,

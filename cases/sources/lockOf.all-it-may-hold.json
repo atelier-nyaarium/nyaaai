@@ -1,0 +1,83 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lockOf",
+	"name": "all-it-may-hold",
+	"input": {
+		"text": "{\"version\":1,\"sources\":[{\"id\":\"market\",\"what\":\"marketplace\",\"name\":\"market\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"market\"},\"held\":[{\"hash\":\"h1\",\"fetchedMs\":1,\"approved\":true}],\"current\":\"h1\"},{\"id\":\"listed\",\"what\":\"plugin\",\"name\":\"listed\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"listed\"},\"held\":[{\"hash\":\"h2\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"fetchedMs\":2,\"approved\":true},{\"hash\":\"h3\",\"fetchedMs\":3}],\"from\":\"market\",\"skills\":[\"pdf\"],\"autoUpdate\":true,\"current\":\"h2\"},{\"id\":\"local\",\"what\":\"skill\",\"name\":\"local\",\"place\":{\"kind\":\"local\",\"path\":\"/work/notes\"},\"held\":[]}],\"trusted\":[{\"kind\":\"marketplace\",\"id\":\"market\"},{\"kind\":\"owner\",\"owner\":\"acme\"}]}"
+	},
+	"expected": {
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "market",
+					"what": "marketplace",
+					"name": "market",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					},
+					"held": [
+						{
+							"hash": "h1",
+							"fetchedMs": 1,
+							"approved": true
+						}
+					],
+					"current": "h1"
+				},
+				{
+					"id": "listed",
+					"what": "plugin",
+					"name": "listed",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "listed"
+					},
+					"from": "market",
+					"skills": [
+						"pdf"
+					],
+					"autoUpdate": true,
+					"held": [
+						{
+							"hash": "h2",
+							"sha": "cccccccccccccccccccccccccccccccccccccccc",
+							"fetchedMs": 2,
+							"approved": true
+						},
+						{
+							"hash": "h3",
+							"fetchedMs": 3
+						}
+					],
+					"current": "h2"
+				},
+				{
+					"id": "local",
+					"what": "skill",
+					"name": "local",
+					"place": {
+						"kind": "local",
+						"path": "/work/notes"
+					},
+					"held": []
+				}
+			],
+			"trusted": [
+				{
+					"kind": "marketplace",
+					"id": "market"
+				},
+				{
+					"kind": "owner",
+					"owner": "acme"
+				}
+			]
+		},
+		"text": "{\"sources\":[{\"current\":\"h1\",\"held\":[{\"approved\":true,\"fetchedMs\":1,\"hash\":\"h1\"}],\"id\":\"market\",\"name\":\"market\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"market\"},\"what\":\"marketplace\"},{\"autoUpdate\":true,\"current\":\"h2\",\"from\":\"market\",\"held\":[{\"approved\":true,\"fetchedMs\":2,\"hash\":\"h2\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\"},{\"fetchedMs\":3,\"hash\":\"h3\"}],\"id\":\"listed\",\"name\":\"listed\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"listed\"},\"skills\":[\"pdf\"],\"what\":\"plugin\"},{\"held\":[],\"id\":\"local\",\"name\":\"local\",\"place\":{\"kind\":\"local\",\"path\":\"/work/notes\"},\"what\":\"skill\"}],\"trusted\":[{\"id\":\"market\",\"kind\":\"marketplace\"},{\"kind\":\"owner\",\"owner\":\"acme\"}],\"version\":1}"
+	}
+}

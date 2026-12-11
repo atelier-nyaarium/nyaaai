@@ -1,26 +1,47 @@
 // Source kinds that hold content: the store, a fetch, a review and an update.
 
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { loadedSkills } from "@nyaaai/agentic/skills/loaded";
 import { heldSkills, heldText, loadedItems, skillsPack, skillsSection } from "@nyaaai/agentic/skills/pack";
+import {
+	addPasted,
+	approveHeld,
+	autoUpdateHeld,
+	type HeldPorts,
+	listHeld,
+	removeHeld,
+	reviewHeld,
+	rollBackHeld,
+	trustHeld,
+	updateHeld,
+} from "@nyaaai/agentic/sources/held";
+import { pendingOf } from "@nyaaai/agentic/sources/lock";
+import { lockOf, lockText } from "@nyaaai/agentic/sources/lockFile";
 import { review, skillCommands } from "@nyaaai/agentic/sources/review";
 import { heldPath, hold, type Incoming, STORE_CAPS, sweepStore, treeHash } from "@nyaaai/agentic/sources/store";
 import { checkUpdate, fetchSource } from "@nyaaai/agentic/sources/update";
 import { applyEvents } from "@nyaaai/agentic/thread/apply";
 import { base64Decode } from "@nyaaai/contract/base64";
+import { countedIds } from "@nyaaai/contract/id";
+import { compareText } from "@nyaaai/contract/order";
 import { z } from "@nyaaai/contract/shape";
 import { PromptSection } from "@nyaaai/contract/shapes/conversation";
 import { PinnedItem } from "@nyaaai/contract/shapes/reminder";
 import {
+	Author,
 	FetchedSource,
 	FetchRefused,
+	HeldRefused,
 	HeldSkill,
 	LoadSkillInput,
 	Lock,
 	Place,
 	Review,
 	ReviewRefusal,
+	SourceChanged,
 	SourceKind,
+	SourceReviewed,
+	SourcesListed,
 	StoreCaps,
 	Took,
 } from "@nyaaai/contract/shapes/sources";
@@ -29,6 +50,7 @@ import { CallEffect } from "@nyaaai/contract/shapes/thread";
 import { ThreadEvent } from "@nyaaai/contract/shapes/threadEvent";
 import { ToolDescriptor, ToolFailure } from "@nyaaai/contract/shapes/tool";
 import { asciiLower, utf8Bytes } from "@nyaaai/contract/text";
+import { steppedClock } from "@nyaaai/contract/time";
 import { diskFolder, type Folder } from "@nyaaai/process/folder";
 import { kind } from "@nyaaai/testkit/caseGroup";
 import { fakeScheduler } from "@nyaaai/testkit/scheduler";
@@ -73,12 +95,30 @@ const from = {
 const From = z.object(from);
 type From = z.infer<typeof From>;
 
+/**
+ * One call on the held sources. `at` names a hash by its place in the source's held list;
+ * with none, an approval names the hash that waits. `plant` replaces a local folder's files.
+ */
+const HeldCall = z.discriminatedUnion("do", [
+	z.object({ do: z.literal("add"), text: z.string(), as: SourceKind.exactOptional() }),
+	z.object({ do: z.literal("review"), id: z.string() }),
+	z.object({ do: z.literal("approve"), id: z.string(), at: z.int().min(0).exactOptional() }),
+	z.object({ do: z.literal("rollBack"), id: z.string(), at: z.int().min(0) }),
+	z.object({ do: z.literal("autoUpdate"), id: z.string(), on: z.boolean() }),
+	z.object({ do: z.literal("update"), id: z.string() }),
+	z.object({ do: z.literal("remove"), id: z.string() }),
+	z.object({ do: z.literal("trust"), author: Author, on: z.boolean() }),
+	z.object({ do: z.literal("list") }),
+	z.object({ do: z.literal("plant"), path: z.string(), tree: z.array(TreeEntry) }),
+]);
+
 ////////////////////////////////
 //  Constants
 
 const STORE = "store";
 const SOURCE = "source";
 const TEMP = ".incoming";
+const HELD_START_MS = 1_794_535_200_000;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -195,15 +235,20 @@ export const storeKinds = {
 	),
 	/** One source fetched from its place. */
 	fetch: kind(
-		z.object({ place: Place, as: SourceKind.exactOptional(), ...from }),
+		z.object({
+			place: Place,
+			as: SourceKind.exactOptional(),
+			skills: z.array(z.string()).exactOptional(),
+			...from,
+		}),
 		z.object({
 			fetched: z.union([FetchedSource, FetchRefused]),
 			store: z.array(TreeEntry),
 			asked: z.array(Asked),
 		}),
-		async ({ place, as, ...given }, context) => {
+		async ({ place, as, skills, ...given }, context) => {
 			const { ports, asked, held, caps } = await portsOf(context, given);
-			const fetched = await fetchSource(ports, place, as, caps);
+			const fetched = await fetchSource(ports, place, as, caps, skills);
 			return { fetched, store: held(), asked: asked() };
 		},
 		{ context: true },
@@ -223,6 +268,100 @@ export const storeKinds = {
 			const { ports, asked, held, caps } = await portsOf(context, given);
 			const checked = await checkUpdate({ ...ports, clock: { nowMs: () => nowMs } }, lock, id, caps);
 			return { checked, store: held(), asked: asked() };
+		},
+		{ context: true },
+	),
+	/** A text read as a lock, and that lock's own text. */
+	lockOf: kind(
+		z.object({ text: z.string() }),
+		z.object({ lock: Lock.exactOptional(), text: z.string().exactOptional() }),
+		({ text }) => {
+			const lock = lockOf(text);
+			return lock === undefined ? {} : { lock, text: lockText(lock) };
+		},
+	),
+	/**
+	 * Calls on the held sources in order, over local folders by path and the network's answers.
+	 * Ids count from `s1`, and each fetch is a second after the last.
+	 * `lock` is the lock file's text before; the answer's is its text after, empty for no file.
+	 * `store` names what the store holds after.
+	 */
+	held: kind(
+		z.object({
+			folders: z.array(z.object({ path: z.string(), tree: z.array(TreeEntry) })).exactOptional(),
+			net: z.array(Net).exactOptional(),
+			lock: z.string().exactOptional(),
+			caps: StoreCaps.exactOptional(),
+			calls: z.array(HeldCall),
+		}),
+		z.object({
+			answers: z.array(z.union([SourceReviewed, SourcesListed, SourceChanged, HeldRefused])),
+			lock: z.string(),
+			store: z.array(z.string()),
+			asked: z.array(Asked),
+		}),
+		async (input, context) => {
+			const root = context.tmp();
+			const store = await storeOf(root);
+			const lockFile = `${root}/lock.json`;
+			if (input.lock !== undefined) writeFileSync(lockFile, input.lock);
+			const folders = new Map<string, string>();
+			const planted = (at: string, tree: TreeEntry[]) => {
+				const folder = folders.get(at) ?? `${root}/${SOURCE}${folders.size}`;
+				folders.set(at, folder);
+				rmSync(folder, { recursive: true, force: true });
+				mkdirSync(folder, { recursive: true });
+				plant(folder, tree);
+			};
+			for (const { path, tree } of input.folders ?? []) planted(path, tree);
+			const played = networkOf(input.net ?? []);
+			const ports: HeldPorts = {
+				store,
+				temp: () => TEMP,
+				open: async (at) => {
+					const folder = folders.get(at);
+					return folder === undefined ? undefined : diskFolder(folder);
+				},
+				fetch: played.fetch,
+				userAgent: "cases/1.0",
+				clock: steppedClock(HELD_START_MS, 1000),
+				ids: countedIds("s"),
+				lockFile,
+				...(input.caps === undefined ? {} : { caps: input.caps }),
+			};
+			/** A hash a call names by where it stands, since a case cannot know one. */
+			const hashOf = async (id: string, at: number | undefined): Promise<string> => {
+				const lock = lockOf(existsSync(lockFile) ? readFileSync(lockFile, "utf8") : "");
+				const source = lock?.sources.find((held) => held.id === id);
+				const held =
+					at === undefined ? (source === undefined ? undefined : pendingOf(source)) : source?.held[at];
+				return held?.hash ?? "none";
+			};
+			const answers: (SourceReviewed | SourcesListed | SourceChanged | HeldRefused)[] = [];
+			for (const call of input.calls) {
+				if (call.do === "plant") planted(call.path, call.tree);
+				else if (call.do === "add") answers.push(await addPasted(ports, call.text, call.as));
+				else if (call.do === "review") answers.push(await reviewHeld(ports, call.id));
+				else if (call.do === "approve")
+					answers.push(await approveHeld(ports, call.id, await hashOf(call.id, call.at)));
+				else if (call.do === "rollBack")
+					answers.push(await rollBackHeld(ports, call.id, await hashOf(call.id, call.at)));
+				else if (call.do === "autoUpdate") answers.push(await autoUpdateHeld(ports, call.id, call.on));
+				else if (call.do === "update") answers.push(await updateHeld(ports, call.id));
+				else if (call.do === "remove") answers.push(await removeHeld(ports, call.id));
+				else if (call.do === "trust") answers.push(await trustHeld(ports, call.author, call.on));
+				else answers.push(await listHeld(ports));
+			}
+			return {
+				answers,
+				lock: existsSync(lockFile) ? readFileSync(lockFile, "utf8") : "",
+				store: readdirSync(`${root}/${STORE}`).sort(compareText),
+				asked: played.requests.map(({ url, headers }) => ({
+					url,
+					accept: headerIn(headers, "accept") ?? "",
+					token: headerIn(headers, "authorization") !== undefined,
+				})),
+			};
 		},
 		{ context: true },
 	),

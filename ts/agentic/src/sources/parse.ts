@@ -33,7 +33,7 @@ export const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
 export const SKILL_FILE = "SKILL.md";
 
-const SKILLS_FOLDER = "skills";
+export const SKILLS_FOLDER = "skills";
 
 const GITHUB = "github.com";
 
@@ -269,6 +269,22 @@ function nameOf(value: unknown): string | undefined {
 const optional = <K extends string>(key: K, value: string | null | undefined): { [P in K]?: string } =>
 	(value === null || value === undefined ? {} : { [key]: value }) as { [P in K]?: string };
 
+/**
+ * The skills a listed plugin names, by folder under `skills`.
+ * Undefined: it names none. Null: a list this does not read, or a skill kept elsewhere.
+ */
+function listedSkills(value: unknown): string[] | undefined | null {
+	if (value === undefined || value === null) return undefined;
+	if (!Array.isArray(value)) return null;
+	const names: string[] = [];
+	for (const item of value) {
+		const [folder, name, ...rest] = typeof item === "string" ? (innerPath(item.split("/")) ?? "").split("/") : [];
+		if (folder !== SKILLS_FOLDER || name === undefined || rest.length > 0) return null;
+		if (!names.includes(name)) names.push(name);
+	}
+	return names;
+}
+
 /** A marketplace file read at `at`. Undefined: not one. */
 export function readMarketplace(text: string, at: Place): Marketplace | undefined {
 	const file = fieldsOf(parseJson(text));
@@ -284,10 +300,13 @@ export function readMarketplace(text: string, at: Place): Marketplace | undefine
 		const plugin = entry === undefined ? null : textField(entry, "name");
 		if (entry === undefined || plugin === null || plugin === "") return undefined;
 		const placed = sourcePlace(fieldOf(entry, "source"), at, root);
+		const skills = listedSkills(fieldOf(entry, "skills"));
+		const held = skills === null ? "unsupported" : placed;
 		plugins.push({
 			name: plugin,
 			...optional("description", textField(entry, "description")),
-			...(isPlace(placed) ? { place: placed } : { refused: placed }),
+			...(isPlace(held) ? { place: held } : { refused: held }),
+			...(isPlace(held) && skills ? { skills } : {}),
 		});
 	}
 	return {

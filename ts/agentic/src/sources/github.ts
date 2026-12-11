@@ -248,7 +248,8 @@ export async function fetchGitHub(
 	place: GitHubPlace,
 	as?: SourceKind,
 	caps: StoreCaps = STORE_CAPS,
+	skills?: readonly string[],
 ): Promise<Fetched> {
 	const reader = await gitHubReader(ports, place);
-	return "why" in reader ? reader : fetchFrom(reader, ports, as, caps);
+	return "why" in reader ? reader : fetchFrom(reader, ports, as, caps, skills);
 }

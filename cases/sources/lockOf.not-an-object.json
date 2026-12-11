@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lockOf",
+	"name": "not-an-object",
+	"input": {
+		"text": "[]"
+	},
+	"expected": {}
+}

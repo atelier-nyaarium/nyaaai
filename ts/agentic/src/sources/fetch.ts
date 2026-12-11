@@ -2,7 +2,7 @@
 
 import type { FetchedSource, FetchRefused, Place, SourceKind, StoreCaps } from "@nyaaai/contract/shapes/sources";
 import type { Folder } from "@nyaaai/process/folder";
-import { holdsKind, kindOf, MARKETPLACE_FILE } from "./parse";
+import { holdsKind, kindOf, MARKETPLACE_FILE, PLUGIN_FILE, SKILLS_FOLDER } from "./parse";
 import { hold, type Incoming, listTree, refusal, type SourceFile, STORE_CAPS } from "./store";
 
 ////////////////////////////////
@@ -40,6 +40,12 @@ interface Wanted {
 	what: SourceKind;
 	files: AsyncIterable<Incoming>;
 }
+
+////////////////////////////////
+//  Constants
+
+/** The most files listed of a source that is held in part. */
+const LISTED_WHOLE = 50_000;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -90,14 +96,34 @@ async function wanted(reader: Reader, as: SourceKind | undefined, caps: StoreCap
 	return { what, files: each(reader, listed.files, caps) };
 }
 
-/** `as`: the kind the source must be. With none, it is the first kind its files make it. */
+/** A plugin read in part: its manifest, and the named folders under `skills`. */
+export function narrowed(reader: Reader, skills: readonly string[]): Reader {
+	const kept = skills.map((name) => `${SKILLS_FOLDER}/${name}/`);
+	return {
+		...reader,
+		list: async (max) => {
+			const listed = await reader.list(LISTED_WHOLE);
+			if (!listed.ok) return listed;
+			const files = listed.files.filter(
+				(file) => file === PLUGIN_FILE || kept.some((under) => file.startsWith(under)),
+			);
+			return files.length > max ? refusal("tooManyFiles") : { ok: true, files };
+		},
+	};
+}
+
+/**
+ * `as`: the kind the source must be. With none, it is the first kind its files make it.
+ * `skills`: the folders under `skills` to hold, of a plugin its marketplace lists in part.
+ */
 export async function fetchFrom(
 	reader: Reader,
 	ports: StorePorts,
 	as?: SourceKind,
 	caps: StoreCaps = STORE_CAPS,
+	skills?: readonly string[],
 ): Promise<Fetched> {
-	const taken = await wanted(reader, as, caps);
+	const taken = await wanted(skills === undefined ? reader : narrowed(reader, skills), as, caps);
 	if ("why" in taken) return taken;
 	const held = await hold(ports.store, ports.temp(), taken.files, caps);
 	if (!held.ok) return held;
@@ -109,7 +135,8 @@ export async function fetchLocal(
 	place: Extract<Place, { kind: "local" }>,
 	as?: SourceKind,
 	caps: StoreCaps = STORE_CAPS,
+	skills?: readonly string[],
 ): Promise<Fetched> {
 	const folder = await ports.open(place.path);
-	return folder === undefined ? refusal("missing") : fetchFrom(localReader(folder), ports, as, caps);
+	return folder === undefined ? refusal("missing") : fetchFrom(localReader(folder), ports, as, caps, skills);
 }

@@ -1,0 +1,80 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "the-same-place-twice",
+	"input": {
+		"folders": [
+			{
+				"path": "/work/notes",
+				"tree": [
+					{
+						"path": "SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					},
+					{
+						"path": "more.md",
+						"text": "More.\n"
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "/work/notes"
+			},
+			{
+				"do": "add",
+				"text": "/work/notes"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/work/notes"
+					},
+					"current": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"review": {
+					"what": "skill",
+					"hash": "481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26",
+					"skills": [
+						{
+							"folder": "",
+							"name": "notes",
+							"description": "Keeps notes.",
+							"files": [
+								"SKILL.md",
+								"more.md"
+							],
+							"commands": []
+						}
+					],
+					"notLoaded": []
+				},
+				"took": "applied"
+			},
+			{
+				"ok": false,
+				"step": "lock",
+				"why": "exists"
+			}
+		],
+		"lock": "{\"sources\":[{\"current\":\"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26\",\"held\":[{\"approved\":true,\"fetchedMs\":1794535200000,\"hash\":\"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26\"}],\"id\":\"s1\",\"name\":\"notes\",\"place\":{\"kind\":\"local\",\"path\":\"/work/notes\"},\"what\":\"skill\"}],\"trusted\":[],\"version\":1}",
+		"store": [
+			"481f425179a4236e1af17783b1a631395c0a517c0fafb93f61575c6612f42d26"
+		],
+		"asked": []
+	}
+}

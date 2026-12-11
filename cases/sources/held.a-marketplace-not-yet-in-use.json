@@ -1,0 +1,265 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-marketplace-not-yet-in-use",
+	"input": {
+		"net": [
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 200,
+				"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"},{\"name\":\"docs\",\"source\":\"./\",\"skills\":[\"./skills/pdf\",\"./skills/docx\"]},{\"name\":\"one\",\"source\":\"./\",\"skills\":[\"./skills/pdf\"]},{\"name\":\"far\",\"source\":{\"source\":\"npm\",\"package\":\"far\"}}]}"
+			},
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"README.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"plugins/linter/.claude-plugin/plugin.json\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"plugins/linter/skills/lint/SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "{\"name\":\"linter\",\"version\":\"1.2.0\"}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "acme/tools"
+			},
+			{
+				"do": "add",
+				"text": "linter@tools"
+			},
+			{
+				"do": "approve",
+				"id": "s1"
+			},
+			{
+				"do": "add",
+				"text": "linter@tools"
+			},
+			{
+				"do": "trust",
+				"author": {
+					"kind": "marketplace",
+					"id": "s1"
+				},
+				"on": true
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools"
+					},
+					"pending": "4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+					"trusted": false,
+					"policy": "offer"
+				},
+				"review": {
+					"what": "marketplace",
+					"hash": "4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+					"marketplace": {
+						"name": "tools",
+						"owner": "Acme",
+						"plugins": [
+							{
+								"name": "linter",
+								"place": {
+									"kind": "github",
+									"owner": "acme",
+									"repo": "tools",
+									"path": "plugins/linter"
+								}
+							},
+							{
+								"name": "docs",
+								"place": {
+									"kind": "github",
+									"owner": "acme",
+									"repo": "tools"
+								},
+								"skills": [
+									"pdf",
+									"docx"
+								]
+							},
+							{
+								"name": "one",
+								"place": {
+									"kind": "github",
+									"owner": "acme",
+									"repo": "tools"
+								},
+								"skills": [
+									"pdf"
+								]
+							},
+							{
+								"name": "far",
+								"refused": "unsupported"
+							}
+						]
+					},
+					"skills": [],
+					"notLoaded": []
+				},
+				"took": "offered"
+			},
+			{
+				"ok": false,
+				"step": "listed",
+				"why": "notApproved"
+			},
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools"
+					},
+					"current": "4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+					"trusted": false,
+					"policy": "offer"
+				}
+			},
+			{
+				"ok": true,
+				"source": {
+					"id": "s2",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools",
+						"path": "plugins/linter"
+					},
+					"from": "s1",
+					"pending": "9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a",
+					"trusted": false,
+					"policy": "offer"
+				},
+				"review": {
+					"what": "plugin",
+					"hash": "9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a",
+					"plugin": {
+						"name": "linter",
+						"version": "1.2.0"
+					},
+					"skills": [
+						{
+							"folder": "lint",
+							"name": "notes",
+							"description": "Keeps notes.",
+							"files": [
+								"SKILL.md"
+							],
+							"commands": []
+						}
+					],
+					"notLoaded": []
+				},
+				"took": "offered"
+			},
+			{
+				"ok": true,
+				"sources": [
+					{
+						"id": "s1",
+						"what": "marketplace",
+						"name": "tools",
+						"place": {
+							"kind": "github",
+							"owner": "acme",
+							"repo": "tools"
+						},
+						"current": "4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+						"trusted": true,
+						"policy": "apply"
+					},
+					{
+						"id": "s2",
+						"what": "plugin",
+						"name": "linter",
+						"place": {
+							"kind": "github",
+							"owner": "acme",
+							"repo": "tools",
+							"path": "plugins/linter"
+						},
+						"from": "s1",
+						"pending": "9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a",
+						"trusted": true,
+						"policy": "apply"
+					}
+				],
+				"trusted": [
+					{
+						"kind": "marketplace",
+						"id": "s1"
+					}
+				]
+			}
+		],
+		"lock": "{\"sources\":[{\"current\":\"4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325\",\"held\":[{\"approved\":true,\"fetchedMs\":1794535200000,\"hash\":\"4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\"}],\"id\":\"s1\",\"name\":\"tools\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"repo\":\"tools\"},\"what\":\"marketplace\"},{\"from\":\"s1\",\"held\":[{\"fetchedMs\":1794535201000,\"hash\":\"9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\"}],\"id\":\"s2\",\"name\":\"linter\",\"place\":{\"kind\":\"github\",\"owner\":\"acme\",\"path\":\"plugins/linter\",\"repo\":\"tools\"},\"what\":\"plugin\"}],\"trusted\":[{\"id\":\"s1\",\"kind\":\"marketplace\"}],\"version\":1}",
+		"store": [
+			"4b91e4736dafcaf4fbe71960b5f3d911e71f76810be2131b3cc585def2c1a325",
+			"9724f037e393681894916058b6d225901abc63f378c2cd014d3eb2d2ca90506a"
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/linter/.claude-plugin/plugin.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/linter/skills/lint/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

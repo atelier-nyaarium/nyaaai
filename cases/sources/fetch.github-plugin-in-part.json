@@ -1,0 +1,80 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-plugin-in-part",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"as": "plugin",
+		"skills": [
+			"pdf"
+		],
+		"net": [
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"README.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"skills/pdf/SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"skills/pdf/form.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"skills/docx/SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"status": 200,
+				"text": "A form.\n"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "plugin",
+			"hash": "aa2990358ec7c49f5eaae38d3440084ba2d9453109e2c0aee5cec274df340fa4",
+			"files": [
+				"skills/pdf/SKILL.md",
+				"skills/pdf/form.md"
+			],
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"store": [
+			{
+				"path": "aa2990358ec7c49f5eaae38d3440084ba2d9453109e2c0aee5cec274df340fa4"
+			},
+			{
+				"path": "aa2990358ec7c49f5eaae38d3440084ba2d9453109e2c0aee5cec274df340fa4/skills"
+			},
+			{
+				"path": "aa2990358ec7c49f5eaae38d3440084ba2d9453109e2c0aee5cec274df340fa4/skills/pdf"
+			},
+			{
+				"path": "aa2990358ec7c49f5eaae38d3440084ba2d9453109e2c0aee5cec274df340fa4/skills/pdf/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "aa2990358ec7c49f5eaae38d3440084ba2d9453109e2c0aee5cec274df340fa4/skills/pdf/form.md",
+				"text": "A form.\n"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/skills/pdf/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/skills/pdf/form.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

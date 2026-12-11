@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lockOf",
+	"name": "another-version",
+	"input": {
+		"text": "{\"version\":2,\"sources\":[],\"trusted\":[]}"
+	},
+	"expected": {}
+}

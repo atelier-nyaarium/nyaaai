@@ -1,0 +1,66 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.held",
+	"name": "a-plugin-named-by-its-folder",
+	"input": {
+		"folders": [
+			{
+				"path": "/work/kit",
+				"tree": [
+					{
+						"path": "skills/a/SKILL.md",
+						"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+					}
+				]
+			}
+		],
+		"calls": [
+			{
+				"do": "add",
+				"text": "/work/kit"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"ok": true,
+				"source": {
+					"id": "s1",
+					"what": "plugin",
+					"name": "kit",
+					"place": {
+						"kind": "local",
+						"path": "/work/kit"
+					},
+					"current": "dcf6190b818ba347b714549c84acae632b2548531bae127a890bbb824b53f626",
+					"trusted": false,
+					"policy": "apply"
+				},
+				"review": {
+					"what": "plugin",
+					"hash": "dcf6190b818ba347b714549c84acae632b2548531bae127a890bbb824b53f626",
+					"skills": [
+						{
+							"folder": "a",
+							"name": "notes",
+							"description": "Keeps notes.",
+							"files": [
+								"SKILL.md"
+							],
+							"commands": []
+						}
+					],
+					"notLoaded": []
+				},
+				"took": "applied"
+			}
+		],
+		"lock": "{\"sources\":[{\"current\":\"dcf6190b818ba347b714549c84acae632b2548531bae127a890bbb824b53f626\",\"held\":[{\"approved\":true,\"fetchedMs\":1794535200000,\"hash\":\"dcf6190b818ba347b714549c84acae632b2548531bae127a890bbb824b53f626\"}],\"id\":\"s1\",\"name\":\"kit\",\"place\":{\"kind\":\"local\",\"path\":\"/work/kit\"},\"what\":\"plugin\"}],\"trusted\":[],\"version\":1}",
+		"store": [
+			"dcf6190b818ba347b714549c84acae632b2548531bae127a890bbb824b53f626"
+		],
+		"asked": []
+	}
+}

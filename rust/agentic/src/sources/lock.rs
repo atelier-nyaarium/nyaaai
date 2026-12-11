@@ -1,5 +1,7 @@
 //! Changes to the stored lock, each from one lock to the next.
 
+use std::collections::HashSet;
+
 use nyaaai_contract::shapes::sources::{
     Author, AuthorMarketplace, AuthorOwner, HeldContent, Lock, LockRefusal, LockedSource, Place,
     SourceKind, Took, UpdatePolicy,
@@ -22,6 +24,7 @@ pub struct NewSource {
     pub name: String,
     pub place: Place,
     pub from: Option<String>,
+    pub skills: Option<Vec<String>>,
 }
 
 pub fn empty_lock() -> Lock {
@@ -84,10 +87,26 @@ fn changed(
     Ok(out)
 }
 
-/// A listed id, or the same place under the same kind, is refused. `from` names a marketplace source.
+/// Whether two sources hold the same part of a place.
+fn same_skills(left: Option<&[String]>, right: Option<&[String]>) -> bool {
+    match (left, right) {
+        (None, None) => true,
+        (Some(left), Some(right)) => {
+            left.iter().all(|name| right.contains(name))
+                && right.iter().all(|name| left.contains(name))
+        }
+        _ => false,
+    }
+}
+
+/// A listed id, or the same part of the same place under the same kind, is refused.
+/// `from` names a marketplace source.
 pub fn add_source(lock: &Lock, source: &NewSource) -> Locked {
     let taken = lock.sources.iter().any(|held| {
-        held.id == source.id || (held.what == source.what && same_place(&held.place, &source.place))
+        held.id == source.id
+            || (held.what == source.what
+                && same_place(&held.place, &source.place)
+                && same_skills(held.skills.as_deref(), source.skills.as_deref()))
     });
     if taken {
         return Err(LockRefusal::Exists);
@@ -103,6 +122,7 @@ pub fn add_source(lock: &Lock, source: &NewSource) -> Locked {
         name: source.name.clone(),
         place: source.place.clone(),
         from: source.from.clone(),
+        skills: source.skills.clone(),
         auto_update: None,
         held: Vec::new(),
         current: None,
@@ -242,18 +262,56 @@ pub fn is_trusted(lock: &Lock, source: &LockedSource) -> bool {
 }
 
 /// A local folder is its person's own. Trust implies auto update.
+pub fn policy_of(lock: &Lock, source: &LockedSource) -> UpdatePolicy {
+    if matches!(source.place, Place::Local(_)) {
+        return UpdatePolicy::Apply;
+    }
+    if source.auto_update.is_some() || is_trusted(lock, source) {
+        UpdatePolicy::Apply
+    } else {
+        UpdatePolicy::Offer
+    }
+}
+
 pub fn update_policy(lock: &Lock, id: &str) -> Option<UpdatePolicy> {
     let source = source_of(lock, id)?;
-    if matches!(source.place, Place::Local(_)) {
-        return Some(UpdatePolicy::Apply);
-    }
-    Some(
-        if source.auto_update.is_some() || is_trusted(lock, source) {
-            UpdatePolicy::Apply
-        } else {
-            UpdatePolicy::Offer
-        },
-    )
+    Some(policy_of(lock, source))
+}
+
+/// Whether a lock read from outside holds what the changes here keep:
+/// ids and held hashes listed once, a hash in use that is held and approved,
+/// and a marketplace named by `from` or a trusted author that is one.
+pub fn sound_lock(lock: &Lock) -> bool {
+    let markets: HashSet<&str> = lock
+        .sources
+        .iter()
+        .filter(|source| source.what == SourceKind::Marketplace)
+        .map(|source| source.id.as_str())
+        .collect();
+    let once = |texts: Vec<&str>| {
+        let mut seen = HashSet::new();
+        texts.iter().all(|text| seen.insert(*text))
+    };
+    once(
+        lock.sources
+            .iter()
+            .map(|source| source.id.as_str())
+            .collect(),
+    ) && lock.sources.iter().all(|source| {
+        once(source.held.iter().map(|held| held.hash.as_str()).collect())
+            && (source.current.is_none()
+                || source.held.iter().any(|held| {
+                    Some(held.hash.as_str()) == source.current.as_deref() && held.approved.is_some()
+                }))
+            && (source.from.is_none()
+                || source
+                    .from
+                    .as_deref()
+                    .is_some_and(|from| markets.contains(from)))
+    }) && lock.trusted.iter().all(|author| match author {
+        Author::Marketplace(held) => markets.contains(held.id.as_str()),
+        Author::Owner(_) => true,
+    })
 }
 
 /// The newest content, when it is not the one in use.

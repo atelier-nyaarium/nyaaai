@@ -5,5 +5,11 @@
 		"outDir": ".tsbuild"
 	},
 	"include": ["src/**/*.ts"],
-	"references": [{ "path": "../contract" }, { "path": "../adapter" }, { "path": "../operator" }]
+	"references": [
+		{ "path": "../contract" },
+		{ "path": "../adapter" },
+		{ "path": "../agentic" },
+		{ "path": "../operator" },
+		{ "path": "../process" }
+	]
 }
