@@ -1,6 +1,6 @@
 //! A session's load, from what its CLI recorded: the input of its last request.
 
-use nyaaai_contract::json::{Value, parse_json};
+use nyaaai_contract::json::{Value, canonical_json, parse_json};
 use nyaaai_contract::number::round_half_up;
 use nyaaai_contract::shapes::sessions::{Load, LoadCount, LoadWindow, ModelWindow, StoreLoad};
 use nyaaai_contract::text::utf8_length;
@@ -106,10 +106,32 @@ pub fn copilot_row_load(held: StoreLoad, line: &str) -> StoreLoad {
 
 /// An OpenCode export, and the models its service lists. Its input leaves out what the cache held.
 pub fn open_code_load(text: &str, models: Option<&Value>) -> StoreLoad {
-    let bytes = utf8_length(text) as u64;
     let parsed = parse_json(text);
     let messages = rows_of(row_of(parsed.as_ref()).and_then(|row| row.get("messages")));
-    let Some(last) = messages.iter().rev().find(|message| {
+    // A compaction starts again from its summary and the messages it kept.
+    let at = messages.iter().rposition(|message| {
+        text_of_key(message, "type") == Some("compaction")
+            && text_of_key(message, "status") == Some("completed")
+    });
+    let keep = at.and_then(|at| text_at(messages[at].get("metadata"), "keepID"));
+    let kept = keep.and_then(|keep| {
+        messages
+            .iter()
+            .position(|message| text_of_key(message, "id") == Some(keep))
+    });
+    let bytes = match at {
+        None => utf8_length(text),
+        Some(at) => {
+            let from = kept.filter(|kept| *kept <= at).unwrap_or(at);
+            let standing = messages[from..]
+                .iter()
+                .map(|message| Value::Object((*message).clone()))
+                .collect();
+            utf8_length(&canonical_json(&Value::Array(standing)))
+        }
+    } as u64;
+    let after = at.map_or(0, |at| at + 1);
+    let Some(last) = messages[after..].iter().rev().find(|message| {
         text_of_key(message, "type") == Some("assistant")
             && count_at(message.get("tokens"), "input") > 0
     }) else {

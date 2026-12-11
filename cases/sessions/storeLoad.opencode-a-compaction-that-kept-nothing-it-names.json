@@ -1,0 +1,16 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.storeLoad",
+	"name": "opencode-a-compaction-that-kept-nothing-it-names",
+	"input": {
+		"cli": "opencode",
+		"text": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"tokens\":{\"input\":900}},{\"type\":\"compaction\",\"status\":\"completed\",\"metadata\":{\"keepID\":\"gone\"},\"summary\":\"Short.\"}]}",
+		"models": "[{\"providerID\":\"other\",\"id\":\"up-1\",\"limit\":{\"context\":5,\"output\":1}},{\"providerID\":\"made\",\"id\":\"up-1\",\"limit\":{\"context\":1000,\"output\":50}},{\"providerID\":\"made\",\"id\":\"up-2\",\"limit\":{\"context\":1050,\"input\":922,\"output\":128}},{\"providerID\":\"made\",\"id\":\"up-3\"}]"
+	},
+	"expected": {
+		"held": {
+			"bytes": 92
+		}
+	}
+}

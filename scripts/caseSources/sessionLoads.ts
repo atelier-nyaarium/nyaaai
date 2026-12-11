@@ -156,6 +156,42 @@ export const loadCases: CaseSource[] = [
 		models: MODELS,
 	}),
 	store("opencode-no-reply", "opencode", { text: exported({ type: "user" }), models: MODELS }),
+	store("opencode-a-compaction-not-yet-answered", "opencode", {
+		text: exported(
+			{ id: "m1", type: "user", text: "One." },
+			reply({ id: "up-1", providerID: "made" }, { input: 900 }),
+			{ id: "m3", type: "user", text: "Two." },
+			reply({ id: "up-1", providerID: "made" }, { input: 950 }),
+			{ type: "compaction", status: "completed", metadata: { keepID: "m3" }, summary: "caf\u{e9}" },
+			{ type: "idle", outcome: "succeeded" },
+		),
+		models: MODELS,
+	}),
+	store("opencode-a-reply-after-a-compaction", "opencode", {
+		text: exported(
+			reply({ id: "up-1", providerID: "made" }, { input: 900 }),
+			{ type: "compaction", status: "completed", summary: "Short." },
+			{ type: "user", text: "Go on." },
+			reply({ id: "up-2", providerID: "made" }, { input: 40, cache: { read: 2 } }),
+		),
+		models: MODELS,
+	}),
+	store("opencode-a-compaction-that-kept-nothing-it-names", "opencode", {
+		text: exported(reply({ id: "up-1", providerID: "made" }, { input: 900 }), {
+			type: "compaction",
+			status: "completed",
+			metadata: { keepID: "gone" },
+			summary: "Short.",
+		}),
+		models: MODELS,
+	}),
+	store("opencode-a-compaction-still-running", "opencode", {
+		text: exported(reply({ id: "up-1", providerID: "made" }, { input: 900 }), {
+			type: "compaction",
+			status: "running",
+		}),
+		models: MODELS,
+	}),
 	store("opencode-not-an-export", "opencode", { text: "caf\u{e9}", models: MODELS }),
 	loadOf("its-cli-counted-and-gave-the-window", { tokens: 150, model: "made-1", window: 1000, bytes: 4000 }),
 	loadOf("the-host-window-comes-first", { tokens: 150, model: "made-1", window: 1000, bytes: 4000 }, [
