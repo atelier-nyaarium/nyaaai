@@ -84,6 +84,24 @@ const loading = (n: number, at: number, ...skills: string[]): ThreadEvent[] => [
 	settled(`r${n}`, at + 2),
 ];
 
+/** A step that loaded a skill, at the request's size. */
+const spending = (runId: string, id: string, at: number, input: number, output = 0, skill = "debug"): ThreadEvent[] => [
+	{ ...step(runId, id, at, [call(0, "load_skill")]), tokens: { input, output } },
+	result(runId, id, 0, { effect: { kind: "resource", key: `skill:${skill}` } }),
+];
+
+/** A step with no calls, at the request's size. */
+const sized = (runId: string, id: string, at: number, input: number, output = 0): ThreadEvent => ({
+	...step(runId, id, at),
+	tokens: { input, output },
+});
+
+const seenAt = (name: string, events: ThreadEvent[]): CaseSource => ({
+	kind: "sources.skillSeen",
+	name,
+	input: { events, name: "debug", window: 100_000 },
+});
+
 ////////////////////////////////
 //  Cases
 
@@ -200,4 +218,32 @@ export const skillCases: CaseSource[] = [
 		skills: [debug, notes, { name: "prose", hash: "h3", under: "", files: [] }],
 		texts,
 	}),
+
+	seenAt("never-loaded", [...opened(1, 1), step("r1", "s1", 2), settled("r1", 3)]),
+	seenAt("loaded-then-a-larger-request", [
+		...opened(1, 1),
+		...spending("r1", "s1", 2, 1000, 100),
+		settled("r1", 3),
+		...opened(2, 5),
+		sized("r2", "s2", 6, 2000, 100),
+		settled("r2", 7),
+	]),
+	seenAt("a-summary-keeps-it-at-the-top", [
+		...opened(1, 1),
+		...spending("r1", "s1", 2, 1000, 100),
+		settled("r1", 3),
+		...opened(2, 5),
+		summary("x1", "r2", 6, { covers: runs("r1") }),
+		sized("r2", "s2", 7, 2500, 100),
+		settled("r2", 8),
+	]),
+	seenAt("a-summary-drops-it", [
+		...opened(1, 1),
+		...spending("r1", "s1", 2, 1000, 100),
+		settled("r1", 3),
+		...opened(2, 5),
+		summary("x1", "r2", 6, { covers: runs("r1"), dropped: ["debug"] }),
+		sized("r2", "s2", 7, 2500, 100),
+		settled("r2", 8),
+	]),
 ];

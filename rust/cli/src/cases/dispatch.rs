@@ -517,6 +517,12 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SourcesLoadedSkillsInput,
             shapes::SourcesLoadedSkillsResult,
         >(input, super::sources::loaded_skills),
+        "sources.skillSeen" => {
+            run::<shapes::SourcesSkillSeenInput, shapes::SourcesSkillSeenResult>(
+                input,
+                super::sources::skill_seen,
+            )
+        }
         "env.shell" => {
             run::<shapes::EnvShellInput, shapes::EnvShellResult>(input, super::env::shell)
         }

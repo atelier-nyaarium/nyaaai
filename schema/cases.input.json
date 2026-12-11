@@ -6860,6 +6860,38 @@
 				"items"
 			]
 		},
+		"SourcesSkillSeenInput": {
+			"type": "object",
+			"properties": {
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.input.json#/$defs/ThreadEvent"
+					}
+				},
+				"name": {
+					"type": "string"
+				},
+				"window": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"events",
+				"name",
+				"window"
+			]
+		},
+		"SourcesSkillSeenResult": {
+			"type": "object",
+			"properties": {
+				"seen": {
+					"$ref": "sources.input.json#/$defs/SkillSeen"
+				}
+			}
+		},
 		"EnvMap": {
 			"type": "object",
 			"propertyNames": {

@@ -7223,6 +7223,40 @@
 			],
 			"additionalProperties": false
 		},
+		"SourcesSkillSeenInput": {
+			"type": "object",
+			"properties": {
+				"events": {
+					"type": "array",
+					"items": {
+						"$ref": "threadEvent.output.json#/$defs/ThreadEvent"
+					}
+				},
+				"name": {
+					"type": "string"
+				},
+				"window": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"events",
+				"name",
+				"window"
+			],
+			"additionalProperties": false
+		},
+		"SourcesSkillSeenResult": {
+			"type": "object",
+			"properties": {
+				"seen": {
+					"$ref": "sources.output.json#/$defs/SkillSeen"
+				}
+			},
+			"additionalProperties": false
+		},
 		"EnvMap": {
 			"type": "object",
 			"propertyNames": {

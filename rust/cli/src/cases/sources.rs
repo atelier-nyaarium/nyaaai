@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use nyaaai_agentic::skills::loaded::loaded_skills as loaded_of;
+use nyaaai_agentic::skills::loaded::skill_seen as seen_of;
 use nyaaai_agentic::skills::pack::{
     HeldTextPort, SkillsPorts, held_skills as skills_of, held_text as read_held, loaded_items,
     skills_pack, skills_section,
@@ -786,6 +787,15 @@ pub fn loaded_skills(input: SourcesLoadedSkillsInput) -> Outcome<SourcesLoadedSk
     let loaded = loaded_of(&thread);
     let items = block_on(loaded_items(&thread, &skills, &text))?;
     Ok(SourcesLoadedSkillsResult { loaded, items })
+}
+
+pub fn skill_seen(input: SourcesSkillSeenInput) -> Outcome<SourcesSkillSeenResult> {
+    let mut thread = super::thread::empty();
+    apply_events(&mut thread, input.events)
+        .map_err(|refusal| format!("the case's events are refused: {}", refusal.as_str()))?;
+    Ok(SourcesSkillSeenResult {
+        seen: seen_of(&thread, &input.name, input.window),
+    })
 }
 
 pub fn lock_of(input: SourcesLockOfInput) -> Outcome<SourcesLockOfResult> {

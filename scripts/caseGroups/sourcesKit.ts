@@ -1,7 +1,7 @@
 // Source kinds that hold content: the store, a fetch, a review and an update.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { loadedSkills } from "@nyaaai/agentic/skills/loaded";
+import { loadedSkills, skillSeen } from "@nyaaai/agentic/skills/loaded";
 import { heldSkills, heldText, loadedItems, skillsPack, skillsSection } from "@nyaaai/agentic/skills/pack";
 import {
 	addPasted,
@@ -524,6 +524,21 @@ export const storeKinds = {
 			if (typeof thread === "string") throw new Error(`the case's events are refused: ${thread}`);
 			const text = async (hash: string, file: string) => texts.find(({ at }) => at === `${hash}/${file}`)?.text;
 			return { loaded: loadedSkills(thread), items: await loadedItems(thread, skills, text) };
+		},
+	),
+	/** The tokens since a skill's text last appeared, over events on an empty thread. */
+	skillSeen: kind(
+		z.object({
+			events: z.array(ThreadEvent),
+			name: z.string(),
+			window: z.int().min(1),
+		}),
+		z.object({ seen: SkillSeen.exactOptional() }),
+		({ events, name, window }) => {
+			const thread = applyEvents(EMPTY, events);
+			if (typeof thread === "string") throw new Error(`the case's events are refused: ${thread}`);
+			const held = skillSeen(thread, name, window);
+			return held === undefined ? {} : { seen: held };
 		},
 	),
 };

@@ -13223,6 +13223,72 @@ impl Shape for SourcesLoadedSkillsResult {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesSkillSeenInput {
+    pub events: Vec<nyaaai_contract::shapes::thread_event::ThreadEvent>,
+    pub name: String,
+    pub window: u64,
+}
+
+impl Shape for SourcesSkillSeenInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let events = shape::required(object, "events", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::thread_event::ThreadEvent::decode_at,
+            )
+        })?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let window = shape::required(object, "window", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self {
+            events,
+            name,
+            window,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "events",
+            Value::Array(self.events.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("window", Value::Number(self.window as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesSkillSeenResult {
+    pub seen: Option<nyaaai_contract::shapes::sources::SkillSeen>,
+}
+
+impl Shape for SourcesSkillSeenResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let seen = shape::optional(
+            object,
+            "seen",
+            at,
+            nyaaai_contract::shapes::sources::SkillSeen::decode_at,
+        )?;
+        Ok(Self { seen })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.seen {
+            object.insert("seen", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
 pub type EnvMap = Record<String>;
 
 pub fn decode_env_map(value: &Value, at: &mut Path) -> Result<EnvMap, Refused> {
