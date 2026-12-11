@@ -1,0 +1,11 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeSummary",
+	"name": "one-it-began-with-does-not-count",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"c1\",\"type\":\"compaction\",\"status\":\"completed\",\"summary\":\"Old.\"},{\"type\":\"idle\",\"outcome\":\"succeeded\"}]}",
+		"standing": 3
+	},
+	"expected": {}
+}

@@ -6,6 +6,7 @@ import {
 	type CutPorts,
 	cutSession,
 	indexSession,
+	pickBySize,
 	pickTurn,
 	planClone,
 	planCut,
@@ -233,6 +234,15 @@ export const sessionCut = caseGroup("sessionCut", {
 			async (input) => {
 				const index = await indexSession(each(rowsOf(input.source)));
 				return { picked: input.picks.map(({ bodyOf, ...pick }) => pickTurn(index, pick, BODIES[bodyOf])) };
+			},
+		),
+		/** The message a compaction by size cuts above, for each size kept. */
+		pickBySize: kind(
+			z.object({ source: SessionSource, keeps: z.array(z.int().min(0)) }),
+			z.object({ picked: z.array(z.string().nullable()) }),
+			async (input) => {
+				const index = await indexSession(each(rowsOf(input.source)));
+				return { picked: input.keeps.map((keepBytes) => pickBySize(index, keepBytes) ?? null) };
 			},
 		),
 	},

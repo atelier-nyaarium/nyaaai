@@ -18,7 +18,7 @@ export interface CopilotSeedOptions {
 //  Constants
 
 /** Versions the import is proven on. */
-export const COPILOT_SEED_VERSIONS: readonly string[] = ["1.0.117"];
+export const COPILOT_SEED_VERSIONS: readonly string[] = ["1.0.117", "1.0.124"];
 
 const TOOL_NAME_MAX = 128;
 

@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.compactShare",
+	"name": "a-window-of-none",
+	"input": {
+		"tokens": 0,
+		"window": 0
+	},
+	"expected": {
+		"loaded": true,
+		"keepBytes": 0
+	}
+}

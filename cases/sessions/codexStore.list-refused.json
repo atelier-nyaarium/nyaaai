@@ -1,0 +1,29 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "list-refused",
+	"input": {
+		"call": {
+			"do": "list"
+		},
+		"answers": [
+			{
+				"method": "thread/list",
+				"refused": "No."
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/list {\"archived\":false,\"cursor\":null,\"limit\":200,\"useStateDbOnly\":true}"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "cli_refused",
+			"detail": "Codex refused: No."
+		}
+	}
+}

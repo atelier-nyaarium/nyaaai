@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.copilotCompact",
+	"name": "no-message-of-the-person",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":null}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Ok.\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e0\"}"
+		],
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {}
+}

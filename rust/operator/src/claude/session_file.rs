@@ -15,6 +15,9 @@ use crate::cli_run::private_file;
 
 const READ_CHUNK_BYTES: usize = 1 << 20;
 
+/// Ends the name of a session file not yet whole.
+const WRITING: &str = ".writing";
+
 /// Replaces invalid bytes; keeps BOM.
 fn decoded(row: &[u8]) -> String {
     String::from_utf8_lossy(row).into_owned()
@@ -113,10 +116,23 @@ impl CutPorts for FileCutPorts {
         }
         fs::create_dir_all(&self.out)?;
         let target = self.target(session_id)?;
-        let mut out = BufWriter::new(private_file(&target)?);
-        let written = write_lines(&mut out, lines.iter().cloned().map(Ok));
+        if fs::symlink_metadata(&target).is_ok() {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                format!("{} is there", target.display()),
+            ));
+        }
+        // Written beside its name first: a crash partway leaves no session to list.
+        let mut temp = target.clone().into_os_string();
+        temp.push(WRITING);
+        let temp = PathBuf::from(temp);
+        let written = {
+            let mut out = BufWriter::new(private_file(&temp)?);
+            write_lines(&mut out, lines.iter().cloned().map(Ok))
+        }
+        .and_then(|()| fs::rename(&temp, &target));
         if written.is_err() {
-            let _ = fs::remove_file(&target);
+            let _ = fs::remove_file(&temp);
         }
         written
     }
@@ -126,7 +142,13 @@ impl CutPorts for FileCutPorts {
     }
 
     fn discard(&self, session_id: &str) -> io::Result<()> {
-        fs::remove_file(self.target(session_id)?)
+        let file = self.target(session_id)?;
+        // A session the CLI ran may have a folder beside its file.
+        match fs::remove_dir_all(file.with_extension("")) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
+        fs::remove_file(file)
     }
 
     fn ids(&self) -> &dyn Ids {

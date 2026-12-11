@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "list-below-a-folder",
+	"input": {
+		"call": {
+			"do": "list",
+			"folder": "/work/app"
+		},
+		"answers": [
+			{
+				"method": "thread/list",
+				"result": "{\"data\":[],\"nextCursor\":null}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"listed": [],
+		"asked": [
+			"thread/list {\"archived\":false,\"cursor\":null,\"cwd\":\"/work/app\",\"limit\":200,\"useStateDbOnly\":true}"
+		]
+	}
+}

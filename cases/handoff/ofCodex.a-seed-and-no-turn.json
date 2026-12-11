@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCodex",
+	"name": "a-seed-and-no-turn",
+	"input": {
+		"thread": "{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}",
+		"turns": "[]",
+		"rollout": [
+			"{\"type\":\"response_item\",\"metadata\":{\"retained_source\":{\"id\":{\"message_id\":\"m\",\"turn_id\":\"auto-compact-0\",\"role\":\"user\"}}},\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Seeded question.\"}]}}",
+			"{\"type\":\"response_item\",\"metadata\":{\"retained_source\":{\"id\":{\"message_id\":\"m\",\"turn_id\":\"auto-compact-0\",\"role\":\"assistant\"}}},\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Seeded answer.\"}]}}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Codex",
+					"sessionId": "t1",
+					"version": "0.164.0",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Seeded question."
+					},
+					{
+						"kind": "answer",
+						"text": "Seeded answer."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeSummary",
+	"name": "the-first-one-since",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"c1\",\"type\":\"compaction\",\"status\":\"completed\",\"summary\":\"New.\"},{\"id\":\"c1\",\"type\":\"compaction\",\"status\":\"completed\",\"summary\":\"Later.\"}]}",
+		"standing": 1
+	},
+	"expected": {
+		"summary": "New."
+	}
+}

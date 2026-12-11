@@ -212,6 +212,13 @@ export function seedTurns(handoff: Handoff): SeedTurn[] {
 	return turns;
 }
 
+/** A past call as text, for a CLI whose session takes no call records. */
+export function seedCallText({ name, input, result, open }: SeedCall): string {
+	const call = Object.keys(input).length === 0 ? name : `${name} ${stringifyJson(input)}`;
+	if (open) return handoffOpenCall({ call });
+	return result === "" ? handoffCall({ call }) : `${handoffCall({ call })}\n${fenced(result)}`;
+}
+
 /** Markdown for a CLI that takes no seed. */
 export function handoffText(handoff: Handoff): string {
 	return paragraphs([

@@ -2264,6 +2264,45 @@
 			],
 			"additionalProperties": false
 		},
+		"SessionCutPickBySizeInput": {
+			"type": "object",
+			"properties": {
+				"source": {
+					"$ref": "#/$defs/SessionSource"
+				},
+				"keeps": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				}
+			},
+			"required": [
+				"source",
+				"keeps"
+			],
+			"additionalProperties": false
+		},
+		"SessionCutPickBySizeResult": {
+			"type": "object",
+			"properties": {
+				"picked": {
+					"type": "array",
+					"items": {
+						"type": [
+							"string",
+							"null"
+						]
+					}
+				}
+			},
+			"required": [
+				"picked"
+			],
+			"additionalProperties": false
+		},
 		"SessionFileLinesOfInput": {
 			"type": "object",
 			"properties": {
@@ -2395,6 +2434,81 @@
 			},
 			"required": [
 				"result"
+			],
+			"additionalProperties": false
+		},
+		"HandoffOfCodexInput": {
+			"type": "object",
+			"properties": {
+				"thread": {
+					"type": "string"
+				},
+				"turns": {
+					"type": "string"
+				},
+				"rollout": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"maxBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"thread",
+				"turns",
+				"rollout"
+			],
+			"additionalProperties": false
+		},
+		"HandoffOfCodexResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"anyOf": [
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffMade"
+						},
+						{
+							"$ref": "handoff.output.json#/$defs/HandoffRefused"
+						}
+					]
+				}
+			},
+			"required": [
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"HandoffCodexSeedInput": {
+			"type": "object",
+			"properties": {
+				"handoff": {
+					"$ref": "handoff.output.json#/$defs/Handoff"
+				}
+			},
+			"required": [
+				"handoff"
+			],
+			"additionalProperties": false
+		},
+		"HandoffCodexSeedResult": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"items": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"name",
+				"items"
 			],
 			"additionalProperties": false
 		},
@@ -2594,7 +2708,8 @@
 					"enum": [
 						"claude",
 						"openCode",
-						"copilot"
+						"copilot",
+						"codex"
 					]
 				},
 				"handoff": {
@@ -3360,6 +3475,549 @@
 					"type": "string"
 				}
 			},
+			"additionalProperties": false
+		},
+		"SessionsOpenCodeSummaryInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"standing": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"text",
+				"standing"
+			],
+			"additionalProperties": false
+		},
+		"SessionsOpenCodeSummaryResult": {
+			"type": "object",
+			"properties": {
+				"summary": {
+					"type": "string"
+				},
+				"failed": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"additionalProperties": false
+		},
+		"SessionsCopilotCompactInput": {
+			"type": "object",
+			"properties": {
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"keepBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"summary": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"lines",
+				"keepBytes",
+				"summary"
+			],
+			"additionalProperties": false
+		},
+		"SessionsCopilotCompactResult": {
+			"type": "object",
+			"properties": {
+				"from": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"keep": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"compacted": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"additionalProperties": false
+		},
+		"SessionsCompactShareInput": {
+			"type": "object",
+			"properties": {
+				"tokens": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"window": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"tokens",
+				"window"
+			],
+			"additionalProperties": false
+		},
+		"SessionsCompactShareResult": {
+			"type": "object",
+			"properties": {
+				"loaded": {
+					"type": "boolean"
+				},
+				"keepBytes": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"loaded",
+				"keepBytes"
+			],
+			"additionalProperties": false
+		},
+		"SessionsRpcReadInput": {
+			"type": "object",
+			"properties": {
+				"chunks": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"chunks"
+			],
+			"additionalProperties": false
+		},
+		"SessionsRpcReadResult": {
+			"type": "object",
+			"properties": {
+				"read": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"kind": {
+								"type": "string",
+								"enum": [
+									"answer",
+									"refused",
+									"notice",
+									"request",
+									"other"
+								]
+							},
+							"id": {
+								"type": [
+									"string",
+									"number"
+								]
+							},
+							"method": {
+								"type": "string"
+							},
+							"message": {
+								"type": "string"
+							},
+							"code": {
+								"type": "number"
+							},
+							"held": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"kind"
+						],
+						"additionalProperties": false
+					}
+				},
+				"rest": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"read",
+				"rest"
+			],
+			"additionalProperties": false
+		},
+		"SessionsRpcWriteInput": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"peer": {
+					"type": [
+						"string",
+						"number"
+					]
+				},
+				"method": {
+					"type": "string"
+				},
+				"params": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"id",
+				"peer",
+				"method",
+				"params"
+			],
+			"additionalProperties": false
+		},
+		"SessionsRpcWriteResult": {
+			"type": "object",
+			"properties": {
+				"request": {
+					"type": "string"
+				},
+				"notice": {
+					"type": "string"
+				},
+				"refusal": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"request",
+				"notice",
+				"refusal"
+			],
+			"additionalProperties": false
+		},
+		"SessionsCodexStoreInput": {
+			"type": "object",
+			"properties": {
+				"call": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"do": {
+									"type": "string",
+									"const": "list"
+								},
+								"folder": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"do"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "object",
+							"properties": {
+								"do": {
+									"type": "string",
+									"const": "find"
+								},
+								"id": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"do",
+								"id"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "object",
+							"properties": {
+								"do": {
+									"type": "string",
+									"const": "read"
+								},
+								"id": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"do",
+								"id"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "object",
+							"properties": {
+								"do": {
+									"type": "string",
+									"const": "write"
+								},
+								"handoff": {
+									"$ref": "handoff.output.json#/$defs/Handoff"
+								},
+								"folder": {
+									"type": "string"
+								},
+								"model": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"do",
+								"handoff",
+								"folder"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "object",
+							"properties": {
+								"do": {
+									"type": "string",
+									"const": "move"
+								},
+								"id": {
+									"type": "string"
+								},
+								"folder": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"do",
+								"id",
+								"folder"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "object",
+							"properties": {
+								"do": {
+									"type": "string",
+									"const": "load"
+								},
+								"id": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"do",
+								"id"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "object",
+							"properties": {
+								"do": {
+									"type": "string",
+									"const": "compact"
+								},
+								"id": {
+									"type": "string"
+								},
+								"keepBytes": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 9007199254740991
+								}
+							},
+							"required": [
+								"do",
+								"id",
+								"keepBytes"
+							],
+							"additionalProperties": false
+						}
+					],
+					"x-tag": "do"
+				},
+				"answers": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"method": {
+								"type": "string"
+							},
+							"result": {
+								"type": "string"
+							},
+							"refused": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"method"
+						],
+						"additionalProperties": false
+					}
+				},
+				"notices": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"method": {
+								"type": "string"
+							},
+							"params": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"method",
+							"params"
+						],
+						"additionalProperties": false
+					}
+				},
+				"rollouts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"file": {
+								"type": "string"
+							},
+							"lines": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							}
+						},
+						"required": [
+							"file",
+							"lines"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"call",
+				"answers",
+				"notices",
+				"rollouts"
+			],
+			"additionalProperties": false
+		},
+		"SessionsCodexStoreResult": {
+			"type": "object",
+			"properties": {
+				"listed": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.output.json#/$defs/SessionInfo"
+					}
+				},
+				"found": {
+					"$ref": "sessions.output.json#/$defs/SessionInfo"
+				},
+				"read": {
+					"$ref": "sessions.output.json#/$defs/SessionRead"
+				},
+				"written": {
+					"type": "string"
+				},
+				"load": {
+					"$ref": "sessions.output.json#/$defs/StoreLoad"
+				},
+				"compacted": {
+					"type": "string"
+				},
+				"asked": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"refused": {
+					"$ref": "sessions.output.json#/$defs/SessionRefused"
+				}
+			},
+			"required": [
+				"asked"
+			],
+			"additionalProperties": false
+		},
+		"SessionsRpcPeerInput": {
+			"type": "object",
+			"properties": {
+				"script": {
+					"type": "string"
+				},
+				"steps": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"do": {
+								"type": "string",
+								"enum": [
+									"call",
+									"notify",
+									"notice"
+								]
+							},
+							"method": {
+								"type": "string"
+							},
+							"timeoutMs": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 9007199254740991
+							}
+						},
+						"required": [
+							"do",
+							"method"
+						],
+						"additionalProperties": false
+					}
+				}
+			},
+			"required": [
+				"script",
+				"steps"
+			],
+			"additionalProperties": false
+		},
+		"SessionsRpcPeerResult": {
+			"type": "object",
+			"properties": {
+				"ends": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"ends"
+			],
 			"additionalProperties": false
 		},
 		"SessionsLoadOfInput": {

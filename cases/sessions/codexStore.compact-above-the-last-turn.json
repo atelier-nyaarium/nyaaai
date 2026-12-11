@@ -1,0 +1,77 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "compact-above-the-last-turn",
+	"input": {
+		"call": {
+			"do": "compact",
+			"id": "t1",
+			"keepBytes": 0
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":\"The printer\",\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/turns/list",
+				"result": "{\"data\":[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Write the printer.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"It is written.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201},{\"id\":\"u2\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Go on.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Done.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201}],\"nextCursor\":null}"
+			},
+			{
+				"method": "thread/fork",
+				"result": "{\"thread\":{\"id\":\"f1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":null,\"ephemeral\":true},\"model\":\"model-a\"}"
+			},
+			{
+				"method": "turn/start",
+				"result": "{\"turn\":{\"id\":\"s1\",\"items\":[],\"status\":\"inProgress\"}}"
+			},
+			{
+				"method": "thread/start",
+				"result": "{\"thread\":{\"id\":\"t7\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/inject_items",
+				"result": "{}"
+			},
+			{
+				"method": "thread/name/set",
+				"result": "{}"
+			}
+		],
+		"notices": [
+			{
+				"method": "turn/completed",
+				"params": "{\"threadId\":\"f1\",\"turn\":{\"id\":\"other\",\"items\":[{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Not this one.\",\"phase\":\"final_answer\"}],\"status\":\"completed\"}}"
+			},
+			{
+				"method": "turn/completed",
+				"params": "{\"threadId\":\"f1\",\"turn\":{\"id\":\"s1\",\"items\":[{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"They wrote\",\"phase\":\"final_answer\"},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"the printer.\",\"phase\":\"final_answer\"}],\"status\":\"completed\"}}"
+			}
+		],
+		"rollouts": [
+			{
+				"file": "/codex/sessions/rollout-t1.jsonl",
+				"lines": [
+					"{\"type\":\"response_item\",\"metadata\":{\"retained_source\":{\"id\":{\"message_id\":\"m\",\"turn_id\":\"auto-compact-0\",\"role\":\"user\"}}},\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Seeded question.\"}]}}",
+					"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+					"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u2\"}}"
+				]
+			}
+		]
+	},
+	"expected": {
+		"compacted": "t7",
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/turns/list {\"cursor\":null,\"itemsView\":\"full\",\"limit\":200,\"sortDirection\":\"asc\",\"threadId\":\"t1\"}",
+			"thread/fork {\"approvalPolicy\":\"never\",\"beforeTurnId\":\"u2\",\"ephemeral\":true,\"excludeTurns\":true,\"sandbox\":\"read-only\",\"threadId\":\"t1\"}",
+			"turn/start {\"input\":[{\"text\":\"Summarize this conversation for the model that continues it. Your summary takes the place of everything above, so anything you leave out is lost.\\n\\nUse these sections in this order. Write \\\"None\\\" under an empty one.\\n\\n## Goal\\nWhat the person wants overall, in their words where possible.\\n\\n## Instructions\\nRules, preferences and choices the person stated about how to work. Quote them.\\n\\n## Decisions\\nEach choice made and why. Include what was ruled out.\\n\\n## Files and artifacts\\nEvery file read, created, edited or deleted, by exact path, with one line on what was done or learned. Also commands, branches, commits, URLs and IDs worth reusing.\\n\\n## Current state\\nWhat is done and verified, and what is done but not yet verified. Say which.\\n\\n## Next steps\\nWhat was about to be done, in order.\\n\\nCopy exact strings exactly: paths, identifiers, commands, error messages, numbers. Terse bullets. Answer with the summary alone, and leave this request out of it. Call no tools.\",\"type\":\"text\"}],\"threadId\":\"f1\"}",
+			"notice turn/completed",
+			"notice turn/completed",
+			"thread/start {\"cwd\":\"/work\",\"ephemeral\":false,\"model\":\"model-a\"}",
+			"thread/inject_items {\"items\":[{\"content\":[{\"text\":\"The earlier part of this conversation was compacted. This summary stands for it. The messages after it are kept as they were.\\n\\nThey wrote\\n\\nthe printer.\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"I have the record of the earlier conversation.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"},{\"content\":[{\"text\":\"Go on.\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"Done.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"}],\"threadId\":\"t7\"}",
+			"thread/name/set {\"name\":\"The printer\",\"threadId\":\"t7\"}"
+		]
+	}
+}

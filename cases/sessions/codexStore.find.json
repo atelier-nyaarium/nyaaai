@@ -1,0 +1,32 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "find",
+	"input": {
+		"call": {
+			"do": "find",
+			"id": "t1"
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"found": {
+			"cli": "codex",
+			"id": "t1",
+			"folder": "/work",
+			"title": "Write the printer.",
+			"updatedAt": 1794535200000
+		},
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}"
+		]
+	}
+}

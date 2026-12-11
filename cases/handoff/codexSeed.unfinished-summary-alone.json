@@ -1,0 +1,25 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.codexSeed",
+	"name": "unfinished-summary-alone",
+	"input": {
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"summary": "The parser is done.",
+			"entries": [],
+			"files": [],
+			"left": 0,
+			"unfinished": true
+		}
+	},
+	"expected": {
+		"name": "Continued from Claude Code",
+		"items": "[{\"content\":[{\"text\":\"<nyaaai-handoff>\\nWhat follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. The oldest tool inputs and results may be left out for size.\\n</nyaaai-handoff>\\n\\nThe parser is done.\\n\\nThe original transcript: /sessions/old.jsonl\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"I have the record of the earlier conversation.\\n\\nThe last turn stopped before it finished.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"}]"
+	}
+}

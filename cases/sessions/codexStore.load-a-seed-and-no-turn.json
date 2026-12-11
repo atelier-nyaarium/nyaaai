@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "load-a-seed-and-no-turn",
+	"input": {
+		"call": {
+			"do": "load",
+			"id": "t1"
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/turns/list",
+				"result": "{\"data\":[],\"nextCursor\":null}"
+			}
+		],
+		"notices": [],
+		"rollouts": [
+			{
+				"file": "/codex/sessions/rollout-t1.jsonl",
+				"lines": [
+					"{\"type\":\"response_item\",\"metadata\":{\"retained_source\":{\"id\":{\"message_id\":\"m\",\"turn_id\":\"auto-compact-0\",\"role\":\"user\"}}},\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Seeded question.\"}]}}",
+					"{\"type\":\"response_item\",\"metadata\":{\"retained_source\":{\"id\":{\"message_id\":\"m\",\"turn_id\":\"auto-compact-0\",\"role\":\"assistant\"}}},\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Seeded answer.\"}]}}"
+				]
+			}
+		]
+	},
+	"expected": {
+		"load": {
+			"bytes": 32
+		},
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/turns/list {\"cursor\":null,\"itemsView\":\"full\",\"limit\":200,\"sortDirection\":\"asc\",\"threadId\":\"t1\"}"
+		]
+	}
+}

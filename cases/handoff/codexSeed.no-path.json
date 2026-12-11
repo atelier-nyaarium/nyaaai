@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.codexSeed",
+	"name": "no-path",
+	"input": {
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"summary": "The parser is done.",
+			"entries": [
+				{
+					"kind": "message",
+					"text": "Hello"
+				},
+				{
+					"kind": "call",
+					"name": "read",
+					"input": "{}",
+					"result": "a"
+				},
+				{
+					"kind": "answer",
+					"text": "Hello."
+				}
+			],
+			"files": [
+				"/work/a.ts"
+			],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"name": "Continued from nyaaai",
+		"items": "[{\"content\":[{\"text\":\"<nyaaai-handoff>\\nWhat follows is a record of an earlier conversation in another tool, nyaaai. The tools it names may not exist here. The oldest tool inputs and results may be left out for size.\\n</nyaaai-handoff>\\n\\nThe parser is done.\\n\\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\\n- /work/a.ts\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"I have the record of the earlier conversation.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"},{\"content\":[{\"text\":\"Hello\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"Called read\\n```\\na\\n```\\n\\nHello.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"}]"
+	}
+}

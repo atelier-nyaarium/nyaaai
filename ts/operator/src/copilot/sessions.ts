@@ -1,6 +1,6 @@
 // GitHub Copilot CLI's session store.
 
-import { readFile } from "node:fs/promises";
+import { copyFile, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { parseJson, stringifyJson } from "@nyaaai/contract/json";
 import type { SessionInfo } from "@nyaaai/contract/shapes/sessions";
@@ -22,7 +22,9 @@ import {
 	unknownSession,
 } from "../cliSessions";
 import { rowOf, textAt } from "../handoffReader";
+import { summaryAsk, summaryStands } from "../prompts";
 import { copilotRowLoad, NO_LOAD } from "../sessionLoad";
+import { copilotCompacted, copilotCut } from "./compact";
 import { handoffOfCopilot } from "./handoff";
 import { COPILOT_SEED_VERSIONS, copilotSeed } from "./seed";
 
@@ -30,9 +32,14 @@ import { COPILOT_SEED_VERSIONS, copilotSeed } from "./seed";
 //  Constants
 
 /** A whole session was moved on these by hand. */
-const COPILOT_MOVE_VERSIONS: readonly string[] = ["1.0.117"];
+const COPILOT_MOVE_VERSIONS: readonly string[] = ["1.0.117", "1.0.124"];
+
+/** A session was compacted on these by hand. */
+const COPILOT_COMPACT_VERSIONS: readonly string[] = ["1.0.124"];
 
 const WORKSPACE = "workspace.yaml";
+/** A session's events as its last compaction found them, beside them. */
+const BEFORE = "events.before-compaction.jsonl";
 /** What plain YAML text does not start with. */
 const YAML_OPENERS = "!&*-?|>'\"%@`{}[],#:";
 
@@ -100,6 +107,30 @@ async function infoOf(id: string, context: SessionContext): Promise<SessionInfo 
 	};
 }
 
+/** The summary a clone of the events gives when asked. The clone's folder is then removed. */
+async function summarized(
+	lines: readonly string[],
+	{ program, file, folder, model }: { program: string; file: string; folder: string; model?: string },
+	context: SessionContext,
+): Promise<string> {
+	async function* held(): AsyncGenerator<string> {
+		yield* lines;
+	}
+	const { handoff } = readAs(await handoffOfCopilot(held(), { path: file }), undefined);
+	const clone = await copilotSessions.write(handoff, { program, folder }, context);
+	try {
+		const chosen = model === undefined ? [] : ["--model", model];
+		const args = () => [...chosen, `--session-id=${clone}`, "-s", "-p", summaryAsk];
+		const summary = trimText(await printedBy(copilotSessions, context, { program, args, cwd: folder }));
+		if (summary === "")
+			throw new Refusal("cannot_compact", "GitHub Copilot CLI made no summary.", { cut: "compact_failed" });
+		return summary;
+	} finally {
+		if (isFileName(clone))
+			await rm(path.join(storeOf(context), clone), { recursive: true, force: true }).catch(() => {});
+	}
+}
+
 export const copilotSessions: CliSessions = {
 	cli: "copilot",
 	name: "GitHub Copilot CLI",
@@ -143,6 +174,30 @@ export const copilotSessions: CliSessions = {
 		const file = workspaceOf(id, context);
 		const text = await readFile(file, "utf8").catch(() => "");
 		await replaceFile(file, yamlWith(text, "cwd", folder), context.signal);
+	},
+	compactedVersions: COPILOT_COMPACT_VERSIONS,
+	// The session's last model summarizes it. The events before stay beside the events.
+	async compact({ id, program, keepBytes }, context) {
+		const file = await fileOf(id, context);
+		const lines: string[] = [];
+		for await (const line of seenLines(file, context)) lines.push(line);
+		const cut = copilotCut(lines, keepBytes);
+		if (cut === undefined)
+			throw new Refusal("cannot_compact", `Session ${id} holds nothing to compact above what it keeps.`, {
+				cut: "nothing_above",
+			});
+		const folder = (await infoOf(id, context))?.folder ?? context.home;
+		const { model } = lines.reduce(copilotRowLoad, NO_LOAD);
+		const above = lines.slice(0, cut.keep);
+		const summary = await summarized(
+			above,
+			{ program, file, folder, ...(model === undefined ? {} : { model }) },
+			context,
+		);
+		const made = copilotCompacted(lines, cut, summaryStands({ summary }), PORTS);
+		await copyFile(file, path.join(path.dirname(file), BEFORE));
+		await replaceFile(file, made.map((line) => `${line}\n`).join(""), context.signal);
+		return id;
 	},
 	async load(id, context) {
 		let held = NO_LOAD;

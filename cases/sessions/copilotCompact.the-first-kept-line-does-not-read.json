@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.copilotCompact",
+	"name": "the-first-kept-line-does-not-read",
+	"input": {
+		"lines": [
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"One.\"},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":null}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Ok.\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e0\"}",
+			"{\"type\":\"session.shutdown\",\"data\":{},\"id\":\"e2\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e1\"}",
+			"{",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"Two.\"},\"id\":\"e4\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e3\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Ok.\"},\"id\":\"e5\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e4\"}"
+		],
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {}
+}

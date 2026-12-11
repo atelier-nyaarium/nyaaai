@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "a-call-past-its-script",
+	"input": {
+		"call": {
+			"do": "read",
+			"id": "t1"
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/turns/list {\"cursor\":null,\"itemsView\":\"full\",\"limit\":200,\"sortDirection\":\"asc\",\"threadId\":\"t1\"}"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "failed",
+			"detail": "Unscripted: thread/turns/list"
+		}
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCodex",
+	"name": "a-turn-that-is-no-row",
+	"input": {
+		"thread": "{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}",
+		"turns": "[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Hello\"}]}],\"status\":\"completed\",\"startedAt\":1794535201},\"u2\"]",
+		"rollout": []
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "unreadable_rows",
+			"detail": "The session file has a damaged row."
+		}
+	}
+}

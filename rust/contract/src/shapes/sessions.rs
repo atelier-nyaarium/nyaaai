@@ -14,16 +14,18 @@ pub enum CliName {
     Claude,
     Opencode,
     Copilot,
+    Codex,
 }
 
 impl CliName {
-    pub const ALL: [Self; 3] = [Self::Claude, Self::Opencode, Self::Copilot];
+    pub const ALL: [Self; 4] = [Self::Claude, Self::Opencode, Self::Copilot, Self::Codex];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Claude => "claude",
             Self::Opencode => "opencode",
             Self::Copilot => "copilot",
+            Self::Codex => "codex",
         }
     }
 

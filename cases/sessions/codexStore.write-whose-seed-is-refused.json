@@ -1,0 +1,70 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "write-whose-seed-is-refused",
+	"input": {
+		"call": {
+			"do": "write",
+			"handoff": {
+				"from": {
+					"cli": "Claude Code",
+					"sessionId": "s1",
+					"version": "2.1.323",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The parser is done.",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Write the printer."
+					},
+					{
+						"kind": "call",
+						"name": "Read",
+						"input": "{\"file_path\":\"/work/a.ts\"}",
+						"result": "parse"
+					},
+					{
+						"kind": "answer",
+						"text": "The printer is written."
+					}
+				],
+				"files": [
+					"/work/printer.ts"
+				],
+				"left": 0,
+				"unfinished": false
+			},
+			"folder": "/work/app"
+		},
+		"answers": [
+			{
+				"method": "thread/start",
+				"result": "{\"thread\":{\"id\":\"t7\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/inject_items",
+				"refused": "Too large."
+			},
+			{
+				"method": "thread/delete",
+				"refused": "No."
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/start {\"cwd\":\"/work/app\",\"ephemeral\":false}",
+			"thread/inject_items {\"items\":[{\"content\":[{\"text\":\"<nyaaai-handoff>\\nWhat follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. The oldest tool inputs and results may be left out for size.\\n</nyaaai-handoff>\\n\\nThe parser is done.\\n\\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\\n- /work/printer.ts\\n\\nThe original transcript: /sessions/old.jsonl\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"I have the record of the earlier conversation.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"},{\"content\":[{\"text\":\"Write the printer.\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"Called Read {\\\"file_path\\\":\\\"/work/a.ts\\\"}\\n```\\nparse\\n```\\n\\nThe printer is written.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"}],\"threadId\":\"t7\"}",
+			"thread/delete {\"threadId\":\"t7\"}"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "cli_refused",
+			"detail": "Codex refused: Too large."
+		}
+	}
+}

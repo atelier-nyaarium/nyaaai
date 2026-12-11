@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcWrite",
+	"name": "a-numbered-peer-and-no-params",
+	"input": {
+		"id": 1,
+		"peer": 7,
+		"method": "initialized",
+		"params": "null"
+	},
+	"expected": {
+		"request": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialized\",\"params\":null}\n",
+		"notice": "{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":null}\n",
+		"refusal": "{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32601,\"message\":\"The host serves no requests.\"}}\n"
+	}
+}

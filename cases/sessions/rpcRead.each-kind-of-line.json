@@ -1,0 +1,61 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcRead",
+	"name": "each-kind-of-line",
+	"input": {
+		"chunks": [
+			"{\"id\":1,\"result\":{\"b\":1,\"a\":[2]}}\n{\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Bad.\"}}\n",
+			"{\"method\":\"thread/started\",\"params\":{\"id\":\"t1\"}}\n{\"id\":\"q1\",\"method\":\"approve\",\"params\":[1]}\n",
+			"{\"id\":7,\"method\":\"approve\"}\n{\"id\":3}\n{\"id\":4,\"error\":{}}\n{\"method\":\"idle\"}\n"
+		]
+	},
+	"expected": {
+		"read": [
+			{
+				"kind": "answer",
+				"id": 1,
+				"held": "{\"a\":[2],\"b\":1}"
+			},
+			{
+				"kind": "refused",
+				"id": 2,
+				"message": "Bad.",
+				"code": -32600
+			},
+			{
+				"kind": "notice",
+				"method": "thread/started",
+				"held": "{\"id\":\"t1\"}"
+			},
+			{
+				"kind": "request",
+				"id": "q1",
+				"method": "approve",
+				"held": "[1]"
+			},
+			{
+				"kind": "request",
+				"id": 7,
+				"method": "approve",
+				"held": "null"
+			},
+			{
+				"kind": "answer",
+				"id": 3,
+				"held": "null"
+			},
+			{
+				"kind": "refused",
+				"id": 4,
+				"message": ""
+			},
+			{
+				"kind": "notice",
+				"method": "idle",
+				"held": "null"
+			}
+		],
+		"rest": ""
+	}
+}

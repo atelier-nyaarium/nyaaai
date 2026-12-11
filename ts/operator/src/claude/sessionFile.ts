@@ -1,7 +1,7 @@
 // Session file ports.
 
 import { createReadStream } from "node:fs";
-import { type FileHandle, mkdir, open, rm } from "node:fs/promises";
+import { type FileHandle, lstat, mkdir, open, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { randomIds } from "@nyaaai/contract/id";
 import { systemClock } from "@nyaaai/contract/time";
@@ -28,6 +28,9 @@ export interface FileCutOptions {
 
 const READ_CHUNK_BYTES = 1 << 20;
 const WRITE_CHUNK_CHARS = 1 << 20;
+
+/** Ends the name of a session file not yet whole. */
+const WRITING = ".writing";
 const LF = 0x0a;
 
 ////////////////////////////////
@@ -101,19 +104,28 @@ export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact
 			}
 			await mkdir(options.out, { recursive: true });
 			const target = builtFile(options.out, sessionId);
-			const file = await open(target, "wx", 0o600);
+			if ((await lstat(target).catch(() => undefined)) !== undefined) throw new Error(`${target} is there`);
+			// Written beside its name first: a crash partway leaves no session to list.
+			const temp = `${target}${WRITING}`;
+			const file = await open(temp, "wx", 0o600);
 			try {
 				await writeLines(file, lines);
 				await file.close();
+				await rename(temp, target);
 			} catch (error) {
 				await file.close().catch(() => {});
-				await rm(target, { force: true });
+				await rm(temp, { force: true });
 				throw error;
 			}
 		},
 		builtPath: (sessionId) => builtFile(options.out, sessionId),
 		readBuilt: (sessionId) => sessionLines(builtFile(options.out, sessionId)),
-		discard: (sessionId) => rm(builtFile(options.out, sessionId)),
+		discard: async (sessionId) => {
+			const file = builtFile(options.out, sessionId);
+			// A session the CLI ran may have a folder beside its file.
+			await rm(file.slice(0, -path.extname(file).length), { recursive: true, force: true });
+			await rm(file);
+		},
 		ids: randomIds,
 		clock: systemClock,
 		cliVersion: async () => options.cliVersion,

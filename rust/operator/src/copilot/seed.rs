@@ -12,7 +12,7 @@ pub struct CopilotSeedOptions<'a> {
 }
 
 /// Versions the import is proven on.
-pub const COPILOT_SEED_VERSIONS: &[&str] = &["1.0.117"];
+pub const COPILOT_SEED_VERSIONS: &[&str] = &["1.0.117", "1.0.124"];
 
 const TOOL_NAME_MAX: usize = 128;
 

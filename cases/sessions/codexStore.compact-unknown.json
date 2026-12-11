@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "compact-unknown",
+	"input": {
+		"call": {
+			"do": "compact",
+			"id": "t9",
+			"keepBytes": 0
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"refused": "thread not loaded: t9"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t9\"}"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "not_found",
+			"detail": "Codex has no session t9."
+		}
+	}
+}

@@ -1,6 +1,6 @@
 import { utimesSync } from "node:fs";
 import { countedIds } from "@nyaaai/contract/id";
-import { parseJson } from "@nyaaai/contract/json";
+import { canonicalJson, parseJson } from "@nyaaai/contract/json";
 import { z } from "@nyaaai/contract/shape";
 import {
 	CliName,
@@ -16,8 +16,18 @@ import {
 } from "@nyaaai/contract/shapes/sessions";
 import { steppedClock } from "@nyaaai/contract/time";
 import { Refusal } from "@nyaaai/operator/cliSessions";
-import { openCodeClone, openCodeCompacted, openCodeCut } from "@nyaaai/operator/opencode/compact";
-import { claudeRowLoad, copilotRowLoad, loadOf, NO_LOAD, openCodeLoad } from "@nyaaai/operator/sessionLoad";
+import { copilotCompacted, copilotCut } from "@nyaaai/operator/copilot/compact";
+import { openCodeClone, openCodeCompacted, openCodeCut, openCodeSummary } from "@nyaaai/operator/opencode/compact";
+import { RpcFailure, rpcLine, rpcLines, rpcNotice, rpcPeer, rpcRefusal, rpcRequest } from "@nyaaai/operator/rpc";
+import {
+	claudeRowLoad,
+	copilotRowLoad,
+	isLoaded,
+	keepBytesOf,
+	loadOf,
+	NO_LOAD,
+	openCodeLoad,
+} from "@nyaaai/operator/sessionLoad";
 import {
 	CLIS,
 	listSessions,
@@ -29,6 +39,7 @@ import {
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { dumped, plant, TreeEntry } from "@nyaaai/testkit/tree";
 import { sessionCases } from "../caseSources/sessions";
+import { codexStore } from "./codexKit";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -149,6 +160,116 @@ export const sessions = caseGroup("sessions", {
 					clone: openCodeClone(text, cut, ports.ids),
 					compacted: openCodeCompacted(text, cut, summary, ports),
 				};
+			},
+		),
+		/** What OpenCode's own compaction left in a clone's export, past the messages it began with. */
+		openCodeSummary: kind(
+			z.object({ text: z.string(), standing: z.int().min(0) }),
+			z.object({ summary: z.string().exactOptional(), failed: z.literal(true).exactOptional() }),
+			({ text, standing }) => {
+				const made = openCodeSummary(text, standing);
+				if (made === undefined) return {};
+				return made === "failed" ? { failed: true as const } : made;
+			},
+		),
+		/** A Copilot session's events cut for a compaction, and the events with a summary in. Ids append counts. */
+		copilotCompact: kind(
+			z.object({ lines: z.array(z.string()), keepBytes: z.int().min(0), summary: z.string() }),
+			z.object({
+				from: z.int().exactOptional(),
+				keep: z.int().exactOptional(),
+				compacted: z.array(z.string()).exactOptional(),
+			}),
+			({ lines, keepBytes, summary }) => {
+				const cut = copilotCut(lines, keepBytes);
+				if (cut === undefined) return {};
+				const ports = { ids: countedIds("n"), clock: steppedClock(1_794_535_200_000) };
+				return { ...cut, compacted: copilotCompacted(lines, cut, summary, ports) };
+			},
+		),
+		/** Whether a load compacts, and the bytes its window keeps. */
+		compactShare: kind(
+			z.object({ tokens: z.int().min(0), window: z.int().min(0) }),
+			z.object({ loaded: z.boolean(), keepBytes: z.int() }),
+			({ tokens, window }) => ({ loaded: isLoaded({ tokens, window }), keepBytes: keepBytesOf(window) }),
+		),
+		/** A peer's output in chunks, as the lines it holds and what each means. A result and params are canonical JSON. */
+		rpcRead: kind(
+			z.object({ chunks: z.array(z.string()) }),
+			z.object({
+				read: z.array(
+					z.object({
+						kind: z.enum(["answer", "refused", "notice", "request", "other"]),
+						id: z.union([z.string(), z.number()]).exactOptional(),
+						method: z.string().exactOptional(),
+						message: z.string().exactOptional(),
+						code: z.number().exactOptional(),
+						held: z.string().exactOptional(),
+					}),
+				),
+				rest: z.string(),
+			}),
+			({ chunks }) => {
+				let rest = "";
+				const read = chunks.flatMap((chunk) => {
+					const split = rpcLines(rest, chunk);
+					rest = split.rest;
+					return split.lines.map((text) => {
+						const { kind: what, ...line } = rpcLine(text);
+						const { result, params, ...named } = line as { result?: unknown; params?: unknown };
+						const held =
+							what === "answer" ? result : what === "notice" || what === "request" ? params : undefined;
+						return { kind: what, ...named, ...(held === undefined ? {} : { held: canonicalJson(held) }) };
+					});
+				});
+				return { read, rest };
+			},
+		),
+		/** The lines a host writes. `params` is JSON. */
+		rpcWrite: kind(
+			z.object({ id: z.int(), peer: z.union([z.string(), z.number()]), method: z.string(), params: z.string() }),
+			z.object({ request: z.string(), notice: z.string(), refusal: z.string() }),
+			({ id, peer, method, params }) => ({
+				request: rpcRequest(id, method, parseJson(params)),
+				notice: rpcNotice(method, parseJson(params)),
+				refusal: rpcRefusal(peer),
+			}),
+		),
+		codexStore,
+		/** A peer run by `/bin/sh -c`, and how each step in order ended: a canonical JSON answer, or the failure's kind and message. */
+		rpcPeer: kind(
+			z.object({
+				script: z.string(),
+				steps: z.array(
+					z.object({
+						do: z.enum(["call", "notify", "notice"]),
+						method: z.string(),
+						timeoutMs: z.int().min(1).exactOptional(),
+					}),
+				),
+			}),
+			z.object({ ends: z.array(z.string()) }),
+			async ({ script, steps }) => {
+				const peer = rpcPeer({ program: "/bin/sh", args: ["-c", script], cwd: "/", env: {}, lifeline: true });
+				const ends: string[] = [];
+				for (const step of steps) {
+					if (step.do === "notify") {
+						peer.notify(step.method, null);
+						ends.push("sent");
+						continue;
+					}
+					const asked =
+						step.do === "call"
+							? peer.call(step.method, null, step.timeoutMs)
+							: peer.notice(step.method, step.timeoutMs);
+					ends.push(
+						await asked.then(canonicalJson, (error: unknown) =>
+							error instanceof RpcFailure ? `${error.kind}: ${error.message}` : "threw",
+						),
+					);
+				}
+				await peer.close();
+				return { ends };
 			},
 		),
 		loadOf: kind(

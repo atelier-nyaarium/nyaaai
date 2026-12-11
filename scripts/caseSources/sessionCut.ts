@@ -477,6 +477,7 @@ function planCases(): CaseSource[] {
 		planCase("boundary-automatic", rows(reshaped(lines, '"level":"info"', '"level":"info","isMeta":true')), [
 			{ mode: "trim" },
 		]),
+		planCase("boundary-with-no-slug", rows(reshaped(lines, ',"slug":"a-slug"', "")), [{ mode: "trim" }]),
 		planCase(
 			"boundary-read-versions",
 			rows(reshaped(lines, '"durationMs":9', '"durationMs":9,"preCompactArtifactReadVersions":{}')),
@@ -919,7 +920,14 @@ function pickCases(): CaseSource[] {
 		{ at: at(31), text: "tie", bodyOf: "whole" },
 		{ at: at(100), bodyOf: "whole" },
 	);
-	return [{ kind: "sessionCut.pickTurn", name: "turns", input: { source: rows(session.lines), picks } }];
+	const source = rows(session.lines);
+	const empty = new SyntheticSession();
+	empty.header();
+	return [
+		{ kind: "sessionCut.pickTurn", name: "turns", input: { source, picks } },
+		{ kind: "sessionCut.pickBySize", name: "turns", input: { source, keeps: [0, 400, 700, 1000, 1500, 100_000] } },
+		{ kind: "sessionCut.pickBySize", name: "no-turn", input: { source: rows(empty.lines), keeps: [0, 100_000] } },
+	];
 }
 
 export const sessionCutCases: CaseSource[] = [

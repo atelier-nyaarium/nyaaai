@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcPeer",
+	"name": "a-request-of-the-peers-is-refused",
+	"input": {
+		"script": "read a; printf '%s\\n' '{\"id\":\"q1\",\"method\":\"approve\",\"params\":{}}'; read refusal; printf '%s\\n' \"{\\\"id\\\":1,\\\"result\\\":$refusal}\"; read b",
+		"steps": [
+			{
+				"do": "call",
+				"method": "one"
+			}
+		]
+	},
+	"expected": {
+		"ends": [
+			"{\"error\":{\"code\":-32601,\"message\":\"The host serves no requests.\"},\"id\":\"q1\",\"jsonrpc\":\"2.0\"}"
+		]
+	}
+}

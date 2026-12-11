@@ -16,12 +16,13 @@ use crate::claude::sessions::{ClaudeSessions, claude_messages, compact_claude};
 use crate::cli_run::Env;
 pub use crate::cli_sessions::SessionAt;
 use crate::cli_sessions::{
-    CliSessions, Failure, MoveTarget, OpenTarget, SessionContext, WriteTarget, installed_cli,
-    needed_cli, refusal,
+    CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, SessionContext,
+    WriteTarget, installed_cli, needed_cli, refusal,
 };
+use crate::codex::sessions::CodexSessions;
 use crate::copilot::sessions::CopilotSessions;
 use crate::opencode::sessions::OpenCodeSessions;
-use crate::session_load::load_of;
+use crate::session_load::{is_loaded, keep_bytes_of, load_of};
 
 #[derive(Clone, Default)]
 pub struct SessionOptions {
@@ -75,6 +76,7 @@ pub fn cli_sessions(cli: CliName) -> &'static dyn CliSessions {
         CliName::Claude => &ClaudeSessions,
         CliName::Opencode => &OpenCodeSessions,
         CliName::Copilot => &CopilotSessions,
+        CliName::Codex => &CodexSessions,
     }
 }
 
@@ -150,6 +152,36 @@ fn claude_only(cli: CliName) -> Result<(), Failure> {
         SessionRefusal::NotSupported,
         format!("{name} has no such call."),
     ))
+}
+
+/// The installed CLI, on a version the act is proven on.
+fn proven(
+    sessions: &dyn CliSessions,
+    act: &str,
+    context: &SessionContext,
+) -> Result<InstalledCli, Failure> {
+    let found = needed_cli(sessions, context)?;
+    let on = if act == "move" {
+        sessions.moved_versions()
+    } else {
+        sessions.compacted_versions()
+    };
+    let proven = found
+        .version
+        .as_deref()
+        .is_some_and(|version| on.contains(&version));
+    if !proven {
+        let versions = on.join(", ");
+        let held = found.version.as_deref().unwrap_or("of an unknown version");
+        return Err(refusal(
+            SessionRefusal::UnprovenVersion,
+            format!(
+                "A {act} is not proven on {} {held}; {versions} is.",
+                sessions.name()
+            ),
+        ));
+    }
+    Ok(found)
 }
 
 fn resolved(folder: &str) -> Option<String> {
@@ -295,23 +327,7 @@ pub async fn move_session(
 ) -> SessionAnswer<SessionWritten> {
     let sessions = cli_sessions(cli);
     answered(options, move |context| {
-        let found = needed_cli(sessions, context)?;
-        let moved = sessions.moved_versions();
-        let proven = found
-            .version
-            .as_deref()
-            .is_some_and(|version| moved.contains(&version));
-        if !proven {
-            let versions = moved.join(", ");
-            let found = found.version.as_deref().unwrap_or("of an unknown version");
-            return Err(refusal(
-                SessionRefusal::UnprovenVersion,
-                format!(
-                    "A move is not proven on {} {found}; {versions} is.",
-                    sessions.name()
-                ),
-            ));
-        }
+        let found = proven(sessions, "move", context)?;
         let Some(to) = resolved(&folder).filter(|folder| fs::read_dir(folder).is_ok()) else {
             return Err(refusal(
                 SessionRefusal::NotFound,
@@ -374,6 +390,58 @@ pub async fn session_load(
         })
     })
     .await
+}
+
+/// A closed session compacted: a summary stands for what is above the newest turns that fit a tenth of its window.
+/// The caller stops it between turns first. OpenCode's and Copilot's keep their id. Claude Code's and Codex's are
+/// a new session, and the old one stays. Only for a version the compaction is proven on.
+pub async fn compact_session(
+    cli: CliName,
+    id: String,
+    options: SessionOptions,
+) -> SessionAnswer<SessionWritten> {
+    let windows = options.windows.clone();
+    answered(options, move |context| {
+        let sessions = cli_sessions(cli);
+        let found = proven(sessions, "compaction", context)?;
+        let held = sessions.load(&id, context)?;
+        let load = load_of(&held, &windows);
+        let target = CompactSessionTarget {
+            id: &id,
+            program: &found.program,
+            keep_bytes: u64::try_from(keep_bytes_of(load.window)).unwrap_or(0),
+        };
+        let now = sessions.compact(&target, context)?;
+        let folder = sessions
+            .find(&now, context)?
+            .and_then(|held| held.folder)
+            .unwrap_or_else(|| context.home.clone());
+        let opened = OpenTarget {
+            id: &now,
+            folder: &folder,
+            model: None,
+        };
+        Ok(SessionWritten {
+            cli,
+            open: sessions.open(&opened, &found.program),
+            folder,
+            id: now,
+        })
+    })
+    .await
+}
+
+/// `compactSession` for a session at four fifths of its window. Undefined below that: nothing was done.
+pub async fn compact_if_loaded(
+    cli: CliName,
+    id: String,
+    options: SessionOptions,
+) -> SessionAnswer<Option<SessionWritten>> {
+    let load = session_load(cli, id.clone(), options.clone()).await?;
+    if !is_loaded(load.tokens, load.window) {
+        return Ok(None);
+    }
+    compact_session(cli, id, options).await.map(Some)
 }
 
 /// Claude Code only. The caller stops the session between turns first; its file stays.

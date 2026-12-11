@@ -13,7 +13,7 @@ use std::thread;
 use nyaaai_contract::id::{Ids, RandomIds};
 use nyaaai_contract::order::compare_text;
 use nyaaai_contract::shapes::handoff::Handoff;
-use nyaaai_contract::shapes::session_cut::{CutMode, CutRequest};
+use nyaaai_contract::shapes::session_cut::{CutMode, CutRefusal, CutRefused, CutRequest};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionMessage, SessionRead, SessionRefusal, SessionWritten,
     StoreLoad,
@@ -25,16 +25,17 @@ use super::compact_run::{CompactRunOptions, compact_blocking};
 use super::handoff::{ClaudeHandoffOptions, handoff_of_claude, person_text};
 use super::seed::{CLAUDE_SEED_VERSIONS, ClaudeSeedOptions, claude_seed, claude_session_place};
 use super::session_cut::{
-    CutError, CutPorts, Lines, cut_session, index_session, refoldered, request_for,
+    CUT_CLI_VERSIONS, CutError, CutPorts, Lines, cut_session, index_session, pick_by_size,
+    refoldered, request_for,
 };
 use super::session_file::{FileCutPorts, lines_of, session_lines_by, write_lines};
 use super::session_row::{is_file_name, parse_row, text_of_key};
 use super::session_summary::{BuiltPorts, ClonePorts, CompactFuture, summarize_above};
 use crate::cli_run::{private_folder, unless_cancelled, write_private};
 use crate::cli_sessions::{
-    CliSessions, Failure, MoveTarget, OpenTarget, SessionAt, SessionContext, WriteTarget,
-    cannot_compact, file_time, held_lines, named_file, names_in, needed_cli, read_as, refusal,
-    resumed, seen_lines, unknown_session,
+    CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, SessionAt, SessionContext,
+    WriteTarget, cannot_compact, file_time, held_lines, named_file, names_in, needed_cli, read_as,
+    refusal, resumed, seen_lines, unknown_session,
 };
 use crate::handoff_reader::row_of;
 use crate::session_load::{NO_LOAD, claude_row_load};
@@ -356,6 +357,37 @@ impl CliSessions for ClaudeSessions {
         }
         fs::remove_file(&from)?;
         Ok(())
+    }
+
+    fn compacted_versions(&self) -> &'static [&'static str] {
+        CUT_CLI_VERSIONS
+    }
+
+    /// Its own `/compact` writes the summary. The cut is a new session, and the old file stays.
+    fn compact(
+        &self,
+        session: &CompactSessionTarget<'_>,
+        context: &SessionContext,
+    ) -> Result<String, Failure> {
+        let file = file_of(session.id, context)?;
+        let index = index_session(held_lines(&file, context)?)?;
+        let Some(message_id) = pick_by_size(&index, session.keep_bytes) else {
+            return Err(cannot_compact(CutRefused {
+                reason: CutRefusal::NothingAbove,
+                detail: format!(
+                    "Session {} holds nothing to compact above what it keeps.",
+                    session.id
+                ),
+            }));
+        };
+        // The summary is the session's own model's, not the CLI's default.
+        let model = self.load(session.id, context)?.model;
+        let target = CompactTarget {
+            id: session.id.to_owned(),
+            message_id,
+            model,
+        };
+        Ok(compact_claude(&target, context)?.id)
     }
 
     fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure> {

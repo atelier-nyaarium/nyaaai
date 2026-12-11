@@ -1,0 +1,56 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "codex-no-summary",
+	"input": {
+		"cli": "codex",
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"path": "/sessions/old.jsonl"
+			},
+			"entries": [
+				{
+					"kind": "message",
+					"text": "Hello"
+				},
+				{
+					"kind": "answer",
+					"text": "Hello."
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Codex",
+					"sessionId": "t1",
+					"version": "0.164.0",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The original transcript: /sessions/old.jsonl",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Hello"
+					},
+					{
+						"kind": "answer",
+						"text": "Hello."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		},
+		"settled": true
+	}
+}

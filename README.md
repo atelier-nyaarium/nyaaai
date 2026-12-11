@@ -61,7 +61,7 @@ While a run works, `steer` adds a message and `interrupt` stops it. Between runs
 
 ## Sessions of agent CLIs
 
-`@nyaaai/operator/sessions` works on the sessions of Claude Code, OpenCode and GitHub Copilot CLI.
+`@nyaaai/operator/sessions` works on the sessions of Claude Code, OpenCode, GitHub Copilot CLI and Codex.
 
 List them, newest first:
 

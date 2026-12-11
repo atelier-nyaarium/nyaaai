@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcWrite",
+	"name": "a-request-a-notice-and-a-refusal",
+	"input": {
+		"id": 3,
+		"peer": "q1",
+		"method": "thread/read",
+		"params": "{\"threadId\":\"t1\",\"b\":[1,null]}"
+	},
+	"expected": {
+		"request": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"thread/read\",\"params\":{\"threadId\":\"t1\",\"b\":[1,null]}}\n",
+		"notice": "{\"jsonrpc\":\"2.0\",\"method\":\"thread/read\",\"params\":{\"threadId\":\"t1\",\"b\":[1,null]}}\n",
+		"refusal": "{\"jsonrpc\":\"2.0\",\"id\":\"q1\",\"error\":{\"code\":-32601,\"message\":\"The host serves no requests.\"}}\n"
+	}
+}

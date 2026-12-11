@@ -183,6 +183,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SessionCutPickTurnInput,
             shapes::SessionCutPickTurnResult,
         >(input, super::session_cut::pick_turn),
+        "sessionCut.pickBySize" => run::<
+            shapes::SessionCutPickBySizeInput,
+            shapes::SessionCutPickBySizeResult,
+        >(input, super::session_cut::pick_by_size),
         "sessionFile.linesOf" => run::<
             shapes::SessionFileLinesOfInput,
             shapes::SessionFileLinesOfResult,
@@ -199,6 +203,16 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             run::<shapes::HandoffOfCopilotInput, shapes::HandoffOfCopilotResult>(
                 input,
                 super::handoff::of_copilot,
+            )
+        }
+        "handoff.ofCodex" => run::<shapes::HandoffOfCodexInput, shapes::HandoffOfCodexResult>(
+            input,
+            super::handoff::of_codex,
+        ),
+        "handoff.codexSeed" => {
+            run::<shapes::HandoffCodexSeedInput, shapes::HandoffCodexSeedResult>(
+                input,
+                super::handoff::codex_seed,
             )
         }
         "handoff.text" => {
@@ -289,6 +303,36 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SessionsOpenCodeCompactInput,
             shapes::SessionsOpenCodeCompactResult,
         >(input, super::sessions::open_code_compact),
+        "sessions.openCodeSummary" => run::<
+            shapes::SessionsOpenCodeSummaryInput,
+            shapes::SessionsOpenCodeSummaryResult,
+        >(input, super::sessions::open_code_summary),
+        "sessions.copilotCompact" => run::<
+            shapes::SessionsCopilotCompactInput,
+            shapes::SessionsCopilotCompactResult,
+        >(input, super::sessions::copilot_compact),
+        "sessions.compactShare" => run::<
+            shapes::SessionsCompactShareInput,
+            shapes::SessionsCompactShareResult,
+        >(input, super::sessions::compact_share),
+        "sessions.rpcRead" => run::<shapes::SessionsRpcReadInput, shapes::SessionsRpcReadResult>(
+            input,
+            super::sessions::rpc_read,
+        ),
+        "sessions.rpcWrite" => {
+            run::<shapes::SessionsRpcWriteInput, shapes::SessionsRpcWriteResult>(
+                input,
+                super::sessions::rpc_write,
+            )
+        }
+        "sessions.codexStore" => run::<
+            shapes::SessionsCodexStoreInput,
+            shapes::SessionsCodexStoreResult,
+        >(input, super::sessions::codex_store),
+        "sessions.rpcPeer" => run::<shapes::SessionsRpcPeerInput, shapes::SessionsRpcPeerResult>(
+            input,
+            super::sessions::rpc_peer,
+        ),
         "sessions.loadOf" => run::<shapes::SessionsLoadOfInput, shapes::SessionsLoadOfResult>(
             input,
             super::sessions::load_of,

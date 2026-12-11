@@ -17,7 +17,7 @@ const written = { ok: true, cli: "claude", id: "s1", folder: "/work", open };
 const refused = { ok: false, reason: "cannot_compact", detail: "" };
 
 export const sessionsShapeCases: CaseSource[] = [
-	sessions("CliName", ["claude", "opencode", "copilot", "codex"]),
+	sessions("CliName", ["claude", "opencode", "copilot", "codex", "other"]),
 	sessions("InstalledCli", [found, { ...found, version: "1.2.3" }, { ...found, version: null }]),
 	sessions("SessionInfo", [info, { ...info, folder: "/work", title: "t", extra: 1 }, { ...info, updatedAt: 1.5 }]),
 	sessions("Command", [open, { program: "a", args: [] }]),

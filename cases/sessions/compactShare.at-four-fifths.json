@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.compactShare",
+	"name": "at-four-fifths",
+	"input": {
+		"tokens": 80000,
+		"window": 100000
+	},
+	"expected": {
+		"loaded": true,
+		"keepBytes": 40000
+	}
+}

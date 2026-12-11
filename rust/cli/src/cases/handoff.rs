@@ -4,7 +4,7 @@ use std::io;
 
 use nyaaai_contract::handoff::handoff_text;
 use nyaaai_contract::id::CountedIds;
-use nyaaai_contract::json::{Object, Value, parse_json, stringify_json};
+use nyaaai_contract::json::{Object, Value, canonical_json, parse_json, stringify_json};
 use nyaaai_contract::prompts;
 use nyaaai_contract::shapes::handoff::{Handoff, HandoffMade, HandoffRefused};
 use nyaaai_contract::time::SteppedClock;
@@ -12,6 +12,9 @@ use nyaaai_operator::claude::handoff::{ClaudeHandoffOptions, handoff_of_claude};
 use nyaaai_operator::claude::seed::{
     ClaudeSeedOptions, claude_seed as make_claude_seed, claude_session_place,
 };
+use nyaaai_operator::codex::handoff::handoff_of_codex;
+use nyaaai_operator::codex::rollout::codex_rollout;
+use nyaaai_operator::codex::seed::codex_seed as make_codex_seed;
 use nyaaai_operator::copilot::handoff::handoff_of_copilot;
 use nyaaai_operator::copilot::seed::{CopilotSeedOptions, copilot_seed as make_copilot_seed};
 use nyaaai_operator::handoff_reader::HandoffOptions;
@@ -146,6 +149,36 @@ fn moved(
                 .map(Ok::<String, io::Error>);
             handoff_of_copilot(lines, &options)
         }
+        HandoffThereAndBackInputCli::Codex => {
+            let seed = make_codex_seed(handoff);
+            let rows: Vec<String> = seed
+                .items
+                .into_iter()
+                .map(|payload| {
+                    let mut id = Object::new();
+                    id.insert("turn_id", Value::from("auto-compact-0"));
+                    let mut source = Object::new();
+                    source.insert("id", Value::Object(id));
+                    let mut metadata = Object::new();
+                    metadata.insert("retained_source", Value::Object(source));
+                    let mut row = Object::new();
+                    row.insert("type", Value::from("response_item"));
+                    row.insert("metadata", Value::Object(metadata));
+                    row.insert("payload", payload);
+                    stringify_json(&Value::Object(row))
+                })
+                .collect();
+            let rollout = codex_rollout(&rows);
+            let mut thread = Object::new();
+            thread.insert("id", Value::from("t1"));
+            thread.insert("cliVersion", Value::from("0.164.0"));
+            Ok(handoff_of_codex(
+                Some(&Value::Object(thread)),
+                &[],
+                rollout,
+                &options,
+            ))
+        }
     }
 }
 
@@ -193,6 +226,35 @@ pub fn of_copilot(input: HandoffOfCopilotInput) -> Outcome<HandoffOfCopilotResul
         Err(refused) => HandoffOfCopilotResultResult::HandoffRefused(refused),
     };
     Ok(HandoffOfCopilotResult { result })
+}
+
+pub fn of_codex(input: HandoffOfCodexInput) -> Outcome<HandoffOfCodexResult> {
+    let options = HandoffOptions {
+        path: PATH,
+        max_bytes: input
+            .max_bytes
+            .map(|bytes| usize::try_from(bytes).unwrap_or(usize::MAX)),
+    };
+    let thread = parse_json(&input.thread);
+    let held = parse_json(&input.turns);
+    let turns = match held {
+        Some(Value::Array(items)) => items,
+        _ => Vec::new(),
+    };
+    let rollout = codex_rollout(&input.rollout);
+    let result = match handoff_of_codex(thread.as_ref(), &turns, rollout, &options) {
+        Ok(made) => HandoffOfCodexResultResult::HandoffMade(made),
+        Err(refused) => HandoffOfCodexResultResult::HandoffRefused(refused),
+    };
+    Ok(HandoffOfCodexResult { result })
+}
+
+pub fn codex_seed(input: HandoffCodexSeedInput) -> Outcome<HandoffCodexSeedResult> {
+    let seed = make_codex_seed(&input.handoff);
+    Ok(HandoffCodexSeedResult {
+        name: seed.name,
+        items: canonical_json(&Value::Array(seed.items)),
+    })
 }
 
 pub fn claude_seed(input: HandoffClaudeSeedInput) -> Outcome<HandoffClaudeSeedResult> {

@@ -21,6 +21,12 @@ const TOKEN_BYTES = 4;
 
 export const NO_LOAD: StoreLoad = { bytes: 0 };
 
+/** Of its window, the load a session compacts at. */
+export const LOADED_SHARE = 0.8;
+
+/** Of its window, what the newest turns keep at a compaction. */
+export const KEEP_SHARE = 0.1;
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -123,3 +129,10 @@ export function loadOf(held: StoreLoad, windows: readonly ModelWindow[] = []): L
 		...(model === undefined ? {} : { model }),
 	};
 }
+
+/** Whether a load is at the share of its window a session compacts at. */
+export const isLoaded = ({ tokens, window }: Pick<Load, "tokens" | "window">): boolean =>
+	tokens >= window * LOADED_SHARE;
+
+/** The bytes of the newest turns a compaction keeps, for a window. */
+export const keepBytesOf = (window: number): number => Math.floor(window * KEEP_SHARE) * TOKEN_BYTES;

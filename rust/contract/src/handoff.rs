@@ -358,3 +358,28 @@ pub fn whole_input(input: Option<&Value>) -> String {
         Some(held) => stringify_json(held),
     }
 }
+
+/// A past call as text, for a CLI whose session takes no call records.
+pub fn seed_call_text(call: &SeedCall) -> String {
+    let named = if call.input.is_empty() {
+        call.name.clone()
+    } else {
+        format!(
+            "{} {}",
+            call.name,
+            stringify_json(&Value::Object(call.input.clone()))
+        )
+    };
+    if call.open {
+        return prompts::handoff_open_call(&named);
+    }
+    if call.result.is_empty() {
+        prompts::handoff_call(&named)
+    } else {
+        format!(
+            "{}\n{}",
+            prompts::handoff_call(&named),
+            fenced(&call.result)
+        )
+    }
+}

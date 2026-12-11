@@ -1,32 +1,57 @@
 //! OpenCode's sessions, through its CLI.
 
 use std::fs;
+use std::time::Duration;
 
+use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::id::RandomIds;
 use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::shapes::handoff::Handoff;
+use nyaaai_contract::shapes::session_cut::{CutRefusal, CutRefused};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionRead, SessionRefusal, StoreLoad,
 };
 use nyaaai_contract::text::encode_path_segment;
-use nyaaai_contract::time::SystemClock;
+use nyaaai_contract::time::{Clock, SystemClock};
 
+use super::compact::{
+    OpenCodeCompactPorts, OpenCodeCut, OpenCodeSummary, open_code_clone, open_code_compacted,
+    open_code_cut, open_code_summary,
+};
 use super::handoff::handoff_of_open_code;
 use super::seed::{OPENCODE_SEED_VERSIONS, OpenCodeModel, OpenCodeSeedOptions, open_code_seed};
 use crate::cli_run::unless_cancelled;
 use crate::cli_sessions::{
-    CliSessions, Failure, MoveTarget, OpenTarget, Run, SessionAt, SessionContext, WriteTarget,
-    kept_text, named_file, not_installed, printed_by, program_of, read_as, refusal,
-    unknown_session,
+    CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, Run, SessionAt,
+    SessionContext, WriteTarget, cannot_compact, kept_text, named_file, not_installed, printed_by,
+    program_of, read_as, refusal, unknown_session,
 };
-use crate::handoff_reader::{HandoffOptions, text_at};
+use crate::handoff_reader::{HandoffOptions, rows_of, text_at};
 use crate::session_load::open_code_load;
+
+/// A session's export, and the folder it goes under.
+struct Held {
+    text: String,
+    folder: Option<String>,
+}
 
 /// A whole session was moved on these by hand.
 const OPENCODE_MOVE_VERSIONS: &[&str] = &["2.4.3"];
 
+/// A session was compacted on these by hand.
+const OPENCODE_COMPACT_VERSIONS: &[&str] = &["2.4.3"];
+
 /// Its own default is 50.
 const ALL: &str = "limit=100000&order=desc&parentID=null&archived=false";
+
+/// Between looks at a clone for its compaction.
+const COMPACT_POLL_MS: u64 = 1000;
+
+/// A clone's compaction, when the context names no time.
+const COMPACT_WAIT_MS: u64 = 180_000;
+
+/// The longest a wait for a cancel checks in.
+const CANCEL_STEP_MS: u64 = 50;
 
 fn model_of(text: &str) -> Result<OpenCodeModel, Failure> {
     match text.split_once('/') {
@@ -86,6 +111,212 @@ fn exported(id: &str, context: &SessionContext) -> Result<String, Failure> {
             Err(refusal(SessionRefusal::NotFound, refused.detail))
         }
         printed => printed,
+    }
+}
+
+/// An export that names its session.
+fn whole(id: &str, context: &SessionContext) -> Result<String, Failure> {
+    let text = exported(id, context)?;
+    let parsed = parse_json(&text);
+    if text_at(parsed.as_ref().and_then(|parsed| parsed.get("info")), "id") != Some(id) {
+        return Err(refusal(
+            SessionRefusal::Damaged,
+            format!("OpenCode's export of session {id} does not read."),
+        ));
+    }
+    Ok(text)
+}
+
+/// Refuses a session that started others: a delete and an import leave them behind.
+fn alone(id: &str, program: &str, act: &str, context: &SessionContext) -> Result<(), Failure> {
+    let request = format!("/api/session?limit=1&parentID={}", encode_path_segment(id));
+    let started = asked(program, &request, context)?;
+    if !rows_of(started.as_ref()).is_empty() {
+        return Err(refusal(
+            SessionRefusal::NotSupported,
+            format!("An OpenCode session that started others does not {act} with them."),
+        ));
+    }
+    Ok(())
+}
+
+/// Deletes a session and imports `made` under its id. Past the delete it runs whole, stopped or not.
+/// Answers whether `made` landed. One that did not goes back as `was`; one that cannot leaves `was` in a file the refusal names.
+fn replaced(
+    id: &str,
+    program: &str,
+    made: &Held,
+    was: &Held,
+    context: &SessionContext,
+) -> Result<bool, Failure> {
+    let whole = SessionContext {
+        cancel: None,
+        ..context.clone()
+    };
+    let into = |held: &Held| -> Result<Option<SessionInfo>, Failure> {
+        let under: Vec<String> = held.folder.as_ref().map_or_else(Vec::new, |folder| {
+            vec!["--directory".to_owned(), folder.clone()]
+        });
+        let args = |file: &str| {
+            let mut args = vec!["session".to_owned(), "import".to_owned()];
+            args.extend(under.iter().cloned());
+            args.push(file.to_owned());
+            args
+        };
+        let run = Run {
+            program,
+            args: &args,
+            cwd: Some(held.folder.as_deref().unwrap_or(context.home.as_str())),
+            text: Some(&held.text),
+        };
+        // An import that changed nothing also exits 0.
+        match printed_by(&OpenCodeSessions, &whole, &run) {
+            Ok(_) => OpenCodeSessions.find(id, &whole),
+            Err(_) => Ok(None),
+        }
+    };
+    unless_cancelled(context.cancel.as_ref())?;
+    let delete = Run {
+        program,
+        args: &|_| ["session", "delete", id].map(str::to_owned).to_vec(),
+        cwd: None,
+        text: None,
+    };
+    printed_by(&OpenCodeSessions, &whole, &delete)?;
+    let landed = into(made)?;
+    if let Some(landed) = &landed {
+        if made.folder.is_none() || landed.folder == made.folder {
+            return Ok(true);
+        }
+        let folder = landed
+            .folder
+            .clone()
+            .unwrap_or_else(|| "another folder".to_owned());
+        return Err(refusal(
+            SessionRefusal::Failed,
+            format!("OpenCode kept session {id} in {folder}."),
+        ));
+    }
+    if into(was)?.is_some() {
+        return Ok(false);
+    }
+    let kept = kept_text(&format!("{id}.json"), &was.text, context)?;
+    Err(refusal(
+        SessionRefusal::Failed,
+        format!("OpenCode did not take session {id} back. Its export is kept in {kept}."),
+    ))
+}
+
+/// The clone a summary is asked of, deleted however the wait ends.
+struct CloneGuard<'a> {
+    program: &'a str,
+    id: String,
+    context: SessionContext,
+}
+
+impl Drop for CloneGuard<'_> {
+    fn drop(&mut self) {
+        let delete = Run {
+            program: self.program,
+            args: &|_| {
+                ["session", "delete", self.id.as_str()]
+                    .map(str::to_owned)
+                    .to_vec()
+            },
+            cwd: None,
+            text: None,
+        };
+        let _ = printed_by(&OpenCodeSessions, &self.context, &delete);
+    }
+}
+
+/// Waits `ms`, or less when the token is cancelled.
+fn paused(cancel: Option<&CancelToken>, ms: u64) -> Result<(), Failure> {
+    let mut left = ms;
+    loop {
+        unless_cancelled(cancel)?;
+        if left == 0 {
+            return Ok(());
+        }
+        let step = left.min(CANCEL_STEP_MS);
+        std::thread::sleep(Duration::from_millis(step));
+        left -= step;
+    }
+}
+
+/// OpenCode's own summary of what stands above a cut. It compacts a clone, which is then deleted.
+fn summarized(
+    program: &str,
+    text: &str,
+    cut: &OpenCodeCut,
+    folder: Option<&str>,
+    context: &SessionContext,
+) -> Result<String, Failure> {
+    let clone = open_code_clone(text, cut, &RandomIds);
+    let parsed = parse_json(&clone);
+    let id = text_at(parsed.as_ref().and_then(|parsed| parsed.get("info")), "id")
+        .unwrap_or("")
+        .to_owned();
+    let under: Vec<String> = folder.map_or_else(Vec::new, |folder| {
+        vec!["--directory".to_owned(), folder.to_owned()]
+    });
+    let args = |file: &str| {
+        let mut args = vec!["session".to_owned(), "import".to_owned()];
+        args.extend(under.iter().cloned());
+        args.push(file.to_owned());
+        args
+    };
+    let run = Run {
+        program,
+        args: &args,
+        cwd: Some(folder.unwrap_or(context.home.as_str())),
+        text: Some(&clone),
+    };
+    printed_by(&OpenCodeSessions, context, &run)?;
+    let whole = SessionContext {
+        cancel: None,
+        ..context.clone()
+    };
+    let _guard = CloneGuard {
+        program,
+        id: id.clone(),
+        context: whole,
+    };
+    let request = format!("/api/session/{}/compact", encode_path_segment(&id));
+    let post = Run {
+        program,
+        args: &|_| {
+            ["api", "post", request.as_str(), "-d", "{}"]
+                .map(str::to_owned)
+                .to_vec()
+        },
+        cwd: None,
+        text: None,
+    };
+    printed_by(&OpenCodeSessions, context, &post)?;
+    // The request answers at once; the compaction lands later.
+    let waited = context.timeout_ms.unwrap_or(COMPACT_WAIT_MS);
+    let until = SystemClock
+        .now_ms()
+        .saturating_add(i64::try_from(waited).unwrap_or(i64::MAX));
+    loop {
+        match open_code_summary(&exported(&id, context)?, cut.above.len()) {
+            OpenCodeSummary::Summary(summary) => return Ok(summary),
+            OpenCodeSummary::Failed => {
+                return Err(cannot_compact(CutRefused {
+                    reason: CutRefusal::CompactFailed,
+                    detail: "OpenCode made no summary.".to_owned(),
+                }));
+            }
+            OpenCodeSummary::Pending => {}
+        }
+        if SystemClock.now_ms() >= until {
+            return Err(cannot_compact(CutRefused {
+                reason: CutRefusal::CompactFailed,
+                detail: "OpenCode made no summary.".to_owned(),
+            }));
+        }
+        paused(context.cancel.as_ref(), COMPACT_POLL_MS)?;
     }
 }
 
@@ -221,87 +452,71 @@ impl CliSessions for OpenCodeSessions {
         if held.folder.as_deref() == Some(folder) {
             return Ok(());
         }
-        let parent_request = format!("/api/session?limit=1&parentID={}", encode_path_segment(id));
-        let started = asked(program, &parent_request, context)?;
-        if started
-            .as_ref()
-            .and_then(Value::as_array)
-            .is_some_and(|rows| !rows.is_empty())
-        {
-            return Err(refusal(
-                SessionRefusal::NotSupported,
-                "An OpenCode session that started others does not move with them.",
-            ));
-        }
-        let text = exported(id, context)?;
-        let parsed = parse_json(&text);
-        if text_at(parsed.as_ref().and_then(|parsed| parsed.get("info")), "id") != Some(id) {
-            return Err(refusal(
-                SessionRefusal::Damaged,
-                format!("OpenCode's export of session {id} does not read."),
-            ));
-        }
-        // Past the delete it ends in a folder or in a kept file, stopped or not.
-        let whole = SessionContext {
-            cancel: None,
-            ..context.clone()
+        alone(id, program, "move", context)?;
+        let text = whole(id, context)?;
+        let made = Held {
+            text: text.clone(),
+            folder: Some(folder.to_owned()),
         };
-        let into = |to: Option<&str>| -> Result<(), Failure> {
-            let under: Vec<String> =
-                to.map_or_else(Vec::new, |to| vec!["--directory".to_owned(), to.to_owned()]);
-            let args = |file: &str| {
-                let mut args = vec!["session".to_owned(), "import".to_owned()];
-                args.extend(under.iter().cloned());
-                args.push(file.to_owned());
-                args
-            };
-            let run = Run {
-                program,
-                args: &args,
-                cwd: Some(to.unwrap_or(folder)),
-                text: Some(&text),
-            };
-            printed_by(self, &whole, &run)?;
-            Ok(())
+        let was = Held {
+            text,
+            folder: held.folder,
         };
-        unless_cancelled(context.cancel.as_ref())?;
-        let delete = Run {
-            program,
-            args: &|_| ["session", "delete", id].map(str::to_owned).to_vec(),
-            cwd: None,
-            text: None,
-        };
-        printed_by(self, &whole, &delete)?;
-        // An import that changed nothing also exits 0.
-        let landed = match into(Some(folder)) {
-            Ok(()) => self.find(id, &whole)?,
-            Err(_) => None,
-        };
-        if landed.as_ref().and_then(|landed| landed.folder.as_deref()) == Some(folder) {
-            return Ok(());
-        }
-        if let Some(landed) = landed {
-            let folder = landed.folder.unwrap_or_else(|| "another folder".to_owned());
-            return Err(refusal(
-                SessionRefusal::Failed,
-                format!("OpenCode kept session {id} in {folder}."),
-            ));
-        }
-        let back = match into(held.folder.as_deref()) {
-            Ok(()) => self.find(id, &whole)?,
-            Err(_) => None,
-        };
-        if back.is_some() {
+        if !replaced(id, program, &made, &was, context)? {
             return Err(refusal(
                 SessionRefusal::Failed,
                 format!("OpenCode did not take session {id} in {folder}."),
             ));
         }
-        let kept = kept_text(&format!("{id}.json"), &text, context)?;
-        Err(refusal(
-            SessionRefusal::Failed,
-            format!("OpenCode did not take session {id} back. Its export is kept in {kept}."),
-        ))
+        Ok(())
+    }
+
+    /// OpenCode's own summary of what stands above the cut, made on a clone, goes in as its compaction message.
+    fn compacted_versions(&self) -> &'static [&'static str] {
+        OPENCODE_COMPACT_VERSIONS
+    }
+
+    fn compact(
+        &self,
+        session: &CompactSessionTarget<'_>,
+        context: &SessionContext,
+    ) -> Result<String, Failure> {
+        let (id, program, keep_bytes) = (session.id, session.program, session.keep_bytes);
+        let Some(held) = self.find(id, context)? else {
+            return Err(unknown_session(self, id));
+        };
+        alone(id, program, "compact", context)?;
+        let text = whole(id, context)?;
+        let Some(cut) = open_code_cut(&text, keep_bytes) else {
+            return Err(cannot_compact(CutRefused {
+                reason: CutRefusal::NothingAbove,
+                detail: format!("Session {id} holds nothing to compact above what it keeps."),
+            }));
+        };
+        let summary = summarized(program, &text, &cut, held.folder.as_deref(), context)?;
+        let was = Held {
+            text: text.clone(),
+            folder: held.folder.clone(),
+        };
+        let made = Held {
+            text: open_code_compacted(
+                &text,
+                &cut,
+                &summary,
+                &OpenCodeCompactPorts {
+                    ids: &RandomIds,
+                    clock: &SystemClock,
+                },
+            ),
+            folder: held.folder,
+        };
+        if !replaced(id, program, &made, &was, context)? {
+            return Err(refusal(
+                SessionRefusal::Failed,
+                format!("OpenCode did not take session {id} compacted. It is as it was."),
+            ));
+        }
+        Ok(id.to_owned())
     }
 
     fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure> {

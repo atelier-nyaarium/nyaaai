@@ -1,0 +1,68 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "codex-calls-before-any-text",
+	"input": {
+		"cli": "codex",
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"entries": [
+				{
+					"kind": "call",
+					"name": "Read",
+					"input": "{\"file_path\":\"a.md\"}",
+					"result": ""
+				},
+				{
+					"kind": "call",
+					"name": "a tool/of:another",
+					"input": "",
+					"result": "No such tool.",
+					"failed": true
+				},
+				{
+					"kind": "call",
+					"name": "Bash",
+					"input": "{\"command\":\"cut"
+				},
+				{
+					"kind": "answer",
+					"text": "It is read."
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Codex",
+					"sessionId": "t1",
+					"version": "0.164.0",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The original transcript: /sessions/old.jsonl",
+				"entries": [
+					{
+						"kind": "answer",
+						"text": "I have the record of the earlier conversation.\n\nCalled Read {\"file_path\":\"a.md\"}\n\nCalled a tool/of:another\n```\nNo such tool.\n```\n\nCalled Bash {\"input\":\"{\\\"command\\\":\\\"cut\"}\nThe call did not complete.\n\nIt is read."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		},
+		"settled": true
+	}
+}

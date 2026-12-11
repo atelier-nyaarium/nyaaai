@@ -1,0 +1,61 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "load-counted",
+	"input": {
+		"call": {
+			"do": "load",
+			"id": "t1"
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/turns/list",
+				"result": "{\"data\":[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Write the printer.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"It is written.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201},{\"id\":\"u2\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Go on.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Done.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201}],\"nextCursor\":null}"
+			},
+			{
+				"method": "thread/resume",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"},\"model\":\"model-a\"}"
+			}
+		],
+		"notices": [
+			{
+				"method": "thread/tokenUsage/updated",
+				"params": "{\"threadId\":\"t0\",\"turnId\":\"u2\",\"tokenUsage\":{\"last\":{\"inputTokens\":9,\"outputTokens\":70},\"modelContextWindow\":258400}}"
+			},
+			{
+				"method": "thread/tokenUsage/updated",
+				"params": "{\"threadId\":\"t1\",\"turnId\":\"u2\",\"tokenUsage\":{\"last\":{\"inputTokens\":17148,\"outputTokens\":70},\"modelContextWindow\":258400}}"
+			}
+		],
+		"rollouts": [
+			{
+				"file": "/codex/sessions/rollout-t1.jsonl",
+				"lines": [
+					"{\"type\":\"response_item\",\"metadata\":{\"retained_source\":{\"id\":{\"message_id\":\"m\",\"turn_id\":\"auto-compact-0\",\"role\":\"user\"}}},\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Seeded café.\"}]}}",
+					"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+					"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u2\"}}"
+				]
+			}
+		]
+	},
+	"expected": {
+		"load": {
+			"tokens": 17148,
+			"model": "model-a",
+			"window": 258400,
+			"bytes": 461
+		},
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/turns/list {\"cursor\":null,\"itemsView\":\"full\",\"limit\":200,\"sortDirection\":\"asc\",\"threadId\":\"t1\"}",
+			"thread/resume {\"excludeTurns\":true,\"threadId\":\"t1\"}",
+			"notice thread/tokenUsage/updated",
+			"notice thread/tokenUsage/updated"
+		]
+	}
+}

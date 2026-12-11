@@ -1,0 +1,38 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCodex",
+	"name": "empty-texts-and-odd-parts",
+	"input": {
+		"thread": "{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}",
+		"turns": "[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"  \"},{\"type\":\"image\",\"url\":\"x\"}]},{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"First.\"},{\"type\":\"localImage\",\"path\":\"a.png\"},{\"type\":\"text\",\"text\":\"Second.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\" \\n\",\"phase\":\"final_answer\"},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Read.\",\"phase\":\"final_answer\"},\"no row\",{\"id\":\"no type\"}],\"status\":\"completed\",\"startedAt\":1794535201}]",
+		"rollout": []
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Codex",
+					"sessionId": "t1",
+					"version": "0.164.0",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "First.\nSecond.",
+						"time": "2026-11-13T02:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "Read."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

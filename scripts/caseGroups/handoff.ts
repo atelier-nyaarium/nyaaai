@@ -12,6 +12,7 @@ import { handoffOfOpenCode } from "@nyaaai/operator/opencode/handoff";
 import { openCodeSeed } from "@nyaaai/operator/opencode/seed";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { handoffCases } from "../caseSources/handoff";
+import { codexSeedKind, codexThereAndBack, ofCodex } from "./codexKit";
 import { BODIES, BodyOf } from "./sessionCut";
 
 ////////////////////////////////
@@ -25,7 +26,7 @@ export const HandoffOfClaudeInput = z.object({
 });
 export type HandoffOfClaudeInput = z.infer<typeof HandoffOfClaudeInput>;
 
-export const HandoffCli = z.enum(["claude", "openCode", "copilot"]);
+export const HandoffCli = z.enum(["claude", "openCode", "copilot", "codex"]);
 export type HandoffCli = z.infer<typeof HandoffCli>;
 
 ////////////////////////////////
@@ -72,6 +73,7 @@ async function moved(cli: HandoffCli, handoff: Handoff): Promise<HandoffMade | H
 	const made = { ids: countedIds("id-"), clock: steppedClock(1_794_535_200_000), folder: "/work" };
 	const options = { path: PATH };
 	if (cli === "openCode") return handoffOfOpenCode(openCodeSeed(handoff, made), options);
+	if (cli === "codex") return codexThereAndBack(handoff);
 	if (cli === "claude") return handoffOfClaude(each(claudeSeed(handoff, made).text.split("\n")), options);
 	return handoffOfCopilot(each(copilotImport(copilotSeed(handoff, made))), options);
 }
@@ -94,6 +96,8 @@ export const handoff = caseGroup("handoff", {
 		ofCopilot: kind(z.object({ lines: z.array(z.string()) }), readResult(), async ({ lines }) => ({
 			result: await handoffOfCopilot(each(lines), { path: PATH }),
 		})),
+		ofCodex,
+		codexSeed: codexSeedKind,
 		text: kind(z.object({ handoff: Handoff }), z.object({ text: z.string() }), (input) => ({
 			text: handoffText(input.handoff),
 		})),

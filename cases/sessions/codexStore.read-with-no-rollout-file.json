@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "read-with-no-rollout-file",
+	"input": {
+		"call": {
+			"do": "read",
+			"id": "t1"
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":null}}"
+			},
+			{
+				"method": "thread/turns/list",
+				"result": "{\"data\":[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Write the printer.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"It is written.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201},{\"id\":\"u2\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Go on.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Done.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201}],\"nextCursor\":null}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"read": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Codex",
+					"sessionId": "t1",
+					"version": "0.164.0",
+					"path": "codex resume t1"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Write the printer.",
+						"time": "2026-11-13T02:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "It is written."
+					},
+					{
+						"kind": "message",
+						"text": "Go on.",
+						"time": "2026-11-13T02:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "Done."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			},
+			"folder": "/work"
+		},
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/turns/list {\"cursor\":null,\"itemsView\":\"full\",\"limit\":200,\"sortDirection\":\"asc\",\"threadId\":\"t1\"}"
+		]
+	}
+}

@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "move",
+	"input": {
+		"call": {
+			"do": "move",
+			"id": "t1",
+			"folder": "/work/app"
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/resume",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work/app\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"},\"cwd\":\"/work/app\"}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/resume {\"cwd\":\"/work/app\",\"excludeTurns\":true,\"runtimeWorkspaceRoots\":[\"/work/app\"],\"threadId\":\"t1\"}"
+		]
+	}
+}

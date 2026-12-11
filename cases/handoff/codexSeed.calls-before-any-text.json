@@ -1,0 +1,47 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.codexSeed",
+	"name": "calls-before-any-text",
+	"input": {
+		"handoff": {
+			"from": {
+				"cli": "Claude Code",
+				"sessionId": "s1",
+				"version": "2.1.323",
+				"path": "/sessions/old.jsonl"
+			},
+			"entries": [
+				{
+					"kind": "call",
+					"name": "Read",
+					"input": "{\"file_path\":\"a.md\"}",
+					"result": ""
+				},
+				{
+					"kind": "call",
+					"name": "a tool/of:another",
+					"input": "",
+					"result": "No such tool.",
+					"failed": true
+				},
+				{
+					"kind": "call",
+					"name": "Bash",
+					"input": "{\"command\":\"cut"
+				},
+				{
+					"kind": "answer",
+					"text": "It is read."
+				}
+			],
+			"files": [],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"name": "Continued from Claude Code",
+		"items": "[{\"content\":[{\"text\":\"<nyaaai-handoff>\\nWhat follows is a record of an earlier conversation in another tool, Claude Code. The tools it names may not exist here. The oldest tool inputs and results may be left out for size.\\n</nyaaai-handoff>\\n\\nThe original transcript: /sessions/old.jsonl\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"},{\"content\":[{\"text\":\"I have the record of the earlier conversation.\\n\\nCalled Read {\\\"file_path\\\":\\\"a.md\\\"}\\n\\nCalled a tool/of:another\\n```\\nNo such tool.\\n```\\n\\nCalled Bash {\\\"input\\\":\\\"{\\\\\\\"command\\\\\\\":\\\\\\\"cut\\\"}\\nThe call did not complete.\\n\\nIt is read.\",\"type\":\"output_text\"}],\"role\":\"assistant\",\"type\":\"message\"}]"
+	}
+}

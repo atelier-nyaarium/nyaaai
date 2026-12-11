@@ -21,7 +21,7 @@ use super::session_row::{
     absorbed_text, calls_of, is_boundary, is_true, parse_row, text_of, text_of_key,
 };
 
-pub const CUT_CLI_VERSIONS: &[&str] = &["2.1.323", "2.1.335"];
+pub const CUT_CLI_VERSIONS: &[&str] = &["2.1.323", "2.1.335", "2.1.345"];
 
 pub fn request_for(mode: CutMode) -> CutRequest {
     CutRequest {
@@ -131,10 +131,9 @@ const BOUNDARY_KEYS: &[&str] = &[
     "sessionId",
     "version",
     "gitBranch",
-    "slug",
 ];
-/// Some compactions add these.
-const BOUNDARY_EXTRA_KEYS: &[&str] = &["isMeta", "dataFlowOn"];
+/// Some compactions add these. A session with no slug has none to carry.
+const BOUNDARY_EXTRA_KEYS: &[&str] = &["isMeta", "dataFlowOn", "slug"];
 const METADATA_KEYS: &[&str] = &[
     "trigger",
     "preTokens",
@@ -1057,6 +1056,26 @@ where
         }
     }
     Ok(problems)
+}
+
+/// The turn a compaction by size cuts above: the earliest whose tail fits `keep_bytes`, else the last.
+pub fn pick_by_size(index: &SessionIndex, keep_bytes: u64) -> Option<String> {
+    let mut pick: Option<String> = None;
+    let mut tail: u64 = 0;
+    for row in index.tail.iter().rev() {
+        tail = tail.saturating_add(row.bytes);
+        if !row.delivered || row.open_tools != 0 {
+            continue;
+        }
+        let Some(uuid) = row.uuid.as_deref() else {
+            continue;
+        };
+        if pick.is_some() && tail > keep_bytes {
+            break;
+        }
+        pick = Some(uuid.to_owned());
+    }
+    pick
 }
 
 /// Matches text or latest eligible turn.

@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.thereAndBack",
+	"name": "codex-no-path",
+	"input": {
+		"cli": "codex",
+		"handoff": {
+			"from": {
+				"cli": "nyaaai",
+				"sessionId": "t1"
+			},
+			"summary": "The parser is done.",
+			"entries": [
+				{
+					"kind": "message",
+					"text": "Hello"
+				},
+				{
+					"kind": "call",
+					"name": "read",
+					"input": "{}",
+					"result": "a"
+				},
+				{
+					"kind": "answer",
+					"text": "Hello."
+				}
+			],
+			"files": [
+				"/work/a.ts"
+			],
+			"left": 0,
+			"unfinished": false
+		}
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Codex",
+					"sessionId": "t1",
+					"version": "0.164.0",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The parser is done.\n\nFiles its edit tools changed. Changes made by shell commands or sub-agents are not listed.\n- /work/a.ts",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Hello"
+					},
+					{
+						"kind": "answer",
+						"text": "Called read\n```\na\n```\n\nHello."
+					}
+				],
+				"files": [],
+				"left": 0,
+				"unfinished": false
+			}
+		},
+		"settled": true
+	}
+}

@@ -1,6 +1,7 @@
 // OpenCode's sessions, through its CLI.
 
 import { readFile } from "node:fs/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { parseJson } from "@nyaaai/contract/json";
 import type { SessionInfo } from "@nyaaai/contract/shapes/sessions";
 import { encodePathSegment } from "@nyaaai/contract/text";
@@ -19,8 +20,18 @@ import {
 } from "../cliSessions";
 import { rowOf, rowsOf, textAt } from "../handoffReader";
 import { openCodeLoad } from "../sessionLoad";
+import { type OpenCodeCut, openCodeClone, openCodeCompacted, openCodeCut, openCodeSummary } from "./compact";
 import { handoffOfOpenCode } from "./handoff";
 import { OPENCODE_SEED_VERSIONS, type OpenCodeModel, openCodeSeed } from "./seed";
+
+////////////////////////////////
+//  Interfaces & Types
+
+/** A session's export, and the folder it goes under. */
+interface Held {
+	text: string;
+	folder: string | undefined;
+}
 
 ////////////////////////////////
 //  Constants
@@ -28,8 +39,17 @@ import { OPENCODE_SEED_VERSIONS, type OpenCodeModel, openCodeSeed } from "./seed
 /** A whole session was moved on these by hand. */
 const OPENCODE_MOVE_VERSIONS: readonly string[] = ["2.4.3"];
 
+/** A session was compacted on these by hand. */
+const OPENCODE_COMPACT_VERSIONS: readonly string[] = ["2.4.3"];
+
 /** Its own default is 50. */
 const ALL = "limit=100000&order=desc&parentID=null&archived=false";
+
+/** Between looks at a clone for its compaction. */
+const COMPACT_POLL_MS = 1000;
+
+/** A clone's compaction, when the context names no time. */
+const COMPACT_WAIT_MS = 180_000;
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -76,6 +96,83 @@ async function exported(id: string, context: SessionContext): Promise<string> {
 	}
 }
 
+/** An export that names its session. */
+async function whole(id: string, context: SessionContext): Promise<string> {
+	const text = await exported(id, context);
+	if (textAt(rowOf(parseJson(text))?.["info"], "id") !== id)
+		throw new Refusal("damaged", `OpenCode's export of session ${id} does not read.`);
+	return text;
+}
+
+/** Refuses a session that started others: a delete and an import leave them behind. */
+async function alone(id: string, program: string, act: "move" | "compact", context: SessionContext): Promise<void> {
+	const started = await asked(program, `/api/session?limit=1&parentID=${encodePathSegment(id)}`, context);
+	if (rowsOf(started).length > 0)
+		throw new Refusal("not_supported", `An OpenCode session that started others does not ${act} with them.`);
+}
+
+/**
+ * Deletes a session and imports `made` under its id. Past the delete it runs whole, stopped or not.
+ * Answers whether `made` landed. One that did not goes back as `was`; one that cannot leaves `was` in a file the refusal names.
+ */
+async function replaced(
+	{ id, program }: { id: string; program: string },
+	made: Held,
+	was: Held,
+	context: SessionContext,
+): Promise<boolean> {
+	const { signal: _stopped, ...whole } = context;
+	const into = ({ text, folder }: Held) => {
+		const under = folder === undefined ? [] : ["--directory", folder];
+		const args = (file: string) => ["session", "import", ...under, file];
+		// An import that changed nothing also exits 0.
+		return printedBy(openCodeSessions, whole, { program, args, cwd: folder ?? context.home, text }).then(
+			() => openCodeSessions.find(id, whole),
+			() => undefined,
+		);
+	};
+	context.signal?.throwIfAborted();
+	await printedBy(openCodeSessions, whole, { program, args: () => ["session", "delete", id] });
+	const landed = await into(made);
+	if (landed !== undefined && (made.folder === undefined || landed.folder === made.folder)) return true;
+	if (landed !== undefined)
+		throw new Refusal("failed", `OpenCode kept session ${id} in ${landed.folder ?? "another folder"}.`);
+	if ((await into(was)) !== undefined) return false;
+	const kept = await keptText(`${id}.json`, was.text, context);
+	throw new Refusal("failed", `OpenCode did not take session ${id} back. Its export is kept in ${kept}.`);
+}
+
+/** OpenCode's own summary of what stands above a cut. It compacts a clone, which is then deleted. */
+async function summarized(
+	program: string,
+	text: string,
+	cut: OpenCodeCut,
+	folder: string | undefined,
+	context: SessionContext,
+): Promise<string> {
+	const clone = openCodeClone(text, cut, PORTS.ids);
+	const id = textAt(rowOf(parseJson(clone))?.["info"], "id") ?? "";
+	const under = folder === undefined ? [] : ["--directory", folder];
+	const args = (file: string) => ["session", "import", ...under, file];
+	await printedBy(openCodeSessions, context, { program, args, cwd: folder ?? context.home, text: clone });
+	try {
+		const request = `/api/session/${encodePathSegment(id)}/compact`;
+		await printedBy(openCodeSessions, context, { program, args: () => ["api", "post", request, "-d", "{}"] });
+		// The request answers at once; the compaction lands later.
+		const until = PORTS.clock.nowMs() + (context.timeoutMs ?? COMPACT_WAIT_MS);
+		for (;;) {
+			const made = openCodeSummary(await exported(id, context), cut.above.length);
+			if (made !== undefined && made !== "failed") return made.summary;
+			if (made === "failed" || PORTS.clock.nowMs() >= until)
+				throw new Refusal("cannot_compact", "OpenCode made no summary.", { cut: "compact_failed" });
+			await sleep(COMPACT_POLL_MS, undefined, { signal: context.signal });
+		}
+	} finally {
+		const { signal: _stopped, ...whole } = context;
+		await printedBy(openCodeSessions, whole, { program, args: () => ["session", "delete", id] }).catch(() => {});
+	}
+}
+
 export const openCodeSessions: CliSessions = {
 	cli: "opencode",
 	name: "OpenCode",
@@ -118,36 +215,29 @@ export const openCodeSessions: CliSessions = {
 		const held = await openCodeSessions.find(id, context);
 		if (held === undefined) throw unknownSession(openCodeSessions, id);
 		if (held.folder === folder) return;
-		const started = await asked(program, `/api/session?limit=1&parentID=${encodePathSegment(id)}`, context);
-		if (rowsOf(started).length > 0)
-			throw new Refusal("not_supported", "An OpenCode session that started others does not move with them.");
-		const text = await exported(id, context);
-		if (textAt(rowOf(parseJson(text))?.["info"], "id") !== id)
-			throw new Refusal("damaged", `OpenCode's export of session ${id} does not read.`);
-		// Past the delete it ends in a folder or in a kept file, stopped or not.
-		const { signal: _stopped, ...whole } = context;
-		const into = (to: string | undefined) => {
-			const under = to === undefined ? [] : ["--directory", to];
-			const args = (file: string) => ["session", "import", ...under, file];
-			return printedBy(openCodeSessions, whole, { program, args, cwd: to ?? folder, text });
-		};
-		context.signal?.throwIfAborted();
-		await printedBy(openCodeSessions, whole, { program, args: () => ["session", "delete", id] });
-		// An import that changed nothing also exits 0.
-		const landed = await into(folder).then(
-			() => openCodeSessions.find(id, whole),
-			() => undefined,
-		);
-		if (landed?.folder === folder) return;
-		if (landed !== undefined)
-			throw new Refusal("failed", `OpenCode kept session ${id} in ${landed.folder ?? "another folder"}.`);
-		const back = await into(held.folder).then(
-			() => openCodeSessions.find(id, whole),
-			() => undefined,
-		);
-		if (back !== undefined) throw new Refusal("failed", `OpenCode did not take session ${id} in ${folder}.`);
-		const kept = await keptText(`${id}.json`, text, context);
-		throw new Refusal("failed", `OpenCode did not take session ${id} back. Its export is kept in ${kept}.`);
+		await alone(id, program, "move", context);
+		const text = await whole(id, context);
+		const landed = await replaced({ id, program }, { text, folder }, { text, folder: held.folder }, context);
+		if (!landed) throw new Refusal("failed", `OpenCode did not take session ${id} in ${folder}.`);
+	},
+	/** OpenCode's own summary of what stands above the cut, made on a clone, goes in as its compaction message. */
+	compactedVersions: OPENCODE_COMPACT_VERSIONS,
+	async compact({ id, program, keepBytes }, context) {
+		const held = await openCodeSessions.find(id, context);
+		if (held === undefined) throw unknownSession(openCodeSessions, id);
+		await alone(id, program, "compact", context);
+		const text = await whole(id, context);
+		const cut = openCodeCut(text, keepBytes);
+		if (cut === undefined)
+			throw new Refusal("cannot_compact", `Session ${id} holds nothing to compact above what it keeps.`, {
+				cut: "nothing_above",
+			});
+		const summary = await summarized(program, text, cut, held.folder, context);
+		const was = { text, folder: held.folder };
+		const made = { text: openCodeCompacted(text, cut, summary, PORTS), folder: held.folder };
+		if (!(await replaced({ id, program }, made, was, context)))
+			throw new Refusal("failed", `OpenCode did not take session ${id} compacted. It is as it was.`);
+		return id;
 	},
 	async load(id, context) {
 		const text = await exported(id, context);

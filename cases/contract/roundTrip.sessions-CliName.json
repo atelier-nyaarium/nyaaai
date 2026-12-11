@@ -10,7 +10,8 @@
 			"\"claude\"",
 			"\"opencode\"",
 			"\"copilot\"",
-			"\"codex\""
+			"\"codex\"",
+			"\"other\""
 		]
 	},
 	"expected": {
@@ -26,6 +27,10 @@
 			{
 				"ok": true,
 				"text": "\"copilot\""
+			},
+			{
+				"ok": true,
+				"text": "\"codex\""
 			},
 			{
 				"ok": false,

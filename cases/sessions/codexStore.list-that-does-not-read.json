@@ -1,0 +1,29 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "list-that-does-not-read",
+	"input": {
+		"call": {
+			"do": "list"
+		},
+		"answers": [
+			{
+				"method": "thread/list",
+				"result": "{\"threads\":[]}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/list {\"archived\":false,\"cursor\":null,\"limit\":200,\"useStateDbOnly\":true}"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "damaged",
+			"detail": "Codex's list does not read."
+		}
+	}
+}

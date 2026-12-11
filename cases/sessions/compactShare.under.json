@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.compactShare",
+	"name": "under",
+	"input": {
+		"tokens": 79999,
+		"window": 100000
+	},
+	"expected": {
+		"loaded": false,
+		"keepBytes": 40000
+	}
+}

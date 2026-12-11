@@ -83,6 +83,21 @@ export function openCodeClone(text: string, cut: OpenCodeCut, ids: Ids): string 
 	});
 }
 
+/**
+ * What OpenCode's own compaction left in a clone's export, past the `standing` messages the clone began with.
+ * The summary once completed; `failed` when it ended any other way; undefined while it runs.
+ */
+export function openCodeSummary(text: string, standing: number): { summary: string } | "failed" | undefined {
+	const since = rowsOf(rowOf(parseJson(text))?.["messages"]).slice(standing);
+	const at = since.findIndex((message) => message["type"] === "compaction");
+	const made = since[at];
+	if (made === undefined) return undefined;
+	const summary = textAt(made, "summary");
+	if (made["status"] === "completed" && summary !== undefined && summary !== "") return { summary };
+	const ended = made["status"] === "completed" || since.slice(at + 1).some((message) => message["type"] === "idle");
+	return ended ? "failed" : undefined;
+}
+
 /** The export with `summary` in as OpenCode's own compaction message, after everything, keeping from the cut. */
 export function openCodeCompacted(
 	text: string,

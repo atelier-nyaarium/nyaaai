@@ -18,9 +18,10 @@ import type {
 import { type CompactTarget, claudeMessages, claudeSessions, compactClaude } from "./claude/sessions";
 import type { Env } from "./cliRun";
 import { type CliSessions, installedCli, neededCli, Refusal, type SessionContext } from "./cliSessions";
+import { codexSessions } from "./codex/sessions";
 import { copilotSessions } from "./copilot/sessions";
 import { openCodeSessions } from "./opencode/sessions";
-import { loadOf } from "./sessionLoad";
+import { isLoaded, keepBytesOf, loadOf } from "./sessionLoad";
 
 export type { CompactTarget } from "./claude/sessions";
 
@@ -60,6 +61,7 @@ export const CLIS: Readonly<Record<CliName, CliSessions>> = {
 	claude: claudeSessions,
 	opencode: openCodeSessions,
 	copilot: copilotSessions,
+	codex: codexSessions,
 };
 
 ////////////////////////////////
@@ -93,6 +95,23 @@ async function answered<T>(
 
 function claudeOnly(cli: CliName): void {
 	if (cli !== "claude") throw new Refusal("not_supported", `${CLIS[cli].name} has no such call.`);
+}
+
+/** The installed CLI, on a version the act is proven on. */
+async function proven(
+	sessions: CliSessions,
+	act: "move" | "compaction",
+	context: SessionContext,
+): Promise<InstalledCli> {
+	const found = await neededCli(sessions, context);
+	const { version } = found;
+	const on = act === "move" ? sessions.movedVersions : sessions.compactedVersions;
+	if (version === undefined || !on.includes(version)) {
+		const versions = on.join(", ");
+		const held = version ?? "of an unknown version";
+		throw new Refusal("unproven_version", `A ${act} is not proven on ${sessions.name} ${held}; ${versions} is.`);
+	}
+	return found;
 }
 
 async function existing(folder: string): Promise<string> {
@@ -170,12 +189,7 @@ export function moveSession(
 ): Promise<SessionWritten | SessionRefused> {
 	return answered(options, async (context): Promise<SessionWritten> => {
 		const sessions = CLIS[cli];
-		const { program, version } = await neededCli(sessions, context);
-		if (version === undefined || !sessions.movedVersions.includes(version)) {
-			const versions = sessions.movedVersions.join(", ");
-			const found = version ?? "of an unknown version";
-			throw new Refusal("unproven_version", `A move is not proven on ${sessions.name} ${found}; ${versions} is.`);
-		}
+		const { program } = await proven(sessions, "move", context);
 		const to = await existing(folder);
 		await sessions.move({ id, folder: to, program }, context);
 		return { ok: true, cli, id, folder: to, open: sessions.open({ id, folder: to }, program) };
@@ -224,6 +238,37 @@ export function sessionLoad(
 		const held = await CLIS[cli].load(id, context);
 		return { ok: true, cli, id, ...loadOf(held, options.windows) };
 	});
+}
+
+/**
+ * A closed session compacted: a summary stands for what is above the newest turns that fit a tenth of its window.
+ * The caller stops it between turns first. OpenCode's and Copilot's keep their id. Claude Code's and Codex's are
+ * a new session, and the old one stays. Only for a version the compaction is proven on.
+ */
+export function compactSession(
+	cli: CliName,
+	id: string,
+	options: SessionOptions = {},
+): Promise<SessionWritten | SessionRefused> {
+	return answered(options, async (context): Promise<SessionWritten> => {
+		const sessions = CLIS[cli];
+		const { program } = await proven(sessions, "compaction", context);
+		const { window } = loadOf(await sessions.load(id, context), options.windows);
+		const now = await sessions.compact({ id, program, keepBytes: keepBytesOf(window) }, context);
+		const folder = (await sessions.find(now, context))?.folder ?? context.home;
+		return { ok: true, cli, id: now, folder, open: sessions.open({ id: now, folder }, program) };
+	});
+}
+
+/** `compactSession` for a session at four fifths of its window. Undefined below that: nothing was done. */
+export async function compactIfLoaded(
+	cli: CliName,
+	id: string,
+	options: SessionOptions = {},
+): Promise<SessionWritten | SessionRefused | undefined> {
+	const load = await sessionLoad(cli, id, options);
+	if (!load.ok) return load;
+	return isLoaded(load) ? compactSession(cli, id, options) : undefined;
 }
 
 /** Claude Code only. The caller stops the session between turns first; its file stays. */

@@ -58,6 +58,13 @@ export interface CliSessions {
 	move: (session: { id: string; folder: string; program: string }, context: SessionContext) => Promise<void>;
 	/** What its own record says of a session's load. */
 	load: (id: string, context: SessionContext) => Promise<StoreLoad>;
+	/** The versions a compaction is proven on. */
+	compactedVersions: readonly string[];
+	/**
+	 * Compacts a closed session: a summary stands for what is above the newest turns that fit `keepBytes`.
+	 * Answers the id it then has.
+	 */
+	compact: (session: { id: string; program: string; keepBytes: number }, context: SessionContext) => Promise<string>;
 }
 
 type Run = Pick<CliRunOptions, "program" | "args"> & Partial<Pick<CliRunOptions, "cwd" | "text">>;

@@ -396,3 +396,15 @@ pub fn pick_turn(input: SessionCutPickTurnInput) -> Outcome<SessionCutPickTurnRe
         .collect();
     Ok(SessionCutPickTurnResult { picked })
 }
+
+/// The message a compaction by size cuts above, for each size kept.
+pub fn pick_by_size(input: SessionCutPickBySizeInput) -> Outcome<SessionCutPickBySizeResult> {
+    let rows = rows_of(&input.source)?;
+    let index = index_session(each(&rows)).map_err(failed)?;
+    let picked = input
+        .keeps
+        .into_iter()
+        .map(|keep| operator::pick_by_size(&index, keep))
+        .collect();
+    Ok(SessionCutPickBySizeResult { picked })
+}

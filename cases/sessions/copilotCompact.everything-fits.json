@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.copilotCompact",
+	"name": "everything-fits",
+	"input": {
+		"lines": [
+			"{\"type\":\"session.start\",\"data\":{},\"id\":\"e0\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":null}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"One.\"},\"id\":\"e1\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e0\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Ok.\"},\"id\":\"e2\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e1\"}",
+			"{\"type\":\"session.shutdown\",\"data\":{},\"id\":\"e3\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e2\"}",
+			"{\"type\":\"session.resume\",\"data\":{},\"id\":\"e4\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e3\"}",
+			"{\"type\":\"user.message\",\"data\":{\"content\":\"Two.\"},\"id\":\"e5\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e4\"}",
+			"{\"type\":\"assistant.message\",\"data\":{\"content\":\"Ok.\"},\"id\":\"e6\",\"timestamp\":\"2026-11-13T00:00:00.000Z\",\"parentId\":\"e5\"}"
+		],
+		"keepBytes": 100000,
+		"summary": "They said One."
+	},
+	"expected": {}
+}

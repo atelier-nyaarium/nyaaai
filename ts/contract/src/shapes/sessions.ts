@@ -7,7 +7,7 @@ import { CutRefusal } from "./sessionCut";
 ////////////////////////////////
 //  Shapes
 
-export const CliName = z.enum(["claude", "opencode", "copilot"]);
+export const CliName = z.enum(["claude", "opencode", "copilot", "codex"]);
 export type CliName = z.infer<typeof CliName>;
 
 export const InstalledCli = z.object({

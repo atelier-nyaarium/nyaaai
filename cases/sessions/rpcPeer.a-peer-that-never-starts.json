@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcPeer",
+	"name": "a-peer-that-never-starts",
+	"input": {
+		"script": "exit 3",
+		"steps": [
+			{
+				"do": "call",
+				"method": "one"
+			}
+		]
+	},
+	"expected": {
+		"ends": [
+			"closed: The peer exited."
+		]
+	}
+}

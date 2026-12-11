@@ -61,6 +61,13 @@ pub struct MoveTarget<'a> {
     pub program: &'a str,
 }
 
+pub struct CompactSessionTarget<'a> {
+    pub id: &'a str,
+    pub program: &'a str,
+    /// The bytes of the newest turns a compaction keeps.
+    pub keep_bytes: u64,
+}
+
 #[derive(Debug)]
 pub enum Failure {
     Refused(Box<SessionRefused>),
@@ -103,6 +110,15 @@ pub trait CliSessions: Sync {
     fn moved_versions(&self) -> &'static [&'static str];
     /// Moves a closed session to another folder, whole and under its id. The folder exists.
     fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure>;
+    /// Compacts a closed session: a summary stands for what is above the newest turns that fit `keep_bytes`.
+    /// Answers the id it then has.
+    fn compact(
+        &self,
+        session: &CompactSessionTarget<'_>,
+        context: &SessionContext,
+    ) -> Result<String, Failure>;
+    /// The versions a compaction is proven on.
+    fn compacted_versions(&self) -> &'static [&'static str];
     /// What its own record says of a session's load.
     fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure>;
 }

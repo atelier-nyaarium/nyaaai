@@ -1,0 +1,13 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcRead",
+	"name": "no-chunks",
+	"input": {
+		"chunks": []
+	},
+	"expected": {
+		"read": [],
+		"rest": ""
+	}
+}

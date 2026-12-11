@@ -69,6 +69,51 @@ const compact = (name: string, text: string, keepBytes: number): CaseSource => (
 	input: { text, keepBytes, summary: "They said One." },
 });
 
+const IDLE = { type: "idle", outcome: "succeeded" };
+
+const compaction = (status: string, summary?: string) => ({
+	id: "c1",
+	type: "compaction",
+	status,
+	...(summary === undefined ? {} : { summary }),
+});
+
+const summaryOf = (name: string, standing: number, ...messages: object[]): CaseSource => ({
+	kind: "sessions.openCodeSummary",
+	name,
+	input: { text: exported(...messages), standing },
+});
+
+type CopilotEvent = [type: string, data?: object] | string;
+
+/** Copilot events, each after the one before it. A string is a line as it stands. */
+const events = (...held: CopilotEvent[]): string[] =>
+	held.map((event, at) => {
+		if (typeof event === "string") return event;
+		const [type, data = {}] = event;
+		const parentId = at === 0 ? null : `e${at - 1}`;
+		return JSON.stringify({ type, data, id: `e${at}`, timestamp: "2026-11-13T00:00:00.000Z", parentId });
+	});
+
+const TOLD: CopilotEvent = ["user.message", { content: "One." }];
+const TOLD_AGAIN: CopilotEvent = ["user.message", { content: "Two." }];
+const REPLIED: CopilotEvent = ["assistant.message", { content: "Ok." }];
+const COUNTED: CopilotEvent = ["session.usage_record", { usage: { inputTokens: 9 } }];
+const SHUT: CopilotEvent = ["session.shutdown"];
+const RESUMED: CopilotEvent = ["session.resume"];
+
+const copilot = (name: string, keepBytes: number, ...held: CopilotEvent[]): CaseSource => ({
+	kind: "sessions.copilotCompact",
+	name,
+	input: { lines: events(...held), keepBytes, summary: "They said One." },
+});
+
+const share = (name: string, tokens: number, window: number): CaseSource => ({
+	kind: "sessions.compactShare",
+	name,
+	input: { tokens, window },
+});
+
 const MODELS = JSON.stringify([
 	{ providerID: "other", id: "up-1", limit: { context: 5, output: 1 } },
 	{ providerID: "made", id: "up-1", limit: { context: 1000, output: 50 } },
@@ -310,6 +355,158 @@ export const loadCases: CaseSource[] = [
 		0,
 	),
 	compact("not-an-export", "caf\u{e9}", 0),
+	summaryOf("completed", 2, asks("m1", "One."), answer("m2", "Ok."), compaction("completed", "They said One."), IDLE),
+	summaryOf("still-running", 2, asks("m1", "One."), answer("m2", "Ok.")),
+	summaryOf("started-and-not-ended", 2, asks("m1", "One."), answer("m2", "Ok."), compaction("running")),
+	summaryOf("ended-another-way", 2, asks("m1", "One."), answer("m2", "Ok."), compaction("failed"), IDLE),
+	summaryOf("completed-with-no-summary", 2, asks("m1", "One."), answer("m2", "Ok."), compaction("completed", "")),
+	summaryOf("one-it-began-with-does-not-count", 3, asks("m1", "One."), compaction("completed", "Old."), IDLE),
+	summaryOf(
+		"the-first-one-since",
+		1,
+		asks("m1", "One."),
+		compaction("completed", "New."),
+		compaction("completed", "Later."),
+	),
+	{ kind: "sessions.openCodeSummary", name: "not-an-export", input: { text: "[", standing: 0 } },
+	share("under", 79_999, 100_000),
+	share("at-four-fifths", 80_000, 100_000),
+	share("a-window-of-none", 0, 0),
+	share("an-odd-window", 12, 19),
+	copilot(
+		"keeps-the-last-turn-and-what-led-to-it",
+		0,
+		["session.start"],
+		TOLD,
+		["assistant.turn_start"],
+		COUNTED,
+		REPLIED,
+		SHUT,
+		RESUMED,
+		TOLD_AGAIN,
+		["assistant.turn_start"],
+		COUNTED,
+		REPLIED,
+		SHUT,
+	),
+	copilot("everything-fits", 100_000, ["session.start"], TOLD, REPLIED, SHUT, RESUMED, TOLD_AGAIN, REPLIED),
+	copilot("one-turn", 0, ["session.start"], TOLD, REPLIED, SHUT),
+	copilot("turns-of-one-sitting", 0, TOLD, REPLIED, TOLD_AGAIN, COUNTED, COUNTED, REPLIED),
+	copilot(
+		"keeps-the-turns-that-fit",
+		500,
+		["session.start"],
+		TOLD,
+		REPLIED,
+		TOLD_AGAIN,
+		REPLIED,
+		["user.message", { content: "Three." }],
+		REPLIED,
+	),
+	copilot(
+		"after-its-own-compaction",
+		0,
+		TOLD,
+		REPLIED,
+		["session.compaction_complete", { summaryContent: "Sealed." }],
+		TOLD,
+		REPLIED,
+		TOLD_AGAIN,
+		REPLIED,
+	),
+	copilot("after-it-cleared", 0, TOLD, REPLIED, ["session.context_cleared"], TOLD_AGAIN, REPLIED),
+	copilot("a-summary-with-no-answer-below-it", 0, ["session.start"], TOLD, SHUT, RESUMED, TOLD_AGAIN, REPLIED),
+	copilot("the-first-kept-line-does-not-read", 0, TOLD, REPLIED, SHUT, "{", TOLD_AGAIN, REPLIED),
+	copilot("a-kept-line-that-does-not-read", 0, TOLD, REPLIED, TOLD_AGAIN, "{", COUNTED, REPLIED),
+	copilot("no-message-of-the-person", 0, ["session.start"], REPLIED),
+	{ kind: "sessions.copilotCompact", name: "not-events", input: { lines: ["caf\u{e9}"], keepBytes: 0, summary: "" } },
+	{
+		kind: "sessions.rpcRead",
+		name: "each-kind-of-line",
+		input: {
+			chunks: [
+				'{"id":1,"result":{"b":1,"a":[2]}}\n{"id":2,"error":{"code":-32600,"message":"Bad."}}\n',
+				'{"method":"thread/started","params":{"id":"t1"}}\n{"id":"q1","method":"approve","params":[1]}\n',
+				'{"id":7,"method":"approve"}\n{"id":3}\n{"id":4,"error":{}}\n{"method":"idle"}\n',
+			],
+		},
+	},
+	{
+		kind: "sessions.rpcRead",
+		name: "lines-that-are-nothing",
+		input: { chunks: ['{"id":"1","result":1}\n[1]\nnot json\n\n{"result":1}\n{"id":1.5,"result":null}\n'] },
+	},
+	{
+		kind: "sessions.rpcRead",
+		name: "a-line-across-chunks-and-an-unfinished-one",
+		input: { chunks: ['{"id":1,"res', 'ult":"caf\u{e9}"}', '\n{"id":2,"result"'] },
+	},
+	{ kind: "sessions.rpcRead", name: "no-chunks", input: { chunks: [] } },
+	{
+		kind: "sessions.rpcWrite",
+		name: "a-request-a-notice-and-a-refusal",
+		input: { id: 3, peer: "q1", method: "thread/read", params: '{"threadId":"t1","b":[1,null]}' },
+	},
+	{
+		kind: "sessions.rpcPeer",
+		name: "answers-a-refusal-and-notices-in-any-order",
+		input: {
+			script: [
+				"read a",
+				`printf '%s\\n' '{"method":"late","params":{"n":1}}' '{"id":1,"result":{"b":1,"a":2}}'`,
+				"read b",
+				`printf '%s\\n' '{"id":2,"error":{"code":-32000,"message":"No."}}'`,
+				"read c",
+				`printf '%s\\n' '{"method":"soon","params":[2]}'`,
+				"read d",
+			].join("; "),
+			steps: [
+				{ do: "call", method: "one" },
+				{ do: "call", method: "two" },
+				{ do: "notify", method: "three" },
+				{ do: "notice", method: "soon" },
+				{ do: "notice", method: "late" },
+			],
+		},
+	},
+	{
+		kind: "sessions.rpcPeer",
+		name: "a-request-of-the-peers-is-refused",
+		input: {
+			script: [
+				"read a",
+				`printf '%s\\n' '{"id":"q1","method":"approve","params":{}}'`,
+				"read refusal",
+				`printf '%s\\n' "{\\"id\\":1,\\"result\\":$refusal}"`,
+				"read b",
+			].join("; "),
+			steps: [{ do: "call", method: "one" }],
+		},
+	},
+	{
+		kind: "sessions.rpcPeer",
+		name: "no-answer-in-time-then-the-peer-exits",
+		input: {
+			script: "read a; read b; exit 0",
+			steps: [
+				{ do: "call", method: "one", timeoutMs: 200 },
+				{ do: "notice", method: "never", timeoutMs: 200 },
+				{ do: "notify", method: "two" },
+				{ do: "call", method: "three" },
+				{ do: "call", method: "four" },
+			],
+		},
+	},
+	{
+		kind: "sessions.rpcPeer",
+		name: "a-peer-that-never-starts",
+		input: { script: "exit 3", steps: [{ do: "call", method: "one" }] },
+	},
+	{
+		kind: "sessions.rpcWrite",
+		name: "a-numbered-peer-and-no-params",
+		input: { id: 1, peer: 7, method: "initialized", params: "null" },
+	},
 	{ kind: "sessions.load", name: "claude-not-found", input: { tree: [], cli: "claude", id: "nope", windows: [] } },
 	{ kind: "sessions.load", name: "copilot-not-found", input: { tree: [], cli: "copilot", id: "nope", windows: [] } },
 ];

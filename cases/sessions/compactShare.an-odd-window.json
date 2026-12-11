@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.compactShare",
+	"name": "an-odd-window",
+	"input": {
+		"tokens": 12,
+		"window": 19
+	},
+	"expected": {
+		"loaded": false,
+		"keepBytes": 4
+	}
+}

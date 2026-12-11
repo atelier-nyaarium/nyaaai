@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcPeer",
+	"name": "no-answer-in-time-then-the-peer-exits",
+	"input": {
+		"script": "read a; read b; exit 0",
+		"steps": [
+			{
+				"do": "call",
+				"method": "one",
+				"timeoutMs": 200
+			},
+			{
+				"do": "notice",
+				"method": "never",
+				"timeoutMs": 200
+			},
+			{
+				"do": "notify",
+				"method": "two"
+			},
+			{
+				"do": "call",
+				"method": "three"
+			},
+			{
+				"do": "call",
+				"method": "four"
+			}
+		]
+	},
+	"expected": {
+		"ends": [
+			"timeout: Timed out: one",
+			"timeout: Timed out: never",
+			"sent",
+			"closed: The peer exited.",
+			"closed: The peer exited."
+		]
+	}
+}

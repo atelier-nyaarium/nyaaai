@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcRead",
+	"name": "a-line-across-chunks-and-an-unfinished-one",
+	"input": {
+		"chunks": [
+			"{\"id\":1,\"res",
+			"ult\":\"café\"}",
+			"\n{\"id\":2,\"result\""
+		]
+	},
+	"expected": {
+		"read": [
+			{
+				"kind": "answer",
+				"id": 1,
+				"held": "\"café\""
+			}
+		],
+		"rest": "{\"id\":2,\"result\""
+	}
+}

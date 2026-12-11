@@ -4004,6 +4004,72 @@ impl Shape for SessionCutPickTurnResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutPickBySizeInput {
+    pub source: SessionSource,
+    pub keeps: Vec<u64>,
+}
+
+impl Shape for SessionCutPickBySizeInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let source = shape::required(object, "source", at, SessionSource::decode_at)?;
+        let keeps = shape::required(object, "keeps", at, |value, at| {
+            shape::list(value, at, shape::natural)
+        })?;
+        Ok(Self { source, keeps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("source", self.source.encode());
+        object.insert(
+            "keeps",
+            Value::Array(
+                self.keeps
+                    .iter()
+                    .map(|held| Value::Number(*held as f64))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionCutPickBySizeResult {
+    pub picked: Vec<Option<String>>,
+}
+
+impl Shape for SessionCutPickBySizeResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let picked = shape::required(object, "picked", at, |value, at| {
+            shape::list(value, at, |value, at| {
+                shape::nullable(value, at, shape::text)
+            })
+        })?;
+        Ok(Self { picked })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "picked",
+            Value::Array(
+                self.picked
+                    .iter()
+                    .map(|held| {
+                        held.as_ref()
+                            .map_or(Value::Null, |held| Value::from(held.as_str()))
+                    })
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct SessionFileLinesOfInput {
     pub base64: String,
 }
@@ -4281,6 +4347,141 @@ impl Shape for HandoffOfCopilotResultResult {
             Self::HandoffMade(held) => held.encode(),
             Self::HandoffRefused(held) => held.encode(),
         }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfCodexInput {
+    pub thread: String,
+    pub turns: String,
+    pub rollout: Vec<String>,
+    pub max_bytes: Option<u64>,
+}
+
+impl Shape for HandoffOfCodexInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let thread = shape::required(object, "thread", at, shape::text)?;
+        let turns = shape::required(object, "turns", at, shape::text)?;
+        let rollout = shape::required(object, "rollout", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let max_bytes = shape::optional(object, "maxBytes", at, shape::natural)?;
+        Ok(Self {
+            thread,
+            turns,
+            rollout,
+            max_bytes,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("thread", Value::from(self.thread.as_str()));
+        object.insert("turns", Value::from(self.turns.as_str()));
+        object.insert(
+            "rollout",
+            Value::Array(
+                self.rollout
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.max_bytes {
+            object.insert("maxBytes", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffOfCodexResult {
+    pub result: HandoffOfCodexResultResult,
+}
+
+impl Shape for HandoffOfCodexResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let result = shape::required(object, "result", at, HandoffOfCodexResultResult::decode_at)?;
+        Ok(Self { result })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("result", self.result.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HandoffOfCodexResultResult {
+    HandoffMade(nyaaai_contract::shapes::handoff::HandoffMade),
+    HandoffRefused(nyaaai_contract::shapes::handoff::HandoffRefused),
+}
+
+impl Shape for HandoffOfCodexResultResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffMade::decode_at(value, at) {
+            return Ok(Self::HandoffMade(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::handoff::HandoffRefused::decode_at(value, at) {
+            return Ok(Self::HandoffRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::HandoffMade(held) => held.encode(),
+            Self::HandoffRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffCodexSeedInput {
+    pub handoff: nyaaai_contract::shapes::handoff::Handoff,
+}
+
+impl Shape for HandoffCodexSeedInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let handoff = shape::required(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        Ok(Self { handoff })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("handoff", self.handoff.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandoffCodexSeedResult {
+    pub name: String,
+    pub items: String,
+}
+
+impl Shape for HandoffCodexSeedResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let items = shape::required(object, "items", at, shape::text)?;
+        Ok(Self { name, items })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("items", Value::from(self.items.as_str()));
+        Value::Object(object)
     }
 }
 
@@ -4616,16 +4817,18 @@ pub enum HandoffThereAndBackInputCli {
     Claude,
     OpenCode,
     Copilot,
+    Codex,
 }
 
 impl HandoffThereAndBackInputCli {
-    pub const ALL: [Self; 3] = [Self::Claude, Self::OpenCode, Self::Copilot];
+    pub const ALL: [Self; 4] = [Self::Claude, Self::OpenCode, Self::Copilot, Self::Codex];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Claude => "claude",
             Self::OpenCode => "openCode",
             Self::Copilot => "copilot",
+            Self::Codex => "codex",
         }
     }
 
@@ -6105,6 +6308,1038 @@ impl Shape for SessionsOpenCodeCompactResult {
         if let Some(held) = &self.compacted {
             object.insert("compacted", Value::from(held.as_str()));
         }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsOpenCodeSummaryInput {
+    pub text: String,
+    pub standing: u64,
+}
+
+impl Shape for SessionsOpenCodeSummaryInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let standing = shape::required(object, "standing", at, shape::natural)?;
+        Ok(Self { text, standing })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("standing", Value::Number(self.standing as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsOpenCodeSummaryResult {
+    pub summary: Option<String>,
+    pub failed: Option<()>,
+}
+
+impl Shape for SessionsOpenCodeSummaryResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let summary = shape::optional(object, "summary", at, shape::text)?;
+        let failed = shape::optional(object, "failed", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self { summary, failed })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.summary {
+            object.insert("summary", Value::from(held.as_str()));
+        }
+        if self.failed.is_some() {
+            object.insert("failed", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCopilotCompactInput {
+    pub lines: Vec<String>,
+    pub keep_bytes: u64,
+    pub summary: String,
+}
+
+impl Shape for SessionsCopilotCompactInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let lines = shape::required(object, "lines", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let keep_bytes = shape::required(object, "keepBytes", at, shape::natural)?;
+        let summary = shape::required(object, "summary", at, shape::text)?;
+        Ok(Self {
+            lines,
+            keep_bytes,
+            summary,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "lines",
+            Value::Array(
+                self.lines
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("keepBytes", Value::Number(self.keep_bytes as f64));
+        object.insert("summary", Value::from(self.summary.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCopilotCompactResult {
+    pub from: Option<i64>,
+    pub keep: Option<i64>,
+    pub compacted: Option<Vec<String>>,
+}
+
+impl Shape for SessionsCopilotCompactResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let from = shape::optional(object, "from", at, shape::integer)?;
+        let keep = shape::optional(object, "keep", at, shape::integer)?;
+        let compacted = shape::optional(object, "compacted", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            from,
+            keep,
+            compacted,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.from {
+            object.insert("from", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.keep {
+            object.insert("keep", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.compacted {
+            object.insert(
+                "compacted",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCompactShareInput {
+    pub tokens: u64,
+    pub window: u64,
+}
+
+impl Shape for SessionsCompactShareInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tokens = shape::required(object, "tokens", at, shape::natural)?;
+        let window = shape::required(object, "window", at, shape::natural)?;
+        Ok(Self { tokens, window })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("tokens", Value::Number(self.tokens as f64));
+        object.insert("window", Value::Number(self.window as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCompactShareResult {
+    pub loaded: bool,
+    pub keep_bytes: i64,
+}
+
+impl Shape for SessionsCompactShareResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let loaded = shape::required(object, "loaded", at, shape::flag)?;
+        let keep_bytes = shape::required(object, "keepBytes", at, shape::integer)?;
+        Ok(Self { loaded, keep_bytes })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("loaded", Value::Bool(self.loaded));
+        object.insert("keepBytes", Value::Number(self.keep_bytes as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcReadInput {
+    pub chunks: Vec<String>,
+}
+
+impl Shape for SessionsRpcReadInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let chunks = shape::required(object, "chunks", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { chunks })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "chunks",
+            Value::Array(
+                self.chunks
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcReadResult {
+    pub read: Vec<SessionsRpcReadResultReadItem>,
+    pub rest: String,
+}
+
+impl Shape for SessionsRpcReadResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let read = shape::required(object, "read", at, |value, at| {
+            shape::list(value, at, SessionsRpcReadResultReadItem::decode_at)
+        })?;
+        let rest = shape::required(object, "rest", at, shape::text)?;
+        Ok(Self { read, rest })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "read",
+            Value::Array(self.read.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("rest", Value::from(self.rest.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcReadResultReadItem {
+    pub kind: SessionsRpcReadResultReadItemKind,
+    pub id: Option<SessionsRpcReadResultReadItemId>,
+    pub method: Option<String>,
+    pub message: Option<String>,
+    pub code: Option<f64>,
+    pub held: Option<String>,
+}
+
+impl Shape for SessionsRpcReadResultReadItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let kind = shape::required(
+            object,
+            "kind",
+            at,
+            SessionsRpcReadResultReadItemKind::decode_at,
+        )?;
+        let id = shape::optional(object, "id", at, SessionsRpcReadResultReadItemId::decode_at)?;
+        let method = shape::optional(object, "method", at, shape::text)?;
+        let message = shape::optional(object, "message", at, shape::text)?;
+        let code = shape::optional(object, "code", at, shape::number)?;
+        let held_field = shape::optional(object, "held", at, shape::text)?;
+        Ok(Self {
+            kind,
+            id,
+            method,
+            message,
+            code,
+            held: held_field,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", self.kind.encode());
+        if let Some(held) = &self.id {
+            object.insert("id", held.encode());
+        }
+        if let Some(held) = &self.method {
+            object.insert("method", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.message {
+            object.insert("message", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.code {
+            object.insert("code", Value::Number(*held));
+        }
+        if let Some(held) = &self.held {
+            object.insert("held", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SessionsRpcReadResultReadItemKind {
+    Answer,
+    Refused,
+    Notice,
+    Request,
+    Other,
+}
+
+impl SessionsRpcReadResultReadItemKind {
+    pub const ALL: [Self; 5] = [
+        Self::Answer,
+        Self::Refused,
+        Self::Notice,
+        Self::Request,
+        Self::Other,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Answer => "answer",
+            Self::Refused => "refused",
+            Self::Notice => "notice",
+            Self::Request => "request",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SessionsRpcReadResultReadItemKind {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionsRpcReadResultReadItemId {
+    Text(String),
+    Number(f64),
+}
+
+impl Shape for SessionsRpcReadResultReadItemId {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = shape::text(value, at) {
+            return Ok(Self::Text(held));
+        }
+        if let Ok(held) = shape::number(value, at) {
+            return Ok(Self::Number(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Text(held) => Value::from(held.as_str()),
+            Self::Number(held) => Value::Number(*held),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcWriteInput {
+    pub id: i64,
+    pub peer: SessionsRpcWriteInputPeer,
+    pub method: String,
+    pub params: String,
+}
+
+impl Shape for SessionsRpcWriteInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::integer)?;
+        let peer = shape::required(object, "peer", at, SessionsRpcWriteInputPeer::decode_at)?;
+        let method = shape::required(object, "method", at, shape::text)?;
+        let params = shape::required(object, "params", at, shape::text)?;
+        Ok(Self {
+            id,
+            peer,
+            method,
+            params,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::Number(self.id as f64));
+        object.insert("peer", self.peer.encode());
+        object.insert("method", Value::from(self.method.as_str()));
+        object.insert("params", Value::from(self.params.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionsRpcWriteInputPeer {
+    Text(String),
+    Number(f64),
+}
+
+impl Shape for SessionsRpcWriteInputPeer {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = shape::text(value, at) {
+            return Ok(Self::Text(held));
+        }
+        if let Ok(held) = shape::number(value, at) {
+            return Ok(Self::Number(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Text(held) => Value::from(held.as_str()),
+            Self::Number(held) => Value::Number(*held),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcWriteResult {
+    pub request: String,
+    pub notice: String,
+    pub refusal: String,
+}
+
+impl Shape for SessionsRpcWriteResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let request = shape::required(object, "request", at, shape::text)?;
+        let notice = shape::required(object, "notice", at, shape::text)?;
+        let refusal = shape::required(object, "refusal", at, shape::text)?;
+        Ok(Self {
+            request,
+            notice,
+            refusal,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("request", Value::from(self.request.as_str()));
+        object.insert("notice", Value::from(self.notice.as_str()));
+        object.insert("refusal", Value::from(self.refusal.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInput {
+    pub call: SessionsCodexStoreInputCall,
+    pub answers: Vec<SessionsCodexStoreInputAnswersItem>,
+    pub notices: Vec<SessionsCodexStoreInputNoticesItem>,
+    pub rollouts: Vec<SessionsCodexStoreInputRolloutsItem>,
+}
+
+impl Shape for SessionsCodexStoreInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let call = shape::required(object, "call", at, SessionsCodexStoreInputCall::decode_at)?;
+        let answers = shape::required(object, "answers", at, |value, at| {
+            shape::list(value, at, SessionsCodexStoreInputAnswersItem::decode_at)
+        })?;
+        let notices = shape::required(object, "notices", at, |value, at| {
+            shape::list(value, at, SessionsCodexStoreInputNoticesItem::decode_at)
+        })?;
+        let rollouts = shape::required(object, "rollouts", at, |value, at| {
+            shape::list(value, at, SessionsCodexStoreInputRolloutsItem::decode_at)
+        })?;
+        Ok(Self {
+            call,
+            answers,
+            notices,
+            rollouts,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("call", self.call.encode());
+        object.insert(
+            "answers",
+            Value::Array(self.answers.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "notices",
+            Value::Array(self.notices.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "rollouts",
+            Value::Array(self.rollouts.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SessionsCodexStoreInputCall {
+    List(SessionsCodexStoreInputCallList),
+    Find(SessionsCodexStoreInputCallFind),
+    Read(SessionsCodexStoreInputCallRead),
+    Write(SessionsCodexStoreInputCallWrite),
+    Move(SessionsCodexStoreInputCallMove),
+    Load(SessionsCodexStoreInputCallLoad),
+    Compact(SessionsCodexStoreInputCallCompact),
+}
+
+impl Shape for SessionsCodexStoreInputCall {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "do", at)? {
+            "list" => SessionsCodexStoreInputCallList::decode_at(value, at).map(Self::List),
+            "find" => SessionsCodexStoreInputCallFind::decode_at(value, at).map(Self::Find),
+            "read" => SessionsCodexStoreInputCallRead::decode_at(value, at).map(Self::Read),
+            "write" => SessionsCodexStoreInputCallWrite::decode_at(value, at).map(Self::Write),
+            "move" => SessionsCodexStoreInputCallMove::decode_at(value, at).map(Self::Move),
+            "load" => SessionsCodexStoreInputCallLoad::decode_at(value, at).map(Self::Load),
+            "compact" => {
+                SessionsCodexStoreInputCallCompact::decode_at(value, at).map(Self::Compact)
+            }
+            _ => Err(shape::no_branch(at, "do")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::List(held) => held.encode(),
+            Self::Find(held) => held.encode(),
+            Self::Read(held) => held.encode(),
+            Self::Write(held) => held.encode(),
+            Self::Move(held) => held.encode(),
+            Self::Load(held) => held.encode(),
+            Self::Compact(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputAnswersItem {
+    pub method: String,
+    pub result: Option<String>,
+    pub refused: Option<String>,
+}
+
+impl Shape for SessionsCodexStoreInputAnswersItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let method = shape::required(object, "method", at, shape::text)?;
+        let result = shape::optional(object, "result", at, shape::text)?;
+        let refused = shape::optional(object, "refused", at, shape::text)?;
+        Ok(Self {
+            method,
+            result,
+            refused,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("method", Value::from(self.method.as_str()));
+        if let Some(held) = &self.result {
+            object.insert("result", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.refused {
+            object.insert("refused", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputNoticesItem {
+    pub method: String,
+    pub params: String,
+}
+
+impl Shape for SessionsCodexStoreInputNoticesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let method = shape::required(object, "method", at, shape::text)?;
+        let params = shape::required(object, "params", at, shape::text)?;
+        Ok(Self { method, params })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("method", Value::from(self.method.as_str()));
+        object.insert("params", Value::from(self.params.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputRolloutsItem {
+    pub file: String,
+    pub lines: Vec<String>,
+}
+
+impl Shape for SessionsCodexStoreInputRolloutsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let file = shape::required(object, "file", at, shape::text)?;
+        let lines = shape::required(object, "lines", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { file, lines })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("file", Value::from(self.file.as_str()));
+        object.insert(
+            "lines",
+            Value::Array(
+                self.lines
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputCallList {
+    pub folder: Option<String>,
+}
+
+impl Shape for SessionsCodexStoreInputCallList {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "do", at, |value, at| {
+            shape::is_text(value, at, "list")
+        })?;
+        let folder = shape::optional(object, "folder", at, shape::text)?;
+        Ok(Self { folder })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", Value::from("list"));
+        if let Some(held) = &self.folder {
+            object.insert("folder", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputCallFind {
+    pub id: String,
+}
+
+impl Shape for SessionsCodexStoreInputCallFind {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "do", at, |value, at| {
+            shape::is_text(value, at, "find")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", Value::from("find"));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputCallRead {
+    pub id: String,
+}
+
+impl Shape for SessionsCodexStoreInputCallRead {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "do", at, |value, at| {
+            shape::is_text(value, at, "read")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", Value::from("read"));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputCallWrite {
+    pub handoff: nyaaai_contract::shapes::handoff::Handoff,
+    pub folder: String,
+    pub model: Option<String>,
+}
+
+impl Shape for SessionsCodexStoreInputCallWrite {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "do", at, |value, at| {
+            shape::is_text(value, at, "write")
+        })?;
+        let handoff = shape::required(
+            object,
+            "handoff",
+            at,
+            nyaaai_contract::shapes::handoff::Handoff::decode_at,
+        )?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        let model = shape::optional(object, "model", at, shape::text)?;
+        Ok(Self {
+            handoff,
+            folder,
+            model,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", Value::from("write"));
+        object.insert("handoff", self.handoff.encode());
+        object.insert("folder", Value::from(self.folder.as_str()));
+        if let Some(held) = &self.model {
+            object.insert("model", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputCallMove {
+    pub id: String,
+    pub folder: String,
+}
+
+impl Shape for SessionsCodexStoreInputCallMove {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "do", at, |value, at| {
+            shape::is_text(value, at, "move")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let folder = shape::required(object, "folder", at, shape::text)?;
+        Ok(Self { id, folder })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", Value::from("move"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("folder", Value::from(self.folder.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputCallLoad {
+    pub id: String,
+}
+
+impl Shape for SessionsCodexStoreInputCallLoad {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "do", at, |value, at| {
+            shape::is_text(value, at, "load")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", Value::from("load"));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreInputCallCompact {
+    pub id: String,
+    pub keep_bytes: u64,
+}
+
+impl Shape for SessionsCodexStoreInputCallCompact {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "do", at, |value, at| {
+            shape::is_text(value, at, "compact")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let keep_bytes = shape::required(object, "keepBytes", at, shape::natural)?;
+        Ok(Self { id, keep_bytes })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", Value::from("compact"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("keepBytes", Value::Number(self.keep_bytes as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsCodexStoreResult {
+    pub listed: Option<Vec<nyaaai_contract::shapes::sessions::SessionInfo>>,
+    pub found: Option<nyaaai_contract::shapes::sessions::SessionInfo>,
+    pub read: Option<nyaaai_contract::shapes::sessions::SessionRead>,
+    pub written: Option<String>,
+    pub load: Option<nyaaai_contract::shapes::sessions::StoreLoad>,
+    pub compacted: Option<String>,
+    pub asked: Vec<String>,
+    pub refused: Option<nyaaai_contract::shapes::sessions::SessionRefused>,
+}
+
+impl Shape for SessionsCodexStoreResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let listed = shape::optional(object, "listed", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::sessions::SessionInfo::decode_at,
+            )
+        })?;
+        let found = shape::optional(
+            object,
+            "found",
+            at,
+            nyaaai_contract::shapes::sessions::SessionInfo::decode_at,
+        )?;
+        let read = shape::optional(
+            object,
+            "read",
+            at,
+            nyaaai_contract::shapes::sessions::SessionRead::decode_at,
+        )?;
+        let written = shape::optional(object, "written", at, shape::text)?;
+        let load = shape::optional(
+            object,
+            "load",
+            at,
+            nyaaai_contract::shapes::sessions::StoreLoad::decode_at,
+        )?;
+        let compacted = shape::optional(object, "compacted", at, shape::text)?;
+        let asked = shape::required(object, "asked", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let refused = shape::optional(
+            object,
+            "refused",
+            at,
+            nyaaai_contract::shapes::sessions::SessionRefused::decode_at,
+        )?;
+        Ok(Self {
+            listed,
+            found,
+            read,
+            written,
+            load,
+            compacted,
+            asked,
+            refused,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.listed {
+            object.insert(
+                "listed",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.found {
+            object.insert("found", held.encode());
+        }
+        if let Some(held) = &self.read {
+            object.insert("read", held.encode());
+        }
+        if let Some(held) = &self.written {
+            object.insert("written", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.load {
+            object.insert("load", held.encode());
+        }
+        if let Some(held) = &self.compacted {
+            object.insert("compacted", Value::from(held.as_str()));
+        }
+        object.insert(
+            "asked",
+            Value::Array(
+                self.asked
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.refused {
+            object.insert("refused", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcPeerInput {
+    pub script: String,
+    pub steps: Vec<SessionsRpcPeerInputStepsItem>,
+}
+
+impl Shape for SessionsRpcPeerInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let script = shape::required(object, "script", at, shape::text)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(value, at, SessionsRpcPeerInputStepsItem::decode_at)
+        })?;
+        Ok(Self { script, steps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("script", Value::from(self.script.as_str()));
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcPeerInputStepsItem {
+    pub do_: SessionsRpcPeerInputStepsItemDo,
+    pub method: String,
+    pub timeout_ms: Option<u64>,
+}
+
+impl Shape for SessionsRpcPeerInputStepsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let do_ = shape::required(object, "do", at, SessionsRpcPeerInputStepsItemDo::decode_at)?;
+        let method = shape::required(object, "method", at, shape::text)?;
+        let timeout_ms = shape::optional(object, "timeoutMs", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self {
+            do_,
+            method,
+            timeout_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("do", self.do_.encode());
+        object.insert("method", Value::from(self.method.as_str()));
+        if let Some(held) = &self.timeout_ms {
+            object.insert("timeoutMs", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SessionsRpcPeerInputStepsItemDo {
+    Call,
+    Notify,
+    Notice,
+}
+
+impl SessionsRpcPeerInputStepsItemDo {
+    pub const ALL: [Self; 3] = [Self::Call, Self::Notify, Self::Notice];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Call => "call",
+            Self::Notify => "notify",
+            Self::Notice => "notice",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SessionsRpcPeerInputStepsItemDo {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsRpcPeerResult {
+    pub ends: Vec<String>,
+}
+
+impl Shape for SessionsRpcPeerResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let ends = shape::required(object, "ends", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { ends })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "ends",
+            Value::Array(
+                self.ends
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
         Value::Object(object)
     }
 }

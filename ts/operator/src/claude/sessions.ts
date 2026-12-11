@@ -26,7 +26,7 @@ import { claudeRowLoad, NO_LOAD } from "../sessionLoad";
 import { runCompact } from "./compactRun";
 import { handoffOfClaude, personText } from "./handoff";
 import { CLAUDE_SEED_VERSIONS, claudeSeed, claudeSessionPlace } from "./seed";
-import { cutSession, indexSession, refoldered } from "./sessionCut";
+import { CUT_CLI_VERSIONS, cutSession, indexSession, pickBySize, refoldered } from "./sessionCut";
 import { fileCutPorts, linesOf, sessionLines, writeLines } from "./sessionFile";
 import { isFileName, parseRow } from "./sessionRow";
 import { type ClonePorts, summarizeAbove } from "./sessionSummary";
@@ -215,6 +215,19 @@ export const claudeSessions: CliSessions = {
 		if (to === from) return;
 		if (carried) await rename(beside, besideTo);
 		await rm(from);
+	},
+	compactedVersions: CUT_CLI_VERSIONS,
+	// Its own `/compact` writes the summary. The cut is a new session, and the old file stays.
+	async compact({ id, keepBytes }, context) {
+		const index = await indexSession(seenLines(await fileOf(id, context), context));
+		const messageId = pickBySize(index, keepBytes);
+		if (messageId === undefined)
+			throw new Refusal("cannot_compact", `Session ${id} holds nothing to compact above what it keeps.`, {
+				cut: "nothing_above",
+			});
+		// The summary is the session's own model's, not the CLI's default.
+		const { model } = await claudeSessions.load(id, context);
+		return (await compactClaude({ id, messageId, ...(model === undefined ? {} : { model }) }, context)).id;
 	},
 	async load(id, context) {
 		let held = NO_LOAD;

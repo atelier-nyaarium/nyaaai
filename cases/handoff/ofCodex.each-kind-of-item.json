@@ -1,0 +1,97 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCodex",
+	"name": "each-kind-of-item",
+	"input": {
+		"thread": "{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}",
+		"turns": "[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Write the printer.\"}]},{\"type\":\"reasoning\",\"id\":\"r\",\"summary\":[\"Thinking.\"],\"content\":[]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"I will read the parser first.\",\"phase\":\"commentary\"},{\"type\":\"commandExecution\",\"id\":\"x1\",\"command\":\"cat a.ts\",\"cwd\":\"/work\",\"aggregatedOutput\":\"parse\\n\",\"exitCode\":0,\"status\":\"completed\"},{\"type\":\"commandExecution\",\"id\":\"x2\",\"command\":\"false\",\"aggregatedOutput\":\"\",\"exitCode\":1,\"status\":\"failed\"},{\"type\":\"commandExecution\",\"id\":\"x3\",\"command\":\"rm a.ts\",\"cwd\":\"/work\",\"status\":\"declined\"},{\"type\":\"fileChange\",\"id\":\"f1\",\"status\":\"completed\",\"changes\":[{\"path\":\"/work/printer.ts\",\"kind\":{\"type\":\"add\"},\"diff\":\"+print\"},{\"path\":\"/work/index.ts\",\"kind\":{\"type\":\"update\",\"move_path\":null},\"diff\":\"+export\"}]},{\"type\":\"fileChange\",\"id\":\"f2\",\"status\":\"failed\",\"changes\":[{\"path\":\"/work/other.ts\",\"kind\":{\"type\":\"delete\"},\"diff\":\"\"}]},{\"type\":\"mcpToolCall\",\"id\":\"m1\",\"server\":\"notes\",\"tool\":\"find\",\"arguments\":{\"query\":\"printer\"},\"status\":\"completed\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"One note.\"},{\"type\":\"image\"},{\"type\":\"text\",\"text\":\"Two.\"}]},\"error\":null},{\"type\":\"mcpToolCall\",\"id\":\"m2\",\"server\":\"notes\",\"tool\":\"save\",\"arguments\":{},\"status\":\"failed\",\"result\":null,\"error\":{\"message\":\"No such note.\"}},{\"type\":\"dynamicToolCall\",\"id\":\"d1\",\"tool\":\"lookup\",\"arguments\":\"plain\",\"status\":\"completed\",\"success\":true,\"contentItems\":[{\"type\":\"inputText\",\"text\":\"Found.\"},{\"type\":\"inputImage\",\"imageUrl\":\"x\"}]},{\"type\":\"webSearch\",\"id\":\"w1\",\"query\":\"printers\"},{\"type\":\"plan\",\"id\":\"p1\",\"text\":\"1. Print.\"},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"The printer is written.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201}]",
+		"rollout": []
+	},
+	"expected": {
+		"result": {
+			"ok": true,
+			"handoff": {
+				"from": {
+					"cli": "Codex",
+					"sessionId": "t1",
+					"version": "0.164.0",
+					"path": "/sessions/old.jsonl"
+				},
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Write the printer.",
+						"time": "2026-11-13T02:00:01.000Z"
+					},
+					{
+						"kind": "answer",
+						"text": "I will read the parser first."
+					},
+					{
+						"kind": "call",
+						"name": "shell",
+						"input": "{\"command\":\"cat a.ts\",\"cwd\":\"/work\"}",
+						"result": "parse\n"
+					},
+					{
+						"kind": "call",
+						"name": "shell",
+						"input": "{\"command\":\"false\"}",
+						"result": "",
+						"failed": true
+					},
+					{
+						"kind": "call",
+						"name": "shell",
+						"input": "{\"command\":\"rm a.ts\",\"cwd\":\"/work\"}",
+						"result": "",
+						"failed": true
+					},
+					{
+						"kind": "call",
+						"name": "apply_patch",
+						"input": "{\"changes\":[{\"path\":\"/work/printer.ts\",\"kind\":{\"type\":\"add\"},\"diff\":\"+print\"},{\"path\":\"/work/index.ts\",\"kind\":{\"type\":\"update\",\"move_path\":null},\"diff\":\"+export\"}]}",
+						"result": ""
+					},
+					{
+						"kind": "call",
+						"name": "apply_patch",
+						"input": "{\"changes\":[{\"path\":\"/work/other.ts\",\"kind\":{\"type\":\"delete\"},\"diff\":\"\"}]}",
+						"result": "",
+						"failed": true
+					},
+					{
+						"kind": "call",
+						"name": "notes.find",
+						"input": "{\"query\":\"printer\"}",
+						"result": "One note.\nTwo."
+					},
+					{
+						"kind": "call",
+						"name": "notes.save",
+						"input": "{}",
+						"result": "No such note.",
+						"failed": true
+					},
+					{
+						"kind": "call",
+						"name": "lookup",
+						"input": "plain",
+						"result": "Found."
+					},
+					{
+						"kind": "answer",
+						"text": "The printer is written."
+					}
+				],
+				"files": [
+					"/work/printer.ts",
+					"/work/index.ts"
+				],
+				"left": 0,
+				"unfinished": false
+			}
+		}
+	}
+}

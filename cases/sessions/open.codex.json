@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.open",
+	"name": "codex",
+	"input": {
+		"cli": "codex",
+		"id": "s1",
+		"folder": "/a folder"
+	},
+	"expected": {
+		"open": {
+			"program": "/bin/codex",
+			"args": [
+				"resume",
+				"--cd",
+				"/a folder",
+				"s1"
+			],
+			"cwd": "/a folder"
+		}
+	}
+}

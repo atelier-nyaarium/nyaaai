@@ -4,6 +4,7 @@ import type { Handoff } from "@nyaaai/contract/shapes/handoff";
 import { SyntheticSession } from "@nyaaai/testkit/claudeSession";
 import type { CaseSource } from "../caseAdapter";
 import type { HandoffOfClaudeInput } from "../caseGroups/handoff";
+import { codexHandoffCases } from "./codex";
 
 ////////////////////////////////
 //  Constants
@@ -432,7 +433,8 @@ export const handoffCases: CaseSource[] = [
 	...Object.entries(seeds).flatMap(([name, handoff]): CaseSource[] => [
 		{ kind: "handoff.claudeSeed", name, input: { handoff, idPrefix: "id-", nowMs: NOW_MS, folder: "/work" } },
 		{ kind: "handoff.copilotSeed", name, input: { handoff, idPrefix: "id-", nowMs: NOW_MS } },
-		...["claude", "openCode", "copilot"].map((cli) => ({
+		{ kind: "handoff.codexSeed", name, input: { handoff } },
+		...["claude", "openCode", "copilot", "codex"].map((cli) => ({
 			kind: "handoff.thereAndBack",
 			name: `${cli}-${name}`,
 			input: { cli, handoff },
@@ -582,4 +584,5 @@ export const handoffCases: CaseSource[] = [
 	]),
 	ofCopilot("no-conversation", [started]),
 	{ kind: "handoff.ofCopilot", name: "damaged", input: { lines: ['{"type":"user.message","da'] } },
+	...codexHandoffCases,
 ];

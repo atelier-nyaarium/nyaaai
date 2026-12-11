@@ -1,7 +1,7 @@
 //! A session's load, from what its CLI recorded: the input of its last request.
 
 use nyaaai_contract::json::{Value, parse_json};
-use nyaaai_contract::number::round_half_up;
+use nyaaai_contract::number::{integer_of_text, number_text, round_half_up};
 use nyaaai_contract::shapes::sessions::{Load, LoadCount, LoadWindow, ModelWindow, StoreLoad};
 use nyaaai_contract::text::utf8_length;
 
@@ -23,6 +23,12 @@ pub const NO_LOAD: StoreLoad = StoreLoad {
     window: None,
     bytes: 0,
 };
+
+/// Of its window, the load a session compacts at.
+pub const LOADED_SHARE: f64 = 0.8;
+
+/// Of its window, what the newest turns keep at a compaction.
+pub const KEEP_SHARE: f64 = 0.1;
 
 /// Largest exact double integer.
 const SAFE: f64 = 9_007_199_254_740_991.0;
@@ -198,4 +204,15 @@ pub fn load_of(held: &StoreLoad, windows: &[ModelWindow]) -> Load {
         window_from,
         model: held.model.clone(),
     }
+}
+
+/// Whether a load is at the share of its window a session compacts at.
+pub fn is_loaded(tokens: u64, window: u64) -> bool {
+    tokens as f64 >= window as f64 * LOADED_SHARE
+}
+
+/// The bytes of the newest turns a compaction keeps, for a window.
+pub fn keep_bytes_of(window: u64) -> i64 {
+    let kept = (window as f64 * KEEP_SHARE).floor() * TOKEN_BYTES;
+    integer_of_text(&number_text(kept)).unwrap_or(i64::MAX)
 }

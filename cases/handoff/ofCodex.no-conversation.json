@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "handoff.ofCodex",
+	"name": "no-conversation",
+	"input": {
+		"thread": "{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}",
+		"turns": "[]",
+		"rollout": [
+			"{\"type\":\"response_item\",\"metadata\":null,\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"The folder is /work.\"}]}}",
+			"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}"
+		]
+	},
+	"expected": {
+		"result": {
+			"ok": false,
+			"reason": "no_conversation",
+			"detail": "The session file holds no conversation."
+		}
+	}
+}

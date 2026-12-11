@@ -3,6 +3,7 @@
 import { compactedSession, SyntheticSession } from "@nyaaai/testkit/claudeSession";
 import type { TreeEntry } from "@nyaaai/testkit/tree";
 import type { CaseSource } from "../caseAdapter";
+import { codexStoreCases } from "./codex";
 import { loadCases } from "./sessionLoads";
 
 const fileOf = (lines: string[]): string => lines.map((line) => `${line}\n`).join("");
@@ -196,10 +197,11 @@ export const sessionCases: CaseSource[] = [
 	{ kind: "sessions.messages", name: "since-the-compaction", input: { tree: talked, cli: "claude", id: "talk" } },
 	{ kind: "sessions.messages", name: "not-found", input: { tree: talked, cli: "claude", id: "gone" } },
 	{ kind: "sessions.messages", name: "not-supported", input: { tree: both, cli: "copilot", id: "plain" } },
-	...["claude", "opencode", "copilot"].flatMap((cli): CaseSource[] => [
+	...["claude", "opencode", "copilot", "codex"].flatMap((cli): CaseSource[] => [
 		{ kind: "sessions.open", name: cli, input: { cli, id: "s1", folder: "/a folder" } },
 		{ kind: "sessions.open", name: `${cli}-model`, input: { cli, id: "s1", folder: "/work", model: "made/up-1" } },
 	]),
 	...moveCases,
 	...loadCases,
+	...codexStoreCases,
 ];

@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "compact-whose-fork-is-refused",
+	"input": {
+		"call": {
+			"do": "compact",
+			"id": "t1",
+			"keepBytes": 0
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/turns/list",
+				"result": "{\"data\":[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Write the printer.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"It is written.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201},{\"id\":\"u2\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Go on.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Done.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201}],\"nextCursor\":null}"
+			},
+			{
+				"method": "thread/fork",
+				"refused": "The thread is archived."
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/turns/list {\"cursor\":null,\"itemsView\":\"full\",\"limit\":200,\"sortDirection\":\"asc\",\"threadId\":\"t1\"}",
+			"thread/fork {\"approvalPolicy\":\"never\",\"beforeTurnId\":\"u2\",\"ephemeral\":true,\"excludeTurns\":true,\"sandbox\":\"read-only\",\"threadId\":\"t1\"}"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "cli_refused",
+			"detail": "Codex refused: The thread is archived."
+		}
+	}
+}

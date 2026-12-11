@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.open",
+	"name": "codex-model",
+	"input": {
+		"cli": "codex",
+		"id": "s1",
+		"folder": "/work",
+		"model": "made/up-1"
+	},
+	"expected": {
+		"open": {
+			"program": "/bin/codex",
+			"args": [
+				"resume",
+				"--cd",
+				"/work",
+				"--model",
+				"made/up-1",
+				"s1"
+			],
+			"cwd": "/work"
+		}
+	}
+}

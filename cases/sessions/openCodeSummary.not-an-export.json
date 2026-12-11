@@ -1,0 +1,11 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeSummary",
+	"name": "not-an-export",
+	"input": {
+		"text": "[",
+		"standing": 0
+	},
+	"expected": {}
+}

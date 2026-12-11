@@ -1,0 +1,60 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "write-that-starts-no-thread",
+	"input": {
+		"call": {
+			"do": "write",
+			"handoff": {
+				"from": {
+					"cli": "Claude Code",
+					"sessionId": "s1",
+					"version": "2.1.323",
+					"path": "/sessions/old.jsonl"
+				},
+				"summary": "The parser is done.",
+				"entries": [
+					{
+						"kind": "message",
+						"text": "Write the printer."
+					},
+					{
+						"kind": "call",
+						"name": "Read",
+						"input": "{\"file_path\":\"/work/a.ts\"}",
+						"result": "parse"
+					},
+					{
+						"kind": "answer",
+						"text": "The printer is written."
+					}
+				],
+				"files": [
+					"/work/printer.ts"
+				],
+				"left": 0,
+				"unfinished": false
+			},
+			"folder": "/work/app"
+		},
+		"answers": [
+			{
+				"method": "thread/start",
+				"result": "{\"thread\":{}}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/start {\"cwd\":\"/work/app\",\"ephemeral\":false}"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "failed",
+			"detail": "Codex started no session."
+		}
+	}
+}

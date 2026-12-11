@@ -1,0 +1,53 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "compact-whose-summary-turn-fails",
+	"input": {
+		"call": {
+			"do": "compact",
+			"id": "t1",
+			"keepBytes": 0
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"result": "{\"thread\":{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}}"
+			},
+			{
+				"method": "thread/turns/list",
+				"result": "{\"data\":[{\"id\":\"u1\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Write the printer.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"It is written.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201},{\"id\":\"u2\",\"items\":[{\"type\":\"userMessage\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Go on.\"}]},{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Done.\",\"phase\":\"final_answer\"}],\"status\":\"completed\",\"startedAt\":1794535201}],\"nextCursor\":null}"
+			},
+			{
+				"method": "thread/fork",
+				"result": "{\"thread\":{\"id\":\"f1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":null,\"ephemeral\":true},\"model\":\"model-a\"}"
+			},
+			{
+				"method": "turn/start",
+				"result": "{\"turn\":{\"id\":\"s1\",\"items\":[],\"status\":\"inProgress\"}}"
+			}
+		],
+		"notices": [
+			{
+				"method": "turn/completed",
+				"params": "{\"threadId\":\"f1\",\"turn\":{\"id\":\"s1\",\"items\":[{\"type\":\"agentMessage\",\"id\":\"a\",\"text\":\"Half a summary.\",\"phase\":\"final_answer\"}],\"status\":\"failed\"}}"
+			}
+		],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t1\"}",
+			"thread/turns/list {\"cursor\":null,\"itemsView\":\"full\",\"limit\":200,\"sortDirection\":\"asc\",\"threadId\":\"t1\"}",
+			"thread/fork {\"approvalPolicy\":\"never\",\"beforeTurnId\":\"u2\",\"ephemeral\":true,\"excludeTurns\":true,\"sandbox\":\"read-only\",\"threadId\":\"t1\"}",
+			"turn/start {\"input\":[{\"text\":\"Summarize this conversation for the model that continues it. Your summary takes the place of everything above, so anything you leave out is lost.\\n\\nUse these sections in this order. Write \\\"None\\\" under an empty one.\\n\\n## Goal\\nWhat the person wants overall, in their words where possible.\\n\\n## Instructions\\nRules, preferences and choices the person stated about how to work. Quote them.\\n\\n## Decisions\\nEach choice made and why. Include what was ruled out.\\n\\n## Files and artifacts\\nEvery file read, created, edited or deleted, by exact path, with one line on what was done or learned. Also commands, branches, commits, URLs and IDs worth reusing.\\n\\n## Current state\\nWhat is done and verified, and what is done but not yet verified. Say which.\\n\\n## Next steps\\nWhat was about to be done, in order.\\n\\nCopy exact strings exactly: paths, identifiers, commands, error messages, numbers. Terse bullets. Answer with the summary alone, and leave this request out of it. Call no tools.\",\"type\":\"text\"}],\"threadId\":\"f1\"}",
+			"notice turn/completed"
+		],
+		"refused": {
+			"ok": false,
+			"reason": "cannot_compact",
+			"detail": "Codex made no summary.",
+			"cut": "compact_failed"
+		}
+	}
+}

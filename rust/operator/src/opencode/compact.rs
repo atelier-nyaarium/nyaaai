@@ -157,6 +157,42 @@ pub fn open_code_clone(text: &str, cut: &OpenCodeCut, ids: &dyn Ids) -> String {
     stringify_json(&Value::Object(file))
 }
 
+/// What an OpenCode clone's compaction came to.
+pub enum OpenCodeSummary {
+    Summary(String),
+    Failed,
+    Pending,
+}
+
+/// What OpenCode's own compaction left in a clone's export, past the `standing` messages the clone began with.
+/// The summary once completed; `failed` when it ended any other way; undefined while it runs.
+pub fn open_code_summary(text: &str, standing: usize) -> OpenCodeSummary {
+    let parsed = parse_json(text);
+    let messages = rows_of(parsed.as_ref().and_then(|file| file.get("messages")));
+    let since: Vec<&Object> = messages.into_iter().skip(standing).collect();
+    let Some(at) = since
+        .iter()
+        .position(|message| text_of_key(message, "type") == Some("compaction"))
+    else {
+        return OpenCodeSummary::Pending;
+    };
+    let made = since[at];
+    let summary = text_of_key(made, "summary");
+    let status = text_of_key(made, "status");
+    if status == Some("completed") && summary.is_some_and(|summary| !summary.is_empty()) {
+        return OpenCodeSummary::Summary(summary.unwrap_or("").to_owned());
+    }
+    let ended = status == Some("completed")
+        || since[at + 1..]
+            .iter()
+            .any(|message| text_of_key(message, "type") == Some("idle"));
+    if ended {
+        OpenCodeSummary::Failed
+    } else {
+        OpenCodeSummary::Pending
+    }
+}
+
 /// The export with `summary` in as OpenCode's own compaction message, after everything, keeping from the cut.
 pub fn open_code_compacted(
     text: &str,

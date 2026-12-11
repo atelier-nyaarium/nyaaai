@@ -1,0 +1,25 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "find-none",
+	"input": {
+		"call": {
+			"do": "find",
+			"id": "t9"
+		},
+		"answers": [
+			{
+				"method": "thread/read",
+				"refused": "thread not loaded: t9"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"asked": [
+			"thread/read {\"includeTurns\":false,\"threadId\":\"t9\"}"
+		]
+	}
+}

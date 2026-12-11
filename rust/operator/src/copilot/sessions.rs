@@ -6,28 +6,36 @@ use std::path::{Path, PathBuf};
 use nyaaai_contract::id::RandomIds;
 use nyaaai_contract::json::{Value, parse_json, quote_json};
 use nyaaai_contract::shapes::handoff::Handoff;
+use nyaaai_contract::shapes::session_cut::{CutRefusal, CutRefused};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionRead, SessionRefusal, StoreLoad,
 };
 use nyaaai_contract::text::{has_control, trim_text};
 use nyaaai_contract::time::SystemClock;
 
+use super::compact::{CopilotCompactPorts, copilot_compacted, copilot_cut};
 use super::handoff::handoff_of_copilot;
 use super::seed::{COPILOT_SEED_VERSIONS, CopilotSeedOptions, copilot_seed};
 use crate::claude::session_row::is_file_name;
 use crate::cli_run::{replace_file, unless_cancelled};
 use crate::cli_sessions::{
-    CliSessions, Failure, MoveTarget, OpenTarget, Run, SessionAt, SessionContext, WriteTarget,
-    file_time, held_lines, named_file, names_in, printed_by, read_as, refusal, resumed, seen_lines,
-    unknown_session,
+    CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, Run, SessionAt,
+    SessionContext, WriteTarget, cannot_compact, file_time, held_lines, named_file, names_in,
+    printed_by, read_as, refusal, resumed, seen_lines, unknown_session,
 };
 use crate::handoff_reader::{HandoffOptions, text_at};
+use crate::prompts::{SUMMARY_ASK, summary_stands};
 use crate::session_load::{NO_LOAD, copilot_row_load};
 
 /// A whole session was moved on these by hand.
-const COPILOT_MOVE_VERSIONS: &[&str] = &["1.0.117"];
+const COPILOT_MOVE_VERSIONS: &[&str] = &["1.0.117", "1.0.124"];
+
+/// A session was compacted on these by hand.
+const COPILOT_COMPACT_VERSIONS: &[&str] = &["1.0.124"];
 
 const WORKSPACE: &str = "workspace.yaml";
+/// A session's events as its last compaction found them, beside them.
+const BEFORE: &str = "events.before-compaction.jsonl";
 /// What plain YAML text does not start with.
 const YAML_OPENERS: &str = "!&*-?|>'\"%@`{}[],#:";
 
@@ -141,6 +149,70 @@ fn info_of(id: &str, context: &SessionContext) -> Option<SessionInfo> {
         title: yaml_text(&workspace, "name"),
         updated_at,
     })
+}
+
+/// Removes a clone's folder when it goes, however it goes.
+struct CloneGuard(PathBuf);
+
+impl Drop for CloneGuard {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// The summary a clone of the events gives when asked. The clone's folder is then removed.
+fn summarized(
+    lines: &[String],
+    program: &str,
+    file: &Path,
+    folder: &str,
+    model: Option<&str>,
+    context: &SessionContext,
+) -> Result<String, Failure> {
+    let path = file.to_string_lossy();
+    let read = read_as(
+        handoff_of_copilot(
+            lines.iter().cloned().map(Ok),
+            &HandoffOptions {
+                path: &path,
+                max_bytes: None,
+            },
+        )?,
+        None,
+    )?;
+    let clone = CopilotSessions.write(
+        &read.handoff,
+        &WriteTarget {
+            program,
+            folder,
+            model: None,
+        },
+        context,
+    )?;
+    let _guard = is_file_name(&clone).then(|| CloneGuard(store_of(context).join(&clone)));
+    let mut args: Vec<String> = Vec::new();
+    if let Some(model) = model {
+        args.push("--model".to_owned());
+        args.push(model.to_owned());
+    }
+    args.push(format!("--session-id={clone}"));
+    args.push("-s".to_owned());
+    args.push("-p".to_owned());
+    args.push(SUMMARY_ASK.to_owned());
+    let run = Run {
+        program,
+        args: &|_| args.clone(),
+        cwd: Some(folder),
+        text: None,
+    };
+    let summary = trim_text(&printed_by(&CopilotSessions, context, &run)?).to_owned();
+    if summary.is_empty() {
+        return Err(cannot_compact(CutRefused {
+            reason: CutRefusal::CompactFailed,
+            detail: "GitHub Copilot CLI made no summary.".to_owned(),
+        }));
+    }
+    Ok(summary)
 }
 
 pub struct CopilotSessions;
@@ -265,6 +337,61 @@ impl CliSessions for CopilotSessions {
             context.cancel.as_ref(),
         )?;
         Ok(())
+    }
+
+    fn compacted_versions(&self) -> &'static [&'static str] {
+        COPILOT_COMPACT_VERSIONS
+    }
+
+    // The session's last model summarizes it. The events before stay beside the events.
+    fn compact(
+        &self,
+        session: &CompactSessionTarget<'_>,
+        context: &SessionContext,
+    ) -> Result<String, Failure> {
+        let file = file_of(session.id, context)?;
+        let mut lines: Vec<String> = Vec::new();
+        for line in held_lines(&file, context)? {
+            lines.push(line?);
+        }
+        let Some(cut) = copilot_cut(&lines, session.keep_bytes) else {
+            return Err(cannot_compact(CutRefused {
+                reason: CutRefusal::NothingAbove,
+                detail: format!(
+                    "Session {} holds nothing to compact above what it keeps.",
+                    session.id
+                ),
+            }));
+        };
+        let folder = info_of(session.id, context)
+            .and_then(|info| info.folder)
+            .unwrap_or_else(|| context.home.clone());
+        let held = lines
+            .iter()
+            .fold(NO_LOAD, |held, line| copilot_row_load(held, line));
+        let model = held.model;
+        let above = lines[..cut.keep].to_vec();
+        let summary = summarized(
+            &above,
+            session.program,
+            &file,
+            &folder,
+            model.as_deref(),
+            context,
+        )?;
+        let made = copilot_compacted(
+            &lines,
+            &cut,
+            &summary_stands(&summary),
+            &CopilotCompactPorts {
+                ids: &RandomIds,
+                clock: &SystemClock,
+            },
+        );
+        fs::copy(&file, file.parent().unwrap_or(Path::new("")).join(BEFORE))?;
+        let text: String = made.iter().map(|line| format!("{line}\n")).collect();
+        replace_file(&file, &text, context.cancel.as_ref())?;
+        Ok(session.id.to_owned())
     }
 
     fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure> {

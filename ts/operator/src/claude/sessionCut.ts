@@ -37,7 +37,7 @@ export type {
 ////////////////////////////////
 //  Interfaces & Types
 
-export const CUT_CLI_VERSIONS: readonly string[] = ["2.1.323", "2.1.335"];
+export const CUT_CLI_VERSIONS: readonly string[] = ["2.1.323", "2.1.335", "2.1.345"];
 
 export interface BuildInputs {
 	sessionId: string;
@@ -99,10 +99,9 @@ const BOUNDARY_KEYS = [
 	"sessionId",
 	"version",
 	"gitBranch",
-	"slug",
 ];
-/** Some compactions add these. */
-const BOUNDARY_EXTRA_KEYS = ["isMeta", "dataFlowOn"];
+/** Some compactions add these. A session with no slug has none to carry. */
+const BOUNDARY_EXTRA_KEYS = ["isMeta", "dataFlowOn", "slug"];
 const METADATA_KEYS = [
 	"trigger",
 	"preTokens",
@@ -637,6 +636,20 @@ export async function verifyCut(
 		problems.push("the summary is not the compaction row's anchor");
 	}
 	return problems;
+}
+
+/** The turn a compaction by size cuts above: the earliest whose tail fits `keepBytes`, else the last. */
+export function pickBySize(index: SessionIndex, keepBytes: number): string | undefined {
+	let pick: string | undefined;
+	let tail = 0;
+	for (let at = index.tail.length - 1; at >= 0; at -= 1) {
+		const row = index.tail[at] as RowMeta;
+		tail += row.bytes;
+		if (!row.delivered || row.openTools !== 0 || row.uuid === undefined) continue;
+		if (pick !== undefined && tail > keepBytes) break;
+		pick = row.uuid;
+	}
+	return pick;
 }
 
 /** Text or latest eligible turn. */

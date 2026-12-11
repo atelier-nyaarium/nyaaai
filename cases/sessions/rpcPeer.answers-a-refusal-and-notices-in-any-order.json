@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.rpcPeer",
+	"name": "answers-a-refusal-and-notices-in-any-order",
+	"input": {
+		"script": "read a; printf '%s\\n' '{\"method\":\"late\",\"params\":{\"n\":1}}' '{\"id\":1,\"result\":{\"b\":1,\"a\":2}}'; read b; printf '%s\\n' '{\"id\":2,\"error\":{\"code\":-32000,\"message\":\"No.\"}}'; read c; printf '%s\\n' '{\"method\":\"soon\",\"params\":[2]}'; read d",
+		"steps": [
+			{
+				"do": "call",
+				"method": "one"
+			},
+			{
+				"do": "call",
+				"method": "two"
+			},
+			{
+				"do": "notify",
+				"method": "three"
+			},
+			{
+				"do": "notice",
+				"method": "soon"
+			},
+			{
+				"do": "notice",
+				"method": "late"
+			}
+		]
+	},
+	"expected": {
+		"ends": [
+			"{\"a\":2,\"b\":1}",
+			"refused: No.",
+			"sent",
+			"[2]",
+			"{\"n\":1}"
+		]
+	}
+}

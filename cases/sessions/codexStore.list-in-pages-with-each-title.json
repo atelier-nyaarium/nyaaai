@@ -1,0 +1,57 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.codexStore",
+	"name": "list-in-pages-with-each-title",
+	"input": {
+		"call": {
+			"do": "list"
+		},
+		"answers": [
+			{
+				"method": "thread/list",
+				"result": "{\"data\":[{\"id\":\"t1\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":\" The printer \",\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"},{\"id\":\"t2\",\"cwd\":null,\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200.9,\"path\":\"/codex/sessions/rollout-t1.jsonl\"},{\"id\":\"t3\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\" \\n\",\"updatedAt\":1794535200,\"path\":null}],\"nextCursor\":\"next\"}"
+			},
+			{
+				"method": "thread/list",
+				"result": "{\"data\":[{\"id\":null,\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"},{\"id\":\"t5\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"Write the printer.\\nThen the tests.\",\"updatedAt\":\"now\",\"path\":\"/codex/sessions/rollout-t1.jsonl\"},\"no row\",{\"id\":\"t6\",\"cwd\":\"/work\",\"cliVersion\":\"0.164.0\",\"name\":null,\"preview\":\"\\n Second line first\",\"updatedAt\":1794535200,\"path\":\"/codex/sessions/rollout-t1.jsonl\"}],\"nextCursor\":null}"
+			}
+		],
+		"notices": [],
+		"rollouts": []
+	},
+	"expected": {
+		"listed": [
+			{
+				"cli": "codex",
+				"id": "t1",
+				"folder": "/work",
+				"title": "The printer",
+				"updatedAt": 1794535200000
+			},
+			{
+				"cli": "codex",
+				"id": "t2",
+				"title": "Write the printer.",
+				"updatedAt": 1794535200900
+			},
+			{
+				"cli": "codex",
+				"id": "t3",
+				"folder": "/work",
+				"updatedAt": 1794535200000
+			},
+			{
+				"cli": "codex",
+				"id": "t6",
+				"folder": "/work",
+				"title": "Second line first",
+				"updatedAt": 1794535200000
+			}
+		],
+		"asked": [
+			"thread/list {\"archived\":false,\"cursor\":null,\"limit\":200,\"useStateDbOnly\":true}",
+			"thread/list {\"archived\":false,\"cursor\":\"next\",\"limit\":200,\"useStateDbOnly\":true}"
+		]
+	}
+}
