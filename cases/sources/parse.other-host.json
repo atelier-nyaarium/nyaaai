@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "other-host",
+	"input": {
+		"text": "https://gitlab.example/acme/market"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "otherHost"
+		}
+	}
+}

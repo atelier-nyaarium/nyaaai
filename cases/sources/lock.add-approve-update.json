@@ -1,0 +1,152 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lock",
+	"name": "add-approve-update",
+	"input": {
+		"steps": [
+			{
+				"op": "add",
+				"source": {
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					}
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1"
+				}
+			},
+			{
+				"op": "fetch",
+				"id": "p1",
+				"content": {
+					"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+					"sha": "0123456789abcdef0123456789abcdef01234567",
+					"fetchedMs": 1000
+				}
+			},
+			{
+				"op": "policy",
+				"id": "p1"
+			},
+			{
+				"op": "approve",
+				"id": "p1",
+				"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+			},
+			{
+				"op": "fetch",
+				"id": "p1",
+				"content": {
+					"hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+					"fetchedMs": 2000
+				}
+			},
+			{
+				"op": "rollBack",
+				"id": "p1",
+				"hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+			},
+			{
+				"op": "approve",
+				"id": "p1",
+				"hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+			},
+			{
+				"op": "rollBack",
+				"id": "p1",
+				"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+			},
+			{
+				"op": "fetch",
+				"id": "p1",
+				"content": {
+					"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+					"fetchedMs": 3000
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			"ok",
+			"ok",
+			"ok",
+			"offer",
+			"ok",
+			"ok",
+			"unapproved",
+			"ok",
+			"ok",
+			"ok"
+		],
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					},
+					"held": []
+				},
+				{
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"held": [
+						{
+							"hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+							"fetchedMs": 2000,
+							"approved": true
+						},
+						{
+							"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+							"sha": "0123456789abcdef0123456789abcdef01234567",
+							"fetchedMs": 3000,
+							"approved": true
+						}
+					],
+					"current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+				}
+			],
+			"trusted": []
+		},
+		"sources": [
+			{
+				"id": "m1",
+				"trusted": false
+			},
+			{
+				"id": "p1",
+				"trusted": false
+			}
+		]
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "local-drive",
+	"input": {
+		"text": "C:\\Users\\me\\skills"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "local",
+				"path": "C:\\Users\\me\\skills"
+			}
+		}
+	}
+}

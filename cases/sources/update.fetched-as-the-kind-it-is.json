@@ -1,0 +1,89 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.update",
+	"name": "fetched-as-the-kind-it-is",
+	"input": {
+		"nowMs": 5000,
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "p1",
+					"what": "plugin",
+					"name": "p1",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/skills/notes"
+					},
+					"held": []
+				}
+			],
+			"trusted": []
+		},
+		"id": "p1",
+		"folder": [
+			{
+				"path": ".claude-plugin/marketplace.json",
+				"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"}]}"
+			},
+			{
+				"path": "skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"checked": {
+			"ok": true,
+			"hash": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158",
+			"took": "applied",
+			"lock": {
+				"version": 1,
+				"sources": [
+					{
+						"id": "p1",
+						"what": "plugin",
+						"name": "p1",
+						"place": {
+							"kind": "local",
+							"path": "/home/me/skills/notes"
+						},
+						"held": [
+							{
+								"hash": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158",
+								"fetchedMs": 5000,
+								"approved": true
+							}
+						],
+						"current": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158"
+					}
+				],
+				"trusted": []
+			}
+		},
+		"store": [
+			{
+				"path": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158"
+			},
+			{
+				"path": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158/.claude-plugin"
+			},
+			{
+				"path": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158/.claude-plugin/marketplace.json",
+				"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"}]}"
+			},
+			{
+				"path": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158/skills"
+			},
+			{
+				"path": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158/skills/notes"
+			},
+			{
+				"path": "ff67e0b9ce88f83312d19cc81a24656126d0f110ce0cc01357b1b94cc0956158/skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"asked": []
+	}
+}

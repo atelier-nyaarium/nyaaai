@@ -134,19 +134,21 @@ pub enum BudgetName {
     Catalog,
     Detail,
     Discover,
+    Source,
     Warm,
     Reply,
     Stream,
 }
 
 /// Table order.
-pub const BUDGET_NAMES: [BudgetName; 9] = [
+pub const BUDGET_NAMES: [BudgetName; 10] = [
     BudgetName::KeyCheck,
     BudgetName::Limits,
     BudgetName::Stats,
     BudgetName::Catalog,
     BudgetName::Detail,
     BudgetName::Discover,
+    BudgetName::Source,
     BudgetName::Warm,
     BudgetName::Reply,
     BudgetName::Stream,
@@ -161,6 +163,7 @@ impl BudgetName {
             Self::Catalog => "catalog",
             Self::Detail => "detail",
             Self::Discover => "discover",
+            Self::Source => "source",
             Self::Warm => "warm",
             Self::Reply => "reply",
             Self::Stream => "stream",
@@ -175,7 +178,7 @@ impl BudgetName {
 /// A budget for every preset.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Budgets {
-    held: [Budget; 9],
+    held: [Budget; 10],
 }
 
 impl Budgets {

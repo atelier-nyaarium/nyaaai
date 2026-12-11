@@ -1,0 +1,47 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.update",
+	"name": "github-fetch-is-refused",
+	"input": {
+		"nowMs": 5000,
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "p1",
+					"what": "skill",
+					"name": "p1",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools"
+					},
+					"held": []
+				}
+			],
+			"trusted": []
+		},
+		"id": "p1",
+		"net": [
+			{
+				"status": 429,
+				"text": "{}"
+			}
+		]
+	},
+	"expected": {
+		"checked": {
+			"ok": false,
+			"why": "rateLimited"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			}
+		]
+	}
+}

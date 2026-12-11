@@ -1,0 +1,616 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "sources.output.json",
+	"x-contract-version": "0.1.0",
+	"$defs": {
+		"Place": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "local"
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"kind",
+						"path"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "github"
+						},
+						"owner": {
+							"type": "string",
+							"minLength": 1
+						},
+						"repo": {
+							"type": "string",
+							"minLength": 1
+						},
+						"ref": {
+							"type": "string",
+							"minLength": 1
+						},
+						"sha": {
+							"type": "string",
+							"minLength": 1
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"kind",
+						"owner",
+						"repo"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"PlaceRefusal": {
+			"type": "string",
+			"enum": [
+				"empty",
+				"otherHost",
+				"noRepository",
+				"outside",
+				"unsupported",
+				"malformed"
+			]
+		},
+		"ListedPlugin": {
+			"type": "object",
+			"properties": {
+				"plugin": {
+					"type": "string",
+					"minLength": 1
+				},
+				"marketplace": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"plugin",
+				"marketplace"
+			],
+			"additionalProperties": false
+		},
+		"Pasted": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "place"
+						},
+						"place": {
+							"$ref": "#/$defs/Place"
+						}
+					},
+					"required": [
+						"kind",
+						"place"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "listed"
+						},
+						"listed": {
+							"$ref": "#/$defs/ListedPlugin"
+						}
+					},
+					"required": [
+						"kind",
+						"listed"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "refused"
+						},
+						"reason": {
+							"$ref": "#/$defs/PlaceRefusal"
+						}
+					},
+					"required": [
+						"kind",
+						"reason"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"SourceKind": {
+			"type": "string",
+			"enum": [
+				"marketplace",
+				"plugin",
+				"skill"
+			]
+		},
+		"MarketPlugin": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"description": {
+					"type": "string"
+				},
+				"place": {
+					"$ref": "#/$defs/Place"
+				},
+				"refused": {
+					"$ref": "#/$defs/PlaceRefusal"
+				}
+			},
+			"required": [
+				"name"
+			],
+			"additionalProperties": false
+		},
+		"Marketplace": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"owner": {
+					"type": "string"
+				},
+				"description": {
+					"type": "string"
+				},
+				"plugins": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/MarketPlugin"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"owner",
+				"plugins"
+			],
+			"additionalProperties": false
+		},
+		"PluginManifest": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"version": {
+					"type": "string"
+				},
+				"description": {
+					"type": "string"
+				},
+				"author": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"name"
+			],
+			"additionalProperties": false
+		},
+		"SkillHeader": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"description": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false
+		},
+		"MatterValue": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			]
+		},
+		"FrontMatter": {
+			"type": "object",
+			"properties": {
+				"fields": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"$ref": "#/$defs/MatterValue"
+					}
+				},
+				"body": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"fields",
+				"body"
+			],
+			"additionalProperties": false
+		},
+		"Author": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "marketplace"
+						},
+						"id": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"kind",
+						"id"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "owner"
+						},
+						"owner": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"required": [
+						"kind",
+						"owner"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
+		},
+		"HeldContent": {
+			"type": "object",
+			"properties": {
+				"hash": {
+					"type": "string",
+					"minLength": 1
+				},
+				"sha": {
+					"type": "string",
+					"minLength": 1
+				},
+				"fetchedMs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"approved": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"hash",
+				"fetchedMs"
+			],
+			"additionalProperties": false
+		},
+		"LockedSource": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"what": {
+					"$ref": "#/$defs/SourceKind"
+				},
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"place": {
+					"$ref": "#/$defs/Place"
+				},
+				"from": {
+					"type": "string",
+					"minLength": 1
+				},
+				"autoUpdate": {
+					"type": "boolean",
+					"const": true
+				},
+				"held": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/HeldContent"
+					}
+				},
+				"current": {
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"id",
+				"what",
+				"name",
+				"place",
+				"held"
+			],
+			"additionalProperties": false
+		},
+		"Lock": {
+			"type": "object",
+			"properties": {
+				"version": {
+					"type": "number",
+					"const": 1
+				},
+				"sources": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/LockedSource"
+					}
+				},
+				"trusted": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/Author"
+					}
+				}
+			},
+			"required": [
+				"version",
+				"sources",
+				"trusted"
+			],
+			"additionalProperties": false
+		},
+		"LockRefusal": {
+			"type": "string",
+			"enum": [
+				"exists",
+				"missing",
+				"unknownHash",
+				"unapproved",
+				"noAuthor",
+				"invalid"
+			]
+		},
+		"UpdatePolicy": {
+			"type": "string",
+			"enum": [
+				"apply",
+				"offer"
+			]
+		},
+		"Took": {
+			"type": "string",
+			"enum": [
+				"current",
+				"applied",
+				"offered"
+			]
+		},
+		"StoreCaps": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"fileBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"totalBytes": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"files",
+				"fileBytes",
+				"totalBytes"
+			],
+			"additionalProperties": false
+		},
+		"FetchRefusal": {
+			"type": "string",
+			"enum": [
+				"missing",
+				"notSource",
+				"empty",
+				"tooManyFiles",
+				"tooLarge",
+				"badPath",
+				"unreadable",
+				"rateLimited",
+				"unauthorized",
+				"unreachable",
+				"failed"
+			]
+		},
+		"FetchRefused": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"why": {
+					"$ref": "#/$defs/FetchRefusal"
+				},
+				"file": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"ok",
+				"why"
+			],
+			"additionalProperties": false
+		},
+		"FetchedSource": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"what": {
+					"$ref": "#/$defs/SourceKind"
+				},
+				"hash": {
+					"type": "string"
+				},
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"sha": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"ok",
+				"what",
+				"hash",
+				"files"
+			],
+			"additionalProperties": false
+		},
+		"SkillReview": {
+			"type": "object",
+			"properties": {
+				"folder": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"description": {
+					"type": "string"
+				},
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"commands": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"unreadable": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"folder",
+				"name",
+				"files",
+				"commands"
+			],
+			"additionalProperties": false
+		},
+		"Review": {
+			"type": "object",
+			"properties": {
+				"what": {
+					"$ref": "#/$defs/SourceKind"
+				},
+				"hash": {
+					"type": "string"
+				},
+				"marketplace": {
+					"$ref": "#/$defs/Marketplace"
+				},
+				"plugin": {
+					"$ref": "#/$defs/PluginManifest"
+				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/SkillReview"
+					}
+				},
+				"notLoaded": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"what",
+				"hash",
+				"skills",
+				"notLoaded"
+			],
+			"additionalProperties": false
+		},
+		"ReviewRefusal": {
+			"type": "string",
+			"enum": [
+				"missing",
+				"changed",
+				"unreadable"
+			]
+		}
+	}
+}

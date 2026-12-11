@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-no-such-repository",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"net": [
+			{
+				"status": 404,
+				"text": "Not Found"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "missing"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			}
+		]
+	}
+}

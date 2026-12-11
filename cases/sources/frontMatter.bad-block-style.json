@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "bad-block-style",
+	"input": {
+		"text": "---\ndescription: |2\n  text\n---\n"
+	},
+	"expected": {}
+}

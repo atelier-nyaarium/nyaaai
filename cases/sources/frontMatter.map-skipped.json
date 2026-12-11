@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "map-skipped",
+	"input": {
+		"text": "---\nname: notes\nmetadata:\n  author: me\n  deep:\n    more: 1\nhooks: {a: 1}\ndescription: Kept.\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"name": "notes",
+				"description": "Kept."
+			},
+			"body": ""
+		}
+	}
+}

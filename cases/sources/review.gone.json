@@ -1,0 +1,28 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "gone",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "skill",
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"gone": true
+	},
+	"expected": {
+		"reviewed": {
+			"ok": false,
+			"why": "missing"
+		}
+	}
+}

@@ -3382,6 +3382,68 @@
 				"results"
 			]
 		},
+		"PathsFolderInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"calls": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"op": {
+								"type": "string",
+								"enum": [
+									"makeFolder",
+									"removeTree",
+									"rename"
+								]
+							},
+							"at": {
+								"type": "string"
+							},
+							"to": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"op",
+							"at"
+						]
+					}
+				}
+			},
+			"required": [
+				"tree",
+				"calls"
+			]
+		},
+		"PathsFolderResult": {
+			"type": "object",
+			"properties": {
+				"answers": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"answers",
+				"tree"
+			]
+		},
 		"FilesEnding": {
 			"type": "string",
 			"enum": [
@@ -4492,6 +4554,1004 @@
 				"answers",
 				"reminders",
 				"tree"
+			]
+		},
+		"SourcesParseInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"SourcesParseResult": {
+			"type": "object",
+			"properties": {
+				"pasted": {
+					"$ref": "sources.input.json#/$defs/Pasted"
+				}
+			},
+			"required": [
+				"pasted"
+			]
+		},
+		"SourcesFrontMatterInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"SourcesFrontMatterResult": {
+			"type": "object",
+			"properties": {
+				"matter": {
+					"$ref": "sources.input.json#/$defs/FrontMatter"
+				}
+			}
+		},
+		"SourcesMarketplaceInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"at": {
+					"$ref": "sources.input.json#/$defs/Place"
+				}
+			},
+			"required": [
+				"text",
+				"at"
+			]
+		},
+		"SourcesMarketplaceResult": {
+			"type": "object",
+			"properties": {
+				"marketplace": {
+					"$ref": "sources.input.json#/$defs/Marketplace"
+				}
+			}
+		},
+		"SourcesPluginInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"SourcesPluginResult": {
+			"type": "object",
+			"properties": {
+				"plugin": {
+					"$ref": "sources.input.json#/$defs/PluginManifest"
+				}
+			}
+		},
+		"SourcesSkillInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"SourcesSkillResult": {
+			"type": "object",
+			"properties": {
+				"skill": {
+					"type": "object",
+					"properties": {
+						"header": {
+							"$ref": "sources.input.json#/$defs/SkillHeader"
+						},
+						"body": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"header",
+						"body"
+					]
+				}
+			}
+		},
+		"SourcesKindInput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"files"
+			]
+		},
+		"SourcesKindResult": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"$ref": "sources.input.json#/$defs/SourceKind"
+				},
+				"holds": {
+					"type": "array",
+					"items": {
+						"$ref": "sources.input.json#/$defs/SourceKind"
+					}
+				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"holds",
+				"skills"
+			]
+		},
+		"SourcesLockInput": {
+			"type": "object",
+			"properties": {
+				"steps": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "add"
+									},
+									"source": {
+										"type": "object",
+										"properties": {
+											"id": {
+												"type": "string",
+												"minLength": 1
+											},
+											"what": {
+												"$ref": "sources.input.json#/$defs/SourceKind"
+											},
+											"name": {
+												"type": "string",
+												"minLength": 1
+											},
+											"place": {
+												"$ref": "sources.input.json#/$defs/Place"
+											},
+											"from": {
+												"type": "string",
+												"minLength": 1
+											}
+										},
+										"required": [
+											"id",
+											"what",
+											"name",
+											"place"
+										]
+									}
+								},
+								"required": [
+									"op",
+									"source"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "remove"
+									},
+									"id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"op",
+									"id"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "fetch"
+									},
+									"id": {
+										"type": "string"
+									},
+									"content": {
+										"type": "object",
+										"properties": {
+											"hash": {
+												"type": "string",
+												"minLength": 1
+											},
+											"sha": {
+												"type": "string",
+												"minLength": 1
+											},
+											"fetchedMs": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											}
+										},
+										"required": [
+											"hash",
+											"fetchedMs"
+										]
+									}
+								},
+								"required": [
+									"op",
+									"id",
+									"content"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "take"
+									},
+									"id": {
+										"type": "string"
+									},
+									"content": {
+										"type": "object",
+										"properties": {
+											"hash": {
+												"type": "string",
+												"minLength": 1
+											},
+											"sha": {
+												"type": "string",
+												"minLength": 1
+											},
+											"fetchedMs": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											}
+										},
+										"required": [
+											"hash",
+											"fetchedMs"
+										]
+									}
+								},
+								"required": [
+									"op",
+									"id",
+									"content"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "approve"
+									},
+									"id": {
+										"type": "string"
+									},
+									"hash": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"op",
+									"id",
+									"hash"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "rollBack"
+									},
+									"id": {
+										"type": "string"
+									},
+									"hash": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"op",
+									"id",
+									"hash"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "autoUpdate"
+									},
+									"id": {
+										"type": "string"
+									},
+									"on": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"op",
+									"id",
+									"on"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "trust"
+									},
+									"author": {
+										"$ref": "sources.input.json#/$defs/Author"
+									},
+									"on": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"op",
+									"author",
+									"on"
+								]
+							},
+							{
+								"type": "object",
+								"properties": {
+									"op": {
+										"type": "string",
+										"const": "policy"
+									},
+									"id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"op",
+									"id"
+								]
+							}
+						],
+						"x-tag": "op"
+					}
+				}
+			},
+			"required": [
+				"steps"
+			]
+		},
+		"SourcesLockResult": {
+			"type": "object",
+			"properties": {
+				"answers": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"lock": {
+					"$ref": "sources.input.json#/$defs/Lock"
+				},
+				"sources": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"trusted": {
+								"type": "boolean"
+							},
+							"pending": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"id",
+							"trusted"
+						]
+					}
+				}
+			},
+			"required": [
+				"answers",
+				"lock",
+				"sources"
+			]
+		},
+		"SourcesHeldPathInput": {
+			"type": "object",
+			"properties": {
+				"paths": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"paths"
+			]
+		},
+		"SourcesHeldPathResult": {
+			"type": "object",
+			"properties": {
+				"held": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"held"
+			]
+		},
+		"SourcesTreeHashInput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"hash": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"hash"
+						]
+					}
+				}
+			},
+			"required": [
+				"files"
+			]
+		},
+		"SourcesTreeHashResult": {
+			"type": "object",
+			"properties": {
+				"hash": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"hash"
+			]
+		},
+		"SourcesHoldInput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							},
+							"base64": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						]
+					}
+				},
+				"ends": {
+					"$ref": "sources.input.json#/$defs/FetchRefused"
+				},
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"caps": {
+					"$ref": "sources.input.json#/$defs/StoreCaps"
+				}
+			},
+			"required": [
+				"files"
+			]
+		},
+		"SourcesHoldResult": {
+			"type": "object",
+			"properties": {
+				"held": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"ok": {
+									"type": "boolean",
+									"const": true
+								},
+								"hash": {
+									"type": "string"
+								},
+								"files": {
+									"type": "array",
+									"items": {
+										"type": "string"
+									}
+								}
+							},
+							"required": [
+								"ok",
+								"hash",
+								"files"
+							]
+						},
+						{
+							"$ref": "sources.input.json#/$defs/FetchRefused"
+						}
+					]
+				},
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"held",
+				"store"
+			]
+		},
+		"SourcesSweepInput": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"kept": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"store",
+				"kept"
+			]
+		},
+		"SourcesSweepResult": {
+			"type": "object",
+			"properties": {
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				}
+			},
+			"required": [
+				"store"
+			]
+		},
+		"SourcesFetchInput": {
+			"type": "object",
+			"properties": {
+				"place": {
+					"$ref": "sources.input.json#/$defs/Place"
+				},
+				"as": {
+					"$ref": "sources.input.json#/$defs/SourceKind"
+				},
+				"folder": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"net": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"status": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							"headers": {
+								"$ref": "step.input.json#/$defs/HeaderList"
+							},
+							"text": {
+								"type": "string"
+							},
+							"base64": {
+								"type": "string"
+							},
+							"end": {
+								"type": "string",
+								"enum": [
+									"closed",
+									"dropped",
+									"refused"
+								]
+							}
+						},
+						"required": [
+							"status"
+						]
+					}
+				},
+				"token": {
+					"type": "string"
+				},
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"caps": {
+					"$ref": "sources.input.json#/$defs/StoreCaps"
+				}
+			},
+			"required": [
+				"place"
+			]
+		},
+		"SourcesFetchResult": {
+			"type": "object",
+			"properties": {
+				"fetched": {
+					"anyOf": [
+						{
+							"$ref": "sources.input.json#/$defs/FetchedSource"
+						},
+						{
+							"$ref": "sources.input.json#/$defs/FetchRefused"
+						}
+					]
+				},
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"asked": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"url": {
+								"type": "string"
+							},
+							"accept": {
+								"type": "string"
+							},
+							"token": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"url",
+							"accept",
+							"token"
+						]
+					}
+				}
+			},
+			"required": [
+				"fetched",
+				"store",
+				"asked"
+			]
+		},
+		"SourcesUpdateInput": {
+			"type": "object",
+			"properties": {
+				"lock": {
+					"$ref": "sources.input.json#/$defs/Lock"
+				},
+				"id": {
+					"type": "string"
+				},
+				"nowMs": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"folder": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"net": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"status": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							"headers": {
+								"$ref": "step.input.json#/$defs/HeaderList"
+							},
+							"text": {
+								"type": "string"
+							},
+							"base64": {
+								"type": "string"
+							},
+							"end": {
+								"type": "string",
+								"enum": [
+									"closed",
+									"dropped",
+									"refused"
+								]
+							}
+						},
+						"required": [
+							"status"
+						]
+					}
+				},
+				"token": {
+					"type": "string"
+				},
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"caps": {
+					"$ref": "sources.input.json#/$defs/StoreCaps"
+				}
+			},
+			"required": [
+				"lock",
+				"id",
+				"nowMs"
+			]
+		},
+		"SourcesUpdateResult": {
+			"type": "object",
+			"properties": {
+				"checked": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"ok": {
+									"type": "boolean",
+									"const": true
+								},
+								"hash": {
+									"type": "string"
+								},
+								"took": {
+									"$ref": "sources.input.json#/$defs/Took"
+								},
+								"lock": {
+									"$ref": "sources.input.json#/$defs/Lock"
+								}
+							},
+							"required": [
+								"ok",
+								"hash",
+								"took",
+								"lock"
+							]
+						},
+						{
+							"$ref": "sources.input.json#/$defs/FetchRefused"
+						}
+					]
+				},
+				"store": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"asked": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"url": {
+								"type": "string"
+							},
+							"accept": {
+								"type": "string"
+							},
+							"token": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"url",
+							"accept",
+							"token"
+						]
+					}
+				}
+			},
+			"required": [
+				"checked",
+				"store",
+				"asked"
+			]
+		},
+		"SourcesReviewInput": {
+			"type": "object",
+			"properties": {
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							},
+							"base64": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						]
+					}
+				},
+				"what": {
+					"$ref": "sources.input.json#/$defs/SourceKind"
+				},
+				"at": {
+					"$ref": "sources.input.json#/$defs/Place"
+				},
+				"name": {
+					"type": "string"
+				},
+				"after": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"gone": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"files",
+				"what",
+				"at",
+				"name"
+			]
+		},
+		"SourcesReviewResult": {
+			"type": "object",
+			"properties": {
+				"reviewed": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"ok": {
+									"type": "boolean",
+									"const": true
+								},
+								"review": {
+									"$ref": "sources.input.json#/$defs/Review"
+								}
+							},
+							"required": [
+								"ok",
+								"review"
+							]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"ok": {
+									"type": "boolean",
+									"const": false
+								},
+								"why": {
+									"$ref": "sources.input.json#/$defs/ReviewRefusal"
+								}
+							},
+							"required": [
+								"ok",
+								"why"
+							]
+						}
+					]
+				}
+			},
+			"required": [
+				"reviewed"
+			]
+		},
+		"SourcesCommandsInput": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"text"
+			]
+		},
+		"SourcesCommandsResult": {
+			"type": "object",
+			"properties": {
+				"commands": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"commands"
 			]
 		},
 		"EnvMap": {
@@ -9032,6 +10092,7 @@
 								"catalog",
 								"detail",
 								"discover",
+								"source",
 								"warm",
 								"reply",
 								"stream"
@@ -9074,6 +10135,7 @@
 								"catalog",
 								"detail",
 								"discover",
+								"source",
 								"warm",
 								"reply",
 								"stream"

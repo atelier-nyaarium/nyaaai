@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "folded",
+	"input": {
+		"text": "---\ndescription: >-\n  Keeps notes\n  in order.\n\n  Every day.\nname: notes\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"description": "Keeps notes in order.\nEvery day.",
+				"name": "notes"
+			},
+			"body": ""
+		}
+	}
+}

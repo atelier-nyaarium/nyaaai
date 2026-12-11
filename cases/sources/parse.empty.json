@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "empty",
+	"input": {
+		"text": "  "
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "empty"
+		}
+	}
+}

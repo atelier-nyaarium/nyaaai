@@ -1,0 +1,39 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-rate-limit-spent",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"net": [
+			{
+				"status": 403,
+				"headers": [
+					[
+						"X-RateLimit-Remaining",
+						"0"
+					]
+				],
+				"text": "{}"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "rateLimited"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			}
+		]
+	}
+}

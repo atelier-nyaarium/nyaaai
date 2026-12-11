@@ -1,0 +1,35 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "temp-is-taken",
+	"input": {
+		"files": [
+			{
+				"path": "a.md",
+				"text": "1"
+			}
+		],
+		"store": [
+			{
+				"path": ".incoming/left.md",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "failed"
+		},
+		"store": [
+			{
+				"path": ".incoming"
+			},
+			{
+				"path": ".incoming/left.md",
+				"text": "x"
+			}
+		]
+	}
+}

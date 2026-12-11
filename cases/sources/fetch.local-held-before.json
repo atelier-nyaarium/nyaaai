@@ -1,0 +1,44 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-held-before",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"folder": [
+			{
+				"path": "SKILL.md",
+				"text": "x"
+			}
+		],
+		"store": [
+			{
+				"path": "d34d5318f4af9631d84639bf1bc7d0327c65a7457896daf14e0116f43d499450/kept.md",
+				"text": "as held before"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "skill",
+			"hash": "d34d5318f4af9631d84639bf1bc7d0327c65a7457896daf14e0116f43d499450",
+			"files": [
+				"SKILL.md"
+			]
+		},
+		"store": [
+			{
+				"path": "d34d5318f4af9631d84639bf1bc7d0327c65a7457896daf14e0116f43d499450"
+			},
+			{
+				"path": "d34d5318f4af9631d84639bf1bc7d0327c65a7457896daf14e0116f43d499450/kept.md",
+				"text": "as held before"
+			}
+		],
+		"asked": []
+	}
+}

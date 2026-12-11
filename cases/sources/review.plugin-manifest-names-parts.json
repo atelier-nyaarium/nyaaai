@@ -1,0 +1,56 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "plugin-manifest-names-parts",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "plugin",
+		"files": [
+			{
+				"path": ".claude-plugin/plugin.json",
+				"text": "{\"name\":\"linter\",\"skills\":[\"./extra\"],\"workflows\":\"./flows\",\"lspServers\":{},\"outputStyles\":\"./styles\",\"experimental\":{\"themes\":\"./themes\",\"monitors\":\"./monitors\",\"agents\":\"./not-a-part\"}}"
+			},
+			{
+				"path": "skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": true,
+			"review": {
+				"what": "plugin",
+				"hash": "35b17f400b602ad10f6a0da9bf81d316e598374d6c018feadb13d6c8e8ec5f0f",
+				"plugin": {
+					"name": "linter"
+				},
+				"skills": [
+					{
+						"folder": "notes",
+						"name": "notes",
+						"description": "Keeps notes.",
+						"files": [
+							"SKILL.md"
+						],
+						"commands": []
+					}
+				],
+				"notLoaded": [
+					"lspServers",
+					"monitors",
+					"outputStyles",
+					"skills",
+					"themes",
+					"workflows"
+				]
+			}
+		}
+	}
+}

@@ -9,13 +9,14 @@ pub const MAX_BYTES: u64 = 1073741824;
 pub const MAX_SERVER_WAIT_MS: u64 = 2678400000;
 
 /// Each preset's total, idle and bytes, in table order.
-pub const PRESETS: [(&str, [u64; 3]); 9] = [
+pub const PRESETS: [(&str, [u64; 3]); 10] = [
     ("keyCheck", [30000, 30000, 16777216]),
     ("limits", [5000, 5000, 16777216]),
     ("stats", [10000, 10000, 16777216]),
     ("catalog", [30000, 30000, 16777216]),
     ("detail", [30000, 30000, 16777216]),
     ("discover", [10000, 10000, 16777216]),
+    ("source", [30000, 30000, 16777216]),
     ("warm", [600000, 600000, 16777216]),
     ("reply", [240000, 120000, 16777216]),
     ("stream", [7200000, 120000, 268435456]),

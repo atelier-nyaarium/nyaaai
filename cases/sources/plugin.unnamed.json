@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.plugin",
+	"name": "unnamed",
+	"input": {
+		"text": "{\"version\":\"1\"}"
+	},
+	"expected": {}
+}

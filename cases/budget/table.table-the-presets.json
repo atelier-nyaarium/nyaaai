@@ -57,6 +57,14 @@
 				}
 			},
 			{
+				"name": "source",
+				"budget": {
+					"totalMs": 30000,
+					"idleMs": 30000,
+					"maxBytes": 16777216
+				}
+			},
+			{
 				"name": "warm",
 				"budget": {
 					"totalMs": 600000,

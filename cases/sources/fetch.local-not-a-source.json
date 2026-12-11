@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-not-a-source",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"folder": [
+			{
+				"path": "README.md",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "notSource"
+		},
+		"store": [],
+		"asked": []
+	}
+}

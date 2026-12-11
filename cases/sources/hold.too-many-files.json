@@ -1,0 +1,30 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "too-many-files",
+	"input": {
+		"files": [
+			{
+				"path": "a.md",
+				"text": "1"
+			},
+			{
+				"path": "b.md",
+				"text": "2"
+			}
+		],
+		"caps": {
+			"files": 1,
+			"fileBytes": 9,
+			"totalBytes": 9
+		}
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "tooManyFiles"
+		},
+		"store": []
+	}
+}

@@ -1,0 +1,98 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "plugin",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "plugin",
+		"files": [
+			{
+				"path": ".claude-plugin/plugin.json",
+				"text": "{\"name\":\"linter\",\"version\":\"1.2.0\",\"description\":\"Lints.\"}"
+			},
+			{
+				"path": "skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "skills/notes/docs/a.md",
+				"text": "A\n"
+			},
+			{
+				"path": "skills/broken/SKILL.md",
+				"text": "---\nname: [a\n---\n"
+			},
+			{
+				"path": "skills/README.md",
+				"text": "x"
+			},
+			{
+				"path": "hooks/hooks.json",
+				"text": "{}"
+			},
+			{
+				"path": ".mcp.json",
+				"text": "{}"
+			},
+			{
+				"path": "agents/helper.md",
+				"text": "x"
+			},
+			{
+				"path": "commands/go.md",
+				"text": "x"
+			},
+			{
+				"path": "docs/themes/x.md",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": true,
+			"review": {
+				"what": "plugin",
+				"hash": "352a2ee5bcfc1ada6981c103f3c2e9f8b223e1c6e29a7de0e86cd2ebd511793b",
+				"plugin": {
+					"name": "linter",
+					"version": "1.2.0",
+					"description": "Lints."
+				},
+				"skills": [
+					{
+						"folder": "broken",
+						"name": "broken",
+						"files": [
+							"SKILL.md"
+						],
+						"commands": [],
+						"unreadable": true
+					},
+					{
+						"folder": "notes",
+						"name": "notes",
+						"description": "Keeps notes.",
+						"files": [
+							"SKILL.md",
+							"docs/a.md"
+						],
+						"commands": []
+					}
+				],
+				"notLoaded": [
+					"agents",
+					"commands",
+					"hooks",
+					"mcpServers"
+				]
+			}
+		}
+	}
+}

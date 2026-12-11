@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "short-hash-ref",
+	"input": {
+		"text": "acme/market#main"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "github",
+				"owner": "acme",
+				"repo": "market",
+				"ref": "main"
+			}
+		}
+	}
+}

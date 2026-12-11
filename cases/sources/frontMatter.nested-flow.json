@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "nested-flow",
+	"input": {
+		"text": "---\ntags: [a, [b]]\n---\n"
+	},
+	"expected": {}
+}

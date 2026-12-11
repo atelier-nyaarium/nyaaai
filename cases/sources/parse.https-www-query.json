@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "https-www-query",
+	"input": {
+		"text": "https://www.github.com/acme/market?tab=readme#top"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "github",
+				"owner": "acme",
+				"repo": "market"
+			}
+		}
+	}
+}

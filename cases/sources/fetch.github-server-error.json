@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-server-error",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"net": [
+			{
+				"status": 500,
+				"text": ""
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "unreachable"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			}
+		]
+	}
+}

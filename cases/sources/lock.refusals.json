@@ -1,0 +1,150 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lock",
+	"name": "refusals",
+	"input": {
+		"steps": [
+			{
+				"op": "add",
+				"source": {
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1"
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					}
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					}
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "m2",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "ACME",
+						"repo": "Market"
+					}
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "nope"
+				}
+			},
+			{
+				"op": "fetch",
+				"id": "nope",
+				"content": {
+					"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+					"fetchedMs": 1
+				}
+			},
+			{
+				"op": "approve",
+				"id": "m1",
+				"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+			},
+			{
+				"op": "rollBack",
+				"id": "m1",
+				"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+			},
+			{
+				"op": "autoUpdate",
+				"id": "nope",
+				"on": true
+			},
+			{
+				"op": "policy",
+				"id": "nope"
+			},
+			{
+				"op": "trust",
+				"author": {
+					"kind": "marketplace",
+					"id": "nope"
+				},
+				"on": true
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			"missing",
+			"ok",
+			"exists",
+			"exists",
+			"missing",
+			"missing",
+			"unknownHash",
+			"unknownHash",
+			"missing",
+			"missing",
+			"missing"
+		],
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					},
+					"held": []
+				}
+			],
+			"trusted": []
+		},
+		"sources": [
+			{
+				"id": "m1",
+				"trusted": false
+			}
+		]
+	}
+}

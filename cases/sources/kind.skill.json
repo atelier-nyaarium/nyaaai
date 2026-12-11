@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.kind",
+	"name": "skill",
+	"input": {
+		"files": [
+			"SKILL.md",
+			"notes.md"
+		]
+	},
+	"expected": {
+		"kind": "skill",
+		"holds": [
+			"skill"
+		],
+		"skills": []
+	}
+}

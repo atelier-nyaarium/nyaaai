@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "a-folder-where-a-file-goes",
+	"input": {
+		"files": [
+			{
+				"path": "a/b.md",
+				"text": "1"
+			},
+			{
+				"path": "a",
+				"text": "2"
+			}
+		]
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "failed",
+			"file": "a"
+		},
+		"store": []
+	}
+}

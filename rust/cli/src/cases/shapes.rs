@@ -6498,6 +6498,142 @@ impl Shape for PathsResolveInResultResultsItemRefused {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct PathsFolderInput {
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub calls: Vec<PathsFolderInputCallsItem>,
+}
+
+impl Shape for PathsFolderInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let calls = shape::required(object, "calls", at, |value, at| {
+            shape::list(value, at, PathsFolderInputCallsItem::decode_at)
+        })?;
+        Ok(Self { tree, calls })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "calls",
+            Value::Array(self.calls.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PathsFolderInputCallsItem {
+    pub op: PathsFolderInputCallsItemOp,
+    pub at: String,
+    pub to: Option<String>,
+}
+
+impl Shape for PathsFolderInputCallsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let op = shape::required(object, "op", at, PathsFolderInputCallsItemOp::decode_at)?;
+        let at_field = shape::required(object, "at", at, shape::text)?;
+        let to = shape::optional(object, "to", at, shape::text)?;
+        Ok(Self {
+            op,
+            at: at_field,
+            to,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", self.op.encode());
+        object.insert("at", Value::from(self.at.as_str()));
+        if let Some(held) = &self.to {
+            object.insert("to", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PathsFolderInputCallsItemOp {
+    MakeFolder,
+    RemoveTree,
+    Rename,
+}
+
+impl PathsFolderInputCallsItemOp {
+    pub const ALL: [Self; 3] = [Self::MakeFolder, Self::RemoveTree, Self::Rename];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::MakeFolder => "makeFolder",
+            Self::RemoveTree => "removeTree",
+            Self::Rename => "rename",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for PathsFolderInputCallsItemOp {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PathsFolderResult {
+    pub answers: Vec<String>,
+    pub tree: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+}
+
+impl Shape for PathsFolderResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let answers = shape::required(object, "answers", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let tree = shape::required(object, "tree", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        Ok(Self { answers, tree })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "answers",
+            Value::Array(
+                self.answers
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert(
+            "tree",
+            Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FilesEnding {
     Lf,
@@ -8462,6 +8598,2045 @@ impl Shape for ShellPackResult {
         object.insert(
             "tree",
             Value::Array(self.tree.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesParseInput {
+    pub text: String,
+}
+
+impl Shape for SourcesParseInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesParseResult {
+    pub pasted: nyaaai_contract::shapes::sources::Pasted,
+}
+
+impl Shape for SourcesParseResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let pasted = shape::required(
+            object,
+            "pasted",
+            at,
+            nyaaai_contract::shapes::sources::Pasted::decode_at,
+        )?;
+        Ok(Self { pasted })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("pasted", self.pasted.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesFrontMatterInput {
+    pub text: String,
+}
+
+impl Shape for SourcesFrontMatterInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesFrontMatterResult {
+    pub matter: Option<nyaaai_contract::shapes::sources::FrontMatter>,
+}
+
+impl Shape for SourcesFrontMatterResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let matter = shape::optional(
+            object,
+            "matter",
+            at,
+            nyaaai_contract::shapes::sources::FrontMatter::decode_at,
+        )?;
+        Ok(Self { matter })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.matter {
+            object.insert("matter", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesMarketplaceInput {
+    pub text: String,
+    pub at: nyaaai_contract::shapes::sources::Place,
+}
+
+impl Shape for SourcesMarketplaceInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let at_field = shape::required(
+            object,
+            "at",
+            at,
+            nyaaai_contract::shapes::sources::Place::decode_at,
+        )?;
+        Ok(Self { text, at: at_field })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("at", self.at.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesMarketplaceResult {
+    pub marketplace: Option<nyaaai_contract::shapes::sources::Marketplace>,
+}
+
+impl Shape for SourcesMarketplaceResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let marketplace = shape::optional(
+            object,
+            "marketplace",
+            at,
+            nyaaai_contract::shapes::sources::Marketplace::decode_at,
+        )?;
+        Ok(Self { marketplace })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.marketplace {
+            object.insert("marketplace", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesPluginInput {
+    pub text: String,
+}
+
+impl Shape for SourcesPluginInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesPluginResult {
+    pub plugin: Option<nyaaai_contract::shapes::sources::PluginManifest>,
+}
+
+impl Shape for SourcesPluginResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let plugin = shape::optional(
+            object,
+            "plugin",
+            at,
+            nyaaai_contract::shapes::sources::PluginManifest::decode_at,
+        )?;
+        Ok(Self { plugin })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.plugin {
+            object.insert("plugin", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesSkillInput {
+    pub text: String,
+}
+
+impl Shape for SourcesSkillInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesSkillResult {
+    pub skill: Option<SourcesSkillResultSkill>,
+}
+
+impl Shape for SourcesSkillResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let skill = shape::optional(object, "skill", at, SourcesSkillResultSkill::decode_at)?;
+        Ok(Self { skill })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.skill {
+            object.insert("skill", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesSkillResultSkill {
+    pub header: nyaaai_contract::shapes::sources::SkillHeader,
+    pub body: String,
+}
+
+impl Shape for SourcesSkillResultSkill {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let header = shape::required(
+            object,
+            "header",
+            at,
+            nyaaai_contract::shapes::sources::SkillHeader::decode_at,
+        )?;
+        let body = shape::required(object, "body", at, shape::text)?;
+        Ok(Self { header, body })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("header", self.header.encode());
+        object.insert("body", Value::from(self.body.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesKindInput {
+    pub files: Vec<String>,
+}
+
+impl Shape for SourcesKindInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { files })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "files",
+            Value::Array(
+                self.files
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesKindResult {
+    pub kind: Option<nyaaai_contract::shapes::sources::SourceKind>,
+    pub holds: Vec<nyaaai_contract::shapes::sources::SourceKind>,
+    pub skills: Vec<String>,
+}
+
+impl Shape for SourcesKindResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let kind = shape::optional(
+            object,
+            "kind",
+            at,
+            nyaaai_contract::shapes::sources::SourceKind::decode_at,
+        )?;
+        let holds = shape::required(object, "holds", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::sources::SourceKind::decode_at,
+            )
+        })?;
+        let skills = shape::required(object, "skills", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            kind,
+            holds,
+            skills,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.kind {
+            object.insert("kind", held.encode());
+        }
+        object.insert(
+            "holds",
+            Value::Array(self.holds.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "skills",
+            Value::Array(
+                self.skills
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInput {
+    pub steps: Vec<SourcesLockInputStepsItem>,
+}
+
+impl Shape for SourcesLockInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let steps = shape::required(object, "steps", at, |value, at| {
+            shape::list(value, at, SourcesLockInputStepsItem::decode_at)
+        })?;
+        Ok(Self { steps })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "steps",
+            Value::Array(self.steps.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SourcesLockInputStepsItem {
+    Add(SourcesLockInputStepsItemAdd),
+    Remove(SourcesLockInputStepsItemRemove),
+    Fetch(SourcesLockInputStepsItemFetch),
+    Take(SourcesLockInputStepsItemTake),
+    Approve(SourcesLockInputStepsItemApprove),
+    RollBack(SourcesLockInputStepsItemRollBack),
+    AutoUpdate(SourcesLockInputStepsItemAutoUpdate),
+    Trust(SourcesLockInputStepsItemTrust),
+    Policy(SourcesLockInputStepsItemPolicy),
+}
+
+impl Shape for SourcesLockInputStepsItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "op", at)? {
+            "add" => SourcesLockInputStepsItemAdd::decode_at(value, at).map(Self::Add),
+            "remove" => SourcesLockInputStepsItemRemove::decode_at(value, at).map(Self::Remove),
+            "fetch" => SourcesLockInputStepsItemFetch::decode_at(value, at).map(Self::Fetch),
+            "take" => SourcesLockInputStepsItemTake::decode_at(value, at).map(Self::Take),
+            "approve" => SourcesLockInputStepsItemApprove::decode_at(value, at).map(Self::Approve),
+            "rollBack" => {
+                SourcesLockInputStepsItemRollBack::decode_at(value, at).map(Self::RollBack)
+            }
+            "autoUpdate" => {
+                SourcesLockInputStepsItemAutoUpdate::decode_at(value, at).map(Self::AutoUpdate)
+            }
+            "trust" => SourcesLockInputStepsItemTrust::decode_at(value, at).map(Self::Trust),
+            "policy" => SourcesLockInputStepsItemPolicy::decode_at(value, at).map(Self::Policy),
+            _ => Err(shape::no_branch(at, "op")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Add(held) => held.encode(),
+            Self::Remove(held) => held.encode(),
+            Self::Fetch(held) => held.encode(),
+            Self::Take(held) => held.encode(),
+            Self::Approve(held) => held.encode(),
+            Self::RollBack(held) => held.encode(),
+            Self::AutoUpdate(held) => held.encode(),
+            Self::Trust(held) => held.encode(),
+            Self::Policy(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemAdd {
+    pub source: SourcesLockInputStepsItemAddSource,
+}
+
+impl Shape for SourcesLockInputStepsItemAdd {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "add")
+        })?;
+        let source = shape::required(
+            object,
+            "source",
+            at,
+            SourcesLockInputStepsItemAddSource::decode_at,
+        )?;
+        Ok(Self { source })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("add"));
+        object.insert("source", self.source.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemRemove {
+    pub id: String,
+}
+
+impl Shape for SourcesLockInputStepsItemRemove {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "remove")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("remove"));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemFetch {
+    pub id: String,
+    pub content: SourcesLockInputStepsItemFetchContent,
+}
+
+impl Shape for SourcesLockInputStepsItemFetch {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "fetch")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let content = shape::required(
+            object,
+            "content",
+            at,
+            SourcesLockInputStepsItemFetchContent::decode_at,
+        )?;
+        Ok(Self { id, content })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("fetch"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("content", self.content.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemTake {
+    pub id: String,
+    pub content: SourcesLockInputStepsItemTakeContent,
+}
+
+impl Shape for SourcesLockInputStepsItemTake {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "take")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let content = shape::required(
+            object,
+            "content",
+            at,
+            SourcesLockInputStepsItemTakeContent::decode_at,
+        )?;
+        Ok(Self { id, content })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("take"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("content", self.content.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemApprove {
+    pub id: String,
+    pub hash: String,
+}
+
+impl Shape for SourcesLockInputStepsItemApprove {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "approve")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        Ok(Self { id, hash })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("approve"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemRollBack {
+    pub id: String,
+    pub hash: String,
+}
+
+impl Shape for SourcesLockInputStepsItemRollBack {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "rollBack")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        Ok(Self { id, hash })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("rollBack"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemAutoUpdate {
+    pub id: String,
+    pub on: bool,
+}
+
+impl Shape for SourcesLockInputStepsItemAutoUpdate {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "autoUpdate")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let on = shape::required(object, "on", at, shape::flag)?;
+        Ok(Self { id, on })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("autoUpdate"));
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("on", Value::Bool(self.on));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemTrust {
+    pub author: nyaaai_contract::shapes::sources::Author,
+    pub on: bool,
+}
+
+impl Shape for SourcesLockInputStepsItemTrust {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "trust")
+        })?;
+        let author = shape::required(
+            object,
+            "author",
+            at,
+            nyaaai_contract::shapes::sources::Author::decode_at,
+        )?;
+        let on = shape::required(object, "on", at, shape::flag)?;
+        Ok(Self { author, on })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("trust"));
+        object.insert("author", self.author.encode());
+        object.insert("on", Value::Bool(self.on));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemPolicy {
+    pub id: String,
+}
+
+impl Shape for SourcesLockInputStepsItemPolicy {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "op", at, |value, at| {
+            shape::is_text(value, at, "policy")
+        })?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        Ok(Self { id })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("op", Value::from("policy"));
+        object.insert("id", Value::from(self.id.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemAddSource {
+    pub id: String,
+    pub what: nyaaai_contract::shapes::sources::SourceKind,
+    pub name: String,
+    pub place: nyaaai_contract::shapes::sources::Place,
+    pub from: Option<String>,
+}
+
+impl Shape for SourcesLockInputStepsItemAddSource {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let what = shape::required(
+            object,
+            "what",
+            at,
+            nyaaai_contract::shapes::sources::SourceKind::decode_at,
+        )?;
+        let name = shape::required(object, "name", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let place = shape::required(
+            object,
+            "place",
+            at,
+            nyaaai_contract::shapes::sources::Place::decode_at,
+        )?;
+        let from = shape::optional(object, "from", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        Ok(Self {
+            id,
+            what,
+            name,
+            place,
+            from,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("what", self.what.encode());
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert("place", self.place.encode());
+        if let Some(held) = &self.from {
+            object.insert("from", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemFetchContent {
+    pub hash: String,
+    pub sha: Option<String>,
+    pub fetched_ms: u64,
+}
+
+impl Shape for SourcesLockInputStepsItemFetchContent {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let hash = shape::required(object, "hash", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let sha = shape::optional(object, "sha", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let fetched_ms = shape::required(object, "fetchedMs", at, shape::natural)?;
+        Ok(Self {
+            hash,
+            sha,
+            fetched_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("hash", Value::from(self.hash.as_str()));
+        if let Some(held) = &self.sha {
+            object.insert("sha", Value::from(held.as_str()));
+        }
+        object.insert("fetchedMs", Value::Number(self.fetched_ms as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockInputStepsItemTakeContent {
+    pub hash: String,
+    pub sha: Option<String>,
+    pub fetched_ms: u64,
+}
+
+impl Shape for SourcesLockInputStepsItemTakeContent {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let hash = shape::required(object, "hash", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let sha = shape::optional(object, "sha", at, |value, at| {
+            shape::text_within(value, at, Some(1), None)
+        })?;
+        let fetched_ms = shape::required(object, "fetchedMs", at, shape::natural)?;
+        Ok(Self {
+            hash,
+            sha,
+            fetched_ms,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("hash", Value::from(self.hash.as_str()));
+        if let Some(held) = &self.sha {
+            object.insert("sha", Value::from(held.as_str()));
+        }
+        object.insert("fetchedMs", Value::Number(self.fetched_ms as f64));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockResult {
+    pub answers: Vec<String>,
+    pub lock: nyaaai_contract::shapes::sources::Lock,
+    pub sources: Vec<SourcesLockResultSourcesItem>,
+}
+
+impl Shape for SourcesLockResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let answers = shape::required(object, "answers", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let lock = shape::required(
+            object,
+            "lock",
+            at,
+            nyaaai_contract::shapes::sources::Lock::decode_at,
+        )?;
+        let sources = shape::required(object, "sources", at, |value, at| {
+            shape::list(value, at, SourcesLockResultSourcesItem::decode_at)
+        })?;
+        Ok(Self {
+            answers,
+            lock,
+            sources,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "answers",
+            Value::Array(
+                self.answers
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("lock", self.lock.encode());
+        object.insert(
+            "sources",
+            Value::Array(self.sources.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesLockResultSourcesItem {
+    pub id: String,
+    pub trusted: bool,
+    pub pending: Option<String>,
+}
+
+impl Shape for SourcesLockResultSourcesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let trusted = shape::required(object, "trusted", at, shape::flag)?;
+        let pending = shape::optional(object, "pending", at, shape::text)?;
+        Ok(Self {
+            id,
+            trusted,
+            pending,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("trusted", Value::Bool(self.trusted));
+        if let Some(held) = &self.pending {
+            object.insert("pending", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesHeldPathInput {
+    pub paths: Vec<String>,
+}
+
+impl Shape for SourcesHeldPathInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let paths = shape::required(object, "paths", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { paths })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "paths",
+            Value::Array(
+                self.paths
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesHeldPathResult {
+    pub held: Vec<String>,
+}
+
+impl Shape for SourcesHeldPathResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let held_field = shape::required(object, "held", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { held: held_field })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "held",
+            Value::Array(
+                self.held
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesTreeHashInput {
+    pub files: Vec<SourcesTreeHashInputFilesItem>,
+}
+
+impl Shape for SourcesTreeHashInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(value, at, SourcesTreeHashInputFilesItem::decode_at)
+        })?;
+        Ok(Self { files })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "files",
+            Value::Array(self.files.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesTreeHashInputFilesItem {
+    pub path: String,
+    pub hash: String,
+}
+
+impl Shape for SourcesTreeHashInputFilesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let path = shape::required(object, "path", at, shape::text)?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        Ok(Self { path, hash })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("path", Value::from(self.path.as_str()));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesTreeHashResult {
+    pub hash: String,
+}
+
+impl Shape for SourcesTreeHashResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        Ok(Self { hash })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("hash", Value::from(self.hash.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesHoldInput {
+    pub files: Vec<SourcesHoldInputFilesItem>,
+    pub ends: Option<nyaaai_contract::shapes::sources::FetchRefused>,
+    pub store: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+    pub caps: Option<nyaaai_contract::shapes::sources::StoreCaps>,
+}
+
+impl Shape for SourcesHoldInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(value, at, SourcesHoldInputFilesItem::decode_at)
+        })?;
+        let ends = shape::optional(
+            object,
+            "ends",
+            at,
+            nyaaai_contract::shapes::sources::FetchRefused::decode_at,
+        )?;
+        let store = shape::optional(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let caps = shape::optional(
+            object,
+            "caps",
+            at,
+            nyaaai_contract::shapes::sources::StoreCaps::decode_at,
+        )?;
+        Ok(Self {
+            files,
+            ends,
+            store,
+            caps,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "files",
+            Value::Array(self.files.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.ends {
+            object.insert("ends", held.encode());
+        }
+        if let Some(held) = &self.store {
+            object.insert(
+                "store",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.caps {
+            object.insert("caps", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesHoldInputFilesItem {
+    pub path: String,
+    pub text: Option<String>,
+    pub base64: Option<String>,
+}
+
+impl Shape for SourcesHoldInputFilesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let path = shape::required(object, "path", at, shape::text)?;
+        let text = shape::optional(object, "text", at, shape::text)?;
+        let base64 = shape::optional(object, "base64", at, shape::text)?;
+        Ok(Self { path, text, base64 })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("path", Value::from(self.path.as_str()));
+        if let Some(held) = &self.text {
+            object.insert("text", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.base64 {
+            object.insert("base64", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesHoldResult {
+    pub held: SourcesHoldResultHeld,
+    pub store: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+}
+
+impl Shape for SourcesHoldResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let held_field = shape::required(object, "held", at, SourcesHoldResultHeld::decode_at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        Ok(Self {
+            held: held_field,
+            store,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("held", self.held.encode());
+        object.insert(
+            "store",
+            Value::Array(self.store.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SourcesHoldResultHeld {
+    Object(SourcesHoldResultHeldObject),
+    FetchRefused(nyaaai_contract::shapes::sources::FetchRefused),
+}
+
+impl Shape for SourcesHoldResultHeld {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SourcesHoldResultHeldObject::decode_at(value, at) {
+            return Ok(Self::Object(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::sources::FetchRefused::decode_at(value, at) {
+            return Ok(Self::FetchRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object(held) => held.encode(),
+            Self::FetchRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesHoldResultHeldObject {
+    pub hash: String,
+    pub files: Vec<String>,
+}
+
+impl Shape for SourcesHoldResultHeldObject {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { hash, files })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        object.insert(
+            "files",
+            Value::Array(
+                self.files
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesSweepInput {
+    pub store: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub kept: Vec<String>,
+}
+
+impl Shape for SourcesSweepInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let kept = shape::required(object, "kept", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { store, kept })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "store",
+            Value::Array(self.store.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "kept",
+            Value::Array(
+                self.kept
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesSweepResult {
+    pub store: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+}
+
+impl Shape for SourcesSweepResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        Ok(Self { store })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "store",
+            Value::Array(self.store.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesFetchInput {
+    pub place: nyaaai_contract::shapes::sources::Place,
+    pub as_: Option<nyaaai_contract::shapes::sources::SourceKind>,
+    pub folder: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+    pub net: Option<Vec<SourcesFetchInputNetItem>>,
+    pub token: Option<String>,
+    pub store: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+    pub caps: Option<nyaaai_contract::shapes::sources::StoreCaps>,
+}
+
+impl Shape for SourcesFetchInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let place = shape::required(
+            object,
+            "place",
+            at,
+            nyaaai_contract::shapes::sources::Place::decode_at,
+        )?;
+        let as_ = shape::optional(
+            object,
+            "as",
+            at,
+            nyaaai_contract::shapes::sources::SourceKind::decode_at,
+        )?;
+        let folder = shape::optional(object, "folder", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let net = shape::optional(object, "net", at, |value, at| {
+            shape::list(value, at, SourcesFetchInputNetItem::decode_at)
+        })?;
+        let token = shape::optional(object, "token", at, shape::text)?;
+        let store = shape::optional(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let caps = shape::optional(
+            object,
+            "caps",
+            at,
+            nyaaai_contract::shapes::sources::StoreCaps::decode_at,
+        )?;
+        Ok(Self {
+            place,
+            as_,
+            folder,
+            net,
+            token,
+            store,
+            caps,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("place", self.place.encode());
+        if let Some(held) = &self.as_ {
+            object.insert("as", held.encode());
+        }
+        if let Some(held) = &self.folder {
+            object.insert(
+                "folder",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.net {
+            object.insert(
+                "net",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.token {
+            object.insert("token", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.store {
+            object.insert(
+                "store",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.caps {
+            object.insert("caps", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesFetchInputNetItem {
+    pub status: i64,
+    pub headers: Option<nyaaai_contract::shapes::step::HeaderList>,
+    pub text: Option<String>,
+    pub base64: Option<String>,
+    pub end: Option<SourcesFetchInputNetItemEnd>,
+}
+
+impl Shape for SourcesFetchInputNetItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let status = shape::required(object, "status", at, shape::integer)?;
+        let headers = shape::optional(
+            object,
+            "headers",
+            at,
+            nyaaai_contract::shapes::step::decode_header_list,
+        )?;
+        let text = shape::optional(object, "text", at, shape::text)?;
+        let base64 = shape::optional(object, "base64", at, shape::text)?;
+        let end = shape::optional(object, "end", at, SourcesFetchInputNetItemEnd::decode_at)?;
+        Ok(Self {
+            status,
+            headers,
+            text,
+            base64,
+            end,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("status", Value::Number(self.status as f64));
+        if let Some(held) = &self.headers {
+            object.insert(
+                "headers",
+                nyaaai_contract::shapes::step::encode_header_list(held),
+            );
+        }
+        if let Some(held) = &self.text {
+            object.insert("text", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.base64 {
+            object.insert("base64", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.end {
+            object.insert("end", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SourcesFetchInputNetItemEnd {
+    Closed,
+    Dropped,
+    Refused,
+}
+
+impl SourcesFetchInputNetItemEnd {
+    pub const ALL: [Self; 3] = [Self::Closed, Self::Dropped, Self::Refused];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Closed => "closed",
+            Self::Dropped => "dropped",
+            Self::Refused => "refused",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SourcesFetchInputNetItemEnd {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesFetchResult {
+    pub fetched: SourcesFetchResultFetched,
+    pub store: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub asked: Vec<SourcesFetchResultAskedItem>,
+}
+
+impl Shape for SourcesFetchResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let fetched = shape::required(object, "fetched", at, SourcesFetchResultFetched::decode_at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let asked = shape::required(object, "asked", at, |value, at| {
+            shape::list(value, at, SourcesFetchResultAskedItem::decode_at)
+        })?;
+        Ok(Self {
+            fetched,
+            store,
+            asked,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("fetched", self.fetched.encode());
+        object.insert(
+            "store",
+            Value::Array(self.store.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "asked",
+            Value::Array(self.asked.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SourcesFetchResultFetched {
+    FetchedSource(nyaaai_contract::shapes::sources::FetchedSource),
+    FetchRefused(nyaaai_contract::shapes::sources::FetchRefused),
+}
+
+impl Shape for SourcesFetchResultFetched {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::sources::FetchedSource::decode_at(value, at) {
+            return Ok(Self::FetchedSource(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::sources::FetchRefused::decode_at(value, at) {
+            return Ok(Self::FetchRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::FetchedSource(held) => held.encode(),
+            Self::FetchRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesFetchResultAskedItem {
+    pub url: String,
+    pub accept: String,
+    pub token: bool,
+}
+
+impl Shape for SourcesFetchResultAskedItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let url = shape::required(object, "url", at, shape::text)?;
+        let accept = shape::required(object, "accept", at, shape::text)?;
+        let token = shape::required(object, "token", at, shape::flag)?;
+        Ok(Self { url, accept, token })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("url", Value::from(self.url.as_str()));
+        object.insert("accept", Value::from(self.accept.as_str()));
+        object.insert("token", Value::Bool(self.token));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesUpdateInput {
+    pub lock: nyaaai_contract::shapes::sources::Lock,
+    pub id: String,
+    pub now_ms: u64,
+    pub folder: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+    pub net: Option<Vec<SourcesUpdateInputNetItem>>,
+    pub token: Option<String>,
+    pub store: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+    pub caps: Option<nyaaai_contract::shapes::sources::StoreCaps>,
+}
+
+impl Shape for SourcesUpdateInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let lock = shape::required(
+            object,
+            "lock",
+            at,
+            nyaaai_contract::shapes::sources::Lock::decode_at,
+        )?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let now_ms = shape::required(object, "nowMs", at, shape::natural)?;
+        let folder = shape::optional(object, "folder", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let net = shape::optional(object, "net", at, |value, at| {
+            shape::list(value, at, SourcesUpdateInputNetItem::decode_at)
+        })?;
+        let token = shape::optional(object, "token", at, shape::text)?;
+        let store = shape::optional(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let caps = shape::optional(
+            object,
+            "caps",
+            at,
+            nyaaai_contract::shapes::sources::StoreCaps::decode_at,
+        )?;
+        Ok(Self {
+            lock,
+            id,
+            now_ms,
+            folder,
+            net,
+            token,
+            store,
+            caps,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("lock", self.lock.encode());
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert("nowMs", Value::Number(self.now_ms as f64));
+        if let Some(held) = &self.folder {
+            object.insert(
+                "folder",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.net {
+            object.insert(
+                "net",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.token {
+            object.insert("token", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.store {
+            object.insert(
+                "store",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.caps {
+            object.insert("caps", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesUpdateInputNetItem {
+    pub status: i64,
+    pub headers: Option<nyaaai_contract::shapes::step::HeaderList>,
+    pub text: Option<String>,
+    pub base64: Option<String>,
+    pub end: Option<SourcesUpdateInputNetItemEnd>,
+}
+
+impl Shape for SourcesUpdateInputNetItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let status = shape::required(object, "status", at, shape::integer)?;
+        let headers = shape::optional(
+            object,
+            "headers",
+            at,
+            nyaaai_contract::shapes::step::decode_header_list,
+        )?;
+        let text = shape::optional(object, "text", at, shape::text)?;
+        let base64 = shape::optional(object, "base64", at, shape::text)?;
+        let end = shape::optional(object, "end", at, SourcesUpdateInputNetItemEnd::decode_at)?;
+        Ok(Self {
+            status,
+            headers,
+            text,
+            base64,
+            end,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("status", Value::Number(self.status as f64));
+        if let Some(held) = &self.headers {
+            object.insert(
+                "headers",
+                nyaaai_contract::shapes::step::encode_header_list(held),
+            );
+        }
+        if let Some(held) = &self.text {
+            object.insert("text", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.base64 {
+            object.insert("base64", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.end {
+            object.insert("end", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SourcesUpdateInputNetItemEnd {
+    Closed,
+    Dropped,
+    Refused,
+}
+
+impl SourcesUpdateInputNetItemEnd {
+    pub const ALL: [Self; 3] = [Self::Closed, Self::Dropped, Self::Refused];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Closed => "closed",
+            Self::Dropped => "dropped",
+            Self::Refused => "refused",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|held| held.as_str() == text)
+    }
+}
+
+impl Shape for SourcesUpdateInputNetItemEnd {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        value
+            .as_str()
+            .and_then(Self::parse)
+            .ok_or_else(|| shape::refused(at, "not one of the values"))
+    }
+
+    fn encode(&self) -> Value {
+        Value::from(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesUpdateResult {
+    pub checked: SourcesUpdateResultChecked,
+    pub store: Vec<nyaaai_testkit::tree_shapes::TreeEntry>,
+    pub asked: Vec<SourcesUpdateResultAskedItem>,
+}
+
+impl Shape for SourcesUpdateResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let checked =
+            shape::required(object, "checked", at, SourcesUpdateResultChecked::decode_at)?;
+        let store = shape::required(object, "store", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let asked = shape::required(object, "asked", at, |value, at| {
+            shape::list(value, at, SourcesUpdateResultAskedItem::decode_at)
+        })?;
+        Ok(Self {
+            checked,
+            store,
+            asked,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("checked", self.checked.encode());
+        object.insert(
+            "store",
+            Value::Array(self.store.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "asked",
+            Value::Array(self.asked.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SourcesUpdateResultChecked {
+    Object(SourcesUpdateResultCheckedObject),
+    FetchRefused(nyaaai_contract::shapes::sources::FetchRefused),
+}
+
+impl Shape for SourcesUpdateResultChecked {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SourcesUpdateResultCheckedObject::decode_at(value, at) {
+            return Ok(Self::Object(held));
+        }
+        if let Ok(held) = nyaaai_contract::shapes::sources::FetchRefused::decode_at(value, at) {
+            return Ok(Self::FetchRefused(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object(held) => held.encode(),
+            Self::FetchRefused(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesUpdateResultAskedItem {
+    pub url: String,
+    pub accept: String,
+    pub token: bool,
+}
+
+impl Shape for SourcesUpdateResultAskedItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let url = shape::required(object, "url", at, shape::text)?;
+        let accept = shape::required(object, "accept", at, shape::text)?;
+        let token = shape::required(object, "token", at, shape::flag)?;
+        Ok(Self { url, accept, token })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("url", Value::from(self.url.as_str()));
+        object.insert("accept", Value::from(self.accept.as_str()));
+        object.insert("token", Value::Bool(self.token));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesUpdateResultCheckedObject {
+    pub hash: String,
+    pub took: nyaaai_contract::shapes::sources::Took,
+    pub lock: nyaaai_contract::shapes::sources::Lock,
+}
+
+impl Shape for SourcesUpdateResultCheckedObject {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let hash = shape::required(object, "hash", at, shape::text)?;
+        let took = shape::required(
+            object,
+            "took",
+            at,
+            nyaaai_contract::shapes::sources::Took::decode_at,
+        )?;
+        let lock = shape::required(
+            object,
+            "lock",
+            at,
+            nyaaai_contract::shapes::sources::Lock::decode_at,
+        )?;
+        Ok(Self { hash, took, lock })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert("hash", Value::from(self.hash.as_str()));
+        object.insert("took", self.took.encode());
+        object.insert("lock", self.lock.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesReviewInput {
+    pub files: Vec<SourcesReviewInputFilesItem>,
+    pub what: nyaaai_contract::shapes::sources::SourceKind,
+    pub at: nyaaai_contract::shapes::sources::Place,
+    pub name: String,
+    pub after: Option<Vec<nyaaai_testkit::tree_shapes::TreeEntry>>,
+    pub gone: Option<()>,
+}
+
+impl Shape for SourcesReviewInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let files = shape::required(object, "files", at, |value, at| {
+            shape::list(value, at, SourcesReviewInputFilesItem::decode_at)
+        })?;
+        let what = shape::required(
+            object,
+            "what",
+            at,
+            nyaaai_contract::shapes::sources::SourceKind::decode_at,
+        )?;
+        let at_field = shape::required(
+            object,
+            "at",
+            at,
+            nyaaai_contract::shapes::sources::Place::decode_at,
+        )?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let after = shape::optional(object, "after", at, |value, at| {
+            shape::list(value, at, nyaaai_testkit::tree_shapes::TreeEntry::decode_at)
+        })?;
+        let gone = shape::optional(object, "gone", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        Ok(Self {
+            files,
+            what,
+            at: at_field,
+            name,
+            after,
+            gone,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "files",
+            Value::Array(self.files.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert("what", self.what.encode());
+        object.insert("at", self.at.encode());
+        object.insert("name", Value::from(self.name.as_str()));
+        if let Some(held) = &self.after {
+            object.insert(
+                "after",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if self.gone.is_some() {
+            object.insert("gone", Value::Bool(true));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesReviewInputFilesItem {
+    pub path: String,
+    pub text: Option<String>,
+    pub base64: Option<String>,
+}
+
+impl Shape for SourcesReviewInputFilesItem {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let path = shape::required(object, "path", at, shape::text)?;
+        let text = shape::optional(object, "text", at, shape::text)?;
+        let base64 = shape::optional(object, "base64", at, shape::text)?;
+        Ok(Self { path, text, base64 })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("path", Value::from(self.path.as_str()));
+        if let Some(held) = &self.text {
+            object.insert("text", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.base64 {
+            object.insert("base64", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesReviewResult {
+    pub reviewed: SourcesReviewResultReviewed,
+}
+
+impl Shape for SourcesReviewResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let reviewed = shape::required(
+            object,
+            "reviewed",
+            at,
+            SourcesReviewResultReviewed::decode_at,
+        )?;
+        Ok(Self { reviewed })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("reviewed", self.reviewed.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum SourcesReviewResultReviewed {
+    Object1(SourcesReviewResultReviewedObject1),
+    Object2(SourcesReviewResultReviewedObject2),
+}
+
+impl Shape for SourcesReviewResultReviewed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = SourcesReviewResultReviewedObject1::decode_at(value, at) {
+            return Ok(Self::Object1(held));
+        }
+        if let Ok(held) = SourcesReviewResultReviewedObject2::decode_at(value, at) {
+            return Ok(Self::Object2(held));
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Object1(held) => held.encode(),
+            Self::Object2(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesReviewResultReviewedObject1 {
+    pub review: nyaaai_contract::shapes::sources::Review,
+}
+
+impl Shape for SourcesReviewResultReviewedObject1 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, true)
+        })?;
+        let review = shape::required(
+            object,
+            "review",
+            at,
+            nyaaai_contract::shapes::sources::Review::decode_at,
+        )?;
+        Ok(Self { review })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(true));
+        object.insert("review", self.review.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesReviewResultReviewedObject2 {
+    pub why: nyaaai_contract::shapes::sources::ReviewRefusal,
+}
+
+impl Shape for SourcesReviewResultReviewedObject2 {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "ok", at, |value, at| {
+            shape::is_flag(value, at, false)
+        })?;
+        let why = shape::required(
+            object,
+            "why",
+            at,
+            nyaaai_contract::shapes::sources::ReviewRefusal::decode_at,
+        )?;
+        Ok(Self { why })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("ok", Value::Bool(false));
+        object.insert("why", self.why.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesCommandsInput {
+    pub text: String,
+}
+
+impl Shape for SourcesCommandsInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        Ok(Self { text })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourcesCommandsResult {
+    pub commands: Vec<String>,
+}
+
+impl Shape for SourcesCommandsResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let commands = shape::required(object, "commands", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { commands })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "commands",
+            Value::Array(
+                self.commands
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
         );
         Value::Object(object)
     }
@@ -17322,19 +19497,21 @@ pub enum TransportCallGetJsonPreset {
     Catalog,
     Detail,
     Discover,
+    Source,
     Warm,
     Reply,
     Stream,
 }
 
 impl TransportCallGetJsonPreset {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::KeyCheck,
         Self::Limits,
         Self::Stats,
         Self::Catalog,
         Self::Detail,
         Self::Discover,
+        Self::Source,
         Self::Warm,
         Self::Reply,
         Self::Stream,
@@ -17348,6 +19525,7 @@ impl TransportCallGetJsonPreset {
             Self::Catalog => "catalog",
             Self::Detail => "detail",
             Self::Discover => "discover",
+            Self::Source => "source",
             Self::Warm => "warm",
             Self::Reply => "reply",
             Self::Stream => "stream",
@@ -17380,19 +19558,21 @@ pub enum TransportCallPostJsonPreset {
     Catalog,
     Detail,
     Discover,
+    Source,
     Warm,
     Reply,
     Stream,
 }
 
 impl TransportCallPostJsonPreset {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::KeyCheck,
         Self::Limits,
         Self::Stats,
         Self::Catalog,
         Self::Detail,
         Self::Discover,
+        Self::Source,
         Self::Warm,
         Self::Reply,
         Self::Stream,
@@ -17406,6 +19586,7 @@ impl TransportCallPostJsonPreset {
             Self::Catalog => "catalog",
             Self::Detail => "detail",
             Self::Discover => "discover",
+            Self::Source => "source",
             Self::Warm => "warm",
             Self::Reply => "reply",
             Self::Stream => "stream",

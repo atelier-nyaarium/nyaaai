@@ -1,0 +1,72 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-renamed-repository",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"net": [
+			{
+				"status": 301,
+				"headers": [
+					[
+						"Location",
+						"https://api.github.com/repositories/42/commits/HEAD"
+					]
+				]
+			},
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 200,
+				"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"}]}"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "marketplace",
+			"hash": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc",
+			"files": [
+				".claude-plugin/marketplace.json"
+			],
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"store": [
+			{
+				"path": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc"
+			},
+			{
+				"path": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc/.claude-plugin"
+			},
+			{
+				"path": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc/.claude-plugin/marketplace.json",
+				"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"}]}"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repositories/42/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

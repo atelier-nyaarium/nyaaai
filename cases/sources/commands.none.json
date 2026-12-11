@@ -1,0 +1,12 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.commands",
+	"name": "none",
+	"input": {
+		"text": "# Notes\n\nNo commands.\n"
+	},
+	"expected": {
+		"commands": []
+	}
+}

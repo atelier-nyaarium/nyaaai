@@ -1,0 +1,56 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "files",
+	"input": {
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "docs/a.md",
+				"text": "A\n"
+			},
+			{
+				"path": "bin/x",
+				"base64": "AP8A"
+			}
+		]
+	},
+	"expected": {
+		"held": {
+			"ok": true,
+			"hash": "05d4d516ef7851793c1942212fa97a1a77c2a3da44463ffc70f55cedd0dbdd9a",
+			"files": [
+				"SKILL.md",
+				"bin/x",
+				"docs/a.md"
+			]
+		},
+		"store": [
+			{
+				"path": "05d4d516ef7851793c1942212fa97a1a77c2a3da44463ffc70f55cedd0dbdd9a"
+			},
+			{
+				"path": "05d4d516ef7851793c1942212fa97a1a77c2a3da44463ffc70f55cedd0dbdd9a/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "05d4d516ef7851793c1942212fa97a1a77c2a3da44463ffc70f55cedd0dbdd9a/bin"
+			},
+			{
+				"path": "05d4d516ef7851793c1942212fa97a1a77c2a3da44463ffc70f55cedd0dbdd9a/bin/x",
+				"base64": "AP8A"
+			},
+			{
+				"path": "05d4d516ef7851793c1942212fa97a1a77c2a3da44463ffc70f55cedd0dbdd9a/docs"
+			},
+			{
+				"path": "05d4d516ef7851793c1942212fa97a1a77c2a3da44463ffc70f55cedd0dbdd9a/docs/a.md",
+				"text": "A\n"
+			}
+		]
+	}
+}

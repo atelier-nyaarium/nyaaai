@@ -1,0 +1,33 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-too-many-requests",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"net": [
+			{
+				"status": 429,
+				"text": "{}"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "rateLimited"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			}
+		]
+	}
+}

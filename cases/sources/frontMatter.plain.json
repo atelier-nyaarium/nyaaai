@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "plain",
+	"input": {
+		"text": "---\nname: notes\ndescription: Keeps notes in order. Use it when a note is asked for.\n---\n\n# Notes\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"name": "notes",
+				"description": "Keeps notes in order. Use it when a note is asked for."
+			},
+			"body": "\n# Notes\n"
+		}
+	}
+}

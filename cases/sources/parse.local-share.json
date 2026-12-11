@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "local-share",
+	"input": {
+		"text": "\\\\host\\share\\skills"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "local",
+				"path": "\\\\host\\share\\skills"
+			}
+		}
+	}
+}

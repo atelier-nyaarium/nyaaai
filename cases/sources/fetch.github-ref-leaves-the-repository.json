@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-ref-leaves-the-repository",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"ref": "../../other"
+		},
+		"net": []
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "missing"
+		},
+		"store": [],
+		"asked": []
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "literal",
+	"input": {
+		"text": "---\ndescription: |\n  First line.\n    Deeper.\n\n  Last line.\n\nname: notes\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"description": "First line.\n  Deeper.\n\nLast line.",
+				"name": "notes"
+			},
+			"body": ""
+		}
+	}
+}

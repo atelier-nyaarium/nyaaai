@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "path-leaves",
+	"input": {
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "../up.md",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "badPath",
+			"file": "../up.md"
+		},
+		"store": []
+	}
+}

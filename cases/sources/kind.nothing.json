@@ -1,0 +1,16 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.kind",
+	"name": "nothing",
+	"input": {
+		"files": [
+			"README.md",
+			"skill.md"
+		]
+	},
+	"expected": {
+		"holds": [],
+		"skills": []
+	}
+}

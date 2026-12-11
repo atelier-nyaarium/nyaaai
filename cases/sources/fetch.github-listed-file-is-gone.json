@@ -1,0 +1,62 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-listed-file-is-gone",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"net": [
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"a.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"status": 404,
+				"text": "Not Found"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "unreadable",
+			"file": "a.md"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/a.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

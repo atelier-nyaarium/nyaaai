@@ -1,0 +1,110 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-folder-of-a-truncated-tree",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"sha": "0123456789abcdef0123456789abcdef01234567",
+			"path": "plugins/linter"
+		},
+		"net": [
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"README.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":true}"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"plugins\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"1111111111111111111111111111111111111111\"},{\"path\":\"README.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"linter\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"2222222222222222222222222222222222222222\"},{\"path\":\"other\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"3333333333333333333333333333333333333333\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"docs/a.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"status": 200,
+				"text": "A\n"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "skill",
+			"hash": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b",
+			"files": [
+				"SKILL.md",
+				"docs/a.md"
+			],
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"store": [
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b"
+			},
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b/docs"
+			},
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b/docs/a.md",
+				"text": "A\n"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/linter/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/1111111111111111111111111111111111111111",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/2222222222222222222222222222222222222222?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/linter/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/linter/docs/a.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

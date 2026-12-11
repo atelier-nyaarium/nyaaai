@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "lists",
+	"input": {
+		"text": "---\nallowed-tools:\n  - Read\n  - \"Bash(git log:*)\"\n  # none else\ntags: [a, 'b, c', \"d\"]\nempty: []\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"allowed-tools": [
+					"Read",
+					"Bash(git log:*)"
+				],
+				"tags": [
+					"a",
+					"b, c",
+					"d"
+				],
+				"empty": []
+			},
+			"body": ""
+		}
+	}
+}

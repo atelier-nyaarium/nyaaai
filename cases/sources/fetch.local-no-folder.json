@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-no-folder",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		}
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "missing"
+		},
+		"store": [],
+		"asked": []
+	}
+}

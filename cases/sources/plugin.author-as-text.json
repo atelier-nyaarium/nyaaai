@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.plugin",
+	"name": "author-as-text",
+	"input": {
+		"text": "{\"name\":\"linter\",\"author\":\"Other\"}"
+	},
+	"expected": {
+		"plugin": {
+			"name": "linter",
+			"author": "Other"
+		}
+	}
+}

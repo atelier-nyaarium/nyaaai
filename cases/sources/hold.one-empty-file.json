@@ -1,0 +1,32 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "one-empty-file",
+	"input": {
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": ""
+			}
+		]
+	},
+	"expected": {
+		"held": {
+			"ok": true,
+			"hash": "de0e60a41a312d5eb70c03f06b8cef35b8801beda5810663c22616ecae7d2f27",
+			"files": [
+				"SKILL.md"
+			]
+		},
+		"store": [
+			{
+				"path": "de0e60a41a312d5eb70c03f06b8cef35b8801beda5810663c22616ecae7d2f27"
+			},
+			{
+				"path": "de0e60a41a312d5eb70c03f06b8cef35b8801beda5810663c22616ecae7d2f27/SKILL.md",
+				"text": ""
+			}
+		]
+	}
+}

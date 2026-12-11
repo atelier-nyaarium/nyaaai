@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "raw",
+	"input": {
+		"text": "https://raw.githubusercontent.com/acme/market/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "github",
+				"owner": "acme",
+				"repo": "market",
+				"sha": "0123456789abcdef0123456789abcdef01234567"
+			}
+		}
+	}
+}

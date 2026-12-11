@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "remote-other",
+	"input": {
+		"text": "git@gitlab.example:acme/market.git"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "otherHost"
+		}
+	}
+}

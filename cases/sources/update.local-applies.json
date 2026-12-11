@@ -1,0 +1,72 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.update",
+	"name": "local-applies",
+	"input": {
+		"nowMs": 5000,
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "s1",
+					"what": "skill",
+					"name": "s1",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/skills/notes"
+					},
+					"held": []
+				}
+			],
+			"trusted": []
+		},
+		"id": "s1",
+		"folder": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"checked": {
+			"ok": true,
+			"hash": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230",
+			"took": "applied",
+			"lock": {
+				"version": 1,
+				"sources": [
+					{
+						"id": "s1",
+						"what": "skill",
+						"name": "s1",
+						"place": {
+							"kind": "local",
+							"path": "/home/me/skills/notes"
+						},
+						"held": [
+							{
+								"hash": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230",
+								"fetchedMs": 5000,
+								"approved": true
+							}
+						],
+						"current": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230"
+					}
+				],
+				"trusted": []
+			}
+		},
+		"store": [
+			{
+				"path": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230"
+			},
+			{
+				"path": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"asked": []
+	}
+}

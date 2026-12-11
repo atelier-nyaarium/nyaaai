@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skill",
+	"name": "unreadable",
+	"input": {
+		"text": "---\nname: \"notes\n---\n"
+	},
+	"expected": {}
+}

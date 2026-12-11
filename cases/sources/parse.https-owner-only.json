@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "https-owner-only",
+	"input": {
+		"text": "https://github.com/acme"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "noRepository"
+		}
+	}
+}

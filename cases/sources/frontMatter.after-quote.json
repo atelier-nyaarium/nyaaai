@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "after-quote",
+	"input": {
+		"text": "---\nname: \"notes\" more\n---\n"
+	},
+	"expected": {}
+}

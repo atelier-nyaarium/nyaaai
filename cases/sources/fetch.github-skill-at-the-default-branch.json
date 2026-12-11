@@ -1,0 +1,90 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-skill-at-the-default-branch",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"net": [
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"docs\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\"},{\"path\":\"docs/a b.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"link.md\",\"mode\":\"120000\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\".git/config\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"node_modules/dep/index.js\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"sub\",\"mode\":\"160000\",\"type\":\"commit\",\"sha\":\"dddddddddddddddddddddddddddddddddddddddd\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"status": 200,
+				"text": "A\n"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "skill",
+			"hash": "2aa8c981daf570fb6c2090137f2e036b9819138518dbc10df633bec27deb0456",
+			"files": [
+				"SKILL.md",
+				"docs/a b.md"
+			],
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"store": [
+			{
+				"path": "2aa8c981daf570fb6c2090137f2e036b9819138518dbc10df633bec27deb0456"
+			},
+			{
+				"path": "2aa8c981daf570fb6c2090137f2e036b9819138518dbc10df633bec27deb0456/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "2aa8c981daf570fb6c2090137f2e036b9819138518dbc10df633bec27deb0456/docs"
+			},
+			{
+				"path": "2aa8c981daf570fb6c2090137f2e036b9819138518dbc10df633bec27deb0456/docs/a b.md",
+				"text": "A\n"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/docs/a%20b.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

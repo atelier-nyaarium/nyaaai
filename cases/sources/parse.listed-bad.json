@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "listed-bad",
+	"input": {
+		"text": "lin!ter@tools"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "malformed"
+		}
+	}
+}

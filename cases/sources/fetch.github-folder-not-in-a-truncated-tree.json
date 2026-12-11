@@ -1,0 +1,62 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-folder-not-in-a-truncated-tree",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"sha": "0123456789abcdef0123456789abcdef01234567",
+			"path": "plugins/linter"
+		},
+		"net": [
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[],\"truncated\":true}"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"plugins\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"1111111111111111111111111111111111111111\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"other\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\"}],\"truncated\":false}"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "missing"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/linter/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/1111111111111111111111111111111111111111",
+				"accept": "application/vnd.github+json",
+				"token": false
+			}
+		]
+	}
+}

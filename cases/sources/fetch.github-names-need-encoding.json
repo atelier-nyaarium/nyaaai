@@ -1,0 +1,92 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-names-need-encoding",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "ac me",
+			"repo": "to?ols",
+			"ref": "a#b",
+			"path": "p q"
+		},
+		"net": [
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"p q/SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"p q/docs/a%b.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"status": 200,
+				"text": "A\n"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "skill",
+			"hash": "e81d42422467ee8a7933e8d74e7d005ea6a5cf759b241eca01aa3b5881d5663b",
+			"files": [
+				"SKILL.md",
+				"docs/a%b.md"
+			],
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"store": [
+			{
+				"path": "e81d42422467ee8a7933e8d74e7d005ea6a5cf759b241eca01aa3b5881d5663b"
+			},
+			{
+				"path": "e81d42422467ee8a7933e8d74e7d005ea6a5cf759b241eca01aa3b5881d5663b/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "e81d42422467ee8a7933e8d74e7d005ea6a5cf759b241eca01aa3b5881d5663b/docs"
+			},
+			{
+				"path": "e81d42422467ee8a7933e8d74e7d005ea6a5cf759b241eca01aa3b5881d5663b/docs/a%b.md",
+				"text": "A\n"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/ac%20me/to%3Fols/commits/a%23b",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/ac%20me/to%3Fols/0123456789abcdef0123456789abcdef01234567/p%20q/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/ac%20me/to%3Fols/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/ac%20me/to%3Fols/0123456789abcdef0123456789abcdef01234567/p%20q/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/ac%20me/to%3Fols/0123456789abcdef0123456789abcdef01234567/p%20q/docs/a%25b.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

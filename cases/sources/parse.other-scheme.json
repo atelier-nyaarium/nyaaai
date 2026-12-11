@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "other-scheme",
+	"input": {
+		"text": "ftp://github.com/acme/market"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "otherHost"
+		}
+	}
+}

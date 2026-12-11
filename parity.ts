@@ -20,6 +20,7 @@ import "@nyaaai/contract/shapes/sessionCut";
 import "@nyaaai/contract/shapes/sessions";
 import "@nyaaai/contract/shapes/settings";
 import "@nyaaai/contract/shapes/shell";
+import "@nyaaai/contract/shapes/sources";
 import "@nyaaai/contract/shapes/step";
 import "@nyaaai/contract/shapes/thread";
 import "@nyaaai/contract/shapes/threadEvent";
@@ -80,6 +81,7 @@ import { sessionFile } from "./scripts/caseGroups/sessionFile";
 import { sessions } from "./scripts/caseGroups/sessions";
 import { shape } from "./scripts/caseGroups/shape";
 import { shell } from "./scripts/caseGroups/shell";
+import { sources } from "./scripts/caseGroups/sources";
 import { spawn } from "./scripts/caseGroups/spawn";
 import { spool } from "./scripts/caseGroups/spool";
 import { sse } from "./scripts/caseGroups/sse";
@@ -248,6 +250,7 @@ export default project({
 		},
 		files: { crate: "nyaaai_contract", module: "shapes::files", file: "rust/contract/src/shapes/files.rs" },
 		shell: { crate: "nyaaai_contract", module: "shapes::shell", file: "rust/contract/src/shapes/shell.rs" },
+		sources: { crate: "nyaaai_contract", module: "shapes::sources", file: "rust/contract/src/shapes/sources.rs" },
 		lifecycle: {
 			crate: "nyaaai_contract",
 			module: "shapes::lifecycle",
@@ -281,6 +284,7 @@ export default project({
 		paths,
 		files,
 		shell,
+		sources,
 		env,
 		windows,
 		spool,

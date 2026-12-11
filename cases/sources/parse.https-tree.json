@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "https-tree",
+	"input": {
+		"text": "https://github.com/acme/market/tree/main/plugins/linter"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "github",
+				"owner": "acme",
+				"repo": "market",
+				"ref": "main",
+				"path": "plugins/linter"
+			}
+		}
+	}
+}

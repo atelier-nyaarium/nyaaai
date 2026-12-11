@@ -74,6 +74,15 @@ pub trait Folder: Send + Sync {
 
     /// First `max` entries, in filesystem order.
     fn list(&self, folder: &str, max: usize) -> FolderList;
+
+    /// Exclusive; makes parents; `exists` for anything at the path.
+    fn make_folder(&self, folder: &str) -> FolderDone;
+
+    /// A folder and all under it. Links are removed, not followed. Not the root.
+    fn remove_tree(&self, folder: &str) -> FolderDone;
+
+    /// A file or a folder, within the root. `exists` for anything at `to`; its parent must be there.
+    fn rename(&self, from: &str, to: &str) -> FolderDone;
 }
 
 #[derive(Debug, Clone)]
@@ -309,5 +318,67 @@ impl Folder for DiskFolder {
             });
         }
         Ok(FolderListed { entries, more })
+    }
+
+    fn make_folder(&self, folder: &str) -> FolderDone {
+        let at = self.placed(folder).ok_or(FolderFault::NotReal)?;
+        if let Some(parent) = at.parent()
+            && let Err(error) = fs::create_dir_all(parent)
+        {
+            return Err(match error.kind() {
+                io::ErrorKind::AlreadyExists | io::ErrorKind::NotADirectory => {
+                    FolderFault::NotFolder
+                }
+                _ => FolderFault::Failed {
+                    code: code_of(&error),
+                },
+            });
+        }
+        match fs::create_dir(&at) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Err(FolderFault::Exists),
+            Err(error) => Err(FolderFault::Failed {
+                code: code_of(&error),
+            }),
+        }
+    }
+
+    fn remove_tree(&self, folder: &str) -> FolderDone {
+        let at = self.placed(folder).ok_or(FolderFault::NotReal)?;
+        if folder == "." {
+            return Err(FolderFault::Failed {
+                code: "EBUSY".to_owned(),
+            });
+        }
+        if !fs::symlink_metadata(&at).map_err(failed)?.is_dir() {
+            return Err(FolderFault::NotFolder);
+        }
+        fs::remove_dir_all(&at).map_err(failed)
+    }
+
+    fn rename(&self, from: &str, to: &str) -> FolderDone {
+        let source = self.placed(from).ok_or(FolderFault::NotReal)?;
+        let target = self.placed(to).ok_or(FolderFault::NotReal)?;
+        if from == "." || to == "." {
+            return Err(FolderFault::Failed {
+                code: "EBUSY".to_owned(),
+            });
+        }
+        fs::symlink_metadata(&source).map_err(failed)?;
+        if fs::symlink_metadata(&target).is_ok() {
+            return Err(FolderFault::Exists);
+        }
+        match fs::rename(&source, &target) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                let code = code_of(&error);
+                // A folder that came to be there between the look and the move.
+                if code == "ENOTEMPTY" || code == "EEXIST" {
+                    Err(FolderFault::Exists)
+                } else {
+                    Err(failed(error))
+                }
+            }
+        }
     }
 }

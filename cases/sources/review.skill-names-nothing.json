@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "skill-names-nothing",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "skill",
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "# Notes\n"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": true,
+			"review": {
+				"what": "skill",
+				"hash": "c913fbf9e811d889ca7925fa72b8f1b8d465703b80cdfd303b34791358403257",
+				"skills": [
+					{
+						"folder": "",
+						"name": "fallback",
+						"files": [
+							"SKILL.md"
+						],
+						"commands": []
+					}
+				],
+				"notLoaded": []
+			}
+		}
+	}
+}

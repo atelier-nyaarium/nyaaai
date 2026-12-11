@@ -1,0 +1,36 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-file-drops",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"net": [
+			{
+				"status": 200,
+				"text": "half",
+				"end": "dropped"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "unreachable",
+			"file": ".claude-plugin/marketplace.json"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

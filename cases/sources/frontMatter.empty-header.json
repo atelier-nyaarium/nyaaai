@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "empty-header",
+	"input": {
+		"text": "---\n---\nBody\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {},
+			"body": "Body\n"
+		}
+	}
+}

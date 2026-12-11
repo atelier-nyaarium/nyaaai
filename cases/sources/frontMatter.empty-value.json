@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "empty-value",
+	"input": {
+		"text": "---\nname:\ndescription: Kept.\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"name": "",
+				"description": "Kept."
+			},
+			"body": ""
+		}
+	}
+}

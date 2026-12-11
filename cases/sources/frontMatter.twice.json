@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "twice",
+	"input": {
+		"text": "---\nname: first\nname: second\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"name": "second"
+			},
+			"body": ""
+		}
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-commit-is-not-a-hash",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"sha": "v2"
+		},
+		"net": []
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "missing"
+		},
+		"store": [],
+		"asked": []
+	}
+}

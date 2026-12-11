@@ -1,0 +1,174 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "paths.folder",
+	"name": "make-move-and-remove",
+	"input": {
+		"tree": [
+			{
+				"path": "held/a.md",
+				"text": "a"
+			},
+			{
+				"path": "held/deep/b.md",
+				"text": "b"
+			},
+			{
+				"path": "file.txt",
+				"text": "f"
+			},
+			{
+				"path": "outside.txt",
+				"text": "kept"
+			},
+			{
+				"path": "held/link",
+				"link": "$TMP/outside.txt"
+			},
+			{
+				"path": "way",
+				"link": "held"
+			}
+		],
+		"calls": [
+			{
+				"op": "makeFolder",
+				"at": "new/deep"
+			},
+			{
+				"op": "makeFolder",
+				"at": "new/deep"
+			},
+			{
+				"op": "makeFolder",
+				"at": "file.txt"
+			},
+			{
+				"op": "makeFolder",
+				"at": "file.txt/under"
+			},
+			{
+				"op": "makeFolder",
+				"at": "../out"
+			},
+			{
+				"op": "makeFolder",
+				"at": "way/through"
+			},
+			{
+				"op": "rename",
+				"at": "new/deep",
+				"to": "moved"
+			},
+			{
+				"op": "rename",
+				"at": "moved",
+				"to": "held"
+			},
+			{
+				"op": "rename",
+				"at": "moved",
+				"to": "file.txt"
+			},
+			{
+				"op": "rename",
+				"at": "file.txt",
+				"to": "moved/file.txt"
+			},
+			{
+				"op": "rename",
+				"at": "gone",
+				"to": "anywhere"
+			},
+			{
+				"op": "rename",
+				"at": "moved",
+				"to": "no/parent"
+			},
+			{
+				"op": "rename",
+				"at": "moved",
+				"to": "../out"
+			},
+			{
+				"op": "rename",
+				"at": ".",
+				"to": "self"
+			},
+			{
+				"op": "rename",
+				"at": "moved",
+				"to": "."
+			},
+			{
+				"op": "removeTree",
+				"at": "held"
+			},
+			{
+				"op": "removeTree",
+				"at": "held"
+			},
+			{
+				"op": "removeTree",
+				"at": "moved/file.txt"
+			},
+			{
+				"op": "removeTree",
+				"at": "way"
+			},
+			{
+				"op": "removeTree",
+				"at": "../out"
+			},
+			{
+				"op": "removeTree",
+				"at": "."
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			"ok",
+			"exists",
+			"exists",
+			"notFolder",
+			"notReal",
+			"notReal",
+			"ok",
+			"exists",
+			"exists",
+			"ok",
+			"missing",
+			"missing",
+			"notReal",
+			"failed:EBUSY",
+			"failed:EBUSY",
+			"ok",
+			"missing",
+			"notFolder",
+			"notReal",
+			"notReal",
+			"failed:EBUSY"
+		],
+		"tree": [
+			{
+				"path": "moved"
+			},
+			{
+				"path": "moved/file.txt",
+				"text": "f"
+			},
+			{
+				"path": "new"
+			},
+			{
+				"path": "outside.txt",
+				"text": "kept"
+			},
+			{
+				"path": "way",
+				"link": "held"
+			}
+		]
+	}
+}

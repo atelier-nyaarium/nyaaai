@@ -55,6 +55,7 @@ pub mod session_file;
 pub mod sessions;
 pub mod shape;
 pub mod shell;
+pub mod sources;
 pub mod spawn;
 pub mod spool;
 pub mod sse;

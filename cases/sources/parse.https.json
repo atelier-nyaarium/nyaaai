@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "https",
+	"input": {
+		"text": "https://github.com/Acme/Market"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "github",
+				"owner": "Acme",
+				"repo": "Market"
+			}
+		}
+	}
+}

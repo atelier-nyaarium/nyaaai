@@ -1,0 +1,203 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lock",
+	"name": "trust-and-auto-update",
+	"input": {
+		"steps": [
+			{
+				"op": "add",
+				"source": {
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					}
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1"
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/skills/notes"
+					}
+				}
+			},
+			{
+				"op": "policy",
+				"id": "p1"
+			},
+			{
+				"op": "policy",
+				"id": "s1"
+			},
+			{
+				"op": "autoUpdate",
+				"id": "s1",
+				"on": true
+			},
+			{
+				"op": "autoUpdate",
+				"id": "p1",
+				"on": true
+			},
+			{
+				"op": "policy",
+				"id": "p1"
+			},
+			{
+				"op": "autoUpdate",
+				"id": "p1",
+				"on": false
+			},
+			{
+				"op": "trust",
+				"author": {
+					"kind": "marketplace",
+					"id": "m1"
+				},
+				"on": true
+			},
+			{
+				"op": "policy",
+				"id": "p1"
+			},
+			{
+				"op": "policy",
+				"id": "m1"
+			},
+			{
+				"op": "trust",
+				"author": {
+					"kind": "marketplace",
+					"id": "m1"
+				},
+				"on": false
+			},
+			{
+				"op": "trust",
+				"author": {
+					"kind": "owner",
+					"owner": "Other"
+				},
+				"on": true
+			},
+			{
+				"op": "trust",
+				"author": {
+					"kind": "owner",
+					"owner": "other"
+				},
+				"on": true
+			},
+			{
+				"op": "policy",
+				"id": "p1"
+			},
+			{
+				"op": "policy",
+				"id": "m1"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			"ok",
+			"ok",
+			"ok",
+			"offer",
+			"apply",
+			"noAuthor",
+			"ok",
+			"apply",
+			"ok",
+			"ok",
+			"apply",
+			"apply",
+			"ok",
+			"ok",
+			"ok",
+			"apply",
+			"offer"
+		],
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "m1",
+					"what": "marketplace",
+					"name": "tools",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "market"
+					},
+					"held": []
+				},
+				{
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					},
+					"from": "m1",
+					"held": []
+				},
+				{
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/skills/notes"
+					},
+					"held": []
+				}
+			],
+			"trusted": [
+				{
+					"kind": "owner",
+					"owner": "other"
+				}
+			]
+		},
+		"sources": [
+			{
+				"id": "m1",
+				"trusted": false
+			},
+			{
+				"id": "p1",
+				"trusted": true
+			},
+			{
+				"id": "s1",
+				"trusted": false
+			}
+		]
+	}
+}

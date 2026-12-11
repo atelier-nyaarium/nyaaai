@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "late-fence",
+	"input": {
+		"text": "text\n---\nname: notes\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {},
+			"body": "text\n---\nname: notes\n---\n"
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "open-flow",
+	"input": {
+		"text": "---\ntags: [a, b\n---\n"
+	},
+	"expected": {}
+}

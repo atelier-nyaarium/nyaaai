@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skill",
+	"name": "list-for-a-name",
+	"input": {
+		"text": "---\nname: [a]\ndescription: Kept.\n---\n"
+	},
+	"expected": {
+		"skill": {
+			"header": {
+				"description": "Kept."
+			},
+			"body": ""
+		}
+	}
+}

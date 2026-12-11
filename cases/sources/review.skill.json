@@ -1,0 +1,54 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "skill",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "skill",
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n\nBranch: !`git branch --show-current`\n"
+			},
+			{
+				"path": "docs/a.md",
+				"text": "A\n"
+			},
+			{
+				"path": "run.sh",
+				"text": "echo\n"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": true,
+			"review": {
+				"what": "skill",
+				"hash": "b306a718ab713b24a18a9cebd420f7d7ca478835d6174df14d3d80cfcc1a7aa8",
+				"skills": [
+					{
+						"folder": "",
+						"name": "notes",
+						"description": "Keeps notes.",
+						"files": [
+							"SKILL.md",
+							"docs/a.md",
+							"run.sh"
+						],
+						"commands": [
+							"git branch --show-current"
+						]
+					}
+				],
+				"notLoaded": []
+			}
+		}
+	}
+}

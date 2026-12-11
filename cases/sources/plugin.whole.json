@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.plugin",
+	"name": "whole",
+	"input": {
+		"text": "{\"name\":\"linter\",\"version\":\"1.2.3\",\"description\":\"Lints.\",\"author\":{\"name\":\"Other\",\"email\":\"o@example.test\"},\"keywords\":[\"lint\"]}"
+	},
+	"expected": {
+		"plugin": {
+			"name": "linter",
+			"version": "1.2.3",
+			"description": "Lints.",
+			"author": "Other"
+		}
+	}
+}

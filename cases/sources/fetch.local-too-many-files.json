@@ -1,0 +1,39 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-too-many-files",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"folder": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "a.md",
+				"text": "1"
+			},
+			{
+				"path": "b.md",
+				"text": "2"
+			}
+		],
+		"caps": {
+			"files": 2,
+			"fileBytes": 999,
+			"totalBytes": 999
+		}
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "tooManyFiles"
+		},
+		"store": [],
+		"asked": []
+	}
+}

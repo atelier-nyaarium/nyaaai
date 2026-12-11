@@ -1,0 +1,27 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "marketplace-does-not-read",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "marketplace",
+		"files": [
+			{
+				"path": ".claude-plugin/marketplace.json",
+				"text": "[]"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": false,
+			"why": "unreadable"
+		}
+	}
+}

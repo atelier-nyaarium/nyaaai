@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "raw-short",
+	"input": {
+		"text": "https://raw.githubusercontent.com/acme/market"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "malformed"
+		}
+	}
+}

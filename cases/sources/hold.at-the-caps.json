@@ -1,0 +1,46 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "at-the-caps",
+	"input": {
+		"files": [
+			{
+				"path": "a.md",
+				"text": "123"
+			},
+			{
+				"path": "b.md",
+				"text": "12"
+			}
+		],
+		"caps": {
+			"files": 2,
+			"fileBytes": 3,
+			"totalBytes": 5
+		}
+	},
+	"expected": {
+		"held": {
+			"ok": true,
+			"hash": "86394ee232b63b8a6f777142cd009f0a759753d60276077ff47dc7dc875f6076",
+			"files": [
+				"a.md",
+				"b.md"
+			]
+		},
+		"store": [
+			{
+				"path": "86394ee232b63b8a6f777142cd009f0a759753d60276077ff47dc7dc875f6076"
+			},
+			{
+				"path": "86394ee232b63b8a6f777142cd009f0a759753d60276077ff47dc7dc875f6076/a.md",
+				"text": "123"
+			},
+			{
+				"path": "86394ee232b63b8a6f777142cd009f0a759753d60276077ff47dc7dc875f6076/b.md",
+				"text": "12"
+			}
+		]
+	}
+}

@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "all-too-large",
+	"input": {
+		"files": [
+			{
+				"path": "a.md",
+				"text": "123"
+			},
+			{
+				"path": "b.md",
+				"text": "123"
+			}
+		],
+		"caps": {
+			"files": 9,
+			"fileBytes": 3,
+			"totalBytes": 5
+		}
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "tooLarge",
+			"file": "b.md"
+		},
+		"store": []
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "https-climbs",
+	"input": {
+		"text": "https://github.com/acme/market/tree/main/../../x"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "outside"
+		}
+	}
+}

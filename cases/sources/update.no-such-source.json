@@ -1,0 +1,40 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.update",
+	"name": "no-such-source",
+	"input": {
+		"nowMs": 5000,
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "s1",
+					"what": "skill",
+					"name": "s1",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/skills/notes"
+					},
+					"held": []
+				}
+			],
+			"trusted": []
+		},
+		"id": "nope",
+		"folder": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"checked": {
+			"ok": false,
+			"why": "missing"
+		},
+		"store": [],
+		"asked": []
+	}
+}

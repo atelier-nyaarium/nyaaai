@@ -43,6 +43,7 @@
 		"./shapes/sessions": "./src/shapes/sessions.ts",
 		"./shapes/settings": "./src/shapes/settings.ts",
 		"./shapes/shell": "./src/shapes/shell.ts",
+		"./shapes/sources": "./src/shapes/sources.ts",
 		"./shapes/step": "./src/shapes/step.ts",
 		"./shapes/thread": "./src/shapes/thread.ts",
 		"./shapes/threadEvent": "./src/shapes/threadEvent.ts",

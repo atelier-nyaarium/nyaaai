@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "plugin-manifest-does-not-read",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "plugin",
+		"files": [
+			{
+				"path": ".claude-plugin/plugin.json",
+				"text": "{"
+			},
+			{
+				"path": "skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": false,
+			"why": "unreadable"
+		}
+	}
+}

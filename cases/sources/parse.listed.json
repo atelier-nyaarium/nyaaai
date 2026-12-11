@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "listed",
+	"input": {
+		"text": "linter@tools"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "listed",
+			"listed": {
+				"plugin": "linter",
+				"marketplace": "tools"
+			}
+		}
+	}
+}

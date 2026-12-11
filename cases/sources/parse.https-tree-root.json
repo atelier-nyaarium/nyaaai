@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "https-tree-root",
+	"input": {
+		"text": "https://github.com/acme/market/tree/v2"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "github",
+				"owner": "acme",
+				"repo": "market",
+				"ref": "v2"
+			}
+		}
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "ssh-url",
+	"input": {
+		"text": "  ssh://git@GitHub.com/acme/market.git\n"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "github",
+				"owner": "acme",
+				"repo": "market"
+			}
+		}
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.kind",
+	"name": "plugin-by-skills",
+	"input": {
+		"files": [
+			"skills/a/SKILL.md",
+			"skills/SKILL.md",
+			"skills/a/deep/SKILL.md",
+			"other/b/SKILL.md"
+		]
+	},
+	"expected": {
+		"kind": "plugin",
+		"holds": [
+			"plugin"
+		],
+		"skills": [
+			"a"
+		]
+	}
+}

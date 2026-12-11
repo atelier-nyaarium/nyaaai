@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.marketplace",
+	"name": "not-json",
+	"input": {
+		"text": "{",
+		"at": {
+			"kind": "local",
+			"path": "/m"
+		}
+	},
+	"expected": {}
+}

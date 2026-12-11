@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "local-absolute",
+	"input": {
+		"text": "/home/me/skills/notes"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "local",
+				"path": "/home/me/skills/notes"
+			}
+		}
+	}
+}

@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.sweep",
+	"name": "keeps-what-is-named",
+	"input": {
+		"store": [
+			{
+				"path": "aaa/SKILL.md",
+				"text": "a"
+			},
+			{
+				"path": "bbb/deep/x.md",
+				"text": "b"
+			},
+			{
+				"path": ".incoming/half.md",
+				"text": "c"
+			},
+			{
+				"path": "stray.txt",
+				"text": "d"
+			}
+		],
+		"kept": [
+			"aaa",
+			"nope"
+		]
+	},
+	"expected": {
+		"store": [
+			{
+				"path": "aaa"
+			},
+			{
+				"path": "aaa/SKILL.md",
+				"text": "a"
+			},
+			{
+				"path": "stray.txt",
+				"text": "d"
+			}
+		]
+	}
+}

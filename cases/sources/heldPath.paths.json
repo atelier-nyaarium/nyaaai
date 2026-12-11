@@ -1,0 +1,41 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.heldPath",
+	"name": "paths",
+	"input": {
+		"paths": [
+			"a.md",
+			"a/b.md",
+			"a b/c d.md",
+			"é/😀.md",
+			".github/x.yml",
+			"a/.gitignore",
+			"",
+			"/abs",
+			"../up",
+			"a/../b",
+			"a//b",
+			"a/./b",
+			"a/",
+			".",
+			"a\\b",
+			"a\tb",
+			".git/config",
+			"x/.git/config",
+			"node_modules/y.js",
+			"x/node_modules/y.js",
+			"node_modules"
+		]
+	},
+	"expected": {
+		"held": [
+			"a.md",
+			"a/b.md",
+			"a b/c d.md",
+			"é/😀.md",
+			".github/x.yml",
+			"a/.gitignore"
+		]
+	}
+}

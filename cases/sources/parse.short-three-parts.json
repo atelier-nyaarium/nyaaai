@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "short-three-parts",
+	"input": {
+		"text": "acme/market/extra"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "malformed"
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "list-of-maps",
+	"input": {
+		"text": "---\nitems:\n  - name: a\n    value: 1\n---\n"
+	},
+	"expected": {}
+}

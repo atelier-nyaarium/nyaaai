@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "path-left-out",
+	"input": {
+		"files": [
+			{
+				"path": ".git/config",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "badPath",
+			"file": ".git/config"
+		},
+		"store": []
+	}
+}

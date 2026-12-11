@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "open-quote",
+	"input": {
+		"text": "---\nname: \"notes\n---\n"
+	},
+	"expected": {}
+}

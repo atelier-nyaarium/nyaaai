@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.marketplace",
+	"name": "owner-as-text",
+	"input": {
+		"text": "{\"name\":\"tools\",\"owner\":\"Acme\",\"plugins\":[]}",
+		"at": {
+			"kind": "local",
+			"path": "/m"
+		}
+	},
+	"expected": {
+		"marketplace": {
+			"name": "tools",
+			"owner": "Acme",
+			"plugins": []
+		}
+	}
+}

@@ -1,0 +1,224 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.lock",
+	"name": "take-by-policy",
+	"input": {
+		"steps": [
+			{
+				"op": "add",
+				"source": {
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools"
+					}
+				}
+			},
+			{
+				"op": "add",
+				"source": {
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/skills/notes"
+					}
+				}
+			},
+			{
+				"op": "take",
+				"id": "p1",
+				"content": {
+					"hash": "h1",
+					"sha": "0123456789abcdef0123456789abcdef01234567",
+					"fetchedMs": 1
+				}
+			},
+			{
+				"op": "take",
+				"id": "p1",
+				"content": {
+					"hash": "h1",
+					"fetchedMs": 2
+				}
+			},
+			{
+				"op": "approve",
+				"id": "p1",
+				"hash": "h1"
+			},
+			{
+				"op": "take",
+				"id": "p1",
+				"content": {
+					"hash": "h1",
+					"fetchedMs": 3
+				}
+			},
+			{
+				"op": "autoUpdate",
+				"id": "p1",
+				"on": true
+			},
+			{
+				"op": "take",
+				"id": "p1",
+				"content": {
+					"hash": "h2",
+					"fetchedMs": 4
+				}
+			},
+			{
+				"op": "rollBack",
+				"id": "p1",
+				"hash": "h1"
+			},
+			{
+				"op": "take",
+				"id": "p1",
+				"content": {
+					"hash": "h2",
+					"fetchedMs": 5
+				}
+			},
+			{
+				"op": "take",
+				"id": "p1",
+				"content": {
+					"hash": "h3",
+					"fetchedMs": 6
+				}
+			},
+			{
+				"op": "take",
+				"id": "s1",
+				"content": {
+					"hash": "l1",
+					"fetchedMs": 7
+				}
+			},
+			{
+				"op": "take",
+				"id": "s1",
+				"content": {
+					"hash": "l2",
+					"fetchedMs": 8
+				}
+			},
+			{
+				"op": "rollBack",
+				"id": "s1",
+				"hash": "l1"
+			},
+			{
+				"op": "take",
+				"id": "s1",
+				"content": {
+					"hash": "l2",
+					"fetchedMs": 9
+				}
+			},
+			{
+				"op": "take",
+				"id": "nope",
+				"content": {
+					"hash": "h1",
+					"fetchedMs": 10
+				}
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			"ok",
+			"ok",
+			"offered",
+			"offered",
+			"ok",
+			"current",
+			"ok",
+			"applied",
+			"ok",
+			"offered",
+			"applied",
+			"applied",
+			"applied",
+			"ok",
+			"applied",
+			"missing"
+		],
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "p1",
+					"what": "plugin",
+					"name": "linter",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools"
+					},
+					"autoUpdate": true,
+					"held": [
+						{
+							"hash": "h1",
+							"sha": "0123456789abcdef0123456789abcdef01234567",
+							"fetchedMs": 3,
+							"approved": true
+						},
+						{
+							"hash": "h2",
+							"fetchedMs": 5,
+							"approved": true
+						},
+						{
+							"hash": "h3",
+							"fetchedMs": 6,
+							"approved": true
+						}
+					],
+					"current": "h3"
+				},
+				{
+					"id": "s1",
+					"what": "skill",
+					"name": "notes",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/skills/notes"
+					},
+					"held": [
+						{
+							"hash": "l1",
+							"fetchedMs": 7,
+							"approved": true
+						},
+						{
+							"hash": "l2",
+							"fetchedMs": 9,
+							"approved": true
+						}
+					],
+					"current": "l2"
+				}
+			],
+			"trusted": []
+		},
+		"sources": [
+			{
+				"id": "p1",
+				"trusted": false
+			},
+			{
+				"id": "s1",
+				"trusted": false
+			}
+		]
+	}
+}

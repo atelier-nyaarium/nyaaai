@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skill",
+	"name": "whole",
+	"input": {
+		"text": "---\nname: notes\ndescription: Keeps notes.\nmodel: small\n---\n\n# Notes\n\nWrite them down.\n"
+	},
+	"expected": {
+		"skill": {
+			"header": {
+				"name": "notes",
+				"description": "Keeps notes."
+			},
+			"body": "\n# Notes\n\nWrite them down.\n"
+		}
+	}
+}

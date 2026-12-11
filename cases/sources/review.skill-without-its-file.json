@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "skill-without-its-file",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "skill",
+		"files": [
+			{
+				"path": "notes.md",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": true,
+			"review": {
+				"what": "skill",
+				"hash": "62b4e57271749b50721574b522f54adad697f5dae3cf15fdbd991fce0391e2ed",
+				"skills": [
+					{
+						"folder": "",
+						"name": "fallback",
+						"files": [
+							"notes.md"
+						],
+						"commands": [],
+						"unreadable": true
+					}
+				],
+				"notLoaded": []
+			}
+		}
+	}
+}

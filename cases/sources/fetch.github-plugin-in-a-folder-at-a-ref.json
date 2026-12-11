@@ -1,0 +1,98 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-plugin-in-a-folder-at-a-ref",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"ref": "release/v2",
+			"path": "plugins/my linter"
+		},
+		"net": [
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"README.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"plugins/my linter/.claude-plugin/plugin.json\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"plugins/my linter/skills/notes/SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"plugins/my linter-extra/SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},{\"path\":\"plugins/other/SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "{\"name\":\"linter\",\"version\":\"1.2.0\",\"description\":\"Lints.\"}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "plugin",
+			"hash": "ab373e2b15b51d23d9622c5a8b65f41609d21c747e4f6db20aae18270a32bcb1",
+			"files": [
+				".claude-plugin/plugin.json",
+				"skills/notes/SKILL.md"
+			],
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"store": [
+			{
+				"path": "ab373e2b15b51d23d9622c5a8b65f41609d21c747e4f6db20aae18270a32bcb1"
+			},
+			{
+				"path": "ab373e2b15b51d23d9622c5a8b65f41609d21c747e4f6db20aae18270a32bcb1/.claude-plugin"
+			},
+			{
+				"path": "ab373e2b15b51d23d9622c5a8b65f41609d21c747e4f6db20aae18270a32bcb1/.claude-plugin/plugin.json",
+				"text": "{\"name\":\"linter\",\"version\":\"1.2.0\",\"description\":\"Lints.\"}"
+			},
+			{
+				"path": "ab373e2b15b51d23d9622c5a8b65f41609d21c747e4f6db20aae18270a32bcb1/skills"
+			},
+			{
+				"path": "ab373e2b15b51d23d9622c5a8b65f41609d21c747e4f6db20aae18270a32bcb1/skills/notes"
+			},
+			{
+				"path": "ab373e2b15b51d23d9622c5a8b65f41609d21c747e4f6db20aae18270a32bcb1/skills/notes/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/release/v2",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/my%20linter/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/my%20linter/.claude-plugin/plugin.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/my%20linter/skills/notes/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

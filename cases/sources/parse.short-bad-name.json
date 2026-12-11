@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "short-bad-name",
+	"input": {
+		"text": "ac me/market"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "malformed"
+		}
+	}
+}

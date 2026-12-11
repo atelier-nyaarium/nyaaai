@@ -1,0 +1,101 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.update",
+	"name": "github-auto-update-applies",
+	"input": {
+		"nowMs": 5000,
+		"lock": {
+			"version": 1,
+			"sources": [
+				{
+					"id": "p1",
+					"what": "skill",
+					"name": "p1",
+					"place": {
+						"kind": "github",
+						"owner": "acme",
+						"repo": "tools"
+					},
+					"held": [],
+					"autoUpdate": true
+				}
+			],
+			"trusted": []
+		},
+		"id": "p1",
+		"net": [
+			{
+				"status": 200,
+				"text": "0123456789abcdef0123456789abcdef01234567\n"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"checked": {
+			"ok": true,
+			"hash": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230",
+			"took": "applied",
+			"lock": {
+				"version": 1,
+				"sources": [
+					{
+						"id": "p1",
+						"what": "skill",
+						"name": "p1",
+						"place": {
+							"kind": "github",
+							"owner": "acme",
+							"repo": "tools"
+						},
+						"autoUpdate": true,
+						"held": [
+							{
+								"hash": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230",
+								"sha": "0123456789abcdef0123456789abcdef01234567",
+								"fetchedMs": 5000,
+								"approved": true
+							}
+						],
+						"current": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230"
+					}
+				],
+				"trusted": []
+			}
+		},
+		"store": [
+			{
+				"path": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230"
+			},
+			{
+				"path": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

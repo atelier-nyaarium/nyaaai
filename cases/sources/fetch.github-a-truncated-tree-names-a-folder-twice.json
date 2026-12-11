@@ -1,0 +1,84 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-a-truncated-tree-names-a-folder-twice",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools",
+			"sha": "0123456789abcdef0123456789abcdef01234567",
+			"path": "plugins"
+		},
+		"net": [
+			{
+				"status": 404,
+				"text": "Not Found"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[],\"truncated\":true}"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"plugins\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"1111111111111111111111111111111111111111\"},{\"path\":\"plugins\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"2222222222222222222222222222222222222222\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "{\"tree\":[{\"path\":\"SKILL.md\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"truncated\":false}"
+			},
+			{
+				"status": 200,
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "skill",
+			"hash": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230",
+			"files": [
+				"SKILL.md"
+			],
+			"sha": "0123456789abcdef0123456789abcdef01234567"
+		},
+		"store": [
+			{
+				"path": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230"
+			},
+			{
+				"path": "5fdada1b1fcc48c0f57db17d2a16b4de41355dca4b4faea025dbf898fa8d5230/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		],
+		"asked": [
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/.claude-plugin/marketplace.json",
+				"accept": "*/*",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/0123456789abcdef0123456789abcdef01234567",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://api.github.com/repos/acme/tools/git/trees/2222222222222222222222222222222222222222?recursive=1",
+				"accept": "application/vnd.github+json",
+				"token": false
+			},
+			{
+				"url": "https://raw.githubusercontent.com/acme/tools/0123456789abcdef0123456789abcdef01234567/plugins/SKILL.md",
+				"accept": "*/*",
+				"token": false
+			}
+		]
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.marketplace",
+	"name": "unnamed-plugin",
+	"input": {
+		"text": "{\"name\":\"tools\",\"plugins\":[{\"source\":\"./a\"}]}",
+		"at": {
+			"kind": "local",
+			"path": "/m"
+		}
+	},
+	"expected": {}
+}

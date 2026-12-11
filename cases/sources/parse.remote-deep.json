@@ -1,0 +1,15 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "remote-deep",
+	"input": {
+		"text": "git@github.com:acme/market/extra.git"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "refused",
+			"reason": "noRepository"
+		}
+	}
+}

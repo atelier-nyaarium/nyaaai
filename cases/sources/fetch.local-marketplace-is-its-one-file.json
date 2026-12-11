@@ -1,0 +1,45 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-marketplace-is-its-one-file",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"folder": [
+			{
+				"path": ".claude-plugin/marketplace.json",
+				"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"}]}"
+			},
+			{
+				"path": "plugins/linter/skills/a/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "marketplace",
+			"hash": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc",
+			"files": [
+				".claude-plugin/marketplace.json"
+			]
+		},
+		"store": [
+			{
+				"path": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc"
+			},
+			{
+				"path": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc/.claude-plugin"
+			},
+			{
+				"path": "1cd962bf4d7db3740037c056aac0af40a2113056e5c55ab17dd098dc6e9743dc/.claude-plugin/marketplace.json",
+				"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"plugins\":[{\"name\":\"linter\",\"source\":\"./plugins/linter\"}]}"
+			}
+		],
+		"asked": []
+	}
+}

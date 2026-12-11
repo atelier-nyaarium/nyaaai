@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-skill",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"folder": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "docs/a.md",
+				"text": "A\n"
+			},
+			{
+				"path": ".git/config",
+				"text": "x"
+			},
+			{
+				"path": "node_modules/dep/index.js",
+				"text": "x"
+			},
+			{
+				"path": "link.md",
+				"link": "SKILL.md"
+			},
+			{
+				"path": "empty"
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": true,
+			"what": "skill",
+			"hash": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b",
+			"files": [
+				"SKILL.md",
+				"docs/a.md"
+			]
+		},
+		"store": [
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b"
+			},
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b/SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b/docs"
+			},
+			{
+				"path": "9db91ed8c6feb6378c6402fd97d892b12889d8d5030bac6d9de8f4d42e46d24b/docs/a.md",
+				"text": "A\n"
+			}
+		],
+		"asked": []
+	}
+}

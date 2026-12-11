@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "quoted",
+	"input": {
+		"text": "---\nname: \"no\\tes: \\\"a\\\"\"\ndescription: 'it''s # kept'   # dropped\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"name": "no\tes: \"a\"",
+				"description": "it's # kept"
+			},
+			"body": ""
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "unclosed",
+	"input": {
+		"text": "---\nname: notes\n"
+	},
+	"expected": {}
+}

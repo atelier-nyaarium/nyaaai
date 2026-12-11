@@ -1,0 +1,39 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-redirect-elsewhere",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"token": "made-up-token",
+		"net": [
+			{
+				"status": 302,
+				"headers": [
+					[
+						"Location",
+						"https://example.com/repos/acme/tools/commits/HEAD"
+					]
+				]
+			}
+		]
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "unreachable"
+		},
+		"store": [],
+		"asked": [
+			{
+				"url": "https://api.github.com/repos/acme/tools/commits/HEAD",
+				"accept": "application/vnd.github.sha",
+				"token": true
+			}
+		]
+	}
+}

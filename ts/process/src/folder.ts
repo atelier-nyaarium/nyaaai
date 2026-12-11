@@ -1,6 +1,6 @@
 // Disk folder implementation.
 
-import { lstat, mkdir, opendir, readFile, realpath, unlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, opendir, readFile, realpath, rename, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type ResolvedIn, resolveIn } from "./paths";
 
@@ -43,7 +43,19 @@ export interface Folder {
 	remove(file: string): Promise<FolderDone>;
 	/** First max entries, in filesystem order. */
 	list(folder: string, max: number): Promise<FolderList>;
+	/** Exclusive; makes parents; `exists` for anything at the path. */
+	makeFolder(folder: string): Promise<FolderDone>;
+	/** A folder and all under it. Links are removed, not followed. Not the root. */
+	removeTree(folder: string): Promise<FolderDone>;
+	/** A file or a folder, within the root. `exists` for anything at `to`; its parent must be there. */
+	rename(from: string, to: string): Promise<FolderDone>;
 }
+
+////////////////////////////////
+//  Constants
+
+/** The code of a call that would remove or move the root. */
+const ROOT_KEPT = "EBUSY";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -150,6 +162,48 @@ export async function diskFolder(root: string): Promise<Folder> {
 				return { ok: true, entries, more };
 			} catch (error) {
 				return failed(error);
+			}
+		},
+		makeFolder: async (folder) => {
+			const at = await placed(folder);
+			if (at === undefined) return { ok: false, why: "notReal" };
+			try {
+				// A file where a parent goes answers either code.
+				const above = await mkdir(path.dirname(at), { recursive: true }).then(() => undefined, codeOf);
+				if (above === "EEXIST" || above === "ENOTDIR") return { ok: false, why: "notFolder" };
+				if (above !== undefined) return { ok: false, why: "failed", code: above };
+				await mkdir(at);
+				return { ok: true };
+			} catch (error) {
+				const code = codeOf(error);
+				return code === "EEXIST" ? { ok: false, why: "exists" } : { ok: false, why: "failed", code };
+			}
+		},
+		removeTree: async (folder) => {
+			const at = await placed(folder);
+			if (at === undefined) return { ok: false, why: "notReal" };
+			if (folder === ".") return { ok: false, why: "failed", code: ROOT_KEPT };
+			try {
+				if (!(await lstat(at)).isDirectory()) return { ok: false, why: "notFolder" };
+				await rm(at, { recursive: true });
+				return { ok: true };
+			} catch (error) {
+				return failed(error);
+			}
+		},
+		rename: async (from, to) => {
+			const [source, target] = [await placed(from), await placed(to)];
+			if (source === undefined || target === undefined) return { ok: false, why: "notReal" };
+			if (from === "." || to === ".") return { ok: false, why: "failed", code: ROOT_KEPT };
+			try {
+				await lstat(source);
+				if ((await lstat(target).catch(() => undefined)) !== undefined) return { ok: false, why: "exists" };
+				await rename(source, target);
+				return { ok: true };
+			} catch (error) {
+				const code = codeOf(error);
+				// A folder that came to be there between the look and the move.
+				return code === "ENOTEMPTY" || code === "EEXIST" ? { ok: false, why: "exists" } : failed(error);
 			}
 		},
 	};

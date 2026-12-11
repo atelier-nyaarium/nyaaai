@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.commands",
+	"name": "inline-and-fenced",
+	"input": {
+		"text": "Branch: !`git branch --show-current`\n!`date` starts a line, and \t!`whoami` follows a tab.\nTwo: !`one` !`two`\nNot one: a!`glued`, `!plain`, !` `, !``, !`unclosed\n```!\n  ls -la  \n\necho done\n```\n```sh\necho !`inside a plain fence`\n```\n  ```!\nlast"
+	},
+	"expected": {
+		"commands": [
+			"git branch --show-current",
+			"date",
+			"whoami",
+			"one",
+			"two",
+			"ls -la",
+			"echo done",
+			"inside a plain fence",
+			"last"
+		]
+	}
+}

@@ -308,6 +308,11 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             root,
             super::paths::resolve_in,
         ),
+        "paths.folder" => run_with::<shapes::PathsFolderInput, shapes::PathsFolderResult>(
+            input,
+            root,
+            super::paths::folder,
+        ),
         "files.sha256" => {
             run::<shapes::FilesSha256Input, shapes::FilesSha256Result>(input, super::files::sha256)
         }
@@ -366,6 +371,69 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             root,
             super::shell::pack,
+        ),
+        "sources.parse" => run::<shapes::SourcesParseInput, shapes::SourcesParseResult>(
+            input,
+            super::sources::parse,
+        ),
+        "sources.frontMatter" => run::<
+            shapes::SourcesFrontMatterInput,
+            shapes::SourcesFrontMatterResult,
+        >(input, super::sources::front_matter),
+        "sources.marketplace" => run::<
+            shapes::SourcesMarketplaceInput,
+            shapes::SourcesMarketplaceResult,
+        >(input, super::sources::marketplace),
+        "sources.plugin" => run::<shapes::SourcesPluginInput, shapes::SourcesPluginResult>(
+            input,
+            super::sources::plugin,
+        ),
+        "sources.skill" => run::<shapes::SourcesSkillInput, shapes::SourcesSkillResult>(
+            input,
+            super::sources::skill,
+        ),
+        "sources.kind" => {
+            run::<shapes::SourcesKindInput, shapes::SourcesKindResult>(input, super::sources::kind)
+        }
+        "sources.lock" => {
+            run::<shapes::SourcesLockInput, shapes::SourcesLockResult>(input, super::sources::lock)
+        }
+        "sources.heldPath" => run::<shapes::SourcesHeldPathInput, shapes::SourcesHeldPathResult>(
+            input,
+            super::sources::held_path,
+        ),
+        "sources.treeHash" => run::<shapes::SourcesTreeHashInput, shapes::SourcesTreeHashResult>(
+            input,
+            super::sources::tree_hash,
+        ),
+        "sources.hold" => run_with::<shapes::SourcesHoldInput, shapes::SourcesHoldResult>(
+            input,
+            root,
+            super::sources::hold,
+        ),
+        "sources.sweep" => run_with::<shapes::SourcesSweepInput, shapes::SourcesSweepResult>(
+            input,
+            root,
+            super::sources::sweep,
+        ),
+        "sources.fetch" => run_with::<shapes::SourcesFetchInput, shapes::SourcesFetchResult>(
+            input,
+            root,
+            super::sources::fetch,
+        ),
+        "sources.update" => run_with::<shapes::SourcesUpdateInput, shapes::SourcesUpdateResult>(
+            input,
+            root,
+            super::sources::update,
+        ),
+        "sources.review" => run_with::<shapes::SourcesReviewInput, shapes::SourcesReviewResult>(
+            input,
+            root,
+            super::sources::review,
+        ),
+        "sources.commands" => run::<shapes::SourcesCommandsInput, shapes::SourcesCommandsResult>(
+            input,
+            super::sources::commands,
         ),
         "env.shell" => {
             run::<shapes::EnvShellInput, shapes::EnvShellResult>(input, super::env::shell)

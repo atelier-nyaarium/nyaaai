@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "comments",
+	"input": {
+		"text": "---\n# about\nname: notes # trailing\n\ndescription: a#b\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"name": "notes",
+				"description": "a#b"
+			},
+			"body": ""
+		}
+	}
+}

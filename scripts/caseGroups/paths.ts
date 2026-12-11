@@ -1,9 +1,10 @@
 import path from "node:path";
 import { z } from "@nyaaai/contract/shape";
+import { diskFolder } from "@nyaaai/process/folder";
 import { isInside, resolveIn } from "@nyaaai/process/paths";
 import { TMP_MARK } from "@nyaaai/testkit/caseContext";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
-import { plant, TreeEntry } from "@nyaaai/testkit/tree";
+import { dumped, plant, TreeEntry } from "@nyaaai/testkit/tree";
 import { pathCases } from "../caseSources/paths";
 
 /** The working directory is shared. */
@@ -78,6 +79,39 @@ export const paths = caseGroup("paths", {
 					);
 				}
 				return { results };
+			},
+			{ context: true },
+		),
+
+		/** Calls on a disk folder over a tree, each answered `ok`, its refusal, or `failed:` and the code; then the tree. */
+		folder: kind(
+			z.object({
+				tree: z.array(TreeEntry),
+				calls: z.array(
+					z.object({
+						op: z.enum(["makeFolder", "removeTree", "rename"]),
+						at: z.string(),
+						/** Where a `rename` goes. */
+						to: z.string().exactOptional(),
+					}),
+				),
+			}),
+			z.object({ answers: z.array(z.string()), tree: z.array(TreeEntry) }),
+			async (input, context) => {
+				const root = context.tmp();
+				plant(root, input.tree);
+				const folder = await diskFolder(root);
+				const answers: string[] = [];
+				for (const { op, at, to } of input.calls) {
+					const done =
+						op === "makeFolder"
+							? await folder.makeFolder(at)
+							: op === "removeTree"
+								? await folder.removeTree(at)
+								: await folder.rename(at, to ?? "");
+					answers.push(done.ok ? "ok" : done.why === "failed" ? `failed:${done.code}` : done.why);
+				}
+				return { answers, tree: dumped(root) };
 			},
 			{ context: true },
 		),

@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "skill-header-does-not-read",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "skill",
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: \"notes\n---\n"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": true,
+			"review": {
+				"what": "skill",
+				"hash": "5f495968bb15849fd7c0b722ae12b0827f6b65511971d00597901137158d7ced",
+				"skills": [
+					{
+						"folder": "",
+						"name": "fallback",
+						"files": [
+							"SKILL.md"
+						],
+						"commands": [],
+						"unreadable": true
+					}
+				],
+				"notLoaded": []
+			}
+		}
+	}
+}

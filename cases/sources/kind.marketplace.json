@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.kind",
+	"name": "marketplace",
+	"input": {
+		"files": [
+			"README.md",
+			".claude-plugin/marketplace.json",
+			".claude-plugin/plugin.json"
+		]
+	},
+	"expected": {
+		"kind": "marketplace",
+		"holds": [
+			"marketplace",
+			"plugin"
+		],
+		"skills": []
+	}
+}

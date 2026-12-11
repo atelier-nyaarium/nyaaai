@@ -1,0 +1,98 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.marketplace",
+	"name": "on-disk",
+	"input": {
+		"text": "{\"name\":\"tools\",\"owner\":{\"name\":\"Acme\"},\"description\":\"Acme's plugins.\",\"metadata\":{\"pluginRoot\":\"plugins\"},\"extra\":1,\"plugins\":[{\"name\":\"inside\",\"source\":\"./inside\",\"description\":\"Kept in this repository.\"},{\"name\":\"repo\",\"source\":{\"source\":\"github\",\"repo\":\"other/linter\"}},{\"name\":\"pinned\",\"source\":{\"source\":\"github\",\"repo\":\"other/linter\",\"ref\":\"v2\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\"}},{\"name\":\"tagged\",\"source\":{\"source\":\"github\",\"repo\":\"other/linter\",\"ref\":\"v2\"}},{\"name\":\"url\",\"source\":{\"source\":\"url\",\"url\":\"https://github.com/other/tool.git\"}},{\"name\":\"subdir\",\"source\":{\"source\":\"git-subdir\",\"url\":\"git@github.com:other/mono.git\",\"path\":\"packages/tool\",\"ref\":\"main\"}},{\"name\":\"elsewhere\",\"source\":{\"source\":\"url\",\"url\":\"https://gitlab.example/other/tool.git\"}},{\"name\":\"package\",\"source\":{\"source\":\"npm\",\"package\":\"tool\"}},{\"name\":\"runs\",\"source\":{\"source\":\"command\",\"command\":\"make\"}},{\"name\":\"climbs\",\"source\":\"../../up\"},{\"name\":\"bare\"},{\"name\":\"half\",\"source\":{\"source\":\"github\",\"repo\":\"other\"}}]}",
+		"at": {
+			"kind": "local",
+			"path": "/home/me/market/"
+		}
+	},
+	"expected": {
+		"marketplace": {
+			"name": "tools",
+			"owner": "Acme",
+			"description": "Acme's plugins.",
+			"plugins": [
+				{
+					"name": "inside",
+					"description": "Kept in this repository.",
+					"place": {
+						"kind": "local",
+						"path": "/home/me/market/plugins/inside"
+					}
+				},
+				{
+					"name": "repo",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter"
+					}
+				},
+				{
+					"name": "pinned",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter",
+						"sha": "0123456789abcdef0123456789abcdef01234567"
+					}
+				},
+				{
+					"name": "tagged",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "linter",
+						"ref": "v2"
+					}
+				},
+				{
+					"name": "url",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "tool"
+					}
+				},
+				{
+					"name": "subdir",
+					"place": {
+						"kind": "github",
+						"owner": "other",
+						"repo": "mono",
+						"ref": "main",
+						"path": "packages/tool"
+					}
+				},
+				{
+					"name": "elsewhere",
+					"refused": "otherHost"
+				},
+				{
+					"name": "package",
+					"refused": "unsupported"
+				},
+				{
+					"name": "runs",
+					"refused": "unsupported"
+				},
+				{
+					"name": "climbs",
+					"refused": "outside"
+				},
+				{
+					"name": "bare",
+					"refused": "malformed"
+				},
+				{
+					"name": "half",
+					"refused": "noRepository"
+				}
+			]
+		}
+	}
+}

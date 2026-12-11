@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "crlf-bom",
+	"input": {
+		"text": "\ufeff---\r\nname: notes\r\n---\r\nBody\r\nline\r\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"name": "notes"
+			},
+			"body": "Body\nline\n"
+		}
+	}
+}

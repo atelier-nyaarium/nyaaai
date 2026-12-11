@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.frontMatter",
+	"name": "colon-in-value",
+	"input": {
+		"text": "---\ndescription: Use when: always. See http://example.test/a\n---\n"
+	},
+	"expected": {
+		"matter": {
+			"fields": {
+				"description": "Use when: always. See http://example.test/a"
+			},
+			"body": ""
+		}
+	}
+}

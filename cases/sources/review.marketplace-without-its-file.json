@@ -1,0 +1,27 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "marketplace-without-its-file",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "marketplace",
+		"files": [
+			{
+				"path": "README.md",
+				"text": "x"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": false,
+			"why": "unreadable"
+		}
+	}
+}

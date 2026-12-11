@@ -1,0 +1,22 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "github-owner-is-dots",
+	"input": {
+		"place": {
+			"kind": "github",
+			"owner": "..",
+			"repo": "tools"
+		},
+		"net": []
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "missing"
+		},
+		"store": [],
+		"asked": []
+	}
+}

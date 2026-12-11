@@ -1,0 +1,26 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "path-twice",
+	"input": {
+		"files": [
+			{
+				"path": "a.md",
+				"text": "1"
+			},
+			{
+				"path": "a.md",
+				"text": "2"
+			}
+		]
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "badPath",
+			"file": "a.md"
+		},
+		"store": []
+	}
+}

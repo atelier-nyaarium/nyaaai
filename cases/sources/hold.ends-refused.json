@@ -1,0 +1,27 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.hold",
+	"name": "ends-refused",
+	"input": {
+		"files": [
+			{
+				"path": "a.md",
+				"text": "1"
+			}
+		],
+		"ends": {
+			"ok": false,
+			"why": "unreadable",
+			"file": "b.md"
+		}
+	},
+	"expected": {
+		"held": {
+			"ok": false,
+			"why": "unreadable",
+			"file": "b.md"
+		},
+		"store": []
+	}
+}

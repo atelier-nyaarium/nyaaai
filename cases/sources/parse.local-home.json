@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.parse",
+	"name": "local-home",
+	"input": {
+		"text": "~/skills/notes"
+	},
+	"expected": {
+		"pasted": {
+			"kind": "place",
+			"place": {
+				"kind": "local",
+				"path": "~/skills/notes"
+			}
+		}
+	}
+}

@@ -1,0 +1,36 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.fetch",
+	"name": "local-file-too-large",
+	"input": {
+		"place": {
+			"kind": "local",
+			"path": "/home/me/skills/notes"
+		},
+		"folder": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n"
+			},
+			{
+				"path": "big.md",
+				"text": "---\nname: notes\ndescription: Keeps notes.\n---\n# Notes\n\nKeep them short.\n!"
+			}
+		],
+		"caps": {
+			"files": 9,
+			"fileBytes": 72,
+			"totalBytes": 999
+		}
+	},
+	"expected": {
+		"fetched": {
+			"ok": false,
+			"why": "tooLarge",
+			"file": "big.md"
+		},
+		"store": [],
+		"asked": []
+	}
+}
