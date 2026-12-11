@@ -206,18 +206,21 @@ pub fn run(input: JobsRunInput, context: &CaseContext) -> Outcome<JobsRunResult>
         match step {
             JobStep::Object1(held) => {
                 let command = held.start.command;
-                let started = jobs.start(JobStart {
-                    who: JobOwner {
-                        owner: held.start.owner,
-                        ..JobOwner::default()
+                let started = jobs.start(
+                    JobStart {
+                        who: JobOwner {
+                            owner: held.start.owner,
+                            ..JobOwner::default()
+                        },
+                        command: command.clone(),
+                        folder: folder.clone(),
+                        program: "/bin/sh".to_owned(),
+                        args: vec!["-c".to_owned(), command],
+                        env: env.clone(),
+                        stdin: held.start.stdin.map(|()| Stdin::Pipe),
                     },
-                    command: command.clone(),
-                    folder: folder.clone(),
-                    program: "/bin/sh".to_owned(),
-                    args: vec!["-c".to_owned(), command],
-                    env: env.clone(),
-                    stdin: held.start.stdin.map(|()| Stdin::Pipe),
-                });
+                    |_| {},
+                );
                 let answer = match started {
                     Ok(job) => JobOutcomeObject1Started::JobView(view(&job)),
                     Err(refused) => {

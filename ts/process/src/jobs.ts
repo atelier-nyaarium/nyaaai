@@ -149,7 +149,7 @@ function endOf(exit: Exit): JobEnd {
 	return exit.signal === null ? { how: "exited", code: exit.code } : { how: "signaled", signal: exit.signal };
 }
 
-const viewed = ({ job, spool, stamp }: Held): Job => ({
+const viewed = ({ job, spool, stamp }: Pick<Held, "job" | "spool" | "stamp">): Job => ({
 	...job,
 	lines: spool.lines,
 	bytes: spool.end,
@@ -176,7 +176,8 @@ export class Jobs {
 		};
 	}
 
-	async start(spec: JobStart): Promise<{ job: Job } | JobRefused> {
+	/** `admitted` runs as the job is listed, before `ended` can be told. */
+	async start(spec: JobStart, admitted?: (job: Job) => void): Promise<{ job: Job } | JobRefused> {
 		if (this.closed) return { refused: "closed" };
 		const { owner, run, conversation, workflow, command, folder } = spec;
 		const { journal, markerName } = this.ports;
@@ -236,6 +237,7 @@ export class Jobs {
 			};
 			const kept = marker;
 			const bound = journal?.bind(kept, pid).catch(() => {}) ?? Promise.resolve();
+			admitted?.(viewed({ job, spool, stamp }));
 			const held: Held = {
 				job,
 				spool,

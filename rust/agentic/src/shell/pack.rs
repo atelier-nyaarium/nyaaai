@@ -1,6 +1,7 @@
 //! Commands as jobs over one root.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, VecDeque};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use nyaaai_contract::cancel::CancelToken;
@@ -132,14 +133,6 @@ struct Caps {
     reminder_chars: u64,
 }
 
-#[derive(Default)]
-struct Waits {
-    /// Calls waiting, counted per job id.
-    waiting: BTreeMap<String, usize>,
-    /// Ended jobs whose end a waiting call is to answer.
-    held: BTreeSet<String>,
-}
-
 /// One job's progress reminders.
 struct Watch {
     /// Seconds, 0 off.
@@ -147,62 +140,85 @@ struct Watch {
     mute: Option<String>,
     finder: Option<Arc<LineFinder>>,
     timer: Option<Scheduled>,
+    /// A timer armed under an earlier one is stale.
     generation: u64,
 }
 
+impl Watch {
+    fn new(interval: u64, mute: Option<String>, finder: Option<Arc<LineFinder>>) -> Self {
+        Self {
+            interval,
+            mute,
+            finder,
+            timer: None,
+            generation: 0,
+        }
+    }
+}
+
+/// One job's state here. Changed only under its lock, which no port call is made under
+/// but reads of `jobs`: `remind`, `schedule` and a timer's cancel come after.
+struct JobRecord {
+    /// Next line to show. Moves forward only.
+    cursor: u64,
+    watch: Watch,
+    /// Calls waiting on the job.
+    waiting: usize,
+    /// The end is a waiting call's to answer.
+    held_end: bool,
+    /// `ended` was told.
+    ended: bool,
+    /// Reminders not yet delivered, oldest first.
+    queue: VecDeque<(Job, Reminder)>,
+    /// A thread is delivering.
+    posting: bool,
+}
+
+impl JobRecord {
+    fn new(watch: Watch, waiting: usize, ended: bool) -> Self {
+        Self {
+            cursor: 1,
+            watch,
+            waiting,
+            held_end: false,
+            ended,
+            queue: VecDeque::new(),
+            posting: false,
+        }
+    }
+}
+
+type Held = Arc<Mutex<JobRecord>>;
+
 /// One call on a job, until its answer. Dropped unanswered, it ends as a cancel does.
-struct Open<'a, C: Clone + Send + Sync + 'static> {
-    waits: &'a Mutex<Waits>,
-    jobs: &'a Jobs,
+struct Claim<'a, C: Clone + Send + Sync + 'static> {
     pack: &'a Pack<C>,
     id: &'a str,
     /// Its own command: stopped when unanswered.
     stops: bool,
-    closed: bool,
+    /// Counted among the calls waiting on the job.
+    waits: bool,
+    answered: bool,
 }
 
-impl<C: Clone + Send + Sync + 'static> Open<'_, C> {
+impl<C: Clone + Send + Sync + 'static> Claim<'_, C> {
     /// A cancelled call answers nothing.
     fn close(mut self, cancel: &CancelToken) -> Result<(), Thrown> {
         if cancel.is_cancelled() {
             return Err("cancelled".into());
         }
-        self.closed = true;
-        lock(self.waits).held.remove(self.id);
+        self.answered = true;
         Ok(())
     }
 }
 
-impl<C: Clone + Send + Sync + 'static> Drop for Open<'_, C> {
-    /// Stops its command. An end held for it goes to a reminder.
+impl<C: Clone + Send + Sync + 'static> Drop for Claim<'_, C> {
     fn drop(&mut self) {
-        if self.closed {
-            return;
+        if !self.answered && self.stops {
+            self.pack.ports.jobs.request_stop(self.id);
         }
-        if self.stops {
-            self.jobs.request_stop(self.id);
-        }
-        let was_held = lock(self.waits).held.remove(self.id);
-        if was_held && let Some(job) = self.jobs.get(self.id) {
-            self.pack.post(&job, false);
-        }
-    }
-}
-
-/// One waiting call in the count.
-struct Waiting<'a> {
-    waits: &'a Mutex<Waits>,
-    id: &'a str,
-}
-
-impl Drop for Waiting<'_> {
-    fn drop(&mut self) {
-        let mut waits = lock(self.waits);
-        if let Some(count) = waits.waiting.get_mut(self.id) {
-            *count = count.saturating_sub(1);
-            if *count == 0 {
-                waits.waiting.remove(self.id);
-            }
+        if self.waits {
+            self.pack.released(self.id, self.answered);
         }
     }
 }
@@ -229,13 +245,8 @@ struct Pack<C> {
     ports: ShellPorts<C>,
     caps: Caps,
     descriptors: ShellDescriptors,
-    waits: Mutex<Waits>,
-    /// Next line to show, per job.
-    cursors: Mutex<BTreeMap<String, u64>>,
-    /// Progress reminders, per job.
-    watches: Mutex<BTreeMap<String, Watch>>,
-    /// Jobs whose end came before their watch, by id.
-    early: Mutex<BTreeSet<String>>,
+    /// Per job id. Held only to find, add or drop a record.
+    records: Mutex<BTreeMap<String, Held>>,
     /// Starts in flight that want reminders, per owner.
     starts: Mutex<BTreeMap<String, usize>>,
     /// The folder's root.
@@ -701,62 +712,82 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         asked.unwrap_or(most).min(self.caps.max_wait_seconds)
     }
 
-    /// Holds the job's cursor from the read through the store, so a reminder and an answer
-    /// can never take the same window, nor a later write move the cursor back. The output is
-    /// read under the lock, so its clamp never pulls the cursor behind a newer post.
-    fn holding_cursor<T>(
+    fn record(&self, id: &str) -> Option<Held> {
+        lock(&self.records).get(id).cloned()
+    }
+
+    /// The job's record, made on first use for a job started elsewhere.
+    fn record_of(&self, id: &str) -> Option<Held> {
+        let mut records = lock(&self.records);
+        if let Some(rec) = records.get(id) {
+            return Some(Arc::clone(rec));
+        }
+        let job = self.ports.jobs.get(id)?;
+        let rec = Arc::new(Mutex::new(JobRecord::new(
+            Watch::new(0, None, None),
+            0,
+            job.state == JobState::Ended,
+        )));
+        records.insert(id.to_owned(), Arc::clone(&rec));
+        Some(rec)
+    }
+
+    /// Shows the job's lines from its cursor and moves it past them. The job and its output are
+    /// read under the record's lock, so an answer and a reminder never take the same lines.
+    fn window<T>(
         &self,
         id: &str,
-        work: impl FnOnce(u64, &JobOutput) -> (u64, T),
+        work: impl FnOnce(u64, &Job, &JobOutput) -> (u64, T),
     ) -> Option<T> {
-        let mut cursors = lock(&self.cursors);
+        let rec = self.record_of(id)?;
+        let mut rec = lock(&rec);
+        let job = self.ports.jobs.get(id)?;
         let output = self.ports.jobs.output(id)?;
-        let start = cursors.get(id).copied().unwrap_or(1);
-        let (next, out) = work(start, &output);
-        cursors.insert(id.to_owned(), next);
+        let (next, out) = work(rec.cursor, &job, &output);
+        rec.cursor = rec.cursor.max(next);
         Some(out)
     }
 
-    /// Drops the cursor, watch and early end of each job gone from `jobs`.
+    /// Drops the record of each job gone from `jobs`.
     fn forget(&self) {
-        lock(&self.cursors).retain(|id, _| self.ports.jobs.get(id).is_some());
-        lock(&self.early).retain(|id| self.ports.jobs.get(id).is_some());
-        let gone: Vec<String> = lock(&self.watches)
-            .keys()
-            .filter(|id| self.ports.jobs.get(id).is_none())
-            .cloned()
-            .collect();
-        for id in gone {
-            self.disarm(&id);
-            lock(&self.watches).remove(&id);
-        }
-    }
-
-    fn disarm(&self, id: &str) {
-        let mut watches = lock(&self.watches);
-        if let Some(watch) = watches.get_mut(id)
-            && let Some(timer) = watch.timer.take()
-        {
-            timer.cancel();
-        }
-    }
-
-    /// Schedules the job's next reminder.
-    fn arm(&self, id: &str) {
-        let (interval, generation) = {
-            let mut watches = lock(&self.watches);
-            let Some(watch) = watches.get_mut(id) else {
-                return;
+        let gone: Vec<Held> = {
+            let mut records = lock(&self.records);
+            let ids: Vec<String> = records
+                .keys()
+                .filter(|id| self.ports.jobs.get(id).is_none())
+                .cloned()
+                .collect();
+            ids.iter().filter_map(|id| records.remove(id)).collect()
+        };
+        for rec in gone {
+            let timer = {
+                let mut rec = lock(&rec);
+                rec.watch.generation += 1;
+                rec.watch.timer.take()
             };
-            if watch.interval == 0 {
-                return;
-            }
-            if let Some(timer) = watch.timer.take() {
+            if let Some(timer) = timer {
                 timer.cancel();
             }
-            watch.generation += 1;
-            (watch.interval, watch.generation)
+        }
+    }
+
+    /// Schedules the job's next reminder in place of any armed. None when off or ended.
+    fn arm(&self, id: &str) {
+        let Some(rec) = self.record(id) else {
+            return;
         };
+        let (interval, generation, armed) = {
+            let mut rec = lock(&rec);
+            rec.watch.generation += 1;
+            let interval = if rec.ended { 0 } else { rec.watch.interval };
+            (interval, rec.watch.generation, rec.watch.timer.take())
+        };
+        if let Some(armed) = armed {
+            armed.cancel();
+        }
+        if interval == 0 {
+            return;
+        }
         let Some(pack) = self.me.get().and_then(Weak::upgrade) else {
             return;
         };
@@ -766,53 +797,59 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             .ports
             .scheduler
             .schedule(ms, Box::new(move || pack.fire(&held, generation)));
-        let mut watches = lock(&self.watches);
-        if let Some(watch) = watches.get_mut(id)
-            && watch.generation == generation
-        {
-            watch.timer = Some(timer);
+        let stale = {
+            let mut rec = lock(&rec);
+            if rec.watch.generation == generation {
+                rec.watch.timer = Some(timer);
+                None
+            } else {
+                Some(timer)
+            }
+        };
+        if let Some(stale) = stale {
+            stale.cancel();
         }
     }
 
     /// One timer firing.
     fn fire(&self, id: &str, generation: u64) {
-        {
-            let mut watches = lock(&self.watches);
-            let Some(watch) = watches.get_mut(id) else {
-                return;
-            };
-            if watch.interval == 0 || watch.generation != generation {
-                return;
-            }
-            watch.timer = None;
-        }
-        let Some(job) = self.ports.jobs.get(id) else {
-            lock(&self.watches).remove(id);
+        let Some(rec) = self.record(id) else {
             return;
         };
-        // The end posts an ended job's reminder. The watch stays for its mute.
-        if job.state == JobState::Ended {
-            return;
-        }
-        // A waiting call answers with this output.
-        if lock(&self.waits).waiting.get(id).copied().unwrap_or(0) > 0 {
-            self.arm(id);
-            return;
-        }
-        self.post(&job, true);
-        if self
-            .ports
-            .jobs
-            .get(id)
-            .is_some_and(|now| now.state != JobState::Ended)
-        {
+        let running = {
+            let mut rec = lock(&rec);
+            if rec.watch.generation != generation || rec.watch.interval == 0 || rec.ended {
+                return;
+            }
+            rec.watch.timer = None;
+            match self.ports.jobs.get(id) {
+                Some(job) if job.state != JobState::Ended => {
+                    // A waiting call answers with this output. An owed reminder goes first.
+                    if rec.waiting == 0 && rec.queue.is_empty() {
+                        self.draw(&mut rec, &job);
+                    }
+                    true
+                }
+                // The end posts an ended job's reminder.
+                _ => false,
+            }
+        };
+        self.drain(id);
+        if running {
             self.arm(id);
         }
     }
 
-    /// Most unended jobs with reminders on, per owner.
+    /// A job's reminder seconds and mute.
+    fn watching(&self, id: &str) -> (u64, Option<String>) {
+        self.record(id).map_or((0, None), |rec| {
+            let rec = lock(&rec);
+            (rec.watch.interval, rec.watch.mute.clone())
+        })
+    }
+
+    /// Unended jobs of the owner with reminders on.
     fn on_reminders(&self, owner: &str, except: Option<&str>) -> usize {
-        let watches = lock(&self.watches);
         self.ports
             .jobs
             .list(owner)
@@ -820,56 +857,85 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             .filter(|job| {
                 job.state != JobState::Ended
                     && Some(job.id.as_str()) != except
-                    && watches.get(&job.id).is_some_and(|watch| watch.interval > 0)
+                    && self.watching(&job.id).0 > 0
             })
             .count()
     }
 
-    /// Posts the job's next reminder. The cursor moves first, and the port is called outside the lock.
-    /// `running_only` skips a job that ended before this fire took the cursor.
-    fn post(&self, job: &Job, running_only: bool) {
+    /// Delivers the job's queued reminders in order, one thread at a time and under no lock.
+    /// A refused one stays owed while the job runs. An ended job keeps none.
+    fn drain(&self, id: &str) {
         let Some(remind) = self.ports.remind.clone() else {
             return;
         };
-        let Some((before, next, made)) = self.take_reminder(job, running_only) else {
+        let Some(rec) = self.record(id) else {
             return;
         };
-        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| remind(job, &made))).is_err() {
-            // Undo only if nothing moved the cursor since.
-            let mut cursors = lock(&self.cursors);
-            if cursors.get(&job.id).copied() == Some(next) {
-                cursors.insert(job.id.clone(), before);
+        loop {
+            let (job, reminder) = {
+                let mut rec = lock(&rec);
+                if rec.posting {
+                    return;
+                }
+                let Some(head) = rec.queue.front().cloned() else {
+                    return;
+                };
+                rec.posting = true;
+                head
+            };
+            let sent = catch_unwind(AssertUnwindSafe(|| remind(&job, &reminder))).is_ok();
+            let mut rec = lock(&rec);
+            rec.posting = false;
+            if !sent && !rec.ended {
+                return;
             }
+            rec.queue.pop_front();
         }
     }
 
-    /// Reads the job's cursor, renders the next reminder and stores the new cursor under one lock,
-    /// so a reminder and an answer never take the same window. The output is read under it too.
-    fn take_reminder(&self, job: &Job, running_only: bool) -> Option<(u64, u64, Reminder)> {
-        let mut cursors = lock(&self.cursors);
-        let output = self.ports.jobs.output(&job.id)?;
-        let before = cursors.get(&job.id).copied().unwrap_or(1);
-        if running_only
-            && self
-                .ports
-                .jobs
-                .get(&job.id)
-                .is_none_or(|now| now.state == JobState::Ended)
+    /// A waiting call leaves the job. One that answered took the end. The last one out
+    /// unanswered sends a held end to a reminder.
+    fn released(&self, id: &str, answered: bool) {
+        let Some(rec) = self.record(id) else {
+            return;
+        };
         {
-            return None;
+            let mut rec = lock(&rec);
+            rec.waiting = rec.waiting.saturating_sub(1);
+            if answered {
+                rec.held_end = false;
+                return;
+            }
+            if rec.waiting > 0 || !rec.held_end {
+                return;
+            }
+            rec.held_end = false;
+            let Some(job) = self.ports.jobs.get(id) else {
+                return;
+            };
+            self.draw(&mut rec, &job);
         }
+        self.drain(id);
+    }
+
+    /// Draws the job's next reminder into its queue and moves its cursor past the lines taken.
+    /// `job` is read before the output.
+    fn draw(&self, rec: &mut JobRecord, job: &Job) {
+        if self.ports.remind.is_none() {
+            return;
+        }
+        let Some(output) = self.ports.jobs.output(&job.id) else {
+            return;
+        };
         let first = output.dropped_lines + 1;
-        let start = before.max(first);
-        let finder = lock(&self.watches)
-            .get(&job.id)
-            .and_then(|watch| watch.finder.clone());
+        let start = rec.cursor.max(first);
         let page = cursor_rows(
             &output.text,
             first,
             start,
             self.caps.lines,
             None,
-            finder.as_deref(),
+            rec.watch.finder.as_deref(),
         );
         let status = status_of(job, self.now_ms(), Some((output.lines, output.bytes)));
         let muted = |kept: &[Row], next: u64| -> u64 {
@@ -904,18 +970,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             muted(&rows, next),
             next,
         );
-        cursors.insert(job.id.clone(), next);
-        Some((before, next, made))
-    }
-
-    /// Counted until dropped, a dropped call included.
-    fn waiting<'a>(&'a self, id: &'a str) -> Waiting<'a> {
-        let mut waits = lock(&self.waits);
-        *waits.waiting.entry(id.to_owned()).or_insert(0) += 1;
-        Waiting {
-            waits: &self.waits,
-            id,
-        }
+        rec.cursor = rec.cursor.max(next);
+        rec.queue.push_back((job.clone(), made));
     }
 
     /// Until the job ends, `seconds` pass or the call is cancelled.
@@ -923,7 +979,6 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         if cancel.is_cancelled() {
             return;
         }
-        let _waiting = self.waiting(id);
         if let Some(done) = self.ports.jobs.done(id) {
             // The call's cancel ends it too.
             let over = cancel.child();
@@ -941,15 +996,24 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// A call on a job. `stops` marks the call that started it.
-    fn open<'a>(&'a self, id: &'a str, stops: bool) -> Open<'a, C> {
-        Open {
-            waits: &self.waits,
-            jobs: &self.ports.jobs,
+    /// A call on a job. One that `waits` is counted in the same step that reads whether the
+    /// end was told, so that end is either this call's to answer or already a reminder.
+    fn claim<'a>(&'a self, id: &'a str, waits: bool) -> Claim<'a, C> {
+        let counted = waits
+            && self.record_of(id).is_some_and(|rec| {
+                let mut rec = lock(&rec);
+                if rec.ended {
+                    return false;
+                }
+                rec.waiting += 1;
+                true
+            });
+        Claim {
             pack: self,
             id,
-            stops,
-            closed: false,
+            stops: false,
+            waits: counted,
+            answered: false,
         }
     }
 
@@ -987,14 +1051,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
 
     /// A job's status with the first rows of its unread window that fit. Moves the cursor past them.
     fn unread_answer(&self, id: &str, drift: Drift, room: Option<u64>) -> Ran {
-        let Some(job) = self.ports.jobs.get(id) else {
-            return unknown(id);
-        };
-        let Some(value) = self.holding_cursor(id, |cursor, output| {
+        let Some(value) = self.window(id, |cursor, job, output| {
             let first = output.dropped_lines + 1;
             let start = cursor.max(first);
             let page = cursor_rows(&output.text, first, start, self.caps.lines, None, None);
-            let status = status_of(&job, self.now_ms(), Some((output.lines, output.bytes)));
+            let status = status_of(job, self.now_ms(), Some((output.lines, output.bytes)));
             let value = |rows: &[Row]| {
                 RunCommandOutput {
                     job: status.job.clone(),
@@ -1015,7 +1076,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                 .encode()
             };
             let rows = fitted_rows(&page.rows, true, &mut |kept| fits_room(room, &value(kept)));
-            let next = next_after(&job, output, &page, &rows);
+            let next = next_after(job, output, &page, &rows);
             (next, value(&rows))
         }) else {
             return unknown(id);
@@ -1082,60 +1143,58 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         let after = self.began(call).await?;
         let mut args = self.ports.shell.args.clone();
         args.push(input.command.clone());
-        let started = self.ports.jobs.start(JobStart {
-            who: who.clone(),
-            command: input.command.clone(),
-            folder: place,
-            program: self.ports.shell.program.clone(),
-            args,
-            env: (self.ports.env)(&call.context),
-            stdin: Some(Stdin::Pipe),
-        });
-        let job = match started {
-            Ok(job) => job,
-            Err(JobRefused::Uncontained) => return Ok(refused(uncontained())),
-            Err(_) => return Ok(refused(launch_failed())),
-        };
-        let id = job.id.clone();
-        lock(&self.watches).insert(
-            id.clone(),
-            Watch {
-                interval,
-                mute: muted,
-                finder,
-                timer: None,
-                generation: 0,
+        let seconds = self.wait_of(input.wait, self.caps.wait_seconds);
+        let waits = seconds > 0;
+        let mut recorded: Option<String> = None;
+        let started = self.ports.jobs.start(
+            JobStart {
+                who: who.clone(),
+                command: input.command.clone(),
+                folder: place,
+                program: self.ports.shell.program.clone(),
+                args,
+                env: (self.ports.env)(&call.context),
+                stdin: Some(Stdin::Pipe),
+            },
+            // The record and this call's wait are in before the job can end.
+            |job| {
+                let record = JobRecord::new(
+                    Watch::new(interval, muted, finder),
+                    usize::from(waits),
+                    false,
+                );
+                lock(&self.records).insert(job.id.clone(), Arc::new(Mutex::new(record)));
+                recorded = Some(job.id.clone());
             },
         );
-        // The watch is in: a start in flight no longer counts.
-        drop(held);
-        let early = lock(&self.early).remove(&id);
-        let ended_now = self
-            .ports
-            .jobs
-            .get(&id)
-            .is_some_and(|now| now.state == JobState::Ended);
-        let seconds = self.wait_of(input.wait, self.caps.wait_seconds);
-        // The end came before the watch: a call that will not wait posts it now.
-        if early {
-            if seconds == 0
-                && let Some(now) = self.ports.jobs.get(&id)
-            {
-                self.post(&now, false);
+        let job = match started {
+            Ok(job) => job,
+            Err(refusal) => {
+                if let Some(id) = recorded {
+                    lock(&self.records).remove(&id);
+                }
+                return Ok(refused(match refusal {
+                    JobRefused::Uncontained => uncontained(),
+                    _ => launch_failed(),
+                }));
             }
-        } else if !ended_now {
-            self.arm(&id);
-        }
-        let open = self.open(&id, true);
-        if early && seconds > 0 {
-            // The end came before the watch: this call's answer consumes it, or its cancel posts it.
-            lock(&self.waits).held.insert(id.clone());
-        }
-        if seconds > 0 {
+        };
+        let id = job.id.clone();
+        let claim = Claim {
+            pack: self,
+            id: &id,
+            stops: true,
+            waits,
+            answered: false,
+        };
+        // The record is in: a start in flight no longer counts.
+        drop(held);
+        self.arm(&id);
+        if waits {
             self.waited(&id, Some(seconds), &call.cancel).await;
         }
         let drift = self.drifted(after, &call.cancel).await;
-        open.close(&call.cancel)?;
+        claim.close(&call.cancel)?;
         Ok(self.unread_answer(&id, drift, call.room))
     }
 
@@ -1152,16 +1211,13 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         };
         let seconds = self.wait_of(input.wait, 0);
         if seconds > 0 && asked.state != JobState::Ended {
-            let open = self.open(&input.job, false);
+            let claim = self.claim(&input.job, true);
             self.waited(&input.job, Some(seconds), &call.cancel).await;
-            open.close(&call.cancel)?;
+            claim.close(&call.cancel)?;
         }
-        let Some(job) = self.ports.jobs.get(&input.job) else {
-            return Ok(unknown(&input.job));
-        };
         let limit = input.limit.unwrap_or(self.caps.lines as u64) as usize;
-        let render = |output: &JobOutput, start: u64| -> (u64, Value) {
-            let status = status_of(&job, self.now_ms(), Some((output.lines, output.bytes)));
+        let render = |job: &Job, output: &JobOutput, start: u64| -> (u64, Value) {
+            let status = status_of(job, self.now_ms(), Some((output.lines, output.bytes)));
             let first = output.dropped_lines + 1;
             let page = cursor_rows(&output.text, first, start, limit, finder.as_ref(), None);
             let value = |rows: &[Row]| {
@@ -1186,26 +1242,20 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             let rows = fitted_rows(&page.rows, true, &mut |kept| {
                 fits_room(call.room, &value(kept))
             });
-            let next = next_after(&job, output, &page, &rows);
+            let next = next_after(job, output, &page, &rows);
             (next, value(&rows))
         };
         let value = match input.offset {
-            Some(offset) => {
-                let Some(output) = self.ports.jobs.output(&input.job) else {
-                    return Ok(unknown(&input.job));
-                };
-                render(&output, offset.max(output.dropped_lines + 1)).1
-            }
-            None => {
-                let Some(value) = self.holding_cursor(&input.job, |cursor, output| {
-                    render(output, cursor.max(output.dropped_lines + 1))
-                }) else {
-                    return Ok(unknown(&input.job));
-                };
-                value
-            }
+            // A peek leaves the cursor.
+            Some(offset) => self.ports.jobs.get(&input.job).and_then(|job| {
+                let output = self.ports.jobs.output(&input.job)?;
+                Some(render(&job, &output, offset.max(output.dropped_lines + 1)).1)
+            }),
+            None => self.window(&input.job, |cursor, job, output| {
+                render(job, output, cursor.max(output.dropped_lines + 1))
+            }),
         };
-        Ok(answered(value))
+        Ok(value.map_or_else(|| unknown(&input.job), answered))
     }
 
     async fn write_job(&self, input: WriteJobInput, call: &Invocation<C>) -> Result<Ran, Thrown> {
@@ -1224,13 +1274,13 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         if input.end.is_some() {
             self.ports.jobs.close_input(&input.job);
         }
-        let open = self.open(&input.job, false);
         let seconds = self.wait_of(input.wait, self.caps.write_wait_seconds);
+        let claim = self.claim(&input.job, seconds > 0);
         if seconds > 0 {
             self.waited(&input.job, Some(seconds), &call.cancel).await;
         }
         let drift = self.drifted(after, &call.cancel).await;
-        open.close(&call.cancel)?;
+        claim.close(&call.cancel)?;
         Ok(self.unread_answer(&input.job, drift, call.room))
     }
 
@@ -1238,10 +1288,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         if self.owned(&input.job, call).is_none() {
             return Ok(unknown(&input.job));
         }
+        // Counted before the stop, so its end is this call's to answer.
+        let claim = self.claim(&input.job, true);
         self.ports.jobs.request_stop(&input.job);
-        let open = self.open(&input.job, false);
         self.waited(&input.job, None, &call.cancel).await;
-        open.close(&call.cancel)?;
+        claim.close(&call.cancel)?;
         let Some(stopped) = self.ports.jobs.get(&input.job) else {
             return Ok(unknown(&input.job));
         };
@@ -1257,9 +1308,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             .iter()
             .map(|job| {
                 let status = status_of(job, now_ms, None);
-                let watch = lock(&self.watches)
-                    .get(&job.id)
-                    .map(|watch| (watch.interval, watch.mute.clone()));
+                let (interval, mute) = self.watching(&job.id);
                 let running = job.state != JobState::Ended;
                 ListedJob {
                     job: status.job,
@@ -1273,12 +1322,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                     bytes: status.bytes,
                     command: job.command.clone(),
                     cwd: self.cwd_of(job),
-                    reminders: running.then(|| watch.as_ref().map_or(0, |held| held.0)),
-                    mute: if running {
-                        watch.and_then(|held| held.1)
-                    } else {
-                        None
-                    },
+                    reminders: running.then_some(interval),
+                    mute: mute.filter(|_| running),
                 }
             })
             .collect();
@@ -1293,86 +1338,69 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         let Some(job) = self.owned(&input.job, call) else {
             return Ok(unknown(&input.job));
         };
-        let (current, current_mute, current_finder) = {
-            let watches = lock(&self.watches);
-            match watches.get(&input.job) {
-                Some(watch) => (watch.interval, watch.mute.clone(), watch.finder.clone()),
-                None => (0, None, None),
-            }
+        // None keeps the mute, an empty one clears it.
+        let mute = match &input.mute {
+            None => None,
+            Some(mute) if mute.is_empty() => Some((None, None)),
+            Some(mute) => match line_finder(mute) {
+                Ok(finder) => Some((Some(mute.clone()), Some(Arc::new(finder)))),
+                Err(error) => return Ok(refused(error)),
+            },
         };
-        let mut next_mute = current_mute.clone();
-        let mut next_finder = current_finder;
-        if let Some(mute) = &input.mute {
-            if mute.is_empty() {
-                next_mute = None;
-                next_finder = None;
-            } else {
-                match line_finder(mute) {
-                    Ok(finder) => {
-                        next_mute = Some(mute.clone());
-                        next_finder = Some(Arc::new(finder));
-                    }
-                    Err(error) => return Ok(refused(error)),
-                }
-            }
-        }
         if job.state == JobState::Ended {
             return Ok(answered(self.set_status(&job, 0, None)));
         }
-        let mut interval = current;
-        if let Some(asked) = input.reminders {
-            let asked = self.caps.held_reminders(asked);
-            if asked > 0 && current == 0 {
-                let starts = lock(&self.starts);
-                let count = self.on_reminders(&job.who.owner, Some(&input.job))
-                    + starts.get(&job.who.owner).copied().unwrap_or(0);
-                if count as u64 >= self.caps.reminder_jobs {
-                    return Ok(refused(too_many_reminders(count)));
-                }
-            }
-            interval = asked;
-        }
-        {
-            let mut watches = lock(&self.watches);
-            let watch = watches.entry(input.job.clone()).or_insert(Watch {
-                interval: 0,
-                mute: None,
-                finder: None,
-                timer: None,
-                generation: 0,
-            });
-            watch.interval = interval;
-            watch.mute = next_mute.clone();
-            watch.finder = next_finder;
-        }
-        if input.reminders.is_some() {
-            self.disarm(&input.job);
-            if interval > 0 {
-                self.arm(&input.job);
+        let Some(rec) = self.record_of(&input.job) else {
+            return Ok(unknown(&input.job));
+        };
+        let reminders = input.reminders.map(|asked| self.caps.held_reminders(asked));
+        let current = lock(&rec).watch.interval;
+        if current == 0 && reminders.is_some_and(|asked| asked > 0) {
+            let starts = lock(&self.starts);
+            let count = self.on_reminders(&job.who.owner, Some(&input.job))
+                + starts.get(&job.who.owner).copied().unwrap_or(0);
+            if count as u64 >= self.caps.reminder_jobs {
+                return Ok(refused(too_many_reminders(count)));
             }
         }
-        Ok(answered(self.set_status(&job, interval, next_mute)))
+        let (interval, muted) = {
+            let mut rec = lock(&rec);
+            if let Some(asked) = reminders {
+                rec.watch.interval = asked;
+            }
+            if let Some((mute, finder)) = mute {
+                rec.watch.mute = mute;
+                rec.watch.finder = finder;
+            }
+            (rec.watch.interval, rec.watch.mute.clone())
+        };
+        if reminders.is_some() {
+            self.arm(&input.job);
+        }
+        Ok(answered(self.set_status(&job, interval, muted)))
     }
 
-    /// For the listener of `jobs`. An end goes to a call waiting on the job, else to `remind`,
-    /// once its watch is in. An end before the watch is recorded for `run_command`.
+    /// For the listener of `jobs`. An end goes to a call waiting on the job, else to `remind`.
+    /// A job with no record was started elsewhere and never asked about: its end is not told.
     fn ended(&self, job: &Job) {
-        self.disarm(&job.id);
-        let watched = lock(&self.watches).contains_key(&job.id);
-        if !watched {
-            lock(&self.early).insert(job.id.clone());
-        }
-        let held = {
-            let mut waits = lock(&self.waits);
-            let waiting = waits.waiting.get(&job.id).copied().unwrap_or(0);
-            if waiting > 0 {
-                waits.held.insert(job.id.clone());
-            }
-            waiting > 0
+        let Some(rec) = self.record(&job.id) else {
+            return;
         };
-        if !held && watched {
-            self.post(job, false);
+        let armed = {
+            let mut rec = lock(&rec);
+            rec.ended = true;
+            rec.watch.generation += 1;
+            if rec.waiting > 0 {
+                rec.held_end = true;
+            } else {
+                self.draw(&mut rec, job);
+            }
+            rec.watch.timer.take()
+        };
+        if let Some(armed) = armed {
+            armed.cancel();
         }
+        self.drain(&job.id);
     }
 }
 
@@ -1392,10 +1420,7 @@ pub fn shell_pack<C: Clone + Send + Sync + 'static>(ports: ShellPorts<C>) -> She
         ports,
         caps,
         descriptors,
-        waits: Mutex::new(Waits::default()),
-        cursors: Mutex::new(BTreeMap::new()),
-        watches: Mutex::new(BTreeMap::new()),
-        early: Mutex::new(BTreeSet::new()),
+        records: Mutex::new(BTreeMap::new()),
         starts: Mutex::new(BTreeMap::new()),
         root,
         under,
