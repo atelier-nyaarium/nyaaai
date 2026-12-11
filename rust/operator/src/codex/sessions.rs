@@ -5,7 +5,6 @@ use std::path::Path;
 use nyaaai_contract::handoff::seed_title;
 use nyaaai_contract::json::{Object, Value, canonical_json};
 use nyaaai_contract::shapes::handoff::Handoff;
-use nyaaai_contract::shapes::session_cut::{CutRefusal, CutRefused};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionRead, SessionRefusal, StoreLoad,
 };
@@ -15,7 +14,8 @@ use nyaaai_contract::time::{Clock, SystemClock};
 use crate::claude::session_file::session_lines;
 use crate::cli_sessions::{
     CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, SessionAt, SessionContext,
-    WriteTarget, cannot_compact, not_installed, program_of, read_as, refusal, unknown_session,
+    WriteTarget, no_summary, not_installed, program_of, read_as, refusal, too_short,
+    unknown_session,
 };
 use crate::codex::handoff::handoff_of_codex;
 use crate::codex::rollout::{CodexRollout, codex_injected, codex_rollout};
@@ -517,16 +517,10 @@ pub fn codex_compact(
     let turns = pages(sitting, "thread/turns/list", &params)?;
     let rollout = rollout_of(&thread, lines);
     let Some(cut) = codex_cut(&turns, &rollout, keep_bytes) else {
-        return Err(cannot_compact(CutRefused {
-            reason: CutRefusal::NothingAbove,
-            detail: format!("Session {id} holds nothing to compact above what it keeps."),
-        }));
+        return Err(too_short(id));
     };
     let Some(first) = text_of_key(&turns[cut], "id").map(str::to_owned) else {
-        return Err(cannot_compact(CutRefused {
-            reason: CutRefusal::NothingAbove,
-            detail: format!("Session {id} holds nothing to compact above what it keeps."),
-        }));
+        return Err(too_short(id));
     };
     let mut fork = Object::new();
     fork.insert("threadId", Value::from(id));
@@ -548,10 +542,7 @@ pub fn codex_compact(
         Some(above) => answered(sitting, &above, SUMMARY_ASK, wait_ms)?,
     };
     if summary.is_empty() {
-        return Err(cannot_compact(CutRefused {
-            reason: CutRefusal::CompactFailed,
-            detail: "Codex made no summary.".to_owned(),
-        }));
+        return Err(no_summary(&CodexSessions));
     }
     let from = rollout.turns.get(&first).copied().unwrap_or(-1);
     let since = CodexRollout {

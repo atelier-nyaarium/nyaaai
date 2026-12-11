@@ -9,7 +9,7 @@ use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::id::{Ids, RandomIds};
 use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::shapes::handoff::{Handoff, HandoffMade, HandoffRefusal, HandoffRefused};
-use nyaaai_contract::shapes::session_cut::CutRefused;
+use nyaaai_contract::shapes::session_cut::{CutRefusal, CutRefused};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, InstalledCli, SessionInfo, SessionRead, SessionRefusal, SessionRefused,
     StoreLoad,
@@ -196,6 +196,22 @@ pub(crate) fn kept_text(
     let file = folder.join(name);
     write_private(&file, text, None)?;
     Ok(file.to_string_lossy().into_owned())
+}
+
+/// The CLI was asked for a summary and answered none.
+pub(crate) fn no_summary(sessions: &dyn CliSessions) -> Failure {
+    cannot_compact(CutRefused {
+        reason: CutRefusal::CompactFailed,
+        detail: format!("{} failed to produce a summary.", sessions.name()),
+    })
+}
+
+/// Everything in the session would be kept.
+pub(crate) fn too_short(id: &str) -> Failure {
+    cannot_compact(CutRefused {
+        reason: CutRefusal::NothingAbove,
+        detail: format!("Session {id} is too short to compact."),
+    })
 }
 
 pub(crate) fn unknown_session(sessions: &dyn CliSessions, id: &str) -> Failure {

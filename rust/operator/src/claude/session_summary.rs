@@ -99,7 +99,7 @@ async fn summarized<Ports: ClonePorts + ?Sized>(
         };
         return Ok(Err(refused(
             CutRefusal::CompactFailed,
-            &format!("Claude Code made no summary{said}"),
+            &format!("Claude Code failed to produce a summary{said}"),
         )));
     };
 

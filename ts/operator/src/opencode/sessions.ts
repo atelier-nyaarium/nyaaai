@@ -9,6 +9,7 @@ import {
 	type CliSessions,
 	keptText,
 	namedFile,
+	noSummary,
 	notInstalled,
 	PORTS,
 	printedBy,
@@ -16,6 +17,7 @@ import {
 	Refusal,
 	readAs,
 	type SessionContext,
+	tooShort,
 	unknownSession,
 } from "../cliSessions";
 import { rowOf, rowsOf, textAt } from "../handoffReader";
@@ -163,8 +165,7 @@ async function summarized(
 		for (;;) {
 			const made = openCodeSummary(await exported(id, context), cut.above.length);
 			if (made !== undefined && made !== "failed") return made.summary;
-			if (made === "failed" || PORTS.clock.nowMs() >= until)
-				throw new Refusal("cannot_compact", "OpenCode made no summary.", { cut: "compact_failed" });
+			if (made === "failed" || PORTS.clock.nowMs() >= until) throw noSummary(openCodeSessions);
 			await sleep(COMPACT_POLL_MS, undefined, { signal: context.signal });
 		}
 	} finally {
@@ -228,10 +229,7 @@ export const openCodeSessions: CliSessions = {
 		await alone(id, program, "compact", context);
 		const text = await whole(id, context);
 		const cut = openCodeCut(text, keepBytes);
-		if (cut === undefined)
-			throw new Refusal("cannot_compact", `Session ${id} holds nothing to compact above what it keeps.`, {
-				cut: "nothing_above",
-			});
+		if (cut === undefined) throw tooShort(id);
 		const summary = await summarized(program, text, cut, held.folder, context);
 		const was = { text, folder: held.folder };
 		const made = { text: openCodeCompacted(text, cut, summary, PORTS), folder: held.folder };

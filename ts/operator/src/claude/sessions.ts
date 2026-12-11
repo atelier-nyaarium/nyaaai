@@ -19,6 +19,7 @@ import {
 	resumed,
 	type SessionContext,
 	seenLines,
+	tooShort,
 	unknownSession,
 } from "../cliSessions";
 import { rowOf, textAt } from "../handoffReader";
@@ -221,10 +222,7 @@ export const claudeSessions: CliSessions = {
 	async compact({ id, keepBytes }, context) {
 		const index = await indexSession(seenLines(await fileOf(id, context), context));
 		const messageId = pickBySize(index, keepBytes);
-		if (messageId === undefined)
-			throw new Refusal("cannot_compact", `Session ${id} holds nothing to compact above what it keeps.`, {
-				cut: "nothing_above",
-			});
+		if (messageId === undefined) throw tooShort(id);
 		// The summary is the session's own model's, not the CLI's default.
 		const { model } = await claudeSessions.load(id, context);
 		return (await compactClaude({ id, messageId, ...(model === undefined ? {} : { model }) }, context)).id;

@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use nyaaai_contract::id::RandomIds;
 use nyaaai_contract::json::{Value, parse_json, quote_json};
 use nyaaai_contract::shapes::handoff::Handoff;
-use nyaaai_contract::shapes::session_cut::{CutRefusal, CutRefused};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionRead, SessionRefusal, StoreLoad,
 };
@@ -20,8 +19,8 @@ use crate::claude::session_row::is_file_name;
 use crate::cli_run::{replace_file, unless_cancelled};
 use crate::cli_sessions::{
     CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, Run, SessionAt,
-    SessionContext, WriteTarget, cannot_compact, file_time, held_lines, named_file, names_in,
-    printed_by, read_as, refusal, resumed, seen_lines, unknown_session,
+    SessionContext, WriteTarget, file_time, held_lines, named_file, names_in, no_summary,
+    printed_by, read_as, refusal, resumed, seen_lines, too_short, unknown_session,
 };
 use crate::handoff_reader::{HandoffOptions, text_at};
 use crate::prompts::{SUMMARY_ASK, summary_stands};
@@ -207,10 +206,7 @@ fn summarized(
     };
     let summary = trim_text(&printed_by(&CopilotSessions, context, &run)?).to_owned();
     if summary.is_empty() {
-        return Err(cannot_compact(CutRefused {
-            reason: CutRefusal::CompactFailed,
-            detail: "GitHub Copilot CLI made no summary.".to_owned(),
-        }));
+        return Err(no_summary(&CopilotSessions));
     }
     Ok(summary)
 }
@@ -355,13 +351,7 @@ impl CliSessions for CopilotSessions {
             lines.push(line?);
         }
         let Some(cut) = copilot_cut(&lines, session.keep_bytes) else {
-            return Err(cannot_compact(CutRefused {
-                reason: CutRefusal::NothingAbove,
-                detail: format!(
-                    "Session {} holds nothing to compact above what it keeps.",
-                    session.id
-                ),
-            }));
+            return Err(too_short(session.id));
         };
         let folder = info_of(session.id, context)
             .and_then(|info| info.folder)

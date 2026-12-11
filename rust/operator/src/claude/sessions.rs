@@ -13,7 +13,7 @@ use std::thread;
 use nyaaai_contract::id::{Ids, RandomIds};
 use nyaaai_contract::order::compare_text;
 use nyaaai_contract::shapes::handoff::Handoff;
-use nyaaai_contract::shapes::session_cut::{CutMode, CutRefusal, CutRefused, CutRequest};
+use nyaaai_contract::shapes::session_cut::{CutMode, CutRequest};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionMessage, SessionRead, SessionRefusal, SessionWritten,
     StoreLoad,
@@ -35,7 +35,7 @@ use crate::cli_run::{private_folder, unless_cancelled, write_private};
 use crate::cli_sessions::{
     CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, SessionAt, SessionContext,
     WriteTarget, cannot_compact, file_time, held_lines, named_file, names_in, needed_cli, read_as,
-    refusal, resumed, seen_lines, unknown_session,
+    refusal, resumed, seen_lines, too_short, unknown_session,
 };
 use crate::handoff_reader::row_of;
 use crate::session_load::{NO_LOAD, claude_row_load};
@@ -372,13 +372,7 @@ impl CliSessions for ClaudeSessions {
         let file = file_of(session.id, context)?;
         let index = index_session(held_lines(&file, context)?)?;
         let Some(message_id) = pick_by_size(&index, session.keep_bytes) else {
-            return Err(cannot_compact(CutRefused {
-                reason: CutRefusal::NothingAbove,
-                detail: format!(
-                    "Session {} holds nothing to compact above what it keeps.",
-                    session.id
-                ),
-            }));
+            return Err(too_short(session.id));
         };
         // The summary is the session's own model's, not the CLI's default.
         let model = self.load(session.id, context)?.model;

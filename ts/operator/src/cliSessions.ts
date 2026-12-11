@@ -122,6 +122,14 @@ export async function keptText(name: string, text: string, { env }: SessionConte
 export const unknownSession = ({ name }: CliSessions, id: string): Refusal =>
 	new Refusal("not_found", `${name} has no session ${id}.`);
 
+/** The CLI was asked for a summary and answered none. */
+export const noSummary = ({ name }: CliSessions): Refusal =>
+	new Refusal("cannot_compact", `${name} failed to produce a summary.`, { cut: "compact_failed" });
+
+/** Everything in the session would be kept. */
+export const tooShort = (id: string): Refusal =>
+	new Refusal("cannot_compact", `Session ${id} is too short to compact.`, { cut: "nothing_above" });
+
 async function isProgram(file: string): Promise<boolean> {
 	if ((await fileTime(file)) === undefined) return false;
 	return access(file, constants.X_OK).then(

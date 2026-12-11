@@ -41,7 +41,7 @@
 		"refused": {
 			"ok": false,
 			"reason": "cannot_compact",
-			"detail": "Codex made no summary.",
+			"detail": "Codex failed to produce a summary.",
 			"cut": "compact_failed"
 		}
 	}

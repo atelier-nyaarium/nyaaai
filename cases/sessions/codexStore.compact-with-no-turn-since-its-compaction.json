@@ -30,7 +30,7 @@
 		"refused": {
 			"ok": false,
 			"reason": "cannot_compact",
-			"detail": "Session t1 holds nothing to compact above what it keeps.",
+			"detail": "Session t1 is too short to compact.",
 			"cut": "nothing_above"
 		}
 	}

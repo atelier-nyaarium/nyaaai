@@ -49,7 +49,7 @@
 		"result": {
 			"ok": false,
 			"reason": "compact_failed",
-			"detail": "Claude Code made no summary: API Error"
+			"detail": "Claude Code failed to produce a summary: API Error"
 		},
 		"clone": [
 			"{\"type\":\"mode\",\"sessionId\":\"new-1\"}",

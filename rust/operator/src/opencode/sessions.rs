@@ -7,7 +7,6 @@ use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::id::RandomIds;
 use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::shapes::handoff::Handoff;
-use nyaaai_contract::shapes::session_cut::{CutRefusal, CutRefused};
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionRead, SessionRefusal, StoreLoad,
 };
@@ -23,8 +22,8 @@ use super::seed::{OPENCODE_SEED_VERSIONS, OpenCodeModel, OpenCodeSeedOptions, op
 use crate::cli_run::unless_cancelled;
 use crate::cli_sessions::{
     CliSessions, CompactSessionTarget, Failure, MoveTarget, OpenTarget, Run, SessionAt,
-    SessionContext, WriteTarget, cannot_compact, kept_text, named_file, not_installed, printed_by,
-    program_of, read_as, refusal, unknown_session,
+    SessionContext, WriteTarget, kept_text, named_file, no_summary, not_installed, printed_by,
+    program_of, read_as, refusal, too_short, unknown_session,
 };
 use crate::handoff_reader::{HandoffOptions, rows_of, text_at};
 use crate::session_load::open_code_load;
@@ -302,19 +301,11 @@ fn summarized(
     loop {
         match open_code_summary(&exported(&id, context)?, cut.above.len()) {
             OpenCodeSummary::Summary(summary) => return Ok(summary),
-            OpenCodeSummary::Failed => {
-                return Err(cannot_compact(CutRefused {
-                    reason: CutRefusal::CompactFailed,
-                    detail: "OpenCode made no summary.".to_owned(),
-                }));
-            }
+            OpenCodeSummary::Failed => return Err(no_summary(&OpenCodeSessions)),
             OpenCodeSummary::Pending => {}
         }
         if SystemClock.now_ms() >= until {
-            return Err(cannot_compact(CutRefused {
-                reason: CutRefusal::CompactFailed,
-                detail: "OpenCode made no summary.".to_owned(),
-            }));
+            return Err(no_summary(&OpenCodeSessions));
         }
         paused(context.cancel.as_ref(), COMPACT_POLL_MS)?;
     }
@@ -488,10 +479,7 @@ impl CliSessions for OpenCodeSessions {
         alone(id, program, "compact", context)?;
         let text = whole(id, context)?;
         let Some(cut) = open_code_cut(&text, keep_bytes) else {
-            return Err(cannot_compact(CutRefused {
-                reason: CutRefusal::NothingAbove,
-                detail: format!("Session {id} holds nothing to compact above what it keeps."),
-            }));
+            return Err(too_short(id));
         };
         let summary = summarized(program, &text, &cut, held.folder.as_deref(), context)?;
         let was = Held {

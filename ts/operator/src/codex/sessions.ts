@@ -9,11 +9,13 @@ import { systemClock } from "@nyaaai/contract/time";
 import { sessionLines } from "../claude/sessionFile";
 import {
 	type CliSessions,
+	noSummary,
 	notInstalled,
 	programOf,
 	Refusal,
 	readAs,
 	type SessionContext,
+	tooShort,
 	unknownSession,
 } from "../cliSessions";
 import { type Row, rowOf, rowsOf, textAt } from "../handoffReader";
@@ -271,15 +273,12 @@ export async function codexCompact(
 	const rollout = await rolloutOf(thread, lines);
 	const cut = codexCut(turns, rollout, keepBytes);
 	const first = textAt(turns[cut ?? -1], "id");
-	if (first === undefined)
-		throw new Refusal("cannot_compact", `Session ${id} holds nothing to compact above what it keeps.`, {
-			cut: "nothing_above",
-		});
+	if (first === undefined) throw tooShort(id);
 	const fork = { threadId: id, beforeTurnId: first, ephemeral: true, excludeTurns: true, ...READS_ONLY };
 	const forked = rowOf(await sitting.call("thread/fork", fork));
 	const above = textAt(forked?.["thread"], "id");
 	const summary = above === undefined ? "" : await answered(sitting, above, summaryAsk, waitMs);
-	if (summary === "") throw new Refusal("cannot_compact", "Codex made no summary.", { cut: "compact_failed" });
+	if (summary === "") throw noSummary(codexSessions);
 	const since = {
 		messages: rollout.messages.filter(({ at }) => at > (rollout.turns.get(first) ?? -1)),
 		turns: rollout.turns,

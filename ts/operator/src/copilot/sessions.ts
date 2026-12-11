@@ -12,6 +12,7 @@ import {
 	fileTime,
 	namedFile,
 	namesIn,
+	noSummary,
 	PORTS,
 	printedBy,
 	Refusal,
@@ -19,6 +20,7 @@ import {
 	resumed,
 	type SessionContext,
 	seenLines,
+	tooShort,
 	unknownSession,
 } from "../cliSessions";
 import { rowOf, textAt } from "../handoffReader";
@@ -122,8 +124,7 @@ async function summarized(
 		const chosen = model === undefined ? [] : ["--model", model];
 		const args = () => [...chosen, `--session-id=${clone}`, "-s", "-p", summaryAsk];
 		const summary = trimText(await printedBy(copilotSessions, context, { program, args, cwd: folder }));
-		if (summary === "")
-			throw new Refusal("cannot_compact", "GitHub Copilot CLI made no summary.", { cut: "compact_failed" });
+		if (summary === "") throw noSummary(copilotSessions);
 		return summary;
 	} finally {
 		if (isFileName(clone))
@@ -182,10 +183,7 @@ export const copilotSessions: CliSessions = {
 		const lines: string[] = [];
 		for await (const line of seenLines(file, context)) lines.push(line);
 		const cut = copilotCut(lines, keepBytes);
-		if (cut === undefined)
-			throw new Refusal("cannot_compact", `Session ${id} holds nothing to compact above what it keeps.`, {
-				cut: "nothing_above",
-			});
+		if (cut === undefined) throw tooShort(id);
 		const folder = (await infoOf(id, context))?.folder ?? context.home;
 		const { model } = lines.reduce(copilotRowLoad, NO_LOAD);
 		const above = lines.slice(0, cut.keep);

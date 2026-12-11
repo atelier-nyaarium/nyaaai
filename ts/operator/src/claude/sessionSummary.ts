@@ -65,7 +65,10 @@ export async function summarizeAbove(
 		const { said } = await ports.compact(cloneId);
 		const summaryLine = await summaryLineOf(ports, cloneId, index);
 		if (summaryLine === undefined)
-			return refused("compact_failed", `Claude Code made no summary${said === "" ? "." : `: ${said}`}`);
+			return refused(
+				"compact_failed",
+				`Claude Code failed to produce a summary${said === "" ? "." : `: ${said}`}`,
+			);
 
 		// Rows below are the command's own.
 		const text = await foldedClaude(firstLines(ports.readBuilt(cloneId), summaryLine));
