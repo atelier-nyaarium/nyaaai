@@ -175,16 +175,15 @@ export const contractCases: CaseSource[] = [
 	cut("Preserved", [{ head: "a", tail: "b", uuids: [] }, { head: "a", tail: "b", uuids: "a" }, { head: "a" }]),
 	cut("KeptFrom", [{ at: null, text: "" }, { at: "t", text: "x" }, { at: 5, text: "x" }, { text: "x" }]),
 	cut("PlanCommand", [
-		{ source: "/s.jsonl", request: { mode: "trim" }, cliVersion: "2.1.323" },
 		{ source: "/s.jsonl", request: { mode: "trim" } },
-		{ source: 5, request: { mode: "trim" }, cliVersion: "2.1.323" },
+		{ source: 5, request: { mode: "trim" } },
 	]),
 	cut("PlanOutcome", [plan, { ok: false, reason: "no_rows", detail: "d" }, { ok: true }, { ok: false }, null]),
 	cut("ApplyCommand", [
-		{ source: "/s.jsonl", out: "/out", request: { mode: "clear", targetUuid: "u" }, cliVersion: "2.1.323" },
-		{ source: "/s.jsonl", out: "/out", keepOutOf: "/home", request: { mode: "trim" }, cliVersion: "2.1.323" },
-		{ source: "/s.jsonl", out: "/out", keepOutOf: null, request: { mode: "trim" }, cliVersion: "2.1.323" },
-		{ source: "/s.jsonl", request: { mode: "trim" }, cliVersion: "2.1.323" },
+		{ source: "/s.jsonl", out: "/out", request: { mode: "clear", targetUuid: "u" } },
+		{ source: "/s.jsonl", out: "/out", keepOutOf: "/home", request: { mode: "trim" } },
+		{ source: "/s.jsonl", out: "/out", keepOutOf: null, request: { mode: "trim" } },
+		{ source: "/s.jsonl", request: { mode: "trim" } },
 	]),
 	cut("CutOutcome", [
 		{ ok: true, sessionId: "s1", plan },

@@ -1889,15 +1889,11 @@
 					"items": {
 						"$ref": "sessionCut.output.json#/$defs/CutRequest"
 					}
-				},
-				"cliVersion": {
-					"type": "string"
 				}
 			},
 			"required": [
 				"source",
-				"requests",
-				"cliVersion"
+				"requests"
 			],
 			"additionalProperties": false
 		},
@@ -1934,15 +1930,11 @@
 					"items": {
 						"type": "string"
 					}
-				},
-				"cliVersion": {
-					"type": "string"
 				}
 			},
 			"required": [
 				"source",
-				"targetUuids",
-				"cliVersion"
+				"targetUuids"
 			],
 			"additionalProperties": false
 		},
@@ -2076,9 +2068,6 @@
 				"request": {
 					"$ref": "sessionCut.output.json#/$defs/CutRequest"
 				},
-				"cliVersion": {
-					"type": "string"
-				},
 				"sourcePath": {
 					"type": "string"
 				},
@@ -2102,7 +2091,6 @@
 			"required": [
 				"source",
 				"request",
-				"cliVersion",
 				"sourcePath",
 				"idPrefix",
 				"nowMs"

@@ -95,7 +95,7 @@ export const COMMANDS: ReadonlyMap<string, Command> = new Map([
 	[
 		"sessionCut.plan",
 		command(PlanCommand, PlanOutcome, async (input) =>
-			planCut(await indexSession(sessionLines(input.source)), input.request, input.cliVersion),
+			planCut(await indexSession(sessionLines(input.source)), input.request),
 		),
 	],
 	[
@@ -104,7 +104,6 @@ export const COMMANDS: ReadonlyMap<string, Command> = new Map([
 			const ports = fileCutPorts({
 				source: input.source,
 				out: input.out,
-				cliVersion: input.cliVersion,
 				...(input.keepOutOf === undefined ? {} : { keepOutOf: input.keepOutOf }),
 				summarize: async (given: SummarizeRequest) => {
 					const summary = await context.request(SUMMARIZE, given);

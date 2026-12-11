@@ -42,8 +42,7 @@
 				"mode": "clear",
 				"targetUuid": "u6"
 			}
-		],
-		"cliVersion": "2.1.323"
+		]
 	},
 	"expected": {
 		"plans": [

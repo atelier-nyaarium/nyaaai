@@ -38,12 +38,6 @@ interface Held {
 ////////////////////////////////
 //  Constants
 
-/** A whole session was moved on these by hand. */
-const OPENCODE_MOVE_VERSIONS: readonly string[] = ["2.4.3"];
-
-/** A session was compacted on these by hand. */
-const OPENCODE_COMPACT_VERSIONS: readonly string[] = ["2.4.3"];
-
 /** Its own default is 50. */
 const ALL = "limit=100000&order=desc&parentID=null&archived=false";
 
@@ -131,6 +125,9 @@ async function noSubagentRunning(
 	}
 }
 
+/** An export's messages. */
+const messagesIn = (text: string): number => rowsOf(rowOf(parseJson(text))?.["messages"]).length;
+
 /**
  * Deletes a session and imports `made` under its id. Past the delete it runs whole, stopped or not.
  * Answers whether `made` landed. One that did not goes back as `was`; one that cannot leaves `was` in a file the refusal names.
@@ -154,9 +151,12 @@ async function replaced(
 	context.signal?.throwIfAborted();
 	await printedBy(openCodeSessions, whole, { program, args: () => ["session", "delete", id] });
 	const landed = await into(made);
-	if (landed !== undefined && (made.folder === undefined || landed.folder === made.folder)) return true;
-	if (landed !== undefined)
+	if (landed !== undefined && (made.folder === undefined || landed.folder === made.folder)) {
+		const again = await exported(id, whole).catch(() => undefined);
+		if (again !== undefined && messagesIn(again) === messagesIn(made.text)) return true;
+	} else if (landed !== undefined) {
 		throw new Refusal("failed", `OpenCode kept session ${id} in ${landed.folder ?? "another folder"}.`);
+	}
 	if ((await into(was)) !== undefined) return false;
 	const kept = await keptText(`${id}.json`, was.text, context);
 	throw new Refusal("failed", `OpenCode did not take session ${id} back. Its export is kept in ${kept}.`);
@@ -228,7 +228,6 @@ export const openCodeSessions: CliSessions = {
 		return textAt(rowOf(parseJson(text))?.["info"], "id") ?? "";
 	},
 	open: ({ id, folder }, program) => ({ program, args: ["--session", id, folder], cwd: folder }),
-	movedVersions: OPENCODE_MOVE_VERSIONS,
 	/** Out as an export, deleted, and in again under the folder. A reply's response id and finish reason are lost. */
 	async move({ id, folder, program }, context) {
 		const held = await openCodeSessions.find(id, context);
@@ -240,7 +239,6 @@ export const openCodeSessions: CliSessions = {
 		if (!landed) throw new Refusal("failed", `OpenCode did not take session ${id} in ${folder}.`);
 	},
 	/** OpenCode's own summary of what stands above the cut, made on a clone, goes in as its compaction message. */
-	compactedVersions: OPENCODE_COMPACT_VERSIONS,
 	async compact({ id, program, keepBytes }, context) {
 		const held = await openCodeSessions.find(id, context);
 		if (held === undefined) throw unknownSession(openCodeSessions, id);

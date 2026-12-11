@@ -15,8 +15,7 @@
 				"mode": "clear",
 				"targetUuid": "u1"
 			}
-		],
-		"cliVersion": "2.1.323"
+		]
 	},
 	"expected": {
 		"plans": [

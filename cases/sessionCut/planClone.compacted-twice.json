@@ -45,8 +45,7 @@
 		"targetUuids": [
 			"u21",
 			"u19"
-		],
-		"cliVersion": "2.1.323"
+		]
 	},
 	"expected": {
 		"plans": [

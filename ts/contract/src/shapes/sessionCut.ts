@@ -15,7 +15,6 @@ export type CutMode = z.infer<typeof CutMode>;
 
 export const CutRefusal = z.enum([
 	"no_rows",
-	"cli_version",
 	"boundary_shape",
 	"unreadable_rows",
 	"nothing_to_trim",
@@ -168,7 +167,6 @@ export type CutDone = z.infer<typeof CutDone>;
 export const PlanCommand = z.object({
 	source: z.string(),
 	request: CutRequest,
-	cliVersion: z.string(),
 });
 export type PlanCommand = z.infer<typeof PlanCommand>;
 
@@ -182,7 +180,6 @@ export const ApplyCommand = z.object({
 	/** Excluded output folder. */
 	keepOutOf: z.string().exactOptional(),
 	request: CutRequest,
-	cliVersion: z.string(),
 });
 export type ApplyCommand = z.infer<typeof ApplyCommand>;
 

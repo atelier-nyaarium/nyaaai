@@ -57,8 +57,7 @@
 					"out": "$TMP/built",
 					"request": {
 						"mode": "trim"
-					},
-					"cliVersion": "2.1.323"
+					}
 				},
 				"fixed": {
 					"nowMs": 1794535200000,

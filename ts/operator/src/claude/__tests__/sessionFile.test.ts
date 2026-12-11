@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { CLI_VERSION, compactedSession } from "@nyaaai/testkit/claudeSession";
+import { compactedSession } from "@nyaaai/testkit/claudeSession";
 import { rethrown } from "@nyaaai/testkit/rejection";
 import { cutSession, verifyCut } from "../sessionCut";
 import { builtFile, fileCutPorts, linesOf, sessionLines } from "../sessionFile";
@@ -45,7 +45,7 @@ describe("session file rows", () => {
 		const { folder, sessions, source, bytes } = scratch();
 		try {
 			const out = path.join(folder, "out", "nested");
-			const ports = fileCutPorts({ source, out, cliVersion: CLI_VERSION, keepOutOf: sessions });
+			const ports = fileCutPorts({ source, out, keepOutOf: sessions });
 			const done = await cutSession(ports, { mode: "trim" });
 			if (!done.ok) throw new Error(done.detail);
 			const built = builtFile(out, done.sessionId);
@@ -66,7 +66,7 @@ describe("session file rows", () => {
 				[path.join(sessions, "not", "made"), sessions],
 				[path.join(folder, "out"), path.parse(folder).root],
 			] as const) {
-				const ports = fileCutPorts({ source, out, cliVersion: CLI_VERSION, keepOutOf });
+				const ports = fileCutPorts({ source, out, keepOutOf });
 				expect(await rethrown(cutSession(ports, { mode: "trim" }))).toThrow();
 			}
 			expect(readdirSync(folder)).toEqual(["sessions"]);
@@ -81,7 +81,7 @@ describe("session file rows", () => {
 		const { folder, source } = scratch();
 		try {
 			const out = path.join(folder, "out");
-			const ports = fileCutPorts({ source, out, cliVersion: CLI_VERSION });
+			const ports = fileCutPorts({ source, out });
 			async function* torn(): AsyncGenerator<string> {
 				yield "{}";
 				throw new Error("the source went away");

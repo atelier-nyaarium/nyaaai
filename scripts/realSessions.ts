@@ -18,8 +18,6 @@ interface IndexResult {
 ////////////////////////////////
 //  Constants
 
-const PROVEN = "2.1.323";
-
 /** Large session-file timeout. */
 const LARGE_FILE_MS = 600_000;
 
@@ -52,7 +50,7 @@ if (import.meta.main) {
 		const source = { file };
 		return [
 			{ file, kind: "sessionCut.index", input: { source } },
-			{ file, kind: "sessionCut.plan", input: { source, requests: [{ mode: "trim" }], cliVersion: PROVEN } },
+			{ file, kind: "sessionCut.plan", input: { source, requests: [{ mode: "trim" }] } },
 		];
 	});
 	const rust = await runCommands(

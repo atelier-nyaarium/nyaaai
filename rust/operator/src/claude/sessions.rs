@@ -1,5 +1,6 @@
 //! Claude Code's session store.
 
+use std::cell::Cell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File, FileTimes, OpenOptions};
@@ -25,8 +26,7 @@ use super::compact_run::{CompactRunOptions, compact_blocking};
 use super::handoff::{ClaudeHandoffOptions, handoff_of_claude, person_text};
 use super::seed::{CLAUDE_SEED_VERSIONS, ClaudeSeedOptions, claude_seed, claude_session_place};
 use super::session_cut::{
-    CUT_CLI_VERSIONS, CutError, CutPorts, Lines, cut_session, index_session, pick_by_size,
-    refoldered, request_for,
+    CutError, CutPorts, Lines, cut_session, index_session, pick_by_size, refoldered, request_for,
 };
 use super::session_file::{FileCutPorts, lines_of, session_lines_by, write_lines};
 use super::session_row::{is_file_name, parse_row, text_of_key};
@@ -39,9 +39,6 @@ use crate::cli_sessions::{
 };
 use crate::handoff_reader::row_of;
 use crate::session_load::{NO_LOAD, claude_row_load};
-
-/// A whole session was moved on these by hand.
-const CLAUDE_MOVE_VERSIONS: &[&str] = &["2.1.345"];
 
 const ROWS: &str = ".jsonl";
 /// Ends the name a moved file is written under; no listing takes it for a session.
@@ -80,8 +77,16 @@ fn is_there(at: &Path) -> bool {
 fn refoldered_lines<'a>(
     lines: impl Iterator<Item = io::Result<String>> + 'a,
     folder: &'a str,
+    named: &'a Cell<usize>,
 ) -> impl Iterator<Item = io::Result<String>> + 'a {
-    lines.map(move |line| line.map(|line| refoldered(&line, folder)))
+    lines.map(move |line| {
+        line.map(|line| {
+            if parse_row(&line).is_some_and(|row| text_of_key(&row, "cwd").is_some()) {
+                named.set(named.get() + 1);
+            }
+            refoldered(&line, folder)
+        })
+    })
 }
 
 /// A moved file, under the mode it had.
@@ -301,10 +306,6 @@ impl CliSessions for ClaudeSessions {
         resumed(session, program)
     }
 
-    fn moved_versions(&self) -> &'static [&'static str] {
-        CLAUDE_MOVE_VERSIONS
-    }
-
     fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure> {
         let from = file_of(session.id, context)?;
         let folder = session.folder;
@@ -335,15 +336,32 @@ impl CliSessions for ClaudeSessions {
             private_folder(parent, true)?;
         }
         let mut file = moving_file(&temp, &held)?;
+        let named = Cell::new(0usize);
         let written = seen_lines(&from, context, |_| {})
-            .and_then(|lines| write_lines(&mut file, refoldered_lines(lines, folder)));
+            .and_then(|lines| write_lines(&mut file, refoldered_lines(lines, folder, &named)));
+        if let Err(error) = written {
+            drop(file);
+            let _ = fs::remove_file(&temp);
+            return Err(error.into());
+        }
+        if named.get() == 0 {
+            drop(file);
+            let _ = fs::remove_file(&temp);
+            return Err(refusal(
+                SessionRefusal::Damaged,
+                format!(
+                    "Claude Code's session {} names no folder to change.",
+                    session.id
+                ),
+            ));
+        }
         // A list orders by it.
-        let written = written.and_then(|()| {
+        let written = {
             let times = FileTimes::new()
                 .set_accessed(held.accessed()?)
                 .set_modified(held.modified()?);
             file.set_times(times)
-        });
+        };
         drop(file);
         if let Err(error) = written.and_then(|()| fs::rename(&temp, &to)) {
             let _ = fs::remove_file(&temp);
@@ -357,10 +375,6 @@ impl CliSessions for ClaudeSessions {
         }
         fs::remove_file(&from)?;
         Ok(())
-    }
-
-    fn compacted_versions(&self) -> &'static [&'static str] {
-        CUT_CLI_VERSIONS
     }
 
     /// Its own `/compact` writes the summary. The cut is a new session, and the old file stays.
@@ -453,10 +467,6 @@ impl CutPorts for OwnPorts<'_> {
     fn clock(&self) -> &dyn Clock {
         self.files.clock()
     }
-
-    fn cli_version(&self) -> io::Result<String> {
-        self.files.cli_version()
-    }
 }
 
 impl BuiltPorts for OwnPorts<'_> {
@@ -518,7 +528,6 @@ pub(crate) fn compact_claude(
         files: FileCutPorts {
             out: source.parent().unwrap_or(Path::new("")).to_owned(),
             source,
-            cli_version: found.version.clone().unwrap_or_default(),
             keep_out_of: None,
         },
         run: &run,

@@ -154,36 +154,6 @@ fn claude_only(cli: CliName) -> Result<(), Failure> {
     ))
 }
 
-/// The installed CLI, on a version the act is proven on.
-fn proven(
-    sessions: &dyn CliSessions,
-    act: &str,
-    context: &SessionContext,
-) -> Result<InstalledCli, Failure> {
-    let found = needed_cli(sessions, context)?;
-    let on = if act == "move" {
-        sessions.moved_versions()
-    } else {
-        sessions.compacted_versions()
-    };
-    let proven = found
-        .version
-        .as_deref()
-        .is_some_and(|version| on.contains(&version));
-    if !proven {
-        let versions = on.join(", ");
-        let held = found.version.as_deref().unwrap_or("of an unknown version");
-        return Err(refusal(
-            SessionRefusal::UnprovenVersion,
-            format!(
-                "A {act} is not proven on {} {held}; {versions} is.",
-                sessions.name()
-            ),
-        ));
-    }
-    Ok(found)
-}
-
 fn resolved(folder: &str) -> Option<String> {
     let held = fs::canonicalize(folder).ok()?;
     Some(held.to_string_lossy().into_owned())
@@ -235,6 +205,7 @@ pub async fn read_session(
     answered(options, read).await
 }
 
+/// The installed CLI a write goes through.
 fn written(
     handoff: &Handoff,
     target: &SessionTarget,
@@ -242,17 +213,6 @@ fn written(
 ) -> Result<SessionWritten, Failure> {
     let sessions = cli_sessions(target.cli);
     let found = needed_cli(sessions, context)?;
-    if !found.proven {
-        let version = found.version.as_deref().unwrap_or("of an unknown version");
-        let versions = sessions.proven_versions().join(", ");
-        return Err(refusal(
-            SessionRefusal::UnprovenVersion,
-            format!(
-                "{} {version} is not proven; {versions} is.",
-                sessions.name()
-            ),
-        ));
-    }
     let Some(folder) = resolved(&target.folder).filter(|folder| fs::read_dir(folder).is_ok())
     else {
         return Err(refusal(
@@ -280,7 +240,7 @@ fn written(
     })
 }
 
-/// Only for a version it is proven on.
+/// Writes a session in the target's CLI.
 pub async fn write_session(
     handoff: Handoff,
     target: SessionTarget,
@@ -317,8 +277,7 @@ pub async fn convert_session(
     })
 }
 
-/// A session in another folder, whole and under its id; the caller closes it first. Only for a version a move is
-/// proven on.
+/// A session in another folder, whole and under its id; the caller closes it first.
 pub async fn move_session(
     cli: CliName,
     id: String,
@@ -327,7 +286,7 @@ pub async fn move_session(
 ) -> SessionAnswer<SessionWritten> {
     let sessions = cli_sessions(cli);
     answered(options, move |context| {
-        let found = proven(sessions, "move", context)?;
+        let found = needed_cli(sessions, context)?;
         let Some(to) = resolved(&folder).filter(|folder| fs::read_dir(folder).is_ok()) else {
             return Err(refusal(
                 SessionRefusal::NotFound,
@@ -403,7 +362,7 @@ pub async fn compact_session(
     let windows = options.windows.clone();
     answered(options, move |context| {
         let sessions = cli_sessions(cli);
-        let found = proven(sessions, "compaction", context)?;
+        let found = needed_cli(sessions, context)?;
         let held = sessions.load(&id, context)?;
         let load = load_of(&held, &windows);
         let target = CompactSessionTarget {

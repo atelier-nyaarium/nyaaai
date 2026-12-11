@@ -17,7 +17,6 @@ export interface FileCutOptions {
 	source: string;
 	/** Directory for built sessions. */
 	out: string;
-	cliVersion: string;
 	/** Output stays outside. */
 	keepOutOf?: string;
 	summarize?: Summarizer;
@@ -128,7 +127,6 @@ export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact
 		},
 		ids: randomIds,
 		clock: systemClock,
-		cliVersion: async () => options.cliVersion,
 		...(options.summarize ? { summarize: options.summarize } : {}),
 	};
 }

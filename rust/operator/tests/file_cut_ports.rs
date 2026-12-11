@@ -12,7 +12,7 @@ use nyaaai_operator::claude::session_cut::{
 };
 use nyaaai_operator::claude::session_file::{FileCutPorts, session_lines};
 use nyaaai_testkit::cases::block_on;
-use nyaaai_testkit::claude_session::{CLI_VERSION, compacted_session};
+use nyaaai_testkit::claude_session::compacted_session;
 
 fn cut<Ports: CutPorts + ?Sized>(
     ports: &Ports,
@@ -41,7 +41,6 @@ fn builds_a_sound_file_in_a_folder_it_makes_and_leaves_the_source_alone() {
     let ports = FileCutPorts {
         source: source.clone(),
         out: folder.join("out").join("nested"),
-        cli_version: CLI_VERSION.to_owned(),
         keep_out_of: Some(folder.join("sessions")),
     };
     let done = cut(&ports, &request_for(CutMode::Trim)).unwrap().unwrap();
@@ -84,9 +83,6 @@ impl CutPorts for Summarizing {
     fn clock(&self) -> &dyn Clock {
         self.0.clock()
     }
-    fn cli_version(&self) -> io::Result<String> {
-        self.0.cli_version()
-    }
     fn summarizer(&self) -> Option<&dyn Summarizer> {
         Some(self)
     }
@@ -111,7 +107,6 @@ fn awaits_the_summary_a_port_answers_and_stays_send_over_sync_ports() {
     let ports = Summarizing(FileCutPorts {
         source,
         out: folder.join("out"),
-        cli_version: CLI_VERSION.to_owned(),
         keep_out_of: None,
     });
     let mut request = request_for(CutMode::Compact);
@@ -153,9 +148,6 @@ impl CutPorts for Unreadable {
     fn clock(&self) -> &dyn Clock {
         self.0.clock()
     }
-    fn cli_version(&self) -> io::Result<String> {
-        self.0.cli_version()
-    }
 }
 
 #[test]
@@ -164,7 +156,6 @@ fn discards_the_built_file_when_its_read_back_fails() {
     let ports = Unreadable(FileCutPorts {
         source,
         out: folder.join("out"),
-        cli_version: CLI_VERSION.to_owned(),
         keep_out_of: None,
     });
     assert!(cut(&ports, &request_for(CutMode::Trim)).is_err());
@@ -181,7 +172,6 @@ fn refuses_to_build_inside_the_folder_it_is_kept_out_of() {
         let ports = FileCutPorts {
             source: source.clone(),
             out,
-            cli_version: CLI_VERSION.to_owned(),
             keep_out_of: Some(folder.join("sessions")),
         };
         assert!(cut(&ports, &request_for(CutMode::Trim)).is_err());
@@ -196,7 +186,6 @@ fn never_writes_over_a_file_that_is_there() {
     let ports = FileCutPorts {
         source,
         out: folder.join("out"),
-        cli_version: CLI_VERSION.to_owned(),
         keep_out_of: None,
     };
     for id in ["../outside", "a/b", "..", "", "a\\b"] {

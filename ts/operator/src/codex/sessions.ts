@@ -34,12 +34,6 @@ export type RolloutLines = (file: string) => AsyncIterable<string>;
 ////////////////////////////////
 //  Constants
 
-/** A thread was moved on these by hand. */
-const CODEX_MOVE_VERSIONS: readonly string[] = ["0.164.0"];
-
-/** A thread was compacted on these by hand. */
-const CODEX_COMPACT_VERSIONS: readonly string[] = ["0.164.0"];
-
 const SECOND_MS = 1000;
 const PAGE = 200;
 const MAX_PAGES = 500;
@@ -327,10 +321,8 @@ export const codexSessions: CliSessions = {
 		args: ["resume", "--cd", folder, ...(model === undefined ? [] : ["--model", model]), id],
 		cwd: folder,
 	}),
-	movedVersions: CODEX_MOVE_VERSIONS,
 	move: ({ id, folder, program }, context) =>
 		codexSitting(program, context, (sitting) => codexMove(sitting, { id, folder })),
-	compactedVersions: CODEX_COMPACT_VERSIONS,
 	compact: ({ id, program, keepBytes }, context) =>
 		codexSitting(program, context, (sitting) => codexCompact(sitting, { id, keepBytes }, sessionLines)),
 	load: (id, context) => sat(context, (sitting) => codexLoad(sitting, id, sessionLines)),

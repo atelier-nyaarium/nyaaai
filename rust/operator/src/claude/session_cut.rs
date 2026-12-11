@@ -21,8 +21,6 @@ use super::session_row::{
     absorbed_text, calls_of, is_boundary, is_true, parse_row, text_of, text_of_key,
 };
 
-pub const CUT_CLI_VERSIONS: &[&str] = &["2.1.323", "2.1.335", "2.1.345"];
-
 pub fn request_for(mode: CutMode) -> CutRequest {
     CutRequest {
         mode,
@@ -65,7 +63,6 @@ pub trait CutPorts {
     fn discard(&self, session_id: &str) -> io::Result<()>;
     fn ids(&self) -> &dyn Ids;
     fn clock(&self) -> &dyn Clock;
-    fn cli_version(&self) -> io::Result<String>;
     /// Absent disables summarization.
     fn summarizer(&self) -> Option<&dyn Summarizer> {
         None
@@ -515,26 +512,9 @@ where
 }
 
 /// Why no plan can read the file.
-fn unfit(index: &SessionIndex, cli_version: &str) -> Option<CutRefused> {
+fn unfit(index: &SessionIndex) -> Option<CutRefused> {
     if index.tail.len() < 2 {
         return Some(refused(CutRefusal::NoRows, "The session file is empty."));
-    }
-    let proven = |version: &str| CUT_CLI_VERSIONS.contains(&version);
-    if !proven(cli_version) {
-        return Some(refused(
-            CutRefusal::CliVersion,
-            &format!(
-                "Claude Code {cli_version} is installed, which compacting does not support yet."
-            ),
-        ));
-    }
-    if let Some(version) = index.version.as_deref().filter(|version| !proven(version)) {
-        return Some(refused(
-            CutRefusal::CliVersion,
-            &format!(
-                "The session file was written by Claude Code {version}, which compacting does not support yet."
-            ),
-        ));
     }
     if index.boundary.as_ref().is_some_and(|live| !live.known) {
         return Some(refused(
@@ -656,12 +636,8 @@ fn as_they_stand(index: &SessionIndex, rows: &[RowMeta]) -> CutPlan {
 }
 
 /// A session that ends just above a message.
-pub fn plan_clone(
-    index: &SessionIndex,
-    target_uuid: &str,
-    cli_version: &str,
-) -> Result<CutPlan, CutRefused> {
-    if let Some(refusal) = unfit(index, cli_version) {
+pub fn plan_clone(index: &SessionIndex, target_uuid: &str) -> Result<CutPlan, CutRefused> {
+    if let Some(refusal) = unfit(index) {
         return Err(refusal);
     }
     let Some((_, rows)) = index.tail.split_last() else {
@@ -687,12 +663,8 @@ pub fn plan_clone(
     Ok(as_they_stand(index, &rows[..at]))
 }
 
-pub fn plan_cut(
-    index: &SessionIndex,
-    request: &CutRequest,
-    cli_version: &str,
-) -> Result<CutPlan, CutRefused> {
-    if let Some(refusal) = unfit(index, cli_version) {
+pub fn plan_cut(index: &SessionIndex, request: &CutRequest) -> Result<CutPlan, CutRefused> {
+    if let Some(refusal) = unfit(index) {
         return Err(refusal);
     }
     let Some((end, rows)) = index.tail.split_last() else {
@@ -1146,7 +1118,7 @@ pub async fn cut_session<Ports: CutPorts + ?Sized>(
     request: &CutRequest,
 ) -> Result<CutOutcome, CutError> {
     let index = index_session(ports.read()?)?;
-    let plan = match plan_cut(&index, request, &ports.cli_version()?) {
+    let plan = match plan_cut(&index, request) {
         Ok(plan) => plan,
         Err(refusal) => return Ok(Err(refusal)),
     };

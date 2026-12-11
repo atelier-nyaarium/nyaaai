@@ -106,8 +106,6 @@ pub trait CliSessions: Sync {
         context: &SessionContext,
     ) -> Result<String, Failure>;
     fn open(&self, session: &OpenTarget<'_>, program: &str) -> Command;
-    /// The versions a move is proven on.
-    fn moved_versions(&self) -> &'static [&'static str];
     /// Moves a closed session to another folder, whole and under its id. The folder exists.
     fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure>;
     /// Compacts a closed session: a summary stands for what is above the newest turns that fit `keep_bytes`.
@@ -117,8 +115,6 @@ pub trait CliSessions: Sync {
         session: &CompactSessionTarget<'_>,
         context: &SessionContext,
     ) -> Result<String, Failure>;
-    /// The versions a compaction is proven on.
-    fn compacted_versions(&self) -> &'static [&'static str];
     /// What its own record says of a session's load.
     fn load(&self, id: &str, context: &SessionContext) -> Result<StoreLoad, Failure>;
 }

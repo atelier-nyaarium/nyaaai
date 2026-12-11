@@ -40,7 +40,6 @@
 			"mode": "clear",
 			"targetUuid": "u10"
 		},
-		"cliVersion": "2.1.323",
 		"sourcePath": "/sessions/old.jsonl",
 		"idPrefix": "new-",
 		"nowMs": 1794535200000

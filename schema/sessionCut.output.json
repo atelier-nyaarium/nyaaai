@@ -15,7 +15,6 @@
 			"type": "string",
 			"enum": [
 				"no_rows",
-				"cli_version",
 				"boundary_shape",
 				"unreadable_rows",
 				"nothing_to_trim",
@@ -463,15 +462,11 @@
 				},
 				"request": {
 					"$ref": "#/$defs/CutRequest"
-				},
-				"cliVersion": {
-					"type": "string"
 				}
 			},
 			"required": [
 				"source",
-				"request",
-				"cliVersion"
+				"request"
 			],
 			"additionalProperties": false
 		},
@@ -499,16 +494,12 @@
 				},
 				"request": {
 					"$ref": "#/$defs/CutRequest"
-				},
-				"cliVersion": {
-					"type": "string"
 				}
 			},
 			"required": [
 				"source",
 				"out",
-				"request",
-				"cliVersion"
+				"request"
 			],
 			"additionalProperties": false
 		},

@@ -68,7 +68,6 @@ export const SessionRefusal = z.enum([
 	"damaged",
 	"no_conversation",
 	"not_installed",
-	"unproven_version",
 	"no_known_place",
 	"bad_model",
 	"cli_refused",

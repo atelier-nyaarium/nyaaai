@@ -37,8 +37,6 @@ export type {
 ////////////////////////////////
 //  Interfaces & Types
 
-export const CUT_CLI_VERSIONS: readonly string[] = ["2.1.323", "2.1.335", "2.1.345"];
-
 export interface BuildInputs {
 	sessionId: string;
 	/** Clear or compact summary. */
@@ -66,7 +64,6 @@ export interface CutPorts {
 	discard: (sessionId: string) => Promise<void>;
 	ids: Ids;
 	clock: Clock;
-	cliVersion: () => Promise<string>;
 	summarize?: Summarizer;
 }
 
@@ -331,19 +328,8 @@ export async function indexSession(lines: AsyncIterable<string>): Promise<Sessio
 }
 
 /** Why no plan can read the file. */
-function unfit(index: SessionIndex, cliVersion: string): CutRefused | null {
+function unfit(index: SessionIndex): CutRefused | null {
 	if (index.tail.length < 2) return refused("no_rows", "The session file is empty.");
-	if (
-		!CUT_CLI_VERSIONS.includes(cliVersion) ||
-		(index.version !== null && !CUT_CLI_VERSIONS.includes(index.version))
-	) {
-		return refused(
-			"cli_version",
-			CUT_CLI_VERSIONS.includes(cliVersion)
-				? `The session file was written by Claude Code ${index.version}, which compacting does not support yet.`
-				: `Claude Code ${cliVersion} is installed, which compacting does not support yet.`,
-		);
-	}
 	if (index.boundary && !index.boundary.known)
 		return refused("boundary_shape", "The session's last compaction is in a format compacting does not support.");
 	return null;
@@ -410,12 +396,8 @@ function asTheyStand(index: SessionIndex, rows: RowMeta[]): CutPlan {
 }
 
 /** A session that ends just above a message. */
-export function planClone(
-	index: SessionIndex,
-	request: { targetUuid: string },
-	cliVersion: string,
-): CutPlan | CutRefused {
-	const refusal = unfit(index, cliVersion);
+export function planClone(index: SessionIndex, request: { targetUuid: string }): CutPlan | CutRefused {
+	const refusal = unfit(index);
 	if (refusal) return refusal;
 	const rows = index.tail.slice(0, -1);
 	const at = targetAt(index, rows, request.targetUuid);
@@ -427,8 +409,8 @@ export function planClone(
 	return asTheyStand(index, rows.slice(0, at));
 }
 
-export function planCut(index: SessionIndex, request: CutRequest, cliVersion: string): CutPlan | CutRefused {
-	const refusal = unfit(index, cliVersion);
+export function planCut(index: SessionIndex, request: CutRequest): CutPlan | CutRefused {
+	const refusal = unfit(index);
 	if (refusal) return refusal;
 	const rows = index.tail.slice(0, -1);
 	const end = index.tail.at(-1) as RowMeta;
@@ -691,7 +673,7 @@ export function clearedSummary(standing: string | null, plan: CutPlan, sourcePat
 /** Caller relaunches the CLI. */
 export async function cutSession(ports: CutPorts, request: CutRequest): Promise<CutDone | CutRefused> {
 	const index = await indexSession(ports.read());
-	const plan = planCut(index, request, await ports.cliVersion());
+	const plan = planCut(index, request);
 	if (!plan.ok) return plan;
 
 	let summaryText: string | undefined;

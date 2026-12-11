@@ -336,7 +336,7 @@ pub fn run(name: &str, input: Value, context: RunContext) -> Option<Command> {
 fn plan(input: &Value) -> Result<Value, RunError> {
     typed(input, |input: PlanCommand| {
         let index = index_session(session_lines(Path::new(&input.source))?)?;
-        Ok(match plan_cut(&index, &input.request, &input.cli_version) {
+        Ok(match plan_cut(&index, &input.request) {
             Ok(plan) => PlanOutcome::CutPlan(plan),
             Err(refused) => PlanOutcome::CutRefused(refused),
         })
@@ -379,10 +379,6 @@ impl CutPorts for ApplyPorts {
         self.context.clock.as_ref()
     }
 
-    fn cli_version(&self) -> io::Result<String> {
-        self.file.cli_version()
-    }
-
     fn summarizer(&self) -> Option<&dyn Summarizer> {
         Some(self)
     }
@@ -412,7 +408,6 @@ async fn apply(input: Value, context: RunContext) -> Result<Value, RunError> {
             file: FileCutPorts {
                 source: PathBuf::from(&input.source),
                 out: PathBuf::from(&input.out),
-                cli_version: input.cli_version,
                 keep_out_of: input.keep_out_of.map(PathBuf::from),
             },
             context,

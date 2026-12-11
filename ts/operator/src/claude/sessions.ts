@@ -27,7 +27,7 @@ import { claudeRowLoad, NO_LOAD } from "../sessionLoad";
 import { runCompact } from "./compactRun";
 import { handoffOfClaude, personText } from "./handoff";
 import { CLAUDE_SEED_VERSIONS, claudeSeed, claudeSessionPlace } from "./seed";
-import { CUT_CLI_VERSIONS, cutSession, indexSession, pickBySize, refoldered } from "./sessionCut";
+import { cutSession, indexSession, pickBySize, refoldered } from "./sessionCut";
 import { fileCutPorts, linesOf, sessionLines, writeLines } from "./sessionFile";
 import { isFileName, parseRow } from "./sessionRow";
 import { type ClonePorts, summarizeAbove } from "./sessionSummary";
@@ -50,9 +50,6 @@ interface HeldFile {
 ////////////////////////////////
 //  Constants
 
-/** A whole session was moved on these by hand. */
-const CLAUDE_MOVE_VERSIONS: readonly string[] = ["2.1.345"];
-
 const ROWS = ".jsonl";
 /** Ends the name a moved file is written under; no listing takes it for a session. */
 const MOVING = ".moving";
@@ -71,8 +68,15 @@ const projectsOf = ({ env, home }: SessionContext): string =>
 
 const isThere = async (at: string): Promise<boolean> => (await lstat(at).catch(() => undefined)) !== undefined;
 
-async function* refolderedLines(lines: AsyncIterable<string>, folder: string): AsyncGenerator<string> {
-	for await (const line of lines) yield refoldered(line, folder);
+async function* refolderedLines(
+	lines: AsyncIterable<string>,
+	folder: string,
+	named: { count: number },
+): AsyncGenerator<string> {
+	for await (const line of lines) {
+		if (typeof parseRow(line)?.["cwd"] === "string") named.count += 1;
+		yield refoldered(line, folder);
+	}
 }
 
 async function timed(file: string): Promise<HeldFile[]> {
@@ -187,7 +191,6 @@ export const claudeSessions: CliSessions = {
 		return id;
 	},
 	open: resumed,
-	movedVersions: CLAUDE_MOVE_VERSIONS,
 	async move({ id, folder }, context) {
 		const from = await fileOf(id, context);
 		const place = claudeSessionPlace(folder, id);
@@ -202,9 +205,12 @@ export const claudeSessions: CliSessions = {
 		const temp = `${to}${MOVING}`;
 		await mkdir(path.dirname(to), { recursive: true, mode: 0o700 });
 		const file = await open(temp, "w", mode & 0o777);
+		const named = { count: 0 };
 		try {
-			await writeLines(file, refolderedLines(seenLines(from, context), folder));
+			await writeLines(file, refolderedLines(seenLines(from, context), folder, named));
 			await file.close();
+			if (named.count === 0)
+				throw new Refusal("damaged", `Claude Code's session ${id} names no folder to change.`);
 			// A list orders by it.
 			await utimes(temp, atime, mtime);
 			await rename(temp, to);
@@ -217,7 +223,6 @@ export const claudeSessions: CliSessions = {
 		if (carried) await rename(beside, besideTo);
 		await rm(from);
 	},
-	compactedVersions: CUT_CLI_VERSIONS,
 	// Its own `/compact` writes the summary. The cut is a new session, and the old file stays.
 	async compact({ id, keepBytes }, context) {
 		const index = await indexSession(seenLines(await fileOf(id, context), context));
@@ -262,9 +267,9 @@ export async function compactClaude(target: CompactTarget, context: SessionConte
 	const source = await fileOf(target.id, context);
 	const folder = await folderOf(source);
 	if (folder === undefined) throw new Refusal("damaged", `The session ${target.id} names no folder.`);
-	const { program, version = "" } = await neededCli(claudeSessions, context);
+	const { program } = await neededCli(claudeSessions, context);
 	const ports: ClonePorts = {
-		...fileCutPorts({ source, out: path.dirname(source), cliVersion: version }),
+		...fileCutPorts({ source, out: path.dirname(source) }),
 		compact: (sessionId) =>
 			runCompact({
 				cli: program,

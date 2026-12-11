@@ -41,8 +41,7 @@
 			"u10",
 			"u13",
 			"u1"
-		],
-		"cliVersion": "2.1.323"
+		]
 	},
 	"expected": {
 		"plans": [

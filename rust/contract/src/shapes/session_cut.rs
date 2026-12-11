@@ -48,7 +48,6 @@ impl Shape for CutMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CutRefusal {
     NoRows,
-    CliVersion,
     BoundaryShape,
     UnreadableRows,
     NothingToTrim,
@@ -66,9 +65,8 @@ pub enum CutRefusal {
 }
 
 impl CutRefusal {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 15] = [
         Self::NoRows,
-        Self::CliVersion,
         Self::BoundaryShape,
         Self::UnreadableRows,
         Self::NothingToTrim,
@@ -88,7 +86,6 @@ impl CutRefusal {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::NoRows => "no_rows",
-            Self::CliVersion => "cli_version",
             Self::BoundaryShape => "boundary_shape",
             Self::UnreadableRows => "unreadable_rows",
             Self::NothingToTrim => "nothing_to_trim",
@@ -693,7 +690,6 @@ impl Shape for CutDone {
 pub struct PlanCommand {
     pub source: String,
     pub request: CutRequest,
-    pub cli_version: String,
 }
 
 impl Shape for PlanCommand {
@@ -701,19 +697,13 @@ impl Shape for PlanCommand {
         let object = shape::object(value, at)?;
         let source = shape::required(object, "source", at, shape::text)?;
         let request = shape::required(object, "request", at, CutRequest::decode_at)?;
-        let cli_version = shape::required(object, "cliVersion", at, shape::text)?;
-        Ok(Self {
-            source,
-            request,
-            cli_version,
-        })
+        Ok(Self { source, request })
     }
 
     fn encode(&self) -> Value {
         let mut object = Object::new();
         object.insert("source", Value::from(self.source.as_str()));
         object.insert("request", self.request.encode());
-        object.insert("cliVersion", Value::from(self.cli_version.as_str()));
         Value::Object(object)
     }
 }
@@ -749,7 +739,6 @@ pub struct ApplyCommand {
     pub out: String,
     pub keep_out_of: Option<String>,
     pub request: CutRequest,
-    pub cli_version: String,
 }
 
 impl Shape for ApplyCommand {
@@ -759,13 +748,11 @@ impl Shape for ApplyCommand {
         let out = shape::required(object, "out", at, shape::text)?;
         let keep_out_of = shape::optional(object, "keepOutOf", at, shape::text)?;
         let request = shape::required(object, "request", at, CutRequest::decode_at)?;
-        let cli_version = shape::required(object, "cliVersion", at, shape::text)?;
         Ok(Self {
             source,
             out,
             keep_out_of,
             request,
-            cli_version,
         })
     }
 
@@ -777,7 +764,6 @@ impl Shape for ApplyCommand {
             object.insert("keepOutOf", Value::from(held.as_str()));
         }
         object.insert("request", self.request.encode());
-        object.insert("cliVersion", Value::from(self.cli_version.as_str()));
         Value::Object(object)
     }
 }

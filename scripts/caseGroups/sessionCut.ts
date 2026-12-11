@@ -17,7 +17,6 @@ import {
 import { linesOf, sessionLines } from "@nyaaai/operator/claude/sessionFile";
 import { summarizeAbove } from "@nyaaai/operator/claude/sessionSummary";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
-import { CLI_VERSION } from "@nyaaai/testkit/claudeSession";
 import { sessionCloneCases } from "../caseSources/sessionClone";
 import { sessionCutCases } from "../caseSources/sessionCut";
 
@@ -38,7 +37,6 @@ export type BodyOf = z.infer<typeof BodyOf>;
 export const SessionCutCutInput = z.object({
 	source: SessionSource,
 	request: CutRequest,
-	cliVersion: z.string(),
 	sourcePath: z.string(),
 	/** Ids append counts. */
 	idPrefix: z.string(),
@@ -100,7 +98,6 @@ function portsOver(input: Omit<SessionCutCutInput, "request" | "summary">, built
 		discard: async (id) => void built.delete(id),
 		ids: countedIds(input.idPrefix),
 		clock: steppedClock(input.nowMs),
-		cliVersion: async () => input.cliVersion,
 	};
 }
 
@@ -133,7 +130,6 @@ async function summarize({ source, targetUuid, compact }: SessionCutSummarizeAbo
 	const built = new Map<string, string[]>();
 	const input = {
 		source,
-		cliVersion: CLI_VERSION,
 		sourcePath: "/sessions/old.jsonl",
 		idPrefix: "new-",
 		nowMs: 0,
@@ -173,20 +169,20 @@ export const sessionCut = caseGroup("sessionCut", {
 			index: await indexSession(streamOf(input.source)),
 		})),
 		plan: kind(
-			z.object({ source: SessionSource, requests: z.array(CutRequest), cliVersion: z.string() }),
+			z.object({ source: SessionSource, requests: z.array(CutRequest) }),
 			z.object({ plans: z.array(z.union([CutPlan, CutRefused])) }),
 			async (input) => {
 				const index = await indexSession(streamOf(input.source));
-				return { plans: input.requests.map((request) => planCut(index, request, input.cliVersion)) };
+				return { plans: input.requests.map((request) => planCut(index, request)) };
 			},
 		),
 		planClone: kind(
-			z.object({ source: SessionSource, targetUuids: z.array(z.string()), cliVersion: z.string() }),
+			z.object({ source: SessionSource, targetUuids: z.array(z.string()) }),
 			z.object({ plans: z.array(z.union([CutPlan, CutRefused])) }),
 			async (input) => {
 				const index = await indexSession(streamOf(input.source));
 				return {
-					plans: input.targetUuids.map((targetUuid) => planClone(index, { targetUuid }, input.cliVersion)),
+					plans: input.targetUuids.map((targetUuid) => planClone(index, { targetUuid })),
 				};
 			},
 		),

@@ -1,6 +1,6 @@
 // Synthetic clone and summary cases.
 
-import { CLI_VERSION, compactedSession, SyntheticSession } from "@nyaaai/testkit/claudeSession";
+import { compactedSession, SyntheticSession } from "@nyaaai/testkit/claudeSession";
 import type { CaseSource } from "../caseAdapter";
 import type { SessionCutSummarizeAboveInput } from "../caseGroups/sessionCut";
 import { newerKeys } from "./sessionCut";
@@ -20,15 +20,10 @@ const FRAMED = [
 ////////////////////////////////
 //  Functions & Helpers
 
-const planned = (
-	name: string,
-	lines: string[],
-	targetUuids: string[],
-	cliVersion: string = CLI_VERSION,
-): CaseSource => ({
+const planned = (name: string, lines: string[], targetUuids: string[]): CaseSource => ({
 	kind: "sessionCut.planClone",
 	name,
-	input: { source: { lines }, targetUuids, cliVersion },
+	input: { source: { lines }, targetUuids },
 });
 
 const summarized = (
@@ -125,7 +120,6 @@ function cloneCases(): CaseSource[] {
 			newerKeys(lines).map((line) => line.replace("dataFlowOn", "surprise")),
 			[once.third],
 		),
-		planned("installed-cli-unproven", lines, [once.third], "2.2.0"),
 		planned("no-rows", [], ["u1"]),
 		planned("typed-with-a-call-open", open.lines, [typed]),
 		planned("preserved-rows-missing", missing.lines, [after]),

@@ -5,12 +5,11 @@ use std::process::ExitCode;
 
 use nyaaai_contract::json::{Value, stringify_json};
 use nyaaai_contract::shape::Shape;
-use nyaaai_operator::claude::cli_version::installed_version;
 use nyaaai_operator::claude::session_cut::{CutMode, cut_session, request_for};
 use nyaaai_operator::claude::session_file::FileCutPorts;
 
 pub const USAGE: &str = "nyaaai cut <trim|clear|compact> --source <file> --out <folder> [--target <uuid>] \
-[--through <uuid>] [--end-before <text>] [--summary <text>] [--live-tail] [--cli-version <version>]";
+[--through <uuid>] [--end-before <text>] [--summary <text>] [--live-tail]";
 
 const REFUSED: u8 = 2;
 
@@ -23,7 +22,6 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
     let mut request = request_for(mode);
     let mut source: Option<PathBuf> = None;
     let mut out: Option<PathBuf> = None;
-    let mut cli_version: Option<String> = None;
     while let Some(flag) = args.next() {
         if flag == "--live-tail" {
             request.live_tail = Some(true);
@@ -37,17 +35,12 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
             "--through" => request.through_uuid = Some(value),
             "--end-before" => request.end_before = Some(value),
             "--summary" => request.summary_text = Some(value),
-            "--cli-version" => cli_version = Some(value),
             _ => return Err(format!("unknown flag {flag}")),
         }
     }
     let ports = FileCutPorts {
         source: source.ok_or("--source is needed")?,
         out: out.ok_or("--out is needed")?,
-        cli_version: match cli_version {
-            Some(version) => version,
-            None => installed_version().map_err(|error| format!("claude --version: {error}"))?,
-        },
         keep_out_of: None,
     };
     let runtime = tokio::runtime::Builder::new_current_thread()

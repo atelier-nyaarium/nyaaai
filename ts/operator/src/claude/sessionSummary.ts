@@ -57,7 +57,7 @@ export async function summarizeAbove(
 	request: { targetUuid: string },
 ): Promise<SummaryMade | CutRefused> {
 	const index = await indexSession(ports.read());
-	const plan = planClone(index, request, await ports.cliVersion());
+	const plan = planClone(index, request);
 	if (!plan.ok) return plan;
 
 	const cloneId = await createSession(ports, index, plan);

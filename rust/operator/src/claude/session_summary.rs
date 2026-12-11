@@ -72,7 +72,7 @@ pub async fn summarize_above<Ports: ClonePorts + ?Sized>(
     target_uuid: &str,
 ) -> Result<SummaryOutcome, CutError> {
     let index = index_session(ports.read()?)?;
-    let plan = match plan_clone(&index, target_uuid, &ports.cli_version()?) {
+    let plan = match plan_clone(&index, target_uuid) {
         Ok(plan) => plan,
         Err(refusal) => return Ok(Err(refusal)),
     };

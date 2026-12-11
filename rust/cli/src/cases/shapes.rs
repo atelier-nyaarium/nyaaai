@@ -3320,7 +3320,6 @@ impl Shape for SessionCutIndexResult {
 pub struct SessionCutPlanInput {
     pub source: SessionSource,
     pub requests: Vec<nyaaai_contract::shapes::session_cut::CutRequest>,
-    pub cli_version: String,
 }
 
 impl Shape for SessionCutPlanInput {
@@ -3334,12 +3333,7 @@ impl Shape for SessionCutPlanInput {
                 nyaaai_contract::shapes::session_cut::CutRequest::decode_at,
             )
         })?;
-        let cli_version = shape::required(object, "cliVersion", at, shape::text)?;
-        Ok(Self {
-            source,
-            requests,
-            cli_version,
-        })
+        Ok(Self { source, requests })
     }
 
     fn encode(&self) -> Value {
@@ -3349,7 +3343,6 @@ impl Shape for SessionCutPlanInput {
             "requests",
             Value::Array(self.requests.iter().map(|held| held.encode()).collect()),
         );
-        object.insert("cliVersion", Value::from(self.cli_version.as_str()));
         Value::Object(object)
     }
 }
@@ -3407,7 +3400,6 @@ impl Shape for SessionCutPlanResultPlansItem {
 pub struct SessionCutPlanCloneInput {
     pub source: SessionSource,
     pub target_uuids: Vec<String>,
-    pub cli_version: String,
 }
 
 impl Shape for SessionCutPlanCloneInput {
@@ -3417,11 +3409,9 @@ impl Shape for SessionCutPlanCloneInput {
         let target_uuids = shape::required(object, "targetUuids", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
-        let cli_version = shape::required(object, "cliVersion", at, shape::text)?;
         Ok(Self {
             source,
             target_uuids,
-            cli_version,
         })
     }
 
@@ -3437,7 +3427,6 @@ impl Shape for SessionCutPlanCloneInput {
                     .collect(),
             ),
         );
-        object.insert("cliVersion", Value::from(self.cli_version.as_str()));
         Value::Object(object)
     }
 }
@@ -3681,7 +3670,6 @@ impl Shape for SessionCutSummarizeAboveResultResultObject {
 pub struct SessionCutCutInput {
     pub source: SessionSource,
     pub request: nyaaai_contract::shapes::session_cut::CutRequest,
-    pub cli_version: String,
     pub source_path: String,
     pub id_prefix: String,
     pub now_ms: i64,
@@ -3699,7 +3687,6 @@ impl Shape for SessionCutCutInput {
             at,
             nyaaai_contract::shapes::session_cut::CutRequest::decode_at,
         )?;
-        let cli_version = shape::required(object, "cliVersion", at, shape::text)?;
         let source_path = shape::required(object, "sourcePath", at, shape::text)?;
         let id_prefix = shape::required(object, "idPrefix", at, shape::text)?;
         let now_ms = shape::required(object, "nowMs", at, shape::integer)?;
@@ -3708,7 +3695,6 @@ impl Shape for SessionCutCutInput {
         Ok(Self {
             source,
             request,
-            cli_version,
             source_path,
             id_prefix,
             now_ms,
@@ -3721,7 +3707,6 @@ impl Shape for SessionCutCutInput {
         let mut object = Object::new();
         object.insert("source", self.source.encode());
         object.insert("request", self.request.encode());
-        object.insert("cliVersion", Value::from(self.cli_version.as_str()));
         object.insert("sourcePath", Value::from(self.source_path.as_str()));
         object.insert("idPrefix", Value::from(self.id_prefix.as_str()));
         object.insert("nowMs", Value::Number(self.now_ms as f64));

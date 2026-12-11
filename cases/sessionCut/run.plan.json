@@ -56,8 +56,7 @@
 					"source": "$TMP/sessions/source.jsonl",
 					"request": {
 						"mode": "trim"
-					},
-					"cliVersion": "2.1.323"
+					}
 				}
 			}
 		},
@@ -70,32 +69,6 @@
 				{
 					"type": "failed",
 					"run": "plan"
-				}
-			]
-		},
-		{
-			"send": {
-				"type": "start",
-				"run": "refused",
-				"command": "sessionCut.plan",
-				"input": {
-					"source": "$TMP/sessions/source.jsonl",
-					"request": {
-						"mode": "trim"
-					},
-					"cliVersion": "0.0.1"
-				}
-			}
-		},
-		{
-			"await": [
-				{
-					"type": "done",
-					"run": "refused"
-				},
-				{
-					"type": "failed",
-					"run": "refused"
 				}
 			]
 		}
@@ -153,18 +126,6 @@
 						"droppedBytes": 0,
 						"droppedRows": 6,
 						"from": null
-					}
-				}
-			],
-			"refused": [
-				{
-					"type": "done",
-					"run": "refused",
-					"seq": 1,
-					"result": {
-						"ok": false,
-						"reason": "cli_version",
-						"detail": "Claude Code 0.0.1 is installed, which compacting does not support yet."
 					}
 				}
 			]

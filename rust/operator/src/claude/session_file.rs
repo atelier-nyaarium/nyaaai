@@ -74,7 +74,6 @@ pub fn write_lines<W: Write>(
 pub struct FileCutPorts {
     pub source: PathBuf,
     pub out: PathBuf,
-    pub cli_version: String,
     /// Output cannot be inside this folder.
     pub keep_out_of: Option<PathBuf>,
 }
@@ -157,10 +156,6 @@ impl CutPorts for FileCutPorts {
 
     fn clock(&self) -> &dyn Clock {
         &SystemClock
-    }
-
-    fn cli_version(&self) -> io::Result<String> {
-        Ok(self.cli_version.clone())
     }
 }
 

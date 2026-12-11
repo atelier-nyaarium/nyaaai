@@ -59,7 +59,6 @@ const cutCase = (
 	input: {
 		source,
 		request,
-		cliVersion: CLI_VERSION,
 		sourcePath: "/sessions/old.jsonl",
 		idPrefix: "new-",
 		nowMs: NOW_MS,
@@ -67,15 +66,10 @@ const cutCase = (
 	} satisfies SessionCutCutInput,
 });
 
-const planCase = (
-	name: string,
-	source: SessionSource,
-	requests: CutRequest[],
-	cliVersion = CLI_VERSION,
-): CaseSource => ({
+const planCase = (name: string, source: SessionSource, requests: CutRequest[]): CaseSource => ({
 	kind: "sessionCut.plan",
 	name,
-	input: { source, requests, cliVersion },
+	input: { source, requests },
 });
 
 const indexCase = (name: string, source: SessionSource): CaseSource => ({
@@ -459,17 +453,6 @@ function planCases(): CaseSource[] {
 			{ mode: "clear", targetUuid: "s5" },
 			{ mode: "clear", targetUuid: "b5" },
 		]),
-		planCase(
-			"installed-cli-unproven",
-			rows(lines),
-			[{ mode: "clear", targetUuid: base.second }, { mode: "trim" }],
-			"2.2.0",
-		),
-		planCase(
-			"file-cli-unproven",
-			rows(lines.map((line) => line.replace(`"version":"${CLI_VERSION}"`, '"version":"2.2.0"'))),
-			[{ mode: "clear", targetUuid: base.second }, { mode: "trim" }],
-		),
 		planCase("boundary-extra-key", rows(reshaped(lines, '"level":"info"', '"level":"info","surprise":1')), [
 			{ mode: "trim" },
 			{ mode: "clear", targetUuid: base.second },

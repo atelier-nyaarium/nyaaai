@@ -116,8 +116,7 @@
 				"mode": "clear",
 				"targetUuid": "b5"
 			}
-		],
-		"cliVersion": "2.1.323"
+		]
 	},
 	"expected": {
 		"plans": [

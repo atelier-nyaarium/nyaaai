@@ -97,23 +97,6 @@ function claudeOnly(cli: CliName): void {
 	if (cli !== "claude") throw new Refusal("not_supported", `${CLIS[cli].name} has no such call.`);
 }
 
-/** The installed CLI, on a version the act is proven on. */
-async function proven(
-	sessions: CliSessions,
-	act: "move" | "compaction",
-	context: SessionContext,
-): Promise<InstalledCli> {
-	const found = await neededCli(sessions, context);
-	const { version } = found;
-	const on = act === "move" ? sessions.movedVersions : sessions.compactedVersions;
-	if (version === undefined || !on.includes(version)) {
-		const versions = on.join(", ");
-		const held = version ?? "of an unknown version";
-		throw new Refusal("unproven_version", `A ${act} is not proven on ${sessions.name} ${held}; ${versions} is.`);
-	}
-	return found;
-}
-
 async function existing(folder: string): Promise<string> {
 	const held = await realpath(folder).catch(() => undefined);
 	if (held === undefined || !(await stat(held)).isDirectory())
@@ -156,7 +139,7 @@ export function readSession(
 	return answered(options, (context) => CLIS[source.cli].read(source, context));
 }
 
-/** Only for a version it is proven on. */
+/** Writes a session in the target's CLI. */
 export function writeSession(
 	handoff: Handoff,
 	target: SessionTarget,
@@ -166,11 +149,7 @@ export function writeSession(
 		const { cli, model } = target;
 		const sessions = CLIS[cli];
 		const chosen = model === undefined ? {} : { model };
-		const { program, version = "of an unknown version", proven } = await neededCli(sessions, context);
-		if (!proven) {
-			const versions = sessions.provenVersions.join(", ");
-			throw new Refusal("unproven_version", `${sessions.name} ${version} is not proven; ${versions} is.`);
-		}
+		const { program } = await neededCli(sessions, context);
 		const folder = await existing(target.folder);
 		const id = await sessions.write(handoff, { program, folder, ...chosen }, context);
 		return { ok: true, cli, id, folder, open: sessions.open({ id, folder, ...chosen }, program) };
@@ -178,8 +157,7 @@ export function writeSession(
 }
 
 /**
- * A session in another folder, whole and under its id; the caller closes it first. Only for a version a move is
- * proven on.
+ * A session in another folder, whole and under its id; the caller closes it first.
  */
 export function moveSession(
 	cli: CliName,
@@ -189,7 +167,7 @@ export function moveSession(
 ): Promise<SessionWritten | SessionRefused> {
 	return answered(options, async (context): Promise<SessionWritten> => {
 		const sessions = CLIS[cli];
-		const { program } = await proven(sessions, "move", context);
+		const { program } = await neededCli(sessions, context);
 		const to = await existing(folder);
 		await sessions.move({ id, folder: to, program }, context);
 		return { ok: true, cli, id, folder: to, open: sessions.open({ id, folder: to }, program) };
@@ -243,7 +221,7 @@ export function sessionLoad(
 /**
  * A closed session compacted: a summary stands for what is above the newest turns that fit a tenth of its window.
  * The caller stops it between turns first. OpenCode's and Copilot's keep their id. Claude Code's and Codex's are
- * a new session, and the old one stays. Only for a version the compaction is proven on.
+ * a new session, and the old one stays.
  */
 export function compactSession(
 	cli: CliName,
@@ -252,7 +230,7 @@ export function compactSession(
 ): Promise<SessionWritten | SessionRefused> {
 	return answered(options, async (context): Promise<SessionWritten> => {
 		const sessions = CLIS[cli];
-		const { program } = await proven(sessions, "compaction", context);
+		const { program } = await neededCli(sessions, context);
 		const { window } = loadOf(await sessions.load(id, context), options.windows);
 		const now = await sessions.compact({ id, program, keepBytes: keepBytesOf(window) }, context);
 		const folder = (await sessions.find(now, context))?.folder ?? context.home;

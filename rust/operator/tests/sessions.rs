@@ -32,7 +32,10 @@ esac
 "#;
 
 const COPILOT: &str = r#"#!/bin/sh
-echo 0.0.1
+case "$1 $2" in
+"--version ") echo "1.0.124 (GitHub Copilot CLI)" ;;
+"sessions import") echo '{"sessionId":"imported"}' ;;
+esac
 "#;
 
 const MOVED_CLAUDE: &str = r#"#!/bin/sh
@@ -52,6 +55,26 @@ case "$1 $2" in
 "session export") echo '{"info":{"id":"ses_1"},"messages":[]}' ;;
 "session delete") rm "$HOME/at" ;;
 "session import") [ "$4" = "$HOME/full" ] || printf %s "$4" > "$HOME/at" ;;
+esac
+"#;
+
+/// Its second export of the session has no messages.
+const LOSSY_OPENCODE: &str = r#"#!/bin/sh
+case "$1 $2" in
+"--version ") echo "opencode v2.4.3" ;;
+"api get") case "$3" in
+	*/active) echo '{"data":{}}' ;;
+	*) [ -f "$HOME/at" ] || exit 1
+		printf '{"data":{"id":"ses_1","time":{"updated":1},"location":{"directory":"%s"}}}' "$(cat "$HOME/at")" ;;
+	esac ;;
+"session export") if [ -f "$HOME/again" ]; then
+		echo '{"info":{"id":"ses_1"},"messages":[]}'
+	else
+		echo 1 > "$HOME/again"
+		echo '{"info":{"id":"ses_1"},"messages":[{"id":"m1"},{"id":"m2"}]}'
+	fi ;;
+"session delete") rm "$HOME/at" ;;
+"session import") printf %s "$4" > "$HOME/at" ;;
 esac
 "#;
 
@@ -87,9 +110,10 @@ fn lists_sessions_moves_one_and_leaves_nothing_of_a_cancelled_compaction() {
     let _ = fs::remove_dir_all(&home);
     fs::create_dir_all(&home).unwrap();
     let home = fs::canonicalize(home).unwrap();
-    let [bin, work, temp] = ["bin", "work", "temp"].map(|name| home.join(name));
+    let [bin, work, temp, elsewhere] =
+        ["bin", "work", "temp", "elsewhere"].map(|name| home.join(name));
     let project = home.join(".claude/projects/-work");
-    for folder in [&bin, &work, &temp, &project] {
+    for folder in [&bin, &work, &temp, &elsewhere, &project] {
         fs::create_dir_all(folder).unwrap();
     }
     for (name, text) in [
@@ -140,19 +164,9 @@ fn lists_sessions_moves_one_and_leaves_nothing_of_a_cancelled_compaction() {
     let read = read_session(source(&back.id), options.clone());
     assert!(runtime.block_on(read).is_ok());
 
-    let unproven = convert_session(source("old"), to(CliName::Copilot), options.clone());
-    let unproven = runtime.block_on(unproven).unwrap_err();
-    assert_eq!(unproven.reason, SessionRefusal::UnprovenVersion);
-    assert!(unproven.handoff.is_some());
-
-    let unmoved = move_session(
-        CliName::Claude,
-        "old".to_owned(),
-        text_of(&work),
-        options.clone(),
-    );
-    let unmoved = runtime.block_on(unmoved).unwrap_err();
-    assert_eq!(unmoved.reason, SessionRefusal::UnprovenVersion);
+    let copied = convert_session(source("old"), to(CliName::Copilot), options.clone());
+    let copied = runtime.block_on(copied).unwrap();
+    assert_eq!(copied.id, "imported");
 
     let cancel = CancelToken::new();
     let (started, seen, watched) = (home.join("started"), project.clone(), cancel.clone());
@@ -171,7 +185,7 @@ fn lists_sessions_moves_one_and_leaves_nothing_of_a_cancelled_compaction() {
     };
     let cancelled = SessionOptions {
         cancel: Some(cancel),
-        ..options
+        ..options.clone()
     };
     let refused = runtime.block_on(compact_above(target, cancelled));
     assert_eq!(refused.unwrap_err().reason, SessionRefusal::Cancelled);
@@ -180,6 +194,14 @@ fn lists_sessions_moves_one_and_leaves_nothing_of_a_cancelled_compaction() {
     let kept = fs::read_to_string(project.join("old.jsonl")).unwrap();
     assert!(kept == text);
     assert!(names_in(&temp).is_empty());
+    let moved_back = move_session(
+        CliName::Claude,
+        "old".to_owned(),
+        text_of(&elsewhere),
+        options.clone(),
+    );
+    let moved_back = runtime.block_on(moved_back).unwrap();
+    assert_eq!(moved_back.id, "old");
     let _ = fs::remove_dir_all(home);
 }
 
@@ -290,5 +312,114 @@ fn moves_a_session_to_another_folder_under_its_id_and_back_when_the_folder_does_
     assert_eq!(refused.reason, SessionRefusal::NotFound);
     assert_eq!(folder_of(CliName::Opencode, "ses_1"), Some(text_of(&b)));
 
+    let _ = fs::remove_dir_all(home);
+}
+
+#[test]
+fn refuses_a_copilot_move_whose_workspace_names_no_folder() {
+    let home = std::env::temp_dir().join(format!("nyaaai-copilot-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&home);
+    fs::create_dir_all(&home).unwrap();
+    let home = fs::canonicalize(home).unwrap();
+    let [bin, b] = ["bin", "b"].map(|name| home.join(name));
+    let store = home.join(".copilot/session-state/c1");
+    for folder in [&bin, &b, &store] {
+        fs::create_dir_all(folder).unwrap();
+    }
+    fs::write(bin.join("copilot"), COPILOT).unwrap();
+    fs::set_permissions(bin.join("copilot"), fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(store.join("events.jsonl"), "").unwrap();
+    let text = "name: kept\n";
+    fs::write(store.join("workspace.yaml"), text).unwrap();
+    let options = SessionOptions {
+        home: Some(text_of(&home)),
+        env: Some(Env::from([(
+            "PATH".to_owned(),
+            format!("{}:/usr/bin:/bin", text_of(&bin)),
+        )])),
+        ..SessionOptions::default()
+    };
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let moved = move_session(CliName::Copilot, "c1".to_owned(), text_of(&b), options);
+    let refused = runtime.block_on(moved).unwrap_err();
+    assert_eq!(refused.reason, SessionRefusal::Damaged);
+    assert_eq!(
+        fs::read_to_string(store.join("workspace.yaml")).unwrap(),
+        text
+    );
+    let _ = fs::remove_dir_all(home);
+}
+
+#[test]
+fn refuses_a_claude_move_whose_rows_name_no_folder() {
+    let home = std::env::temp_dir().join(format!("nyaaai-claude-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&home);
+    fs::create_dir_all(&home).unwrap();
+    let home = fs::canonicalize(home).unwrap();
+    let [bin, b] = ["bin", "b"].map(|name| home.join(name));
+    let project = home.join(".claude/projects/-x");
+    for folder in [&bin, &b, &project] {
+        fs::create_dir_all(folder).unwrap();
+    }
+    fs::write(bin.join("claude"), MOVED_CLAUDE).unwrap();
+    fs::set_permissions(bin.join("claude"), fs::Permissions::from_mode(0o755)).unwrap();
+    let source = project.join("s2.jsonl");
+    let text = "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"x\"},\"uuid\":\"u1\",\"sessionId\":\"s2\"}\n";
+    fs::write(&source, text).unwrap();
+    let options = SessionOptions {
+        home: Some(text_of(&home)),
+        env: Some(Env::from([(
+            "PATH".to_owned(),
+            format!("{}:/usr/bin:/bin", text_of(&bin)),
+        )])),
+        ..SessionOptions::default()
+    };
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let moved = move_session(CliName::Claude, "s2".to_owned(), text_of(&b), options);
+    let refused = runtime.block_on(moved).unwrap_err();
+    assert_eq!(refused.reason, SessionRefusal::Damaged);
+    assert_eq!(fs::read_to_string(&source).unwrap(), text);
+    assert_eq!(names_in(&project), ["s2.jsonl"]);
+    let _ = fs::remove_dir_all(home);
+}
+
+#[test]
+fn puts_a_session_back_when_opencode_reexports_fewer_messages() {
+    let home = std::env::temp_dir().join(format!("nyaaai-opencode-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&home);
+    fs::create_dir_all(&home).unwrap();
+    let home = fs::canonicalize(home).unwrap();
+    let [bin, a, b] = ["bin", "a", "b"].map(|name| home.join(name));
+    for folder in [&bin, &a, &b] {
+        fs::create_dir_all(folder).unwrap();
+    }
+    fs::write(bin.join("opencode"), LOSSY_OPENCODE).unwrap();
+    fs::set_permissions(bin.join("opencode"), fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(home.join("at"), text_of(&a)).unwrap();
+    let options = SessionOptions {
+        home: Some(text_of(&home)),
+        env: Some(Env::from([(
+            "PATH".to_owned(),
+            format!("{}:/usr/bin:/bin", text_of(&bin)),
+        )])),
+        ..SessionOptions::default()
+    };
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let moved = move_session(
+        CliName::Opencode,
+        "ses_1".to_owned(),
+        text_of(&b),
+        options.clone(),
+    );
+    let refused = runtime.block_on(moved).unwrap_err();
+    assert_eq!(refused.reason, SessionRefusal::Failed);
+    let found = runtime.block_on(find_session(CliName::Opencode, "ses_1", options));
+    assert_eq!(found.and_then(|info| info.folder), Some(text_of(&a)));
     let _ = fs::remove_dir_all(home);
 }

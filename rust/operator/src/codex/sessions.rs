@@ -27,12 +27,6 @@ use crate::prompts::SUMMARY_ASK;
 /// A rollout file's lines.
 pub type RolloutLines<'a> = &'a dyn Fn(&str) -> Option<Vec<String>>;
 
-/// A thread was moved on these by hand.
-const CODEX_MOVE_VERSIONS: &[&str] = &["0.164.0"];
-
-/// A thread was compacted on these by hand.
-const CODEX_COMPACT_VERSIONS: &[&str] = &["0.164.0"];
-
 const SECOND_MS: f64 = 1000.0;
 const PAGE: u64 = 200;
 const MAX_PAGES: usize = 500;
@@ -687,18 +681,10 @@ impl CliSessions for CodexSessions {
         }
     }
 
-    fn moved_versions(&self) -> &'static [&'static str] {
-        CODEX_MOVE_VERSIONS
-    }
-
     fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure> {
         codex_sitting(session.program, context, |sitting| {
             codex_move(sitting, session.id, session.folder)
         })
-    }
-
-    fn compacted_versions(&self) -> &'static [&'static str] {
-        CODEX_COMPACT_VERSIONS
     }
 
     fn compact(

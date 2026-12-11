@@ -44,8 +44,7 @@
 				"mode": "clear",
 				"targetUuid": "u10"
 			}
-		],
-		"cliVersion": "2.1.323"
+		]
 	},
 	"expected": {
 		"plans": [

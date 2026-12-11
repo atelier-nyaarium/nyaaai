@@ -26,12 +26,6 @@ use crate::handoff_reader::{HandoffOptions, text_at};
 use crate::prompts::{SUMMARY_ASK, summary_stands};
 use crate::session_load::{NO_LOAD, copilot_row_load};
 
-/// A whole session was moved on these by hand.
-const COPILOT_MOVE_VERSIONS: &[&str] = &["1.0.117", "1.0.124"];
-
-/// A session was compacted on these by hand.
-const COPILOT_COMPACT_VERSIONS: &[&str] = &["1.0.124"];
-
 const WORKSPACE: &str = "workspace.yaml";
 /// A session's events as its last compaction found them, beside them.
 const BEFORE: &str = "events.before-compaction.jsonl";
@@ -318,25 +312,29 @@ impl CliSessions for CopilotSessions {
         resumed(session, program)
     }
 
-    fn moved_versions(&self) -> &'static [&'static str] {
-        COPILOT_MOVE_VERSIONS
-    }
-
     // The CLI writes the folder into its events and its index when the session is next resumed.
     fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure> {
         file_of(session.id, context)?;
         let file = workspace_of(session.id, context);
-        let text = String::from_utf8_lossy(&fs::read(&file).unwrap_or_default()).into_owned();
+        let text = fs::read(&file)
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .ok()
+            .filter(|text| yaml_text(text, "cwd").is_some())
+            .ok_or_else(|| {
+                refusal(
+                    SessionRefusal::Damaged,
+                    format!(
+                        "GitHub Copilot CLI's workspace file for session {} does not read.",
+                        session.id
+                    ),
+                )
+            })?;
         replace_file(
             &file,
             &yaml_with(&text, "cwd", session.folder),
             context.cancel.as_ref(),
         )?;
         Ok(())
-    }
-
-    fn compacted_versions(&self) -> &'static [&'static str] {
-        COPILOT_COMPACT_VERSIONS
     }
 
     // The session's last model summarizes it. The events before stay beside the events.

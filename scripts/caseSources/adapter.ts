@@ -1,7 +1,7 @@
 // Scripted adapter runs.
 
 import { CONTRACT_VERSION } from "@nyaaai/contract/shape";
-import { CLI_VERSION, compactedSession } from "@nyaaai/testkit/claudeSession";
+import { compactedSession } from "@nyaaai/testkit/claudeSession";
 import type { RunSource, Step } from "../runScript";
 
 ////////////////////////////////
@@ -58,7 +58,7 @@ function cutRuns(): RunSource[] {
 			type: "start",
 			run: id,
 			command: "sessionCut.apply",
-			input: { source: SOURCE, out: "$TMP/built", request, cliVersion: CLI_VERSION, ...more },
+			input: { source: SOURCE, out: "$TMP/built", request, ...more },
 			fixed: fixed(`${id}-`),
 		},
 	});
@@ -70,19 +70,10 @@ function cutRuns(): RunSource[] {
 					type: "start",
 					run: "plan",
 					command: "sessionCut.plan",
-					input: { source: SOURCE, request: { mode: "trim" }, cliVersion: CLI_VERSION },
+					input: { source: SOURCE, request: { mode: "trim" } },
 				},
 			},
 			ended("plan"),
-			{
-				send: {
-					type: "start",
-					run: "refused",
-					command: "sessionCut.plan",
-					input: { source: SOURCE, request: { mode: "trim" }, cliVersion: "0.0.1" },
-				},
-			},
-			ended("refused"),
 		]),
 		cut("apply-trim", [apply("trim", { mode: "trim" }), ended("trim")], ["built/trim-1.jsonl"]),
 		cut(

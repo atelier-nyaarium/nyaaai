@@ -33,12 +33,6 @@ import { COPILOT_SEED_VERSIONS, copilotSeed } from "./seed";
 ////////////////////////////////
 //  Constants
 
-/** A whole session was moved on these by hand. */
-const COPILOT_MOVE_VERSIONS: readonly string[] = ["1.0.117", "1.0.124"];
-
-/** A session was compacted on these by hand. */
-const COPILOT_COMPACT_VERSIONS: readonly string[] = ["1.0.124"];
-
 const WORKSPACE = "workspace.yaml";
 /** A session's events as its last compaction found them, beside them. */
 const BEFORE = "events.before-compaction.jsonl";
@@ -168,15 +162,15 @@ export const copilotSessions: CliSessions = {
 		return id;
 	},
 	open: resumed,
-	movedVersions: COPILOT_MOVE_VERSIONS,
 	// The CLI writes the folder into its events and its index when the session is next resumed.
 	async move({ id, folder }, context) {
 		await fileOf(id, context);
 		const file = workspaceOf(id, context);
-		const text = await readFile(file, "utf8").catch(() => "");
+		const text = await readFile(file, "utf8").catch(() => undefined);
+		if (text === undefined || yamlText(text, "cwd") === undefined)
+			throw new Refusal("damaged", `GitHub Copilot CLI's workspace file for session ${id} does not read.`);
 		await replaceFile(file, yamlWith(text, "cwd", folder), context.signal);
 	},
-	compactedVersions: COPILOT_COMPACT_VERSIONS,
 	// The session's last model summarizes it. The events before stay beside the events.
 	async compact({ id, program, keepBytes }, context) {
 		const file = await fileOf(id, context);

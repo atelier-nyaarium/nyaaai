@@ -19,7 +19,6 @@ use nyaaai_operator::claude::session_summary::{
 
 use super::session_file::bytes_of;
 use nyaaai_testkit::cases::{Outcome, block_on, failed};
-use nyaaai_testkit::claude_session::CLI_VERSION;
 
 use super::shapes::*;
 
@@ -76,12 +75,10 @@ pub fn plan_clone(input: SessionCutPlanCloneInput) -> Outcome<SessionCutPlanClon
     let plans = input
         .target_uuids
         .iter()
-        .map(
-            |target| match operator::plan_clone(&index, target, &input.cli_version) {
-                Ok(plan) => SessionCutPlanCloneResultPlansItem::CutPlan(plan),
-                Err(refused) => SessionCutPlanCloneResultPlansItem::CutRefused(refused),
-            },
-        )
+        .map(|target| match operator::plan_clone(&index, target) {
+            Ok(plan) => SessionCutPlanCloneResultPlansItem::CutPlan(plan),
+            Err(refused) => SessionCutPlanCloneResultPlansItem::CutRefused(refused),
+        })
         .collect();
     Ok(SessionCutPlanCloneResult { plans })
 }
@@ -139,10 +136,6 @@ impl CutPorts for ClonePortsOver {
 
     fn clock(&self) -> &dyn Clock {
         &self.clock
-    }
-
-    fn cli_version(&self) -> io::Result<String> {
-        Ok(CLI_VERSION.to_owned())
     }
 }
 
@@ -229,12 +222,10 @@ pub fn plan(input: SessionCutPlanInput) -> Outcome<SessionCutPlanResult> {
     let plans = input
         .requests
         .iter()
-        .map(
-            |request| match plan_cut(&index, request, &input.cli_version) {
-                Ok(plan) => SessionCutPlanResultPlansItem::CutPlan(plan),
-                Err(refused) => SessionCutPlanResultPlansItem::CutRefused(refused),
-            },
-        )
+        .map(|request| match plan_cut(&index, request) {
+            Ok(plan) => SessionCutPlanResultPlansItem::CutPlan(plan),
+            Err(refused) => SessionCutPlanResultPlansItem::CutRefused(refused),
+        })
         .collect();
     Ok(SessionCutPlanResult { plans })
 }
@@ -247,7 +238,6 @@ struct MemoryPorts {
     source_path: String,
     ids: CountedIds,
     clock: SteppedClock,
-    cli_version: String,
     summarize: Option<Immediate>,
     /// Last rows the built file loses.
     lost: usize,
@@ -292,10 +282,6 @@ impl CutPorts for MemoryPorts {
         &self.clock
     }
 
-    fn cli_version(&self) -> io::Result<String> {
-        Ok(self.cli_version.clone())
-    }
-
     fn summarizer(&self) -> Option<&dyn Summarizer> {
         self.summarize.as_ref().map(|held| held as &dyn Summarizer)
     }
@@ -328,7 +314,6 @@ pub fn cut(input: SessionCutCutInput) -> Outcome<SessionCutCutResult> {
         source_path: input.source_path,
         ids: CountedIds::new(input.id_prefix),
         clock: SteppedClock::new(input.now_ms, 0),
-        cli_version: input.cli_version,
         summarize,
         lost: input.lost.unwrap_or(0) as usize,
         built: RefCell::default(),

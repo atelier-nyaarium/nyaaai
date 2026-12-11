@@ -7,21 +7,21 @@
 		"set": "sessionCut",
 		"shape": "ApplyCommand",
 		"texts": [
-			"{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"request\":{\"mode\":\"clear\",\"targetUuid\":\"u\"},\"cliVersion\":\"2.1.323\"}",
-			"{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"keepOutOf\":\"/home\",\"request\":{\"mode\":\"trim\"},\"cliVersion\":\"2.1.323\"}",
-			"{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"keepOutOf\":null,\"request\":{\"mode\":\"trim\"},\"cliVersion\":\"2.1.323\"}",
-			"{\"source\":\"/s.jsonl\",\"request\":{\"mode\":\"trim\"},\"cliVersion\":\"2.1.323\"}"
+			"{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"request\":{\"mode\":\"clear\",\"targetUuid\":\"u\"}}",
+			"{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"keepOutOf\":\"/home\",\"request\":{\"mode\":\"trim\"}}",
+			"{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"keepOutOf\":null,\"request\":{\"mode\":\"trim\"}}",
+			"{\"source\":\"/s.jsonl\",\"request\":{\"mode\":\"trim\"}}"
 		]
 	},
 	"expected": {
 		"results": [
 			{
 				"ok": true,
-				"text": "{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"request\":{\"mode\":\"clear\",\"targetUuid\":\"u\"},\"cliVersion\":\"2.1.323\"}"
+				"text": "{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"request\":{\"mode\":\"clear\",\"targetUuid\":\"u\"}}"
 			},
 			{
 				"ok": true,
-				"text": "{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"keepOutOf\":\"/home\",\"request\":{\"mode\":\"trim\"},\"cliVersion\":\"2.1.323\"}"
+				"text": "{\"source\":\"/s.jsonl\",\"out\":\"/out\",\"keepOutOf\":\"/home\",\"request\":{\"mode\":\"trim\"}}"
 			},
 			{
 				"ok": false,

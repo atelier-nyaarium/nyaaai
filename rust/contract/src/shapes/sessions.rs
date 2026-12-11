@@ -261,7 +261,6 @@ pub enum SessionRefusal {
     Damaged,
     NoConversation,
     NotInstalled,
-    UnprovenVersion,
     NoKnownPlace,
     BadModel,
     CliRefused,
@@ -272,12 +271,11 @@ pub enum SessionRefusal {
 }
 
 impl SessionRefusal {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 11] = [
         Self::NotFound,
         Self::Damaged,
         Self::NoConversation,
         Self::NotInstalled,
-        Self::UnprovenVersion,
         Self::NoKnownPlace,
         Self::BadModel,
         Self::CliRefused,
@@ -293,7 +291,6 @@ impl SessionRefusal {
             Self::Damaged => "damaged",
             Self::NoConversation => "no_conversation",
             Self::NotInstalled => "not_installed",
-            Self::UnprovenVersion => "unproven_version",
             Self::NoKnownPlace => "no_known_place",
             Self::BadModel => "bad_model",
             Self::CliRefused => "cli_refused",

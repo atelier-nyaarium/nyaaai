@@ -8,7 +8,7 @@ use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::text::trim_text;
 use nyaaai_operator::claude::session_cut::verify_cut;
 use nyaaai_operator::claude::session_file::session_lines;
-use nyaaai_testkit::claude_session::{CLI_VERSION, compacted_session};
+use nyaaai_testkit::claude_session::compacted_session;
 
 fn scratch(name: &str) -> (PathBuf, PathBuf, Vec<u8>) {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
@@ -29,8 +29,6 @@ fn cut(source: &Path, out: &Path, more: &[&str]) -> (Option<i32>, Value) {
             source.to_str().unwrap(),
             "--out",
             out.to_str().unwrap(),
-            "--cli-version",
-            CLI_VERSION,
         ])
         .output()
         .unwrap();

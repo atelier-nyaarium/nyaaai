@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { countedIds } from "@nyaaai/contract/id";
 import { steppedClock } from "@nyaaai/contract/time";
-import { CLI_VERSION, compactedSession, SESSION_ID, SyntheticSession } from "@nyaaai/testkit/claudeSession";
+import { compactedSession, SESSION_ID, SyntheticSession } from "@nyaaai/testkit/claudeSession";
 import { rethrown } from "@nyaaai/testkit/rejection";
 import {
 	type CutPorts,
@@ -32,7 +32,6 @@ function portsOver(source: string[], summarize?: CutPorts["summarize"]) {
 		discard: async (id) => void built.delete(id),
 		ids: countedIds("new-"),
 		clock: steppedClock(Date.parse("2026-11-13T02:00:00.000Z")),
-		cliVersion: async () => CLI_VERSION,
 		...(summarize ? { summarize } : {}),
 	};
 	return { ports, built };
@@ -118,7 +117,7 @@ describe("claude session cut", () => {
 		const index = await indexSession(each(session.lines));
 		const answer = index.tail.find((row) => row.type === "user" && !row.delivered)?.uuid;
 		if (!answer) throw new Error("the fixture holds no tool answer");
-		const refusal = (request: CutRequest) => reason(planCut(index, request, CLI_VERSION));
+		const refusal = (request: CutRequest) => reason(planCut(index, request));
 
 		expect(refusal({ mode: "clear", targetUuid: midTurn })).toBe("planned");
 		expect(refusal({ mode: "clear", targetUuid: answer })).toBe("target_not_turn_start");
@@ -131,20 +130,20 @@ describe("claude session cut", () => {
 		const typed = open.user("typed before the answer");
 		open.answers("pending");
 		const later = await indexSession(each(open.lines));
-		expect(reason(planCut(later, { mode: "clear", targetUuid: typed }, CLI_VERSION))).toBe("target_mid_tool");
+		expect(reason(planCut(later, { mode: "clear", targetUuid: typed }))).toBe("target_mid_tool");
 	});
 
-	it("refuses a CLI or a file shape it has not been proven on, and rows it cannot read", async () => {
+	it("refuses a file shape it has not been proven on, and rows it cannot read", async () => {
 		const { session, second } = compactedSession();
 		const index = await indexSession(each(session.lines));
-		expect(reason(planCut(index, { mode: "clear", targetUuid: second }, "2.2.0"))).toBe("cli_version");
+		expect(reason(planCut(index, { mode: "clear", targetUuid: second }))).toBe("planned");
 
 		const reshaped = async (from: string, to: string) => {
 			const odd = session.lines.map((line) =>
 				line.includes('"subtype":"compact_boundary"') ? line.replace(from, to) : line,
 			);
 			expect(odd).not.toEqual(session.lines);
-			return reason(planCut(await indexSession(each(odd)), { mode: "trim" }, CLI_VERSION));
+			return reason(planCut(await indexSession(each(odd)), { mode: "trim" }));
 		};
 		expect(await reshaped('"level":"info"', '"level":"info","surprise":1')).toBe("boundary_shape");
 		expect(await reshaped('"postTokens":400', '"postTokens":"400"')).toBe("boundary_shape");
@@ -152,13 +151,11 @@ describe("claude session cut", () => {
 		expect(await reshaped('"uuids":["u3","u4"]', '"uuids":"u3"')).toBe("boundary_shape");
 
 		const torn = [...session.lines, '{"type":"user","uuid":"torn'];
-		expect(reason(planCut(await indexSession(each(torn)), { mode: "trim" }, CLI_VERSION))).toBe("unreadable_rows");
+		expect(reason(planCut(await indexSession(each(torn)), { mode: "trim" }))).toBe("unreadable_rows");
 
 		const fresh = new SyntheticSession();
 		fresh.user("only turn");
-		expect(reason(planCut(await indexSession(each(fresh.lines)), { mode: "trim" }, CLI_VERSION))).toBe(
-			"nothing_to_trim",
-		);
+		expect(reason(planCut(await indexSession(each(fresh.lines)), { mode: "trim" }))).toBe("nothing_to_trim");
 	});
 
 	it("counts every compaction row, and keeps only the live one", async () => {

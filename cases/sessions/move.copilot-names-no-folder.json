@@ -35,17 +35,21 @@
 			},
 			{
 				"path": ".copilot/session-state/s1/workspace.yaml",
-				"text": "name: Kept\ncwd: /other\n"
+				"text": "name: Kept"
 			}
 		],
 		"sessions": [
 			{
 				"cli": "copilot",
 				"id": "s1",
-				"folder": "/other",
 				"title": "Kept",
 				"updatedAt": 0
 			}
-		]
+		],
+		"refused": {
+			"ok": false,
+			"reason": "damaged",
+			"detail": "GitHub Copilot CLI's workspace file for session s1 does not read."
+		}
 	}
 }
