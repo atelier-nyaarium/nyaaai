@@ -123,6 +123,12 @@ it("moves a session to another folder under its id, and back when the folder doe
 		const claude = { program: path.join(bin, "claude"), args: ["--resume", "s1"], cwd: b };
 		expect(await moveSession("claude", "s1", b, options)).toMatchObject({ ok: true, folder: b, open: claude });
 		expect(await folderOf("claude", "s1")).toBe(b);
+		expect(await moveSession("claude", "s1", b, options)).toMatchObject({
+			ok: false,
+			reason: "failed",
+			detail: `Session s1 is already in ${b}.`,
+		});
+		expect(await folderOf("claude", "s1")).toBe(b);
 
 		const openCode = { program: path.join(bin, "opencode"), args: ["--session", "ses_1", b], cwd: b };
 		expect(await moveSession("opencode", "ses_1", b, options)).toMatchObject({ ok: true, open: openCode });

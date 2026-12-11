@@ -169,6 +169,14 @@ export function moveSession(
 		const sessions = CLIS[cli];
 		const { program } = await neededCli(sessions, context);
 		const to = await existing(folder);
+		const current = await sessions.find(id, context).catch(() => undefined);
+		if (current?.folder !== undefined) {
+			const from = await realpath(current.folder).catch(() => undefined);
+			if (from === to) {
+				const title = current.title ?? id;
+				throw new Refusal("failed", `Session ${title} is already in ${folder}.`);
+			}
+		}
 		await sessions.move({ id, folder: to, program }, context);
 		return { ok: true, cli, id, folder: to, open: sessions.open({ id, folder: to }, program) };
 	});

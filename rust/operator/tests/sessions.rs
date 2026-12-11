@@ -249,6 +249,20 @@ fn moves_a_session_to_another_folder_under_its_id_and_back_when_the_folder_does_
     assert_eq!(claude.open.cwd, text_of(&b));
     assert_eq!(folder_of(CliName::Claude, "s1"), Some(text_of(&b)));
 
+    let again = move_session(
+        CliName::Claude,
+        "s1".to_owned(),
+        text_of(&b),
+        options.clone(),
+    );
+    let refused = runtime.block_on(again).unwrap_err();
+    assert_eq!(refused.reason, SessionRefusal::Failed);
+    assert_eq!(
+        refused.detail,
+        format!("Session s1 is already in {}.", text_of(&b))
+    );
+    assert_eq!(folder_of(CliName::Claude, "s1"), Some(text_of(&b)));
+
     let open_code = {
         let moved = move_session(
             CliName::Opencode,

@@ -293,6 +293,22 @@ pub async fn move_session(
                 format!("There is no folder {folder}."),
             ));
         };
+        let current = sessions.find(&id, context).ok().flatten();
+        if let Some(from) = current
+            .as_ref()
+            .and_then(|held| held.folder.as_deref())
+            .and_then(resolved)
+            && from == to
+        {
+            let title = current
+                .as_ref()
+                .and_then(|held| held.title.as_deref())
+                .unwrap_or(&id);
+            return Err(refusal(
+                SessionRefusal::Failed,
+                format!("Session {title} is already in {folder}."),
+            ));
+        }
         let target = MoveTarget {
             id: &id,
             folder: &to,
