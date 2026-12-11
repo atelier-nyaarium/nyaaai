@@ -25,7 +25,7 @@ use crate::cli_sessions::{
     SessionContext, WriteTarget, kept_text, named_file, no_summary, not_installed, printed_by,
     program_of, read_as, refusal, too_short, unknown_session,
 };
-use crate::handoff_reader::{HandoffOptions, rows_of, text_at};
+use crate::handoff_reader::{HandoffOptions, row_of, text_at};
 use crate::session_load::open_code_load;
 
 /// A session's export, and the folder it goes under.
@@ -48,6 +48,9 @@ const COMPACT_POLL_MS: u64 = 1000;
 
 /// A clone's compaction, when the context names no time.
 const COMPACT_WAIT_MS: u64 = 180_000;
+
+/// Parents followed up from a running session before giving up.
+const ANCESTRY_DEPTH: usize = 64;
 
 /// The longest a wait for a cancel checks in.
 const CANCEL_STEP_MS: u64 = 50;
@@ -126,15 +129,35 @@ fn whole(id: &str, context: &SessionContext) -> Result<String, Failure> {
     Ok(text)
 }
 
-/// Refuses a session that started others: a delete and an import leave them behind.
-fn alone(id: &str, program: &str, act: &str, context: &SessionContext) -> Result<(), Failure> {
-    let request = format!("/api/session?limit=1&parentID={}", encode_path_segment(id));
-    let started = asked(program, &request, context)?;
-    if !rows_of(started.as_ref()).is_empty() {
-        return Err(refusal(
-            SessionRefusal::NotSupported,
-            format!("An OpenCode session that started others does not {act} with them."),
-        ));
+/// Refuses a session with a subagent still running. The delete before an import takes every subagent session with it.
+fn no_subagent_running(
+    id: &str,
+    program: &str,
+    act: &str,
+    context: &SessionContext,
+) -> Result<(), Failure> {
+    let running = asked(program, "/api/session/active", context)?;
+    let running: Vec<String> = row_of(running.as_ref())
+        .map(|held| held.keys().map(str::to_owned).collect())
+        .unwrap_or_default();
+    for other in running {
+        let mut at = Some(other.clone());
+        let mut step = 0;
+        while let Some(held) = at
+            .as_deref()
+            .filter(|held| *held != id && step < ANCESTRY_DEPTH)
+        {
+            let request = format!("/api/session/{}", encode_path_segment(held));
+            at =
+                text_at(asked(program, &request, context)?.as_ref(), "parentID").map(str::to_owned);
+            step += 1;
+        }
+        if other != id && at.as_deref() == Some(id) {
+            return Err(refusal(
+                SessionRefusal::NotSupported,
+                format!("OpenCode session {id} has a subagent still running and cannot be {act}."),
+            ));
+        }
     }
     Ok(())
 }
@@ -443,7 +466,7 @@ impl CliSessions for OpenCodeSessions {
         if held.folder.as_deref() == Some(folder) {
             return Ok(());
         }
-        alone(id, program, "move", context)?;
+        no_subagent_running(id, program, "moved", context)?;
         let text = whole(id, context)?;
         let made = Held {
             text: text.clone(),
@@ -476,7 +499,7 @@ impl CliSessions for OpenCodeSessions {
         let Some(held) = self.find(id, context)? else {
             return Err(unknown_session(self, id));
         };
-        alone(id, program, "compact", context)?;
+        no_subagent_running(id, program, "compacted", context)?;
         let text = whole(id, context)?;
         let Some(cut) = open_code_cut(&text, keep_bytes) else {
             return Err(too_short(id));
@@ -501,7 +524,9 @@ impl CliSessions for OpenCodeSessions {
         if !replaced(id, program, &made, &was, context)? {
             return Err(refusal(
                 SessionRefusal::Failed,
-                format!("OpenCode did not take session {id} compacted. It is as it was."),
+                format!(
+                    "OpenCode failed to save the compacted session. Session {id} is unchanged."
+                ),
             ));
         }
         Ok(id.to_owned())

@@ -39,13 +39,13 @@ const MOVED_CLAUDE: &str = r#"#!/bin/sh
 echo "2.1.345 (Claude Code)"
 "#;
 
-/// `$HOME/at` names the folder of its one session. `ses_2` started another. No import lands in `$HOME/full`.
+/// `$HOME/at` names the folder of its one session. `ses_2` has a subagent running. No import lands in `$HOME/full`.
 const MOVED_OPENCODE: &str = r#"#!/bin/sh
 case "$1 $2" in
 "--version ") echo "opencode v2.4.3" ;;
 "api get") case "$3" in
-	*parentID=ses_2*) echo '{"data":[{"id":"ses_3"}]}' ;;
-	*parentID=*) echo '{"data":[]}' ;;
+	*/active) echo '{"data":{"ses_3":{"type":"running"}}}' ;;
+	*/ses_3) echo '{"data":{"id":"ses_3","parentID":"ses_2"}}' ;;
 	*) [ -f "$HOME/at" ] || exit 1
 		printf '{"data":{"id":"ses_1","time":{"updated":1},"location":{"directory":"%s"}}}' "$(cat "$HOME/at")" ;;
 	esac ;;

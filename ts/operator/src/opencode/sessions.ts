@@ -53,6 +53,9 @@ const COMPACT_POLL_MS = 1000;
 /** A clone's compaction, when the context names no time. */
 const COMPACT_WAIT_MS = 180_000;
 
+/** Parents followed up from a running session before giving up. */
+const ANCESTRY_DEPTH = 64;
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -106,11 +109,26 @@ async function whole(id: string, context: SessionContext): Promise<string> {
 	return text;
 }
 
-/** Refuses a session that started others: a delete and an import leave them behind. */
-async function alone(id: string, program: string, act: "move" | "compact", context: SessionContext): Promise<void> {
-	const started = await asked(program, `/api/session?limit=1&parentID=${encodePathSegment(id)}`, context);
-	if (rowsOf(started).length > 0)
-		throw new Refusal("not_supported", `An OpenCode session that started others does not ${act} with them.`);
+/**
+ * Refuses a session with a subagent still running. The delete before an import takes every subagent session with it.
+ */
+async function noSubagentRunning(
+	id: string,
+	program: string,
+	act: "moved" | "compacted",
+	context: SessionContext,
+): Promise<void> {
+	const running = Object.keys(rowOf(await asked(program, "/api/session/active", context)) ?? {});
+	for (const other of running) {
+		let at: string | undefined = other;
+		for (let step = 0; at !== undefined && at !== id && step < ANCESTRY_DEPTH; step += 1)
+			at = textAt(await asked(program, `/api/session/${encodePathSegment(at)}`, context), "parentID");
+		if (other !== id && at === id)
+			throw new Refusal(
+				"not_supported",
+				`OpenCode session ${id} has a subagent still running and cannot be ${act}.`,
+			);
+	}
 }
 
 /**
@@ -216,7 +234,7 @@ export const openCodeSessions: CliSessions = {
 		const held = await openCodeSessions.find(id, context);
 		if (held === undefined) throw unknownSession(openCodeSessions, id);
 		if (held.folder === folder) return;
-		await alone(id, program, "move", context);
+		await noSubagentRunning(id, program, "moved", context);
 		const text = await whole(id, context);
 		const landed = await replaced({ id, program }, { text, folder }, { text, folder: held.folder }, context);
 		if (!landed) throw new Refusal("failed", `OpenCode did not take session ${id} in ${folder}.`);
@@ -226,7 +244,7 @@ export const openCodeSessions: CliSessions = {
 	async compact({ id, program, keepBytes }, context) {
 		const held = await openCodeSessions.find(id, context);
 		if (held === undefined) throw unknownSession(openCodeSessions, id);
-		await alone(id, program, "compact", context);
+		await noSubagentRunning(id, program, "compacted", context);
 		const text = await whole(id, context);
 		const cut = openCodeCut(text, keepBytes);
 		if (cut === undefined) throw tooShort(id);
@@ -234,7 +252,7 @@ export const openCodeSessions: CliSessions = {
 		const was = { text, folder: held.folder };
 		const made = { text: openCodeCompacted(text, cut, summary, PORTS), folder: held.folder };
 		if (!(await replaced({ id, program }, made, was, context)))
-			throw new Refusal("failed", `OpenCode did not take session ${id} compacted. It is as it was.`);
+			throw new Refusal("failed", `OpenCode failed to save the compacted session. Session ${id} is unchanged.`);
 		return id;
 	},
 	async load(id, context) {
