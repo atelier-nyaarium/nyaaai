@@ -78,6 +78,18 @@ async function writeAll(file: FileHandle, text: string): Promise<void> {
 	}
 }
 
+/** Each line and its LF. */
+export async function writeLines(file: FileHandle, lines: AsyncIterable<string>): Promise<void> {
+	let held = "";
+	for await (const line of lines) {
+		held += `${line}\n`;
+		if (held.length < WRITE_CHUNK_CHARS) continue;
+		await writeAll(file, held);
+		held = "";
+	}
+	await writeAll(file, held);
+}
+
 export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact"> {
 	return {
 		read: () => sessionLines(options.source),
@@ -91,14 +103,7 @@ export function fileCutPorts(options: FileCutOptions): Omit<ClonePorts, "compact
 			const target = builtFile(options.out, sessionId);
 			const file = await open(target, "wx", 0o600);
 			try {
-				let held = "";
-				for await (const line of lines) {
-					held += `${line}\n`;
-					if (held.length < WRITE_CHUNK_CHARS) continue;
-					await writeAll(file, held);
-					held = "";
-				}
-				await writeAll(file, held);
+				await writeLines(file, lines);
 				await file.close();
 			} catch (error) {
 				await file.close().catch(() => {});

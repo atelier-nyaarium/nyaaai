@@ -1,7 +1,7 @@
 // What each CLI's sessions answer.
 
 import { constants } from "node:fs";
-import { access, readdir, stat } from "node:fs/promises";
+import { access, mkdtemp, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { randomIds } from "@nyaaai/contract/id";
 import { parseJson } from "@nyaaai/contract/json";
@@ -17,7 +17,7 @@ import type {
 import { systemClock } from "@nyaaai/contract/time";
 import { versionIn } from "./claude/cliVersion";
 import { sessionLines } from "./claude/sessionFile";
-import { type CliRan, type CliRunOptions, type Env, runCli, saidBy } from "./cliRun";
+import { type CliRan, type CliRunOptions, type Env, runCli, saidBy, writePrivate } from "./cliRun";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -51,6 +51,10 @@ export interface CliSessions {
 		context: SessionContext,
 	) => Promise<string>;
 	open: (session: { id: string; folder: string; model?: string }, program: string) => Command;
+	/** The versions a move is proven on. */
+	movedVersions: readonly string[];
+	/** Moves a closed session to another folder, whole and under its id. The folder exists. */
+	move: (session: { id: string; folder: string; program: string }, context: SessionContext) => Promise<void>;
 }
 
 type Run = Pick<CliRunOptions, "program" | "args"> & Partial<Pick<CliRunOptions, "cwd" | "text">>;
@@ -68,6 +72,7 @@ export class Refusal extends Error {
 //  Constants
 
 const CLI_WAIT_MS = 120_000;
+const KEPT = "nyaaai-kept-";
 
 /** For a seed. */
 export const PORTS = { ids: randomIds, clock: systemClock };
@@ -93,6 +98,14 @@ export const namesIn = (folder: string): Promise<string[]> => readdir(folder).ca
 
 export async function namedFile(file: string): Promise<string> {
 	if ((await fileTime(file)) === undefined) throw new Refusal("not_found", `There is no file ${file}.`);
+	return file;
+}
+
+/** Text nothing else holds any more, in a private file that stays. Answers its path. */
+export async function keptText(name: string, text: string, { env }: SessionContext): Promise<string> {
+	const folder = await mkdtemp(path.join(env["TMPDIR"] ?? env["TEMP"] ?? "/tmp", KEPT));
+	const file = path.join(folder, name);
+	await writePrivate(file, text);
 	return file;
 }
 

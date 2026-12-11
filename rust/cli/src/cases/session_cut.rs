@@ -57,6 +57,15 @@ pub fn rehomed(input: SessionCutRehomedInput) -> Outcome<SessionCutRehomedResult
     Ok(SessionCutRehomedResult { rows })
 }
 
+pub fn refoldered(input: SessionCutRefolderedInput) -> Outcome<SessionCutRefolderedResult> {
+    let rows = input
+        .rows
+        .iter()
+        .map(|row| operator::refoldered(row, &input.folder))
+        .collect();
+    Ok(SessionCutRefolderedResult { rows })
+}
+
 pub fn index(input: SessionCutIndexInput) -> Outcome<SessionCutIndexResult> {
     let index = index_session(stream_of(&input.source)?).map_err(failed)?;
     Ok(SessionCutIndexResult { index })

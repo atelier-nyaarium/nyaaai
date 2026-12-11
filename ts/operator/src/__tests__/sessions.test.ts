@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { compactedSession } from "@nyaaai/testkit/claudeSession";
-import { compactAbove, listSessions, moveSession, readSession } from "../sessions";
+import { compactAbove, convertSession, findSession, listSessions, moveSession, readSession } from "../sessions";
 
 /** It hangs on all but its version. */
 const CLAUDE = `#!/bin/sh
@@ -44,19 +44,20 @@ it("lists sessions, moves one, and leaves nothing of a cancelled compaction", as
 			["ses_1", "/gone"],
 		]);
 
-		const moved = await moveSession(source, { cli: "opencode" }, options);
+		const moved = await convertSession(source, { cli: "opencode" }, options);
 		if (!moved.ok) throw new Error(moved.detail);
 		const { info } = JSON.parse(readFileSync(path.join(home, "imported.json"), "utf8"));
 		expect(moved.id).toBe(info.id);
 		const program = path.join(bin, "opencode");
 		expect(moved.open).toEqual({ program, args: ["--session", info.id, work], cwd: work });
 
-		const back = await moveSession(source, { cli: "claude" }, options);
+		const back = await convertSession(source, { cli: "claude" }, options);
 		if (!back.ok) throw new Error(back.detail);
 		expect((await readSession({ cli: "claude", id: back.id }, options)).ok).toBe(true);
 
-		const unproven = await moveSession(source, { cli: "copilot" }, options);
+		const unproven = await convertSession(source, { cli: "copilot" }, options);
 		expect(unproven).toMatchObject({ ok: false, reason: "unproven_version", handoff: {} });
+		expect(await moveSession("claude", "old", work, options)).toMatchObject({ reason: "unproven_version" });
 
 		const cancel = new AbortController();
 		const compacting = compactAbove({ id: "old", messageId: third }, { ...options, signal: cancel.signal });
@@ -67,6 +68,61 @@ it("lists sessions, moves one, and leaves nothing of a cancelled compaction", as
 		expect(readdirSync(project)).toEqual(["old.jsonl"]);
 		expect(readFileSync(path.join(project, "old.jsonl"), "utf8")).toBe(text);
 		expect(readdirSync(temp)).toEqual([]);
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
+});
+
+const MOVED_CLAUDE = `#!/bin/sh
+echo "2.1.345 (Claude Code)"
+`;
+
+/** \`$HOME/at\` names the folder of its one session. \`ses_2\` started another. No import lands in \`$HOME/full\`. */
+const MOVED_OPENCODE = `#!/bin/sh
+case "$1 $2" in
+"--version ") echo "opencode v2.4.3" ;;
+"api get") case "$3" in
+	*parentID=ses_2*) echo '{"data":[{"id":"ses_3"}]}' ;;
+	*parentID=*) echo '{"data":[]}' ;;
+	*) [ -f "$HOME/at" ] || exit 1
+		printf '{"data":{"id":"ses_1","time":{"updated":1},"location":{"directory":"%s"}}}' "$(cat "$HOME/at")" ;;
+	esac ;;
+"session export") echo '{"info":{"id":"ses_1"},"messages":[]}' ;;
+"session delete") rm "$HOME/at" ;;
+"session import") [ "$4" = "$HOME/full" ] || printf %s "$4" > "$HOME/at" ;;
+esac
+`;
+
+it("moves a session to another folder under its id, and back when the folder does not take it", async () => {
+	const home = realpathSync(mkdtempSync(path.join(tmpdir(), "nyaaai-sessions-")));
+	try {
+		const below = (name: string) => path.join(home, name);
+		const [bin, a, b, full] = [below("bin"), below("a"), below("b"), below("full")];
+		const project = path.join(home, ".claude", "projects", a.replaceAll(/[^a-zA-Z0-9]/g, "-"));
+		for (const folder of [bin, a, b, full, project]) mkdirSync(folder, { recursive: true });
+		await writeFile(path.join(bin, "claude"), MOVED_CLAUDE, { mode: 0o755 });
+		await writeFile(path.join(bin, "opencode"), MOVED_OPENCODE, { mode: 0o755 });
+		await writeFile(path.join(project, "s1.jsonl"), `${JSON.stringify({ type: "user", cwd: a })}\n`);
+		await writeFile(path.join(home, "at"), a);
+		const options = { home, env: { PATH: `${bin}:/usr/bin:/bin` } };
+		const folderOf = async (cli: "claude" | "opencode", id: string) =>
+			(await findSession(cli, id, options))?.folder;
+
+		const claude = { program: path.join(bin, "claude"), args: ["--resume", "s1"], cwd: b };
+		expect(await moveSession("claude", "s1", b, options)).toMatchObject({ ok: true, folder: b, open: claude });
+		expect(await folderOf("claude", "s1")).toBe(b);
+
+		const openCode = { program: path.join(bin, "opencode"), args: ["--session", "ses_1", b], cwd: b };
+		expect(await moveSession("opencode", "ses_1", b, options)).toMatchObject({ ok: true, open: openCode });
+		expect(await folderOf("opencode", "ses_1")).toBe(b);
+
+		expect(await moveSession("opencode", "ses_1", full, options)).toMatchObject({ ok: false, reason: "failed" });
+		expect(await folderOf("opencode", "ses_1")).toBe(b);
+		expect(await moveSession("opencode", "ses_2", a, options)).toMatchObject({ reason: "not_supported" });
+		expect(await moveSession("opencode", "ses_1", path.join(home, "none"), options)).toMatchObject({
+			reason: "not_found",
+		});
+		expect(await folderOf("opencode", "ses_1")).toBe(b);
 	} finally {
 		rmSync(home, { recursive: true, force: true });
 	}

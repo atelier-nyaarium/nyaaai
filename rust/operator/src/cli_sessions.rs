@@ -2,10 +2,11 @@
 
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use nyaaai_contract::cancel::CancelToken;
+use nyaaai_contract::id::{Ids, RandomIds};
 use nyaaai_contract::json::{Value, parse_json};
 use nyaaai_contract::shapes::handoff::{Handoff, HandoffMade, HandoffRefusal, HandoffRefused};
 use nyaaai_contract::shapes::session_cut::CutRefused;
@@ -15,10 +16,14 @@ use nyaaai_contract::shapes::sessions::{
 
 use crate::claude::cli_version::version_in;
 use crate::claude::session_file::session_lines;
-use crate::cli_run::{CliRan, CliRunOptions, Env, run_cli, unless_cancelled};
+use crate::cli_run::{
+    CliRan, CliRunOptions, Env, private_folder, run_cli, unless_cancelled, write_private,
+};
 
 const CLI_WAIT_MS: u64 = 120_000;
+const KEPT: &str = "nyaaai-kept-";
 
+#[derive(Clone)]
 pub struct SessionContext {
     pub home: String,
     pub env: Env,
@@ -47,6 +52,12 @@ pub struct OpenTarget<'a> {
     pub id: &'a str,
     pub folder: &'a str,
     pub model: Option<&'a str>,
+}
+
+pub struct MoveTarget<'a> {
+    pub id: &'a str,
+    pub folder: &'a str,
+    pub program: &'a str,
 }
 
 #[derive(Debug)]
@@ -87,6 +98,10 @@ pub trait CliSessions: Sync {
         context: &SessionContext,
     ) -> Result<String, Failure>;
     fn open(&self, session: &OpenTarget<'_>, program: &str) -> Command;
+    /// The versions a move is proven on.
+    fn moved_versions(&self) -> &'static [&'static str];
+    /// Moves a closed session to another folder, whole and under its id. The folder exists.
+    fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure>;
 }
 
 /// Both that resume find a session from its folder.
@@ -144,6 +159,24 @@ pub(crate) fn named_file(file: &str) -> Result<&Path, Failure> {
         ));
     }
     Ok(held)
+}
+
+/// Text nothing else holds any more, in a private file that stays. Answers its path.
+pub(crate) fn kept_text(
+    name: &str,
+    text: &str,
+    context: &SessionContext,
+) -> Result<String, Failure> {
+    let temp = context
+        .env
+        .get("TMPDIR")
+        .or_else(|| context.env.get("TEMP"))
+        .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from);
+    let folder = temp.join(format!("{KEPT}{}", RandomIds.new_id()));
+    private_folder(&folder, false)?;
+    let file = folder.join(name);
+    write_private(&file, text, None)?;
+    Ok(file.to_string_lossy().into_owned())
 }
 
 pub(crate) fn unknown_session(sessions: &dyn CliSessions, id: &str) -> Failure {

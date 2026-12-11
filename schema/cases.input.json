@@ -1727,6 +1727,38 @@
 				"rows"
 			]
 		},
+		"SessionCutRefolderedInput": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"rows",
+				"folder"
+			]
+		},
+		"SessionCutRefolderedResult": {
+			"type": "object",
+			"properties": {
+				"rows": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"rows"
+			]
+		},
 		"SessionCutIndexInput": {
 			"type": "object",
 			"properties": {
@@ -3030,6 +3062,56 @@
 			},
 			"required": [
 				"messages"
+			]
+		},
+		"SessionsMoveInput": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"cli": {
+					"$ref": "sessions.input.json#/$defs/CliName"
+				},
+				"id": {
+					"type": "string"
+				},
+				"folder": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"tree",
+				"cli",
+				"id",
+				"folder"
+			]
+		},
+		"SessionsMoveResult": {
+			"type": "object",
+			"properties": {
+				"tree": {
+					"type": "array",
+					"items": {
+						"$ref": "tree.input.json#/$defs/TreeEntry"
+					}
+				},
+				"sessions": {
+					"type": "array",
+					"items": {
+						"$ref": "sessions.input.json#/$defs/SessionInfo"
+					}
+				},
+				"refused": {
+					"$ref": "sessions.input.json#/$defs/SessionRefused"
+				}
+			},
+			"required": [
+				"tree",
+				"sessions"
 			]
 		},
 		"SessionsOpenInput": {

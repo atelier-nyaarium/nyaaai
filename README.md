@@ -73,18 +73,27 @@ for (const { cli, id, folder, title } of await listSessions()) {
 }
 ```
 
-Move one to another CLI and print the command that opens it:
+Write one into another CLI as a new session and print the command that opens it:
 
 ```ts
 import { handoffText } from "@nyaaai/contract/handoff";
-import { moveSession } from "@nyaaai/operator/sessions";
+import { convertSession } from "@nyaaai/operator/sessions";
 import { shellLine } from "@nyaaai/process/shell";
 
-const moved = await moveSession({ cli: "claude", id: "<session id>" }, { cli: "opencode" });
-if (moved.ok) console.log(shellLine(moved.open.program, moved.open.args, moved.open.cwd));
-else console.error(moved.reason, moved.detail);
+const made = await convertSession({ cli: "claude", id: "<session id>" }, { cli: "opencode" });
+if (made.ok) console.log(shellLine(made.open.program, made.open.args, made.open.cwd));
+else console.error(made.reason, made.detail);
 // Read, but not written: paste it instead.
-if (!moved.ok && moved.handoff) console.log(handoffText(moved.handoff));
+if (!made.ok && made.handoff) console.log(handoffText(made.handoff));
+```
+
+Move one to another folder, whole and under its id. Close the session first:
+
+```ts
+import { moveSession } from "@nyaaai/operator/sessions";
+
+const moved = await moveSession("claude", "<session id>", "/path/to/folder");
+if (!moved.ok) console.error(moved.reason, moved.detail);
 ```
 
 Compact a Claude Code session above a message. Stop the session between turns first. The compacted session is a new one; the old file stays:

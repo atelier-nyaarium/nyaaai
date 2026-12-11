@@ -1,0 +1,50 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.move",
+	"name": "copilot-folder-needs-quotes",
+	"input": {
+		"tree": [
+			{
+				"path": ".copilot/session-state/s1/workspace.yaml",
+				"text": "id: s1\ncwd: /work\ncreated_at: 2026-11-13\n"
+			},
+			{
+				"path": ".copilot/session-state/s1/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			}
+		],
+		"cli": "copilot",
+		"id": "s1",
+		"folder": "/a: b #c"
+	},
+	"expected": {
+		"tree": [
+			{
+				"path": ".copilot"
+			},
+			{
+				"path": ".copilot/session-state"
+			},
+			{
+				"path": ".copilot/session-state/s1"
+			},
+			{
+				"path": ".copilot/session-state/s1/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/s1/workspace.yaml",
+				"text": "id: s1\ncwd: \"/a: b #c\"\ncreated_at: 2026-11-13\n"
+			}
+		],
+		"sessions": [
+			{
+				"cli": "copilot",
+				"id": "s1",
+				"folder": "/a: b #c",
+				"updatedAt": 0
+			}
+		]
+	}
+}

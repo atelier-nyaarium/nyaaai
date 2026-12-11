@@ -149,6 +149,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SessionCutRehomedInput,
             shapes::SessionCutRehomedResult,
         >(input, super::session_cut::rehomed),
+        "sessionCut.refoldered" => run::<
+            shapes::SessionCutRefolderedInput,
+            shapes::SessionCutRefolderedResult,
+        >(input, super::session_cut::refoldered),
         "sessionCut.index" => run::<shapes::SessionCutIndexInput, shapes::SessionCutIndexResult>(
             input,
             super::session_cut::index,
@@ -272,6 +276,11 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SessionsMessagesInput,
             shapes::SessionsMessagesResult,
         >(input, root, super::sessions::messages),
+        "sessions.move" => run_with::<shapes::SessionsMoveInput, shapes::SessionsMoveResult>(
+            input,
+            root,
+            super::sessions::move_,
+        ),
         "sessions.open" => run::<shapes::SessionsOpenInput, shapes::SessionsOpenResult>(
             input,
             super::sessions::open,

@@ -54,6 +54,18 @@ pub(crate) fn session_lines_by(
     }))
 }
 
+/// Each line and its LF.
+pub fn write_lines<W: Write>(
+    out: &mut W,
+    lines: impl Iterator<Item = io::Result<String>>,
+) -> io::Result<()> {
+    for line in lines {
+        out.write_all(line?.as_bytes())?;
+        out.write_all(b"\n")?;
+    }
+    out.flush()
+}
+
 /// File-backed session cut ports.
 #[derive(Debug, Clone)]
 pub struct FileCutPorts {
@@ -102,13 +114,7 @@ impl CutPorts for FileCutPorts {
         fs::create_dir_all(&self.out)?;
         let target = self.target(session_id)?;
         let mut out = BufWriter::new(private_file(&target)?);
-        let written = lines
-            .iter()
-            .try_for_each(|line| {
-                out.write_all(line.as_bytes())?;
-                out.write_all(b"\n")
-            })
-            .and_then(|()| out.flush());
+        let written = write_lines(&mut out, lines.iter().cloned().map(Ok));
         if written.is_err() {
             let _ = fs::remove_file(&target);
         }

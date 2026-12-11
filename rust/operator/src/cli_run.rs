@@ -17,6 +17,7 @@ use nyaaai_process::spool::{Sink, Stream};
 use nyaaai_process::threads::lock;
 
 const SAID_CHARS: usize = 2000;
+const REPLACING: &str = ".replacing";
 /// The deadline and the cancel are checked this often.
 const POLL: Duration = Duration::from_millis(10);
 
@@ -102,6 +103,22 @@ pub fn write_private(file: &Path, text: &str, cancel: Option<&CancelToken>) -> i
         let _ = fs::remove_file(file);
     }
     written
+}
+
+/// A file's text, whole or as it was: written beside it, then renamed over it.
+pub fn replace_file(file: &Path, text: &str, cancel: Option<&CancelToken>) -> io::Result<()> {
+    let mut beside = file.as_os_str().to_owned();
+    beside.push(REPLACING);
+    let beside = PathBuf::from(beside);
+    let _ = fs::remove_file(&beside);
+    write_private(&beside, text, cancel)?;
+    match fs::rename(&beside, file) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let _ = fs::remove_file(&beside);
+            Err(error)
+        }
+    }
 }
 
 /// Gone when dropped.

@@ -1,6 +1,6 @@
 // Claude Code's session store.
 
-import { mkdir, open } from "node:fs/promises";
+import { lstat, mkdir, open, rename, rm, stat, utimes } from "node:fs/promises";
 import path from "node:path";
 import { compareText } from "@nyaaai/contract/order";
 import type { CutRefused } from "@nyaaai/contract/shapes/sessionCut";
@@ -25,8 +25,8 @@ import { rowOf, textAt } from "../handoffReader";
 import { runCompact } from "./compactRun";
 import { handoffOfClaude, personText } from "./handoff";
 import { CLAUDE_SEED_VERSIONS, claudeSeed, claudeSessionPlace } from "./seed";
-import { cutSession, indexSession } from "./sessionCut";
-import { fileCutPorts, linesOf, sessionLines } from "./sessionFile";
+import { cutSession, indexSession, refoldered } from "./sessionCut";
+import { fileCutPorts, linesOf, sessionLines, writeLines } from "./sessionFile";
 import { isFileName, parseRow } from "./sessionRow";
 import { type ClonePorts, summarizeAbove } from "./sessionSummary";
 
@@ -48,7 +48,12 @@ interface HeldFile {
 ////////////////////////////////
 //  Constants
 
+/** A whole session was moved on these by hand. */
+const CLAUDE_MOVE_VERSIONS: readonly string[] = ["2.1.345"];
+
 const ROWS = ".jsonl";
+/** Ends the name a moved file is written under; no listing takes it for a session. */
+const MOVING = ".moving";
 /** Subagent transcripts of older versions. */
 const SUBAGENT = "agent-";
 const HEAD_BYTES = 1 << 14;
@@ -61,6 +66,12 @@ const START_CHARS = 200;
 
 const projectsOf = ({ env, home }: SessionContext): string =>
 	path.join(env["CLAUDE_CONFIG_DIR"] ?? path.join(home, ".claude"), "projects");
+
+const isThere = async (at: string): Promise<boolean> => (await lstat(at).catch(() => undefined)) !== undefined;
+
+async function* refolderedLines(lines: AsyncIterable<string>, folder: string): AsyncGenerator<string> {
+	for await (const line of lines) yield refoldered(line, folder);
+}
 
 async function timed(file: string): Promise<HeldFile[]> {
 	const updatedAt = await fileTime(file);
@@ -174,6 +185,36 @@ export const claudeSessions: CliSessions = {
 		return id;
 	},
 	open: resumed,
+	movedVersions: CLAUDE_MOVE_VERSIONS,
+	async move({ id, folder }, context) {
+		const from = await fileOf(id, context);
+		const place = claudeSessionPlace(folder, id);
+		if (place === undefined) throw new Refusal("no_known_place", `Claude Code has no known place for ${folder}.`);
+		const to = path.join(projectsOf(context), place);
+		const [beside, besideTo] = [from.slice(0, -ROWS.length), to.slice(0, -ROWS.length)];
+		// What the session's agents wrote is in a folder beside its file.
+		const carried = to !== from && (await stat(beside).catch(() => undefined))?.isDirectory() === true;
+		if (to !== from && ((await isThere(to)) || (carried && (await isThere(besideTo)))))
+			throw new Refusal("failed", `${folder} already holds session ${id}.`);
+		const { atime, mtime, mode } = await stat(from);
+		const temp = `${to}${MOVING}`;
+		await mkdir(path.dirname(to), { recursive: true, mode: 0o700 });
+		const file = await open(temp, "w", mode & 0o777);
+		try {
+			await writeLines(file, refolderedLines(seenLines(from, context), folder));
+			await file.close();
+			// A list orders by it.
+			await utimes(temp, atime, mtime);
+			await rename(temp, to);
+		} catch (error) {
+			await file.close().catch(() => {});
+			await rm(temp, { force: true });
+			throw error;
+		}
+		if (to === from) return;
+		if (carried) await rename(beside, besideTo);
+		await rm(from);
+	},
 };
 
 /** Newest first; since the last compaction. */

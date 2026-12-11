@@ -16,8 +16,8 @@ use crate::claude::sessions::{ClaudeSessions, claude_messages, compact_claude};
 use crate::cli_run::Env;
 pub use crate::cli_sessions::SessionAt;
 use crate::cli_sessions::{
-    CliSessions, Failure, OpenTarget, SessionContext, WriteTarget, installed_cli, needed_cli,
-    refusal,
+    CliSessions, Failure, MoveTarget, OpenTarget, SessionContext, WriteTarget, installed_cli,
+    needed_cli, refusal,
 };
 use crate::copilot::sessions::CopilotSessions;
 use crate::opencode::sessions::OpenCodeSessions;
@@ -52,7 +52,7 @@ pub struct SessionTarget {
 }
 
 #[derive(Debug, Clone)]
-pub struct MoveTarget {
+pub struct ConvertTarget {
     pub cli: CliName,
     /// Where the session ran when absent.
     pub folder: Option<String>,
@@ -255,9 +255,9 @@ pub async fn write_session(
 }
 
 /// Stays in its folder unless the target names one. A refusal to write carries the handoff.
-pub async fn move_session(
+pub async fn convert_session(
     source: SessionSource,
-    target: MoveTarget,
+    target: ConvertTarget,
     options: SessionOptions,
 ) -> SessionAnswer<SessionWritten> {
     let read = read_session(source, options.clone()).await?;
@@ -280,6 +280,60 @@ pub async fn move_session(
         refused.handoff = Some(handoff);
         refused
     })
+}
+
+/// A session in another folder, whole and under its id; the caller closes it first. Only for a version a move is
+/// proven on.
+pub async fn move_session(
+    cli: CliName,
+    id: String,
+    folder: String,
+    options: SessionOptions,
+) -> SessionAnswer<SessionWritten> {
+    let sessions = cli_sessions(cli);
+    answered(options, move |context| {
+        let found = needed_cli(sessions, context)?;
+        let moved = sessions.moved_versions();
+        let proven = found
+            .version
+            .as_deref()
+            .is_some_and(|version| moved.contains(&version));
+        if !proven {
+            let versions = moved.join(", ");
+            let found = found.version.as_deref().unwrap_or("of an unknown version");
+            return Err(refusal(
+                SessionRefusal::UnprovenVersion,
+                format!(
+                    "A move is not proven on {} {found}; {versions} is.",
+                    sessions.name()
+                ),
+            ));
+        }
+        let Some(to) = resolved(&folder).filter(|folder| fs::read_dir(folder).is_ok()) else {
+            return Err(refusal(
+                SessionRefusal::NotFound,
+                format!("There is no folder {folder}."),
+            ));
+        };
+        let target = MoveTarget {
+            id: &id,
+            folder: &to,
+            program: &found.program,
+        };
+        sessions.move_to(&target, context)?;
+        let opened = OpenTarget {
+            id: &id,
+            folder: &to,
+            model: None,
+        };
+        Ok(SessionWritten {
+            cli,
+            open: sessions.open(&opened, &found.program),
+            folder: to.clone(),
+            id: id.clone(),
+        })
+    })
+    .await
 }
 
 /// The person's, since the last compaction; newest first.

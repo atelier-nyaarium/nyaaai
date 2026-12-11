@@ -77,6 +77,7 @@ const HEADER_TYPES = new Set(["mode", "permission-mode", "atis-latch", "session-
 /** Resume ignores request logs. */
 const SKIPPED_TYPES = new Set(["api-request", "api-request-blob", "api-request-shape"]);
 const SESSION_KEYS = new Set(["sessionId", "session_id"]);
+const FOLDER_KEYS = new Set(["cwd"]);
 /** Row-link keys. */
 const POINTER_KEYS = ["leafUuid", "messageId", "snapshotMessageId"];
 
@@ -145,8 +146,8 @@ function stringEnd(text: string, from: number): number {
 	return at;
 }
 
-/** Top-level session IDs only. */
-export function rehomed(text: string, sessionId: string): string {
+/** A row with the text value of each of its top-level `keys` replaced. The rest stays byte for byte. */
+function retexted(text: string, keys: ReadonlySet<string>, value: string): string {
 	const spans: Array<[number, number]> = [];
 	let depth = 0;
 	for (let at = 0; at < text.length; at += 1) {
@@ -157,16 +158,22 @@ export function rehomed(text: string, sessionId: string): string {
 			const end = stringEnd(text, at);
 			const key = text.slice(at + 1, end);
 			at = end;
-			if (depth !== 1 || text[end + 1] !== ":" || !SESSION_KEYS.has(key) || text[end + 2] !== '"') continue;
+			if (depth !== 1 || text[end + 1] !== ":" || !keys.has(key) || text[end + 2] !== '"') continue;
 			const close = stringEnd(text, end + 2);
 			spans.push([end + 2, close + 1]);
 			at = close;
 		}
 	}
 	let next = text;
-	for (const [from, to] of spans.reverse()) next = next.slice(0, from) + stringifyJson(sessionId) + next.slice(to);
+	for (const [from, to] of spans.reverse()) next = next.slice(0, from) + stringifyJson(value) + next.slice(to);
 	return next;
 }
+
+/** Top-level session IDs only. */
+export const rehomed = (text: string, sessionId: string): string => retexted(text, SESSION_KEYS, sessionId);
+
+/** The folder a row says it ran in. A row that names none stays as it is. */
+export const refoldered = (text: string, folder: string): string => retexted(text, FOLDER_KEYS, folder);
 
 /** The row above a kept one; across a compaction, the one listed before it. */
 function keptAbove(segment: Map<string, SegmentRow>, preserved: string[], id: string): unknown {

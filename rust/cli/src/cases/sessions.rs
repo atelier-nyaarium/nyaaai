@@ -1,17 +1,18 @@
 //! Session store cases.
 
 use std::fs::File;
+use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use nyaaai_contract::shapes::sessions::SessionInfo;
 use nyaaai_operator::cli_run::Env;
-use nyaaai_operator::cli_sessions::OpenTarget;
+use nyaaai_operator::cli_sessions::{Failure, MoveTarget, OpenTarget, SessionContext};
 use nyaaai_operator::sessions::{
     SessionAt, SessionOptions, SessionSource, SessionsWhere, cli_sessions, list_sessions,
     read_session, session_messages,
 };
 use nyaaai_testkit::cases::{CaseContext, Outcome, block_on, failed};
-use nyaaai_testkit::tree::plant;
+use nyaaai_testkit::tree::{dumped, plant};
 use nyaaai_testkit::tree_shapes::TreeEntry;
 
 use super::shapes::*;
@@ -88,6 +89,37 @@ pub fn messages(
             messages: Vec::new(),
             refused: Some(*refused),
         },
+    })
+}
+
+/// One CLI's move, with no version asked.
+pub fn move_(input: SessionsMoveInput, context: &CaseContext) -> Outcome<SessionsMoveResult> {
+    let (home, options) = home_of(context, &input.tree, false)?;
+    let held = SessionContext {
+        home: home.clone(),
+        env: Env::from([("HOME".to_owned(), home.clone())]),
+        programs: Vec::new(),
+        timeout_ms: None,
+        cancel: None,
+        secrets: Vec::new(),
+    };
+    let sessions = cli_sessions(input.cli);
+    let target = MoveTarget {
+        id: &input.id,
+        folder: &input.folder,
+        program: "",
+    };
+    let refused = match sessions.move_to(&target, &held) {
+        Ok(()) => None,
+        Err(Failure::Refused(refused)) => Some(*refused),
+        Err(Failure::Io(error)) => return Err(failed(error)),
+    };
+    let mut found = block_on(list_sessions(SessionsWhere::default(), options))?;
+    found.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(SessionsMoveResult {
+        tree: dumped(Path::new(&home), "").map_err(failed)?,
+        sessions: found,
+        refused,
     })
 }
 

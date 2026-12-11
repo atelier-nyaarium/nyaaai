@@ -712,6 +712,23 @@ function rehomedCases(): CaseSource[] {
 		]),
 		rehome("id-needs-escaping", 'q"uote\\ \u{1F600}\n\u{2028}\t\u{1}', ['{"sessionId":"old","session_id":"old"}']),
 		rehome("empty-id", "", ['{"sessionId":"old"}']),
+		{
+			kind: "sessionCut.refoldered",
+			name: "own-folder-only",
+			input: {
+				folder: '/new "place"\\ \u{1F600}',
+				rows: [
+					'{"type":"user","cwd":"/old","sessionId":"s"}',
+					'{"cwd":"/old","snapshot":{"cwd":"/old","workingDirectory":"/old"}}',
+					'{"type":"summary","text":"cwd: /old"}',
+					'{"cwd":null,"Cwd":"/old","cwd ":"/old"}',
+					'{"cwd":"a\\"b\\\\","after":"x"}',
+					'{"cwd":"/old"}\r',
+					'{"cwd":"/old',
+					"",
+				],
+			},
+		},
 	];
 }
 

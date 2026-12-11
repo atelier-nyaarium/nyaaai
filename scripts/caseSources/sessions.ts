@@ -103,6 +103,60 @@ function talk(): string {
 
 const talked: TreeEntry[] = [{ path: ".claude/projects/-work/talk.jsonl", text: talk() }];
 
+const move = (name: string, cli: string, id: string, folder: string, tree: TreeEntry[]): CaseSource => ({
+	kind: "sessions.move",
+	name,
+	input: { tree, cli, id, folder },
+});
+
+/** With what its agents wrote beside it. */
+const worked: TreeEntry[] = [
+	{
+		path: ".claude/projects/-work/s1.jsonl",
+		text: rows(
+			{ type: "mode", sessionId: "s1" },
+			{ type: "user", cwd: "/work", message: { role: "user", content: "It ran in /work." } },
+			{ type: "attachment", cwd: "/work", snapshot: { cwd: "/work" } },
+			{ type: "ai-title", aiTitle: "Moved" },
+		),
+	},
+	{ path: ".claude/projects/-work/s1/subagents/agent-a1.jsonl", text: rows({ type: "user", cwd: "/work" }) },
+	{ path: ".claude/projects/-work/other.jsonl", text: rows({ type: "user", cwd: "/work" }) },
+];
+
+const state = (id: string, workspace: string | undefined): TreeEntry[] => [
+	...(workspace === undefined ? [] : [{ path: `.copilot/session-state/${id}/workspace.yaml`, text: workspace }]),
+	{ path: `.copilot/session-state/${id}/events.jsonl`, text: turn },
+];
+
+const moveCases: CaseSource[] = [
+	move("claude", "claude", "s1", "/other/place", worked),
+	move("claude-folder-needs-escaping", "claude", "s1", '/a "b"\\c', worked),
+	/** Its file was moved by hand. */
+	move("claude-rows-only", "claude", "s1", "/work", [
+		{ path: ".claude/projects/-work/s1.jsonl", text: rows({ type: "user", cwd: "/other" }, { cwd: "/other" }) },
+	]),
+	move("claude-folder-holds-it", "claude", "s1", "/other", [
+		...worked,
+		{ path: ".claude/projects/-other/s1.jsonl", text: rows({ type: "user", cwd: "/other" }) },
+	]),
+	move("claude-folder-holds-its-agents", "claude", "s1", "/other", [
+		...worked,
+		{ path: ".claude/projects/-other/s1/kept.txt", text: "x" },
+	]),
+	move("claude-not-found", "claude", "gone", "/other", worked),
+	move("claude-id-is-a-path", "claude", "../-work/s1", "/other", worked),
+	move("copilot", "copilot", "s1", "/other/place", state("s1", workspace("s1", "name: The printer\n"))),
+	move("copilot-folder-needs-quotes", "copilot", "s1", "/a: b #c", state("s1", workspace("s1", ""))),
+	move("copilot-folder-starts-quoted", "copilot", "s1", '"/a"', state("s1", workspace("s1", ""))),
+	move("copilot-folded", "copilot", "s1", "/other", state("s1", "cwd: /a long\n  folded folder\nname: Kept\n")),
+	move("copilot-last-line", "copilot", "s1", "/other", state("s1", "name: Kept\ncwd: /work")),
+	move("copilot-names-no-folder", "copilot", "s1", "/other", state("s1", "name: Kept")),
+	move("copilot-no-workspace", "copilot", "s1", "/other", state("s1", undefined)),
+	move("copilot-not-found", "copilot", "gone", "/other", state("s1", workspace("s1", ""))),
+	move("copilot-id-is-a-path", "copilot", "../s1", "/other", state("s1", workspace("s1", ""))),
+];
+
 export const sessionCases: CaseSource[] = [
 	{ kind: "sessions.list", name: "no-stores", input: { tree: [] } },
 	{ kind: "sessions.list", name: "every-cli", input: { tree: both } },
@@ -145,4 +199,5 @@ export const sessionCases: CaseSource[] = [
 		{ kind: "sessions.open", name: cli, input: { cli, id: "s1", folder: "/a folder" } },
 		{ kind: "sessions.open", name: `${cli}-model`, input: { cli, id: "s1", folder: "/work", model: "made/up-1" } },
 	]),
+	...moveCases,
 ];

@@ -8,9 +8,10 @@ import {
 	SessionRead,
 	SessionRefused,
 } from "@nyaaai/contract/shapes/sessions";
+import { Refusal } from "@nyaaai/operator/cliSessions";
 import { CLIS, listSessions, readSession, type SessionOptions, sessionMessages } from "@nyaaai/operator/sessions";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
-import { plant, TreeEntry } from "@nyaaai/testkit/tree";
+import { dumped, plant, TreeEntry } from "@nyaaai/testkit/tree";
 import { sessionCases } from "../caseSources/sessions";
 
 ////////////////////////////////
@@ -62,6 +63,35 @@ export const sessions = caseGroup("sessions", {
 			async ({ tree, cli, id }, context) => {
 				const said = await sessionMessages(cli, id, homeOf(context.tmp(), tree));
 				return said.ok ? { messages: said.messages } : { messages: [], refused: said };
+			},
+			{ context: true },
+		),
+		/** One CLI's move, with no version asked. */
+		move: kind(
+			z.object({ tree: z.array(TreeEntry), cli: CliName, id: z.string(), folder: z.string() }),
+			/** The stores after, and every session by id. */
+			z.object({
+				tree: z.array(TreeEntry),
+				sessions: z.array(SessionInfo),
+				refused: SessionRefused.exactOptional(),
+			}),
+			async ({ tree, cli, id, folder }, context) => {
+				const root = context.tmp();
+				const options = homeOf(root, tree);
+				const held = { home: root, env: { HOME: root }, programs: {}, secrets: [] };
+				const refused = await CLIS[cli].move({ id, folder, program: "" }, held).then(
+					() => undefined,
+					(error: unknown) => {
+						if (error instanceof Refusal) return error.refused;
+						throw error;
+					},
+				);
+				const found = await listSessions({}, options);
+				return {
+					tree: dumped(root),
+					sessions: found.sort((a, b) => (a.id < b.id ? -1 : 1)),
+					...(refused === undefined ? {} : { refused }),
+				};
 			},
 			{ context: true },
 		),

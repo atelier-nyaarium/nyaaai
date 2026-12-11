@@ -4,23 +4,31 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use nyaaai_contract::id::RandomIds;
-use nyaaai_contract::json::{Value, parse_json};
+use nyaaai_contract::json::{Value, parse_json, quote_json};
 use nyaaai_contract::shapes::handoff::Handoff;
 use nyaaai_contract::shapes::sessions::{
     CliName, Command, SessionInfo, SessionRead, SessionRefusal,
 };
-use nyaaai_contract::text::trim_text;
+use nyaaai_contract::text::{has_control, trim_text};
 use nyaaai_contract::time::SystemClock;
 
 use super::handoff::handoff_of_copilot;
 use super::seed::{COPILOT_SEED_VERSIONS, CopilotSeedOptions, copilot_seed};
 use crate::claude::session_row::is_file_name;
-use crate::cli_run::unless_cancelled;
+use crate::cli_run::{replace_file, unless_cancelled};
 use crate::cli_sessions::{
-    CliSessions, Failure, OpenTarget, Run, SessionAt, SessionContext, WriteTarget, file_time,
-    named_file, names_in, printed_by, read_as, refusal, resumed, seen_lines, unknown_session,
+    CliSessions, Failure, MoveTarget, OpenTarget, Run, SessionAt, SessionContext, WriteTarget,
+    file_time, named_file, names_in, printed_by, read_as, refusal, resumed, seen_lines,
+    unknown_session,
 };
 use crate::handoff_reader::{HandoffOptions, text_at};
+
+/// A whole session was moved on these by hand.
+const COPILOT_MOVE_VERSIONS: &[&str] = &["1.0.117"];
+
+const WORKSPACE: &str = "workspace.yaml";
+/// What plain YAML text does not start with.
+const YAML_OPENERS: &str = "!&*-?|>'\"%@`{}[],#:";
 
 fn store_of(context: &SessionContext) -> PathBuf {
     let named = context.env.get("COPILOT_HOME");
@@ -66,13 +74,65 @@ fn yaml_text(text: &str, key: &str) -> Option<String> {
     }
 }
 
+/// Text a YAML map takes as it stands.
+fn is_plain_yaml(text: &str) -> bool {
+    if text.is_empty() || text != trim_text(text) || has_control(text) {
+        return false;
+    }
+    if text
+        .chars()
+        .next()
+        .is_some_and(|first| YAML_OPENERS.contains(first))
+        || text.ends_with(':')
+    {
+        return false;
+    }
+    !text.contains(": ") && !text.contains(" #")
+}
+
+/// A YAML map with one top-level text set; added at the end when absent.
+fn yaml_with(text: &str, key: &str, value: &str) -> String {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let line = format!(
+        "{key}: {}",
+        if is_plain_yaml(value) {
+            value.to_owned()
+        } else {
+            quote_json(value)
+        }
+    );
+    let named = |held: &&str| {
+        held.strip_prefix(key)
+            .is_some_and(|rest| rest.starts_with(':'))
+    };
+    let Some(at) = lines.iter().position(named) else {
+        let end = if text.is_empty() || text.ends_with('\n') {
+            ""
+        } else {
+            "\n"
+        };
+        return format!("{text}{end}{line}\n");
+    };
+    let below = lines[at + 1..]
+        .iter()
+        .position(|held| !held.starts_with(' '));
+    let end = below.map_or(lines.len(), |below| at + 1 + below);
+    let mut kept: Vec<&str> = lines[..at].to_vec();
+    kept.push(&line);
+    kept.extend_from_slice(&lines[end..]);
+    kept.join("\n")
+}
+
+fn workspace_of(id: &str, context: &SessionContext) -> PathBuf {
+    store_of(context).join(id).join(WORKSPACE)
+}
+
 fn info_of(id: &str, context: &SessionContext) -> Option<SessionInfo> {
     if !is_file_name(id) {
         return None;
     }
     let updated_at = file_time(&events_of(id, context))?;
-    let workspace = store_of(context).join(id).join("workspace.yaml");
-    let workspace = fs::read_to_string(workspace).unwrap_or_default();
+    let workspace = fs::read_to_string(workspace_of(id, context)).unwrap_or_default();
     Some(SessionInfo {
         cli: CliName::Copilot,
         id: id.to_owned(),
@@ -139,7 +199,12 @@ impl CliSessions for CopilotSessions {
                 max_bytes: None,
             },
         )?;
-        read_as(made, newest)
+        // A moved session's events name its old folder until it is resumed.
+        let held = match source {
+            SessionAt::File(_) => None,
+            SessionAt::Id(id) => info_of(id, context).and_then(|info| info.folder),
+        };
+        read_as(made, held.or(newest))
     }
 
     fn write(
@@ -182,5 +247,22 @@ impl CliSessions for CopilotSessions {
 
     fn open(&self, session: &OpenTarget<'_>, program: &str) -> Command {
         resumed(session, program)
+    }
+
+    fn moved_versions(&self) -> &'static [&'static str] {
+        COPILOT_MOVE_VERSIONS
+    }
+
+    // The CLI writes the folder into its events and its index when the session is next resumed.
+    fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure> {
+        file_of(session.id, context)?;
+        let file = workspace_of(session.id, context);
+        let text = String::from_utf8_lossy(&fs::read(&file).unwrap_or_default()).into_owned();
+        replace_file(
+            &file,
+            &yaml_with(&text, "cwd", session.folder),
+            context.cancel.as_ref(),
+        )?;
+        Ok(())
     }
 }

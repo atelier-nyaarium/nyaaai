@@ -9,6 +9,7 @@ import {
 	pickTurn,
 	planClone,
 	planCut,
+	refoldered,
 	rehomed,
 	verifyCut,
 } from "@nyaaai/operator/claude/sessionCut";
@@ -161,6 +162,11 @@ export const sessionCut = caseGroup("sessionCut", {
 			z.object({ rows: z.array(z.string()), sessionId: z.string() }),
 			z.object({ rows: z.array(z.string()) }),
 			(input) => ({ rows: input.rows.map((row) => rehomed(row, input.sessionId)) }),
+		),
+		refoldered: kind(
+			z.object({ rows: z.array(z.string()), folder: z.string() }),
+			z.object({ rows: z.array(z.string()) }),
+			(input) => ({ rows: input.rows.map((row) => refoldered(row, input.folder)) }),
 		),
 		index: kind(z.object({ source: SessionSource }), z.object({ index: SessionIndex }), async (input) => ({
 			index: await indexSession(streamOf(input.source)),

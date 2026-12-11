@@ -1,0 +1,42 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.move",
+	"name": "claude-rows-only",
+	"input": {
+		"tree": [
+			{
+				"path": ".claude/projects/-work/s1.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/other\"}\n{\"cwd\":\"/other\"}\n"
+			}
+		],
+		"cli": "claude",
+		"id": "s1",
+		"folder": "/work"
+	},
+	"expected": {
+		"tree": [
+			{
+				"path": ".claude"
+			},
+			{
+				"path": ".claude/projects"
+			},
+			{
+				"path": ".claude/projects/-work"
+			},
+			{
+				"path": ".claude/projects/-work/s1.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/work\"}\n{\"cwd\":\"/work\"}\n"
+			}
+		],
+		"sessions": [
+			{
+				"cli": "claude",
+				"id": "s1",
+				"folder": "/work",
+				"updatedAt": 0
+			}
+		]
+	}
+}

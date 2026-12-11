@@ -6,6 +6,7 @@ import type { SessionInfo } from "@nyaaai/contract/shapes/sessions";
 import { encodePathSegment } from "@nyaaai/contract/text";
 import {
 	type CliSessions,
+	keptText,
 	namedFile,
 	notInstalled,
 	PORTS,
@@ -22,6 +23,9 @@ import { OPENCODE_SEED_VERSIONS, type OpenCodeModel, openCodeSeed } from "./seed
 
 ////////////////////////////////
 //  Constants
+
+/** A whole session was moved on these by hand. */
+const OPENCODE_MOVE_VERSIONS: readonly string[] = ["2.4.3"];
 
 /** Its own default is 50. */
 const ALL = "limit=100000&order=desc&parentID=null&archived=false";
@@ -107,4 +111,41 @@ export const openCodeSessions: CliSessions = {
 		return textAt(rowOf(parseJson(text))?.["info"], "id") ?? "";
 	},
 	open: ({ id, folder }, program) => ({ program, args: ["--session", id, folder], cwd: folder }),
+	movedVersions: OPENCODE_MOVE_VERSIONS,
+	/** Out as an export, deleted, and in again under the folder. A reply's response id and finish reason are lost. */
+	async move({ id, folder, program }, context) {
+		const held = await openCodeSessions.find(id, context);
+		if (held === undefined) throw unknownSession(openCodeSessions, id);
+		if (held.folder === folder) return;
+		const started = await asked(program, `/api/session?limit=1&parentID=${encodePathSegment(id)}`, context);
+		if (rowsOf(started).length > 0)
+			throw new Refusal("not_supported", "An OpenCode session that started others does not move with them.");
+		const text = await exported(id, context);
+		if (textAt(rowOf(parseJson(text))?.["info"], "id") !== id)
+			throw new Refusal("damaged", `OpenCode's export of session ${id} does not read.`);
+		// Past the delete it ends in a folder or in a kept file, stopped or not.
+		const { signal: _stopped, ...whole } = context;
+		const into = (to: string | undefined) => {
+			const under = to === undefined ? [] : ["--directory", to];
+			const args = (file: string) => ["session", "import", ...under, file];
+			return printedBy(openCodeSessions, whole, { program, args, cwd: to ?? folder, text });
+		};
+		context.signal?.throwIfAborted();
+		await printedBy(openCodeSessions, whole, { program, args: () => ["session", "delete", id] });
+		// An import that changed nothing also exits 0.
+		const landed = await into(folder).then(
+			() => openCodeSessions.find(id, whole),
+			() => undefined,
+		);
+		if (landed?.folder === folder) return;
+		if (landed !== undefined)
+			throw new Refusal("failed", `OpenCode kept session ${id} in ${landed.folder ?? "another folder"}.`);
+		const back = await into(held.folder).then(
+			() => openCodeSessions.find(id, whole),
+			() => undefined,
+		);
+		if (back !== undefined) throw new Refusal("failed", `OpenCode did not take session ${id} in ${folder}.`);
+		const kept = await keptText(`${id}.json`, text, context);
+		throw new Refusal("failed", `OpenCode did not take session ${id} back. Its export is kept in ${kept}.`);
+	},
 };

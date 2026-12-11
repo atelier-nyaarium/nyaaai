@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
-use std::fs::File;
+use std::fs::{self, File, FileTimes, OpenOptions};
 use std::future::Future;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -23,19 +23,26 @@ use nyaaai_contract::time::{Clock, SystemClock};
 use super::compact_run::{CompactRunOptions, compact_blocking};
 use super::handoff::{ClaudeHandoffOptions, handoff_of_claude, person_text};
 use super::seed::{CLAUDE_SEED_VERSIONS, ClaudeSeedOptions, claude_seed, claude_session_place};
-use super::session_cut::{CutError, CutPorts, Lines, cut_session, index_session, request_for};
-use super::session_file::{FileCutPorts, lines_of, session_lines_by};
+use super::session_cut::{
+    CutError, CutPorts, Lines, cut_session, index_session, refoldered, request_for,
+};
+use super::session_file::{FileCutPorts, lines_of, session_lines_by, write_lines};
 use super::session_row::{is_file_name, parse_row, text_of_key};
 use super::session_summary::{BuiltPorts, ClonePorts, CompactFuture, summarize_above};
 use crate::cli_run::{private_folder, unless_cancelled, write_private};
 use crate::cli_sessions::{
-    CliSessions, Failure, OpenTarget, SessionAt, SessionContext, WriteTarget, cannot_compact,
-    file_time, held_lines, named_file, names_in, needed_cli, read_as, refusal, resumed, seen_lines,
-    unknown_session,
+    CliSessions, Failure, MoveTarget, OpenTarget, SessionAt, SessionContext, WriteTarget,
+    cannot_compact, file_time, held_lines, named_file, names_in, needed_cli, read_as, refusal,
+    resumed, seen_lines, unknown_session,
 };
 use crate::handoff_reader::row_of;
 
+/// A whole session was moved on these by hand.
+const CLAUDE_MOVE_VERSIONS: &[&str] = &["2.1.345"];
+
 const ROWS: &str = ".jsonl";
+/// Ends the name a moved file is written under; no listing takes it for a session.
+const MOVING: &str = ".moving";
 /// Subagent transcripts of older versions.
 const SUBAGENT: &str = "agent-";
 const HEAD_BYTES: usize = 1 << 14;
@@ -61,6 +68,33 @@ fn projects_of(context: &SessionContext) -> PathBuf {
     named
         .map_or_else(|| Path::new(&context.home).join(".claude"), PathBuf::from)
         .join("projects")
+}
+
+fn is_there(at: &Path) -> bool {
+    fs::symlink_metadata(at).is_ok()
+}
+
+fn refoldered_lines<'a>(
+    lines: impl Iterator<Item = io::Result<String>> + 'a,
+    folder: &'a str,
+) -> impl Iterator<Item = io::Result<String>> + 'a {
+    lines.map(move |line| line.map(|line| refoldered(&line, folder)))
+}
+
+/// A moved file, under the mode it had.
+fn moving_file(file: &Path, held: &fs::Metadata) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        options.mode(held.permissions().mode() & 0o777);
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = held;
+    }
+    options.open(file)
 }
 
 fn timed(file: PathBuf) -> Option<HeldFile> {
@@ -262,6 +296,64 @@ impl CliSessions for ClaudeSessions {
 
     fn open(&self, session: &OpenTarget<'_>, program: &str) -> Command {
         resumed(session, program)
+    }
+
+    fn moved_versions(&self) -> &'static [&'static str] {
+        CLAUDE_MOVE_VERSIONS
+    }
+
+    fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure> {
+        let from = file_of(session.id, context)?;
+        let folder = session.folder;
+        let Some(place) = claude_session_place(folder, session.id) else {
+            return Err(refusal(
+                SessionRefusal::NoKnownPlace,
+                format!("Claude Code has no known place for {folder}."),
+            ));
+        };
+        let to = projects_of(context).join(place);
+        let from_text = from.to_string_lossy().into_owned();
+        let to_text = to.to_string_lossy().into_owned();
+        let beside = PathBuf::from(from_text.strip_suffix(ROWS).unwrap_or(&from_text));
+        let beside_to = PathBuf::from(to_text.strip_suffix(ROWS).unwrap_or(&to_text));
+        // What the session's agents wrote is in a folder beside its file.
+        let carried = to != from && fs::metadata(&beside).is_ok_and(|held| held.is_dir());
+        if to != from && (is_there(&to) || (carried && is_there(&beside_to))) {
+            return Err(refusal(
+                SessionRefusal::Failed,
+                format!("{folder} already holds session {}.", session.id),
+            ));
+        }
+        let held = fs::metadata(&from)?;
+        let mut name = to.as_os_str().to_owned();
+        name.push(MOVING);
+        let temp = PathBuf::from(name);
+        if let Some(parent) = to.parent() {
+            private_folder(parent, true)?;
+        }
+        let mut file = moving_file(&temp, &held)?;
+        let written = seen_lines(&from, context, |_| {})
+            .and_then(|lines| write_lines(&mut file, refoldered_lines(lines, folder)));
+        // A list orders by it.
+        let written = written.and_then(|()| {
+            let times = FileTimes::new()
+                .set_accessed(held.accessed()?)
+                .set_modified(held.modified()?);
+            file.set_times(times)
+        });
+        drop(file);
+        if let Err(error) = written.and_then(|()| fs::rename(&temp, &to)) {
+            let _ = fs::remove_file(&temp);
+            return Err(error.into());
+        }
+        if to == from {
+            return Ok(());
+        }
+        if carried {
+            fs::rename(&beside, &beside_to)?;
+        }
+        fs::remove_file(&from)?;
+        Ok(())
     }
 }
 

@@ -13,11 +13,16 @@ use nyaaai_contract::time::SystemClock;
 
 use super::handoff::handoff_of_open_code;
 use super::seed::{OPENCODE_SEED_VERSIONS, OpenCodeModel, OpenCodeSeedOptions, open_code_seed};
+use crate::cli_run::unless_cancelled;
 use crate::cli_sessions::{
-    CliSessions, Failure, OpenTarget, Run, SessionAt, SessionContext, WriteTarget, named_file,
-    not_installed, printed_by, program_of, read_as, refusal, unknown_session,
+    CliSessions, Failure, MoveTarget, OpenTarget, Run, SessionAt, SessionContext, WriteTarget,
+    kept_text, named_file, not_installed, printed_by, program_of, read_as, refusal,
+    unknown_session,
 };
 use crate::handoff_reader::{HandoffOptions, text_at};
+
+/// A whole session was moved on these by hand.
+const OPENCODE_MOVE_VERSIONS: &[&str] = &["2.4.3"];
 
 /// Its own default is 50.
 const ALL: &str = "limit=100000&order=desc&parentID=null&archived=false";
@@ -200,5 +205,101 @@ impl CliSessions for OpenCodeSessions {
                 .to_vec(),
             cwd: session.folder.to_owned(),
         }
+    }
+
+    fn moved_versions(&self) -> &'static [&'static str] {
+        OPENCODE_MOVE_VERSIONS
+    }
+
+    /// Out as an export, deleted, and in again under the folder. A reply's response id and finish reason are lost.
+    fn move_to(&self, session: &MoveTarget<'_>, context: &SessionContext) -> Result<(), Failure> {
+        let (id, folder, program) = (session.id, session.folder, session.program);
+        let Some(held) = self.find(id, context)? else {
+            return Err(unknown_session(self, id));
+        };
+        if held.folder.as_deref() == Some(folder) {
+            return Ok(());
+        }
+        let parent_request = format!("/api/session?limit=1&parentID={}", encode_path_segment(id));
+        let started = asked(program, &parent_request, context)?;
+        if started
+            .as_ref()
+            .and_then(Value::as_array)
+            .is_some_and(|rows| !rows.is_empty())
+        {
+            return Err(refusal(
+                SessionRefusal::NotSupported,
+                "An OpenCode session that started others does not move with them.",
+            ));
+        }
+        let text = exported(id, context)?;
+        let parsed = parse_json(&text);
+        if text_at(parsed.as_ref().and_then(|parsed| parsed.get("info")), "id") != Some(id) {
+            return Err(refusal(
+                SessionRefusal::Damaged,
+                format!("OpenCode's export of session {id} does not read."),
+            ));
+        }
+        // Past the delete it ends in a folder or in a kept file, stopped or not.
+        let whole = SessionContext {
+            cancel: None,
+            ..context.clone()
+        };
+        let into = |to: Option<&str>| -> Result<(), Failure> {
+            let under: Vec<String> =
+                to.map_or_else(Vec::new, |to| vec!["--directory".to_owned(), to.to_owned()]);
+            let args = |file: &str| {
+                let mut args = vec!["session".to_owned(), "import".to_owned()];
+                args.extend(under.iter().cloned());
+                args.push(file.to_owned());
+                args
+            };
+            let run = Run {
+                program,
+                args: &args,
+                cwd: Some(to.unwrap_or(folder)),
+                text: Some(&text),
+            };
+            printed_by(self, &whole, &run)?;
+            Ok(())
+        };
+        unless_cancelled(context.cancel.as_ref())?;
+        let delete = Run {
+            program,
+            args: &|_| ["session", "delete", id].map(str::to_owned).to_vec(),
+            cwd: None,
+            text: None,
+        };
+        printed_by(self, &whole, &delete)?;
+        // An import that changed nothing also exits 0.
+        let landed = match into(Some(folder)) {
+            Ok(()) => self.find(id, &whole)?,
+            Err(_) => None,
+        };
+        if landed.as_ref().and_then(|landed| landed.folder.as_deref()) == Some(folder) {
+            return Ok(());
+        }
+        if let Some(landed) = landed {
+            let folder = landed.folder.unwrap_or_else(|| "another folder".to_owned());
+            return Err(refusal(
+                SessionRefusal::Failed,
+                format!("OpenCode kept session {id} in {folder}."),
+            ));
+        }
+        let back = match into(held.folder.as_deref()) {
+            Ok(()) => self.find(id, &whole)?,
+            Err(_) => None,
+        };
+        if back.is_some() {
+            return Err(refusal(
+                SessionRefusal::Failed,
+                format!("OpenCode did not take session {id} in {folder}."),
+            ));
+        }
+        let kept = kept_text(&format!("{id}.json"), &text, context)?;
+        Err(refusal(
+            SessionRefusal::Failed,
+            format!("OpenCode did not take session {id} back. Its export is kept in {kept}."),
+        ))
     }
 }

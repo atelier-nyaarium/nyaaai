@@ -153,8 +153,35 @@ export function writeSession(
 	});
 }
 
-/** Stays in its folder unless the target names one. A refusal to write carries the handoff. */
-export async function moveSession(
+/**
+ * A session in another folder, whole and under its id; the caller closes it first. Only for a version a move is
+ * proven on.
+ */
+export function moveSession(
+	cli: CliName,
+	id: string,
+	folder: string,
+	options: SessionOptions = {},
+): Promise<SessionWritten | SessionRefused> {
+	return answered(options, async (context): Promise<SessionWritten> => {
+		const sessions = CLIS[cli];
+		const { program, version } = await neededCli(sessions, context);
+		if (version === undefined || !sessions.movedVersions.includes(version)) {
+			const versions = sessions.movedVersions.join(", ");
+			const found = version ?? "of an unknown version";
+			throw new Refusal("unproven_version", `A move is not proven on ${sessions.name} ${found}; ${versions} is.`);
+		}
+		const to = await existing(folder);
+		await sessions.move({ id, folder: to, program }, context);
+		return { ok: true, cli, id, folder: to, open: sessions.open({ id, folder: to }, program) };
+	});
+}
+
+/**
+ * A new session written from another's handoff, in any CLI. Stays in its folder unless the target names one. A
+ * refusal to write carries the handoff.
+ */
+export async function convertSession(
 	source: SessionSource,
 	target: Omit<SessionTarget, "folder"> & { folder?: string },
 	options: SessionOptions = {},

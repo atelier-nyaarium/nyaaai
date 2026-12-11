@@ -2,10 +2,11 @@
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { parseJson } from "@nyaaai/contract/json";
+import { parseJson, stringifyJson } from "@nyaaai/contract/json";
 import type { SessionInfo } from "@nyaaai/contract/shapes/sessions";
-import { trimText } from "@nyaaai/contract/text";
+import { hasControl, trimText } from "@nyaaai/contract/text";
 import { isFileName } from "../claude/sessionRow";
+import { replaceFile } from "../cliRun";
 import {
 	type CliSessions,
 	fileTime,
@@ -23,6 +24,16 @@ import {
 import { rowOf, textAt } from "../handoffReader";
 import { handoffOfCopilot } from "./handoff";
 import { COPILOT_SEED_VERSIONS, copilotSeed } from "./seed";
+
+////////////////////////////////
+//  Constants
+
+/** A whole session was moved on these by hand. */
+const COPILOT_MOVE_VERSIONS: readonly string[] = ["1.0.117"];
+
+const WORKSPACE = "workspace.yaml";
+/** What plain YAML text does not start with. */
+const YAML_OPENERS = "!&*-?|>'\"%@`{}[],#:";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -54,10 +65,30 @@ function yamlText(text: string, key: string): string | undefined {
 	return typeof quoted === "string" ? quoted : undefined;
 }
 
+/** Text a YAML map takes as it stands. */
+function isPlainYaml(text: string): boolean {
+	if (text === "" || text !== trimText(text) || hasControl(text)) return false;
+	if (YAML_OPENERS.includes(text[0] ?? "") || text.endsWith(":")) return false;
+	return !text.includes(": ") && !text.includes(" #");
+}
+
+/** A YAML map with one top-level text set; added at the end when absent. */
+export function yamlWith(text: string, key: string, value: string): string {
+	const lines = text.split("\n");
+	const line = `${key}: ${isPlainYaml(value) ? value : stringifyJson(value)}`;
+	const at = lines.findIndex((held) => held.startsWith(`${key}:`));
+	if (at < 0) return `${text}${text === "" || text.endsWith("\n") ? "" : "\n"}${line}\n`;
+	const below = lines.slice(at + 1).findIndex((held) => !held.startsWith(" "));
+	const end = below < 0 ? lines.length : at + 1 + below;
+	return [...lines.slice(0, at), line, ...lines.slice(end)].join("\n");
+}
+
+const workspaceOf = (id: string, context: SessionContext): string => path.join(storeOf(context), id, WORKSPACE);
+
 async function infoOf(id: string, context: SessionContext): Promise<SessionInfo | undefined> {
 	const updatedAt = isFileName(id) ? await fileTime(eventsOf(id, context)) : undefined;
 	if (updatedAt === undefined) return undefined;
-	const workspace = await readFile(path.join(storeOf(context), id, "workspace.yaml"), "utf8").catch(() => "");
+	const workspace = await readFile(workspaceOf(id, context), "utf8").catch(() => "");
 	const [folder, title] = [yamlText(workspace, "cwd"), yamlText(workspace, "name")];
 	return {
 		cli: "copilot",
@@ -90,7 +121,9 @@ export const copilotSessions: CliSessions = {
 			newest = textAt(rowOf(rowOf(rowOf(row)?.["data"])?.["context"]), "cwd") ?? newest;
 		});
 		const made = await handoffOfCopilot(lines, { path: file });
-		return readAs(made, newest);
+		// A moved session's events name its old folder until it is resumed.
+		const held = "file" in source ? undefined : (await infoOf(source.id, context))?.folder;
+		return readAs(made, held ?? newest);
 	},
 	async write(handoff, { program, folder }, context) {
 		const text = copilotSeed(handoff, PORTS);
@@ -102,4 +135,12 @@ export const copilotSessions: CliSessions = {
 		return id;
 	},
 	open: resumed,
+	movedVersions: COPILOT_MOVE_VERSIONS,
+	// The CLI writes the folder into its events and its index when the session is next resumed.
+	async move({ id, folder }, context) {
+		await fileOf(id, context);
+		const file = workspaceOf(id, context);
+		const text = await readFile(file, "utf8").catch(() => "");
+		await replaceFile(file, yamlWith(text, "cwd", folder), context.signal);
+	},
 };

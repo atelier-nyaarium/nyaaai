@@ -1,0 +1,76 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.move",
+	"name": "claude-not-found",
+	"input": {
+		"tree": [
+			{
+				"path": ".claude/projects/-work/s1.jsonl",
+				"text": "{\"type\":\"mode\",\"sessionId\":\"s1\"}\n{\"type\":\"user\",\"cwd\":\"/work\",\"message\":{\"role\":\"user\",\"content\":\"It ran in /work.\"}}\n{\"type\":\"attachment\",\"cwd\":\"/work\",\"snapshot\":{\"cwd\":\"/work\"}}\n{\"type\":\"ai-title\",\"aiTitle\":\"Moved\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/s1/subagents/agent-a1.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/work\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/other.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/work\"}\n"
+			}
+		],
+		"cli": "claude",
+		"id": "gone",
+		"folder": "/other"
+	},
+	"expected": {
+		"tree": [
+			{
+				"path": ".claude"
+			},
+			{
+				"path": ".claude/projects"
+			},
+			{
+				"path": ".claude/projects/-work"
+			},
+			{
+				"path": ".claude/projects/-work/other.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/work\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/s1"
+			},
+			{
+				"path": ".claude/projects/-work/s1/subagents"
+			},
+			{
+				"path": ".claude/projects/-work/s1/subagents/agent-a1.jsonl",
+				"text": "{\"type\":\"user\",\"cwd\":\"/work\"}\n"
+			},
+			{
+				"path": ".claude/projects/-work/s1.jsonl",
+				"text": "{\"type\":\"mode\",\"sessionId\":\"s1\"}\n{\"type\":\"user\",\"cwd\":\"/work\",\"message\":{\"role\":\"user\",\"content\":\"It ran in /work.\"}}\n{\"type\":\"attachment\",\"cwd\":\"/work\",\"snapshot\":{\"cwd\":\"/work\"}}\n{\"type\":\"ai-title\",\"aiTitle\":\"Moved\"}\n"
+			}
+		],
+		"sessions": [
+			{
+				"cli": "claude",
+				"id": "other",
+				"folder": "/work",
+				"updatedAt": 0
+			},
+			{
+				"cli": "claude",
+				"id": "s1",
+				"folder": "/work",
+				"title": "Moved",
+				"updatedAt": 0
+			}
+		],
+		"refused": {
+			"ok": false,
+			"reason": "not_found",
+			"detail": "Claude Code has no session gone."
+		}
+	}
+}

@@ -1,0 +1,31 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessionCut.refoldered",
+	"name": "own-folder-only",
+	"input": {
+		"folder": "/new \"place\"\\ 😀",
+		"rows": [
+			"{\"type\":\"user\",\"cwd\":\"/old\",\"sessionId\":\"s\"}",
+			"{\"cwd\":\"/old\",\"snapshot\":{\"cwd\":\"/old\",\"workingDirectory\":\"/old\"}}",
+			"{\"type\":\"summary\",\"text\":\"cwd: /old\"}",
+			"{\"cwd\":null,\"Cwd\":\"/old\",\"cwd \":\"/old\"}",
+			"{\"cwd\":\"a\\\"b\\\\\",\"after\":\"x\"}",
+			"{\"cwd\":\"/old\"}\r",
+			"{\"cwd\":\"/old",
+			""
+		]
+	},
+	"expected": {
+		"rows": [
+			"{\"type\":\"user\",\"cwd\":\"/new \\\"place\\\"\\\\ 😀\",\"sessionId\":\"s\"}",
+			"{\"cwd\":\"/new \\\"place\\\"\\\\ 😀\",\"snapshot\":{\"cwd\":\"/old\",\"workingDirectory\":\"/old\"}}",
+			"{\"type\":\"summary\",\"text\":\"cwd: /old\"}",
+			"{\"cwd\":null,\"Cwd\":\"/old\",\"cwd \":\"/old\"}",
+			"{\"cwd\":\"/new \\\"place\\\"\\\\ 😀\",\"after\":\"x\"}",
+			"{\"cwd\":\"/new \\\"place\\\"\\\\ 😀\"}\r",
+			"{\"cwd\":\"/new \\\"place\\\"\\\\ 😀\"",
+			""
+		]
+	}
+}

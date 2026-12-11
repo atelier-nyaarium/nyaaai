@@ -1,0 +1,51 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.move",
+	"name": "copilot-folded",
+	"input": {
+		"tree": [
+			{
+				"path": ".copilot/session-state/s1/workspace.yaml",
+				"text": "cwd: /a long\n  folded folder\nname: Kept\n"
+			},
+			{
+				"path": ".copilot/session-state/s1/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			}
+		],
+		"cli": "copilot",
+		"id": "s1",
+		"folder": "/other"
+	},
+	"expected": {
+		"tree": [
+			{
+				"path": ".copilot"
+			},
+			{
+				"path": ".copilot/session-state"
+			},
+			{
+				"path": ".copilot/session-state/s1"
+			},
+			{
+				"path": ".copilot/session-state/s1/events.jsonl",
+				"text": "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"/work\"}}}\n{\"type\":\"user.message\",\"id\":\"m1\",\"data\":{\"content\":\"Write the printer.\"}}\n{\"type\":\"session.resume\",\"data\":{\"context\":{\"cwd\":\"/moved\"}}}\n{\"type\":\"assistant.message\",\"id\":\"m2\",\"data\":{\"content\":\"It is written.\"}}\n"
+			},
+			{
+				"path": ".copilot/session-state/s1/workspace.yaml",
+				"text": "cwd: /other\nname: Kept\n"
+			}
+		],
+		"sessions": [
+			{
+				"cli": "copilot",
+				"id": "s1",
+				"folder": "/other",
+				"title": "Kept",
+				"updatedAt": 0
+			}
+		]
+	}
+}

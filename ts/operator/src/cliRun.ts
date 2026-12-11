@@ -1,6 +1,6 @@
 // One run of an agent CLI.
 
-import { mkdtemp, open, rm } from "node:fs/promises";
+import { mkdtemp, open, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { numberText } from "@nyaaai/contract/number";
 import { scrubSpellings, secretSpellings } from "@nyaaai/contract/secret";
@@ -44,6 +44,7 @@ type Ended = Pick<CliRan, "ok" | "note">;
 //  Constants
 
 const SAID_CHARS = 2000;
+const REPLACING = ".replacing";
 
 ////////////////////////////////
 //  Classes
@@ -80,6 +81,19 @@ export async function writePrivate(file: string, text: string, signal?: AbortSig
 		throw error;
 	} finally {
 		await held.close();
+	}
+}
+
+/** A file's text, whole or as it was: written beside it, then renamed over it. */
+export async function replaceFile(file: string, text: string, signal?: AbortSignal): Promise<void> {
+	const beside = `${file}${REPLACING}`;
+	await rm(beside, { force: true });
+	await writePrivate(beside, text, signal);
+	try {
+		await rename(beside, file);
+	} catch (error) {
+		await rm(beside, { force: true });
+		throw error;
 	}
 }
 

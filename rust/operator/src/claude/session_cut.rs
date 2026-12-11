@@ -109,6 +109,7 @@ const HEADER_TYPES: &[&str] = &["mode", "permission-mode", "atis-latch", "sessio
 /// Resume ignores request logs.
 const SKIPPED_TYPES: &[&str] = &["api-request", "api-request-blob", "api-request-shape"];
 const SESSION_KEYS: &[&str] = &["sessionId", "session_id"];
+const FOLDER_KEYS: &[&str] = &["cwd"];
 /// Row-link keys.
 const POINTER_KEYS: &[&str] = &["leafUuid", "messageId", "snapshotMessageId"];
 
@@ -214,8 +215,8 @@ fn string_end(bytes: &[u8], from: usize) -> usize {
     at
 }
 
-/// Top-level session IDs only.
-pub fn rehomed(text: &str, session_id: &str) -> String {
+/// A row with the text value of each of its top-level `keys` replaced. The rest stays byte for byte.
+fn retexted(text: &str, keys: &[&str], value: &str) -> String {
     let bytes = text.as_bytes();
     let within = |at: usize| at.min(bytes.len());
     let mut spans: Vec<(usize, usize)> = Vec::new();
@@ -229,9 +230,9 @@ pub fn rehomed(text: &str, session_id: &str) -> String {
                 let end = string_end(bytes, at);
                 let key = &bytes[within(at + 1)..within(end)];
                 at = end;
-                let names_session = SESSION_KEYS.iter().any(|held| held.as_bytes() == key);
+                let names_key = keys.iter().any(|held| held.as_bytes() == key);
                 if depth == 1
-                    && names_session
+                    && names_key
                     && bytes.get(end + 1) == Some(&b':')
                     && bytes.get(end + 2) == Some(&b'"')
                 {
@@ -244,7 +245,7 @@ pub fn rehomed(text: &str, session_id: &str) -> String {
         }
         at += 1;
     }
-    let quoted = quote_json(session_id);
+    let quoted = quote_json(value);
     let mut next = String::with_capacity(text.len() + spans.len() * quoted.len());
     let mut from = 0;
     for (start, end) in spans {
@@ -254,6 +255,16 @@ pub fn rehomed(text: &str, session_id: &str) -> String {
     }
     next.push_str(&text[from..]);
     next
+}
+
+/// Top-level session IDs only.
+pub fn rehomed(text: &str, session_id: &str) -> String {
+    retexted(text, SESSION_KEYS, session_id)
+}
+
+/// The folder a row says it ran in. A row that names none stays as it is.
+pub fn refoldered(text: &str, folder: &str) -> String {
+    retexted(text, FOLDER_KEYS, folder)
 }
 
 #[derive(Clone)]
