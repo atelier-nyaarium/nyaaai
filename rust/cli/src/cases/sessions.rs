@@ -4,10 +4,15 @@ use std::fs::File;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
+use nyaaai_contract::id::CountedIds;
 use nyaaai_contract::json::parse_json;
 use nyaaai_contract::shapes::sessions::{CliName, SessionInfo};
+use nyaaai_contract::time::SteppedClock;
 use nyaaai_operator::cli_run::Env;
 use nyaaai_operator::cli_sessions::{Failure, MoveTarget, OpenTarget, SessionContext};
+use nyaaai_operator::opencode::compact::{
+    OpenCodeCompactPorts, open_code_clone, open_code_compacted, open_code_cut,
+};
 use nyaaai_operator::session_load::{
     NO_LOAD, claude_row_load, copilot_row_load, load_of as estimate_of, open_code_load,
 };
@@ -144,6 +149,39 @@ pub fn store_load(input: SessionsStoreLoadInput) -> Outcome<SessionsStoreLoadRes
             .fold(NO_LOAD, |held, line| copilot_row_load(held, line))
     };
     Ok(SessionsStoreLoadResult { held })
+}
+
+/// An OpenCode export cut for a compaction, the clone above the cut, and the export with a summary in. Ids append counts.
+pub fn open_code_compact(
+    input: SessionsOpenCodeCompactInput,
+) -> Outcome<SessionsOpenCodeCompactResult> {
+    let Some(cut) = open_code_cut(&input.text, input.keep_bytes) else {
+        return Ok(SessionsOpenCodeCompactResult {
+            keep_id: None,
+            above: None,
+            model: None,
+            clone: None,
+            compacted: None,
+        });
+    };
+    let ids = CountedIds::new("n");
+    let clock = SteppedClock::new(1_794_535_200_000, 0);
+    let ports = OpenCodeCompactPorts {
+        ids: &ids,
+        clock: &clock,
+    };
+    Ok(SessionsOpenCodeCompactResult {
+        keep_id: Some(cut.keep_id.clone()),
+        above: Some(i64::try_from(cut.above.len()).unwrap_or(i64::MAX)),
+        model: cut.model.clone(),
+        clone: Some(open_code_clone(&input.text, &cut, &ids)),
+        compacted: Some(open_code_compacted(
+            &input.text,
+            &cut,
+            &input.summary,
+            &ports,
+        )),
+    })
 }
 
 pub fn load_of(input: SessionsLoadOfInput) -> Outcome<SessionsLoadOfResult> {

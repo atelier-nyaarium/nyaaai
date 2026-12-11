@@ -1,0 +1,12 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeCompact",
+	"name": "a-revert-is-pending",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\",\"revert\":{\"messageID\":\"m3\"}},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"m2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"type\":\"idle\",\"outcome\":\"succeeded\"},{\"id\":\"m3\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"m4\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m5\",\"type\":\"user\",\"text\":\"Three.\",\"time\":{\"created\":1}},{\"id\":\"m6\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]}]}",
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {}
+}

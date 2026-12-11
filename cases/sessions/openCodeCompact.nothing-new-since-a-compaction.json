@@ -1,0 +1,12 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeCompact",
+	"name": "nothing-new-since-a-compaction",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"m2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m3\",\"type\":\"compaction\",\"status\":\"completed\",\"summary\":\"Short.\"},{\"id\":\"m4\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"m5\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]}]}",
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {}
+}

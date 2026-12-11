@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeCompact",
+	"name": "carries-the-summary-and-the-messages-an-earlier-compaction-kept",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"m2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m3\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"m4\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m5\",\"type\":\"compaction\",\"status\":\"completed\",\"metadata\":{\"keepID\":\"m3\"},\"summary\":\"café\"},{\"id\":\"m6\",\"type\":\"user\",\"text\":\"Three.\",\"time\":{\"created\":1}},{\"id\":\"m7\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m8\",\"type\":\"user\",\"text\":\"Four.\",\"time\":{\"created\":1}},{\"id\":\"m9\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]}]}",
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {
+		"keepId": "m8",
+		"above": 5,
+		"model": "made/up-1",
+		"clone": "{\"info\":{\"id\":\"ses_n6\"},\"messages\":[{\"id\":\"msg_n1\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"msg_n2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"msg_n3\",\"type\":\"compaction\",\"status\":\"completed\",\"metadata\":{\"keepID\":\"msg_n1\"},\"summary\":\"café\"},{\"id\":\"msg_n4\",\"type\":\"user\",\"text\":\"Three.\",\"time\":{\"created\":1}},{\"id\":\"msg_n5\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]}]}",
+		"compacted": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"m2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m3\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"m4\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m5\",\"type\":\"compaction\",\"status\":\"completed\",\"metadata\":{\"keepID\":\"m3\"},\"summary\":\"café\"},{\"id\":\"m6\",\"type\":\"user\",\"text\":\"Three.\",\"time\":{\"created\":1}},{\"id\":\"m7\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m8\",\"type\":\"user\",\"text\":\"Four.\",\"time\":{\"created\":1}},{\"id\":\"m9\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"msg_n7\",\"type\":\"compaction\",\"metadata\":{\"keepID\":\"m8\"},\"time\":{\"created\":1794535200000},\"status\":\"completed\",\"reason\":\"manual\",\"summary\":\"They said One.\"}]}"
+	}
+}

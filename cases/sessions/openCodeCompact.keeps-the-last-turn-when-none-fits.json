@@ -1,0 +1,18 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeCompact",
+	"name": "keeps-the-last-turn-when-none-fits",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\",\"title\":\"Made\",\"tokens\":{\"input\":9}},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"m2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"type\":\"idle\",\"outcome\":\"succeeded\"},{\"id\":\"m3\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"m4\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m5\",\"type\":\"user\",\"text\":\"Three.\",\"time\":{\"created\":1}},{\"id\":\"m6\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]}]}",
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {
+		"keepId": "m5",
+		"above": 5,
+		"model": "made/up-1",
+		"clone": "{\"info\":{\"id\":\"ses_n6\",\"title\":\"Made\",\"tokens\":{\"input\":9}},\"messages\":[{\"id\":\"msg_n1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"msg_n2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"type\":\"idle\",\"outcome\":\"succeeded\",\"id\":\"msg_n3\"},{\"id\":\"msg_n4\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"msg_n5\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]}]}",
+		"compacted": "{\"info\":{\"id\":\"ses_1\",\"title\":\"Made\",\"tokens\":{\"input\":9}},\"messages\":[{\"id\":\"m1\",\"type\":\"user\",\"text\":\"One.\",\"time\":{\"created\":1}},{\"id\":\"m2\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"type\":\"idle\",\"outcome\":\"succeeded\"},{\"id\":\"m3\",\"type\":\"user\",\"text\":\"Two.\",\"time\":{\"created\":1}},{\"id\":\"m4\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"m5\",\"type\":\"user\",\"text\":\"Three.\",\"time\":{\"created\":1}},{\"id\":\"m6\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Ok.\"}]},{\"id\":\"msg_n7\",\"type\":\"compaction\",\"metadata\":{\"keepID\":\"m5\"},\"time\":{\"created\":1794535200000},\"status\":\"completed\",\"reason\":\"manual\",\"summary\":\"They said One.\"}]}"
+	}
+}

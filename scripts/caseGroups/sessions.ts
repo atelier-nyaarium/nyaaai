@@ -1,4 +1,5 @@
 import { utimesSync } from "node:fs";
+import { countedIds } from "@nyaaai/contract/id";
 import { parseJson } from "@nyaaai/contract/json";
 import { z } from "@nyaaai/contract/shape";
 import {
@@ -13,7 +14,9 @@ import {
 	SessionRefused,
 	StoreLoad,
 } from "@nyaaai/contract/shapes/sessions";
+import { steppedClock } from "@nyaaai/contract/time";
 import { Refusal } from "@nyaaai/operator/cliSessions";
+import { openCodeClone, openCodeCompacted, openCodeCut } from "@nyaaai/operator/opencode/compact";
 import { claudeRowLoad, copilotRowLoad, loadOf, NO_LOAD, openCodeLoad } from "@nyaaai/operator/sessionLoad";
 import {
 	CLIS,
@@ -124,6 +127,29 @@ export const sessions = caseGroup("sessions", {
 						? openCodeLoad(text, parseJson(models))
 						: lines.reduce(cli === "claude" ? claudeRowLoad : copilotRowLoad, NO_LOAD),
 			}),
+		),
+		/** An OpenCode export cut for a compaction, the clone above the cut, and the export with a summary in. Ids append counts. */
+		openCodeCompact: kind(
+			z.object({ text: z.string(), keepBytes: z.int().min(0), summary: z.string() }),
+			z.object({
+				keepId: z.string().exactOptional(),
+				above: z.int().exactOptional(),
+				model: z.string().exactOptional(),
+				clone: z.string().exactOptional(),
+				compacted: z.string().exactOptional(),
+			}),
+			({ text, keepBytes, summary }) => {
+				const cut = openCodeCut(text, keepBytes);
+				if (cut === undefined) return {};
+				const ports = { ids: countedIds("n"), clock: steppedClock(1_794_535_200_000) };
+				return {
+					keepId: cut.keepId,
+					above: cut.above.length,
+					...(cut.model === undefined ? {} : { model: cut.model }),
+					clone: openCodeClone(text, cut, ports.ids),
+					compacted: openCodeCompacted(text, cut, summary, ports),
+				};
+			},
 		),
 		loadOf: kind(
 			z.object({ held: StoreLoad, windows: z.array(ModelWindow) }),

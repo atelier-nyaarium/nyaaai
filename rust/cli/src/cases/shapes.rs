@@ -6034,6 +6034,82 @@ impl Shape for SessionsStoreLoadResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct SessionsOpenCodeCompactInput {
+    pub text: String,
+    pub keep_bytes: u64,
+    pub summary: String,
+}
+
+impl Shape for SessionsOpenCodeCompactInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let text = shape::required(object, "text", at, shape::text)?;
+        let keep_bytes = shape::required(object, "keepBytes", at, shape::natural)?;
+        let summary = shape::required(object, "summary", at, shape::text)?;
+        Ok(Self {
+            text,
+            keep_bytes,
+            summary,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("text", Value::from(self.text.as_str()));
+        object.insert("keepBytes", Value::Number(self.keep_bytes as f64));
+        object.insert("summary", Value::from(self.summary.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionsOpenCodeCompactResult {
+    pub keep_id: Option<String>,
+    pub above: Option<i64>,
+    pub model: Option<String>,
+    pub clone: Option<String>,
+    pub compacted: Option<String>,
+}
+
+impl Shape for SessionsOpenCodeCompactResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let keep_id = shape::optional(object, "keepId", at, shape::text)?;
+        let above = shape::optional(object, "above", at, shape::integer)?;
+        let model = shape::optional(object, "model", at, shape::text)?;
+        let clone = shape::optional(object, "clone", at, shape::text)?;
+        let compacted = shape::optional(object, "compacted", at, shape::text)?;
+        Ok(Self {
+            keep_id,
+            above,
+            model,
+            clone,
+            compacted,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        if let Some(held) = &self.keep_id {
+            object.insert("keepId", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.above {
+            object.insert("above", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.model {
+            object.insert("model", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.clone {
+            object.insert("clone", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.compacted {
+            object.insert("compacted", Value::from(held.as_str()));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct SessionsLoadOfInput {
     pub held: nyaaai_contract::shapes::sessions::StoreLoad,
     pub windows: Vec<nyaaai_contract::shapes::sessions::ModelWindow>,

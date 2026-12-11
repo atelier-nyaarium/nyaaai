@@ -1,11 +1,12 @@
 // A session's load, from what its CLI recorded: the input of its last request.
 
-import { canonicalJson, parseJson } from "@nyaaai/contract/json";
+import { parseJson } from "@nyaaai/contract/json";
 import { roundHalfUp } from "@nyaaai/contract/number";
 import type { Load, ModelWindow, StoreLoad } from "@nyaaai/contract/shapes/sessions";
 import { utf8Length } from "@nyaaai/contract/text";
 import { isBoundary, parseRow } from "./claude/sessionRow";
 import { rowOf, rowsOf, textAt } from "./handoffReader";
+import { openCodeBytes, openCodeStanding } from "./opencode/compact";
 
 ////////////////////////////////
 //  Constants
@@ -80,13 +81,8 @@ export function copilotRowLoad(held: StoreLoad, line: string): StoreLoad {
 export function openCodeLoad(text: string, models: unknown): StoreLoad {
 	const messages = rowsOf(rowOf(parseJson(text))?.["messages"]);
 	// A compaction starts again from its summary and the messages it kept.
-	const at = messages.findLastIndex(
-		(message) => message["type"] === "compaction" && message["status"] === "completed",
-	);
-	const keep = at < 0 ? undefined : textAt(messages[at]?.["metadata"], "keepID");
-	const kept = keep === undefined ? -1 : messages.findIndex((message) => message["id"] === keep);
-	const bytes =
-		at < 0 ? utf8Length(text) : utf8Length(canonicalJson(messages.slice(kept < 0 || kept > at ? at : kept)));
+	const { at, from } = openCodeStanding(messages);
+	const bytes = at < 0 ? utf8Length(text) : openCodeBytes(messages.slice(from));
 	const last = messages
 		.slice(at + 1)
 		.findLast((message) => message["type"] === "assistant" && countAt(message["tokens"], "input") > 0);

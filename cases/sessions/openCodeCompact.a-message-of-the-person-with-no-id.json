@@ -1,0 +1,12 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeCompact",
+	"name": "a-message-of-the-person-with-no-id",
+	"input": {
+		"text": "{\"info\":{\"id\":\"ses_1\"},\"messages\":[{\"id\":\"m1\",\"type\":\"assistant\",\"model\":{\"id\":\"up-1\",\"providerID\":\"made\"},\"content\":[{\"type\":\"text\",\"text\":\"Hi.\"}]},{\"type\":\"user\",\"text\":\"One.\"}]}",
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {}
+}

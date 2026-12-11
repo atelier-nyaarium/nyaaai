@@ -285,6 +285,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SessionsStoreLoadInput,
             shapes::SessionsStoreLoadResult,
         >(input, super::sessions::store_load),
+        "sessions.openCodeCompact" => run::<
+            shapes::SessionsOpenCodeCompactInput,
+            shapes::SessionsOpenCodeCompactResult,
+        >(input, super::sessions::open_code_compact),
         "sessions.loadOf" => run::<shapes::SessionsLoadOfInput, shapes::SessionsLoadOfResult>(
             input,
             super::sessions::load_of,

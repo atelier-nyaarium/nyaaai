@@ -1,0 +1,12 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sessions.openCodeCompact",
+	"name": "not-an-export",
+	"input": {
+		"text": "café",
+		"keepBytes": 0,
+		"summary": "They said One."
+	},
+	"expected": {}
+}

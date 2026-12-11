@@ -40,6 +40,35 @@ const reply = (model: object | undefined, tokens: object) => ({ type: "assistant
 
 const exported = (...messages: object[]): string => JSON.stringify({ info: { id: "ses_1" }, messages });
 
+const asks = (id: string, text: string) => ({ id, type: "user", text, time: { created: 1 } });
+
+const answer = (id: string, text: string) => ({
+	id,
+	type: "assistant",
+	model: { id: "up-1", providerID: "made" },
+	content: [{ type: "text", text }],
+});
+
+/** Three turns, with a session's own fields beside its id. */
+const TURNS = JSON.stringify({
+	info: { id: "ses_1", title: "Made", tokens: { input: 9 } },
+	messages: [
+		asks("m1", "One."),
+		answer("m2", "Ok."),
+		{ type: "idle", outcome: "succeeded" },
+		asks("m3", "Two."),
+		answer("m4", "Ok."),
+		asks("m5", "Three."),
+		answer("m6", "Ok."),
+	],
+});
+
+const compact = (name: string, text: string, keepBytes: number): CaseSource => ({
+	kind: "sessions.openCodeCompact",
+	name,
+	input: { text, keepBytes, summary: "They said One." },
+});
+
 const MODELS = JSON.stringify([
 	{ providerID: "other", id: "up-1", limit: { context: 5, output: 1 } },
 	{ providerID: "made", id: "up-1", limit: { context: 1000, output: 50 } },
@@ -244,6 +273,43 @@ export const loadCases: CaseSource[] = [
 			windows: [{ model: "made-1", window: 150 }],
 		},
 	},
+	compact("keeps-the-turns-that-fit", TURNS, 400),
+	compact("keeps-the-last-turn-when-none-fits", TURNS, 0),
+	compact("everything-fits-so-nothing-is-cut", TURNS, 100_000),
+	compact("one-turn-has-nothing-above-it", exported(asks("m1", "One."), answer("m2", "Ok.")), 0),
+	compact("a-message-of-the-person-with-no-id", exported(answer("m1", "Hi."), { type: "user", text: "One." }), 0),
+	compact(
+		"a-revert-is-pending",
+		JSON.stringify({ info: { id: "ses_1", revert: { messageID: "m3" } }, messages: JSON.parse(TURNS).messages }),
+		0,
+	),
+	compact(
+		"carries-the-summary-and-the-messages-an-earlier-compaction-kept",
+		exported(
+			asks("m1", "One."),
+			answer("m2", "Ok."),
+			asks("m3", "Two."),
+			answer("m4", "Ok."),
+			{ id: "m5", type: "compaction", status: "completed", metadata: { keepID: "m3" }, summary: "caf\u{e9}" },
+			asks("m6", "Three."),
+			answer("m7", "Ok."),
+			asks("m8", "Four."),
+			answer("m9", "Ok."),
+		),
+		0,
+	),
+	compact(
+		"nothing-new-since-a-compaction",
+		exported(
+			asks("m1", "One."),
+			answer("m2", "Ok."),
+			{ id: "m3", type: "compaction", status: "completed", summary: "Short." },
+			asks("m4", "Two."),
+			answer("m5", "Ok."),
+		),
+		0,
+	),
+	compact("not-an-export", "caf\u{e9}", 0),
 	{ kind: "sessions.load", name: "claude-not-found", input: { tree: [], cli: "claude", id: "nope", windows: [] } },
 	{ kind: "sessions.load", name: "copilot-not-found", input: { tree: [], cli: "copilot", id: "nope", windows: [] } },
 ];
