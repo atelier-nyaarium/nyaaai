@@ -530,7 +530,7 @@
 					"id": "x10",
 					"runId": "x1",
 					"at": 1794052800000,
-					"text": "Read a.\n\nSkills no longer loaded: `debug`, `prose`",
+					"text": "Read a.\n\nCurrent skills loaded: `tests`",
 					"covers": {
 						"runs": [
 							"r1",
@@ -616,7 +616,7 @@
 						},
 						{
 							"role": "system",
-							"content": "# Summary of Older History\n\nRead a.\n\nSkills no longer loaded: `debug`, `prose`"
+							"content": "# Summary of Older History\n\nRead a.\n\nCurrent skills loaded: `tests`"
 						},
 						{
 							"role": "user",
@@ -869,7 +869,7 @@
 					"id": "x10",
 					"at": 1794052800000,
 					"runId": "x1",
-					"text": "Read a.\n\nSkills no longer loaded: `debug`, `prose`",
+					"text": "Read a.\n\nCurrent skills loaded: `tests`",
 					"covers": {
 						"runs": [
 							"r1",

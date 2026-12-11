@@ -34,7 +34,7 @@ import {
 	historySummary,
 	notRestored,
 	resultElided,
-	skillsDropped,
+	skillsCurrent,
 	summaryInput,
 	summaryRestore,
 	summarySkills,
@@ -552,12 +552,14 @@ async function compact(
 	const kept = new Set(
 		made.keep ?? fittingSkills(loaded, sizer.charsOf(Math.floor(budget.poolTokens * SKILLS_SHARE))),
 	);
-	const gone = loaded.flatMap(({ skill }) => (skill === undefined || kept.has(skill) ? [] : skill));
+	const skills = loaded.flatMap(({ skill }) => skill ?? []);
+	const [stay, gone] = [skills.filter((skill) => kept.has(skill)), skills.filter((skill) => !kept.has(skill))];
+	// A skill that leaves is not named.
 	const omitted =
 		(left.length === 0 ? "" : `\n\n${headOf(notRestored({ reads: named }), noteRoom)}`) +
-		(gone.length === 0
+		(stay.length === 0
 			? ""
-			: `\n\n${headOf(skillsDropped({ skills: gone.map((skill) => `\`${skill}\``).join(", ") }), noteRoom)}`);
+			: `\n\n${headOf(skillsCurrent({ skills: stay.map((skill) => `\`${skill}\``).join(", ") }), noteRoom)}`);
 	await p.land({
 		kind: "summary",
 		id: summaryId,

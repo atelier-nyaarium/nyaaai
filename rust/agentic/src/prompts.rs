@@ -506,9 +506,9 @@ pub fn skills_already_loaded(name: &str) -> String {
     ["Skill ", name, " is already loaded."].concat()
 }
 
-/// prompts/agentic/skills-dropped.md
-pub fn skills_dropped(skills: &str) -> String {
-    ["Skills no longer loaded: ", skills, ""].concat()
+/// prompts/agentic/skills-current.md
+pub fn skills_current(skills: &str) -> String {
+    ["Current skills loaded: ", skills, ""].concat()
 }
 
 /// prompts/agentic/skills-listing.md

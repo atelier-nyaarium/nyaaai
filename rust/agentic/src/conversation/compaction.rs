@@ -45,7 +45,7 @@ use super::tools::{CheckedInput, Listed, checked_input};
 use crate::lifecycle::lifecycle::{Ended, RunRoute, empty_notice, too_long, too_long_notice};
 use crate::models::uses::COMPACTION;
 use crate::prompts::{
-    RESULT_ELIDED, SUMMARY_RESTORE, history_summary, not_restored, skills_dropped, summary_input,
+    RESULT_ELIDED, SUMMARY_RESTORE, history_summary, not_restored, skills_current, summary_input,
     summary_skills, summary_system,
 };
 use crate::provider::resolver::{Planned, Resolved};
@@ -942,12 +942,10 @@ async fn compact(
         })
         .into_iter()
         .collect();
-    let gone: Vec<String> = loaded
+    let (stay, gone): (Vec<String>, Vec<String>) = loaded
         .iter()
-        .filter_map(|item| item.skill.as_ref())
-        .filter(|skill| !kept.contains(*skill))
-        .cloned()
-        .collect();
+        .filter_map(|item| item.skill.clone())
+        .partition(|skill| kept.contains(skill));
     let mut omitted = String::new();
     if !left.is_empty() {
         let named: Vec<&str> = left.iter().map(|read| read.text.as_str()).collect();
@@ -956,15 +954,16 @@ async fn compact(
             head_of(&not_restored(&named.join("; ")), note_room)
         ));
     }
-    if !gone.is_empty() {
-        let skills = gone
+    // A skill that leaves is not named.
+    if !stay.is_empty() {
+        let skills = stay
             .iter()
             .map(|skill| format!("`{skill}`"))
             .collect::<Vec<_>>()
             .join(", ");
         omitted.push_str(&format!(
             "\n\n{}",
-            head_of(&skills_dropped(&skills), note_room)
+            head_of(&skills_current(&skills), note_room)
         ));
     }
     let room = made.max_chars.saturating_sub(text_length(&omitted));

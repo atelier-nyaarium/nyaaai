@@ -437,8 +437,8 @@ export const skillsAlreadyLoadedFix = "Follow it as loaded.";
 /** prompts/agentic/skills-already-loaded.md */
 export const skillsAlreadyLoaded = (slots: { name: string }): string => `Skill ${slots.name} is already loaded.`;
 
-/** prompts/agentic/skills-dropped.md */
-export const skillsDropped = (slots: { skills: string }): string => `Skills no longer loaded: ${slots.skills}`;
+/** prompts/agentic/skills-current.md */
+export const skillsCurrent = (slots: { skills: string }): string => `Current skills loaded: ${slots.skills}`;
 
 /** prompts/agentic/skills-listing.md */
 export const skillsListing = (slots: { skills: string }): string =>

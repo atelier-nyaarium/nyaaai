@@ -368,7 +368,7 @@
 					"id": "x8",
 					"runId": "x1",
 					"at": 1794052800000,
-					"text": "## Goal\nShip it.",
+					"text": "## Goal\nShip it.\n\nCurrent skills loaded: `debug`, `prose`, `tests`",
 					"covers": {
 						"runs": [
 							"r1",
@@ -458,7 +458,7 @@
 						},
 						{
 							"role": "system",
-							"content": "# Summary of Older History\n\n## Goal\nShip it."
+							"content": "# Summary of Older History\n\n## Goal\nShip it.\n\nCurrent skills loaded: `debug`, `prose`, `tests`"
 						},
 						{
 							"role": "user",
@@ -711,7 +711,7 @@
 					"id": "x8",
 					"at": 1794052800000,
 					"runId": "x1",
-					"text": "## Goal\nShip it.",
+					"text": "## Goal\nShip it.\n\nCurrent skills loaded: `debug`, `prose`, `tests`",
 					"covers": {
 						"runs": [
 							"r1",
