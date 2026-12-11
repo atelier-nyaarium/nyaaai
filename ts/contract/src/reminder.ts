@@ -1,6 +1,7 @@
 // The sole builder of the reminder tag, and the guard for text that shares a message with one.
 
-import { remindersLeftOut } from "./prompts";
+import { agentMode, remindersLeftOut } from "./prompts";
+import type { AgentMode } from "./shapes/conversation";
 import type { Reminder } from "./shapes/reminder";
 
 ////////////////////////////////
@@ -154,6 +155,28 @@ export function reminderBlocks(reminders: readonly Reminder[]): ReminderBlock | 
 	const plain = reminderBlock({ lines: kept.filter((reminder) => !pointed(reminder)).flatMap(({ lines }) => lines) });
 	const blocks = [plain, ...kept.filter(pointed).map(reminderBlock)].filter((block) => block !== "");
 	return blocks.join("\n\n") as ReminderBlock | "";
+}
+
+/** A mode's name: ASCII letters, digits, `-` and `_`. */
+export function isModeName(name: string): boolean {
+	if (name === "") return false;
+	for (let at = 0; at < name.length; at++) {
+		if (!isNameUnit(name.charCodeAt(at))) return false;
+	}
+	return true;
+}
+
+/** A mode's notice. Empty without a line, or with a name that is not one. */
+export function modeBlock(mode: AgentMode): ReminderBlock | "" {
+	if (!isModeName(mode.name)) return "";
+	const data = mode.lines.map((line) => dataLine(line, false)).filter((line) => line !== "");
+	if (data.length === 0) return "";
+	return `
+<${REMINDER_TAG} Agent mode="${mode.name}">
+${agentMode({ mode: mode.name })}
+${data.join("\n")}
+</${REMINDER_TAG}>
+	`.trim() as ReminderBlock;
 }
 
 /** Whole reminders from the start within `cap`, then a count of the rest. No text is cut. */

@@ -517,6 +517,12 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             shapes::SourcesLoadedSkillsInput,
             shapes::SourcesLoadedSkillsResult,
         >(input, super::sources::loaded_skills),
+        "sources.agentMode" => {
+            run::<shapes::SourcesAgentModeInput, shapes::SourcesAgentModeResult>(
+                input,
+                super::sources::agent_mode,
+            )
+        }
         "sources.skillSeen" => {
             run::<shapes::SourcesSkillSeenInput, shapes::SourcesSkillSeenResult>(
                 input,
@@ -626,6 +632,10 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
         "reminder.blocks" => run::<shapes::ReminderBlocksInput, shapes::ReminderBlocksResult>(
             input,
             super::reminder::blocks,
+        ),
+        "reminder.modes" => run::<shapes::ReminderModesInput, shapes::ReminderModesResult>(
+            input,
+            super::reminder::modes,
         ),
         "reminder.capped" => run::<shapes::ReminderCappedInput, shapes::ReminderCappedResult>(
             input,

@@ -1,0 +1,337 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.ask",
+	"name": "ask-a-call-to-a-tool-not-listed-is-answered-unknown-tool",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"a\\\",\\\"text\\\":\\\"b\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"No such tool.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"idPrefix": "x",
+		"question": {
+			"model": "openai/gpt-6-luna",
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"system": [
+				{
+					"title": "Role",
+					"body": "You judge files."
+				}
+			],
+			"text": "Is it good?",
+			"tools": {
+				"listings": [
+					{
+						"name": "read",
+						"description": "Reads a file.",
+						"inputSchema": {
+							"type": "object",
+							"properties": {
+								"path": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"path"
+							],
+							"additionalProperties": false
+						},
+						"concurrent": true
+					}
+				],
+				"answers": {
+					"read": []
+				}
+			}
+		}
+	},
+	"expected": {
+		"requests": [
+			{
+				"model": "openai/gpt-6-luna",
+				"messages": [
+					{
+						"role": "system",
+						"content": "# Role\n\nYou judge files."
+					},
+					{
+						"role": "user",
+						"content": "Is it good?"
+					}
+				],
+				"stream": true,
+				"session_id": "x1",
+				"provider": {
+					"zdr": true,
+					"data_collection": "deny",
+					"require_parameters": true
+				},
+				"tools": [
+					{
+						"type": "function",
+						"function": {
+							"name": "read",
+							"description": "Reads a file.",
+							"parameters": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				],
+				"max_tokens": 32000
+			},
+			{
+				"model": "openai/gpt-6-luna",
+				"messages": [
+					{
+						"role": "system",
+						"content": "# Role\n\nYou judge files."
+					},
+					{
+						"role": "user",
+						"content": "Is it good?"
+					},
+					{
+						"role": "assistant",
+						"content": null,
+						"tool_calls": [
+							{
+								"id": "call_0",
+								"type": "function",
+								"function": {
+									"name": "write",
+									"arguments": "{\"path\":\"a\",\"text\":\"b\"}"
+								}
+							}
+						]
+					},
+					{
+						"role": "tool",
+						"tool_call_id": "call_0",
+						"content": "No tool named write. Fix: Use a tool from the tool list."
+					}
+				],
+				"stream": true,
+				"session_id": "x1",
+				"provider": {
+					"zdr": true,
+					"data_collection": "deny",
+					"require_parameters": true
+				},
+				"tools": [
+					{
+						"type": "function",
+						"function": {
+							"name": "read",
+							"description": "Reads a file.",
+							"parameters": {
+								"type": "object",
+								"properties": {
+									"path": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"path"
+								],
+								"additionalProperties": false
+							}
+						}
+					}
+				],
+				"max_tokens": 32000
+			}
+		],
+		"result": {
+			"runId": "x2",
+			"outcome": "done",
+			"finish": "stop"
+		},
+		"thread": {
+			"version": 2,
+			"id": "x1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 1794052800000,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "x2",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x2",
+					"text": "Is it good?",
+					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x2",
+					"front": "10cffa15fa3c4427",
+					"fixed": "4433eb1a1aa984cc",
+					"history": "1f4ab69024a92fff",
+					"lifetimeMs": 3600000
+				},
+				{
+					"kind": "step",
+					"id": "x2.1",
+					"at": 1794052800000,
+					"runId": "x2",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "call",
+							"index": 0,
+							"wireId": "call_0",
+							"tool": "write",
+							"arguments": "{\"path\":\"a\",\"text\":\"b\"}",
+							"status": "refused",
+							"error": {
+								"code": "unknownTool",
+								"message": "No tool named write.",
+								"fix": "Use a tool from the tool list."
+							},
+							"result": {
+								"text": "No tool named write. Fix: Use a tool from the tool list.",
+								"isError": true
+							}
+						}
+					],
+					"finish": "tool_calls",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "step",
+					"id": "x2.2",
+					"at": 1794052800000,
+					"runId": "x2",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "No such tool."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x5",
+					"at": 1794052800000,
+					"runId": "x2",
+					"outcome": "done"
+				}
+			]
+		},
+		"text": "No such tool.",
+		"spent": {
+			"tokens": {
+				"input": 200,
+				"output": 20
+			},
+			"cost": {
+				"usd": 0.002,
+				"estimated": false
+			}
+		}
+	}
+}

@@ -10,7 +10,7 @@ use nyaaai_process::folder::Folder;
 
 use crate::kinds::readers::{field_of, fields_of};
 use crate::sources::parse::{
-    MARKETPLACE_FILE, PLUGIN_FILE, SKILL_FILE, read_marketplace, read_plugin, read_skill,
+    MARKETPLACE_FILE, PLUGIN_FILE, SKILL_FILE, moded, read_marketplace, read_plugin, read_skill,
     skill_folders,
 };
 use crate::sources::store::{held_now, size_of};
@@ -102,6 +102,8 @@ fn skill_of(folder: &str, name: &str, files: &[String], text: Option<String>) ->
             folder: folder.to_owned(),
             name: name.to_owned(),
             description: None,
+            modes: None,
+            notice: None,
             files: own,
             commands: Vec::new(),
             unreadable: Some(()),
@@ -111,6 +113,8 @@ fn skill_of(folder: &str, name: &str, files: &[String], text: Option<String>) ->
         folder: folder.to_owned(),
         name: read.0.name.unwrap_or_else(|| name.to_owned()),
         description: read.0.description,
+        modes: moded(read.0.modes),
+        notice: moded(read.0.notice),
         files: own,
         commands: skill_commands(&read.1),
         unreadable: None,

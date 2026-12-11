@@ -1,0 +1,152 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.run",
+	"name": "say-while-a-run-is-worked-elsewhere-is-busy",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [],
+		"thread": {
+			"id": "t1",
+			"model": "openai/gpt-6-luna",
+			"events": [
+				{
+					"kind": "message",
+					"id": "m-0",
+					"at": 1794052800000,
+					"text": "Earlier."
+				},
+				{
+					"kind": "runStarted",
+					"id": "r-0",
+					"at": 1794052800000
+				},
+				{
+					"kind": "messageBound",
+					"message": "m-0",
+					"runId": "r-0",
+					"startsRun": true
+				},
+				{
+					"kind": "runLive",
+					"runId": "r-0",
+					"at": 1794052800000
+				}
+			]
+		},
+		"options": {
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"rules": [],
+			"tools": [
+				{
+					"name": "read",
+					"description": "Reads a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path"
+						],
+						"additionalProperties": false
+					},
+					"concurrent": true
+				},
+				{
+					"name": "write",
+					"description": "Writes a file.",
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"path": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"path",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				}
+			]
+		},
+		"idPrefix": "x",
+		"host": {
+			"answers": {},
+			"states": []
+		},
+		"steps": [
+			{
+				"kind": "say",
+				"message": {
+					"text": "Hello."
+				}
+			}
+		],
+		"hooks": []
+	},
+	"expected": {
+		"trace": [],
+		"results": [
+			{
+				"action": "say",
+				"refusal": "busy"
+			}
+		],
+		"thread": {
+			"version": 2,
+			"id": "t1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 0,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "r-0",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "m-0",
+					"at": 1794052800000,
+					"runId": "r-0",
+					"text": "Earlier.",
+					"startsRun": true
+				}
+			]
+		}
+	}
+}

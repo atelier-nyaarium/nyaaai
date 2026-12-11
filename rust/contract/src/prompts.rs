@@ -1,5 +1,10 @@
 //! Generated from prompts/contract by scripts/contract.ts. Do not edit.
 
+/// prompts/contract/agent-mode.md
+pub fn agent_mode(mode: &str) -> String {
+    ["You are in ", mode, " mode:"].concat()
+}
+
 /// prompts/contract/handoff-assistant.md
 pub fn handoff_assistant(text: &str) -> String {
     ["## Assistant\u{a}\u{a}", text, ""].concat()

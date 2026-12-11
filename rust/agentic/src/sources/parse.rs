@@ -2,9 +2,11 @@
 
 use nyaaai_contract::json::{Object, Value, parse_json};
 use nyaaai_contract::order::sorted_texts;
+use nyaaai_contract::reminder::{collapsed_line, is_mode_name};
 use nyaaai_contract::shapes::sources::{
-    ListedPlugin, MarketPlugin, Marketplace, Pasted, PastedListed, PastedPlace, PastedRefused,
-    Place, PlaceGithub, PlaceLocal, PlaceRefusal, PluginManifest, SkillHeader, SourceKind,
+    ListedPlugin, MarketPlugin, Marketplace, MatterValue, Pasted, PastedListed, PastedPlace,
+    PastedRefused, Place, PlaceGithub, PlaceLocal, PlaceRefusal, PluginManifest, SkillHeader,
+    SourceKind,
 };
 use nyaaai_contract::text::ascii_lower;
 
@@ -13,6 +15,12 @@ use crate::sources::front_matter::front_matter;
 
 /// A place, or why there is none.
 pub type Placed = Result<Place, PlaceRefusal>;
+
+/// The front matter key that names a skill's agent modes: `a, b` or a list.
+const MODE_KEY: &str = "agent-mode";
+
+/// The front matter key that holds a skill's notice lines: a block or a list.
+const NOTICE_KEY: &str = "sticky-notice";
 
 pub const MARKETPLACE_FILE: &str = ".claude-plugin/marketplace.json";
 
@@ -552,16 +560,39 @@ pub fn read_plugin(text: &str) -> Option<PluginManifest> {
 pub fn read_skill(text: &str) -> Option<(SkillHeader, String)> {
     let matter = front_matter(text)?;
     let field = |key: &str| match matter.fields.get(key) {
-        Some(nyaaai_contract::shapes::sources::MatterValue::Text(value)) if !value.is_empty() => {
-            Some(value.clone())
-        }
+        Some(MatterValue::Text(value)) if !value.is_empty() => Some(value.clone()),
         _ => None,
     };
+    let listed = |key: &str, split: char| -> Vec<String> {
+        let items: Vec<&str> = match matter.fields.get(key) {
+            Some(MatterValue::Text(value)) => value.split(split).collect(),
+            Some(MatterValue::List(items)) => items.iter().map(String::as_str).collect(),
+            None => Vec::new(),
+        };
+        items
+            .into_iter()
+            .map(collapsed_line)
+            .filter(|item| !item.is_empty())
+            .collect()
+    };
+    let mut modes: Vec<String> = Vec::new();
+    for mode in listed(MODE_KEY, ',') {
+        if is_mode_name(&mode) && !modes.contains(&mode) {
+            modes.push(mode);
+        }
+    }
     let header = SkillHeader {
         name: field("name"),
         description: field("description"),
+        modes: moded(Some(modes)),
+        notice: moded(Some(listed(NOTICE_KEY, '\n'))),
     };
     Some((header, matter.body))
+}
+
+/// A skill's modes or its notice, left out when empty.
+pub fn moded(items: Option<Vec<String>>) -> Option<Vec<String>> {
+    items.filter(|held| !held.is_empty())
 }
 
 /// Whether the files at a source's root make it that kind.

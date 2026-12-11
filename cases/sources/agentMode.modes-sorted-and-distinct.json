@@ -1,0 +1,51 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.agentMode",
+	"name": "modes-sorted-and-distinct",
+	"input": {
+		"name": "review",
+		"skills": [
+			{
+				"name": "debug",
+				"description": "How to find a cause.",
+				"hash": "h1",
+				"under": "skills/debug/",
+				"files": [],
+				"modes": [
+					"explore",
+					"coding"
+				]
+			},
+			{
+				"name": "notes",
+				"hash": "h2",
+				"under": "",
+				"files": [
+					"reference.md",
+					"scripts/trace.sh"
+				],
+				"modes": [
+					"coding",
+					"Coding",
+					"a-1"
+				]
+			}
+		]
+	},
+	"expected": {
+		"modes": [
+			"Coding",
+			"a-1",
+			"coding",
+			"explore"
+		],
+		"mode": {
+			"name": "review",
+			"lines": []
+		},
+		"kept": [],
+		"skills": [],
+		"top": []
+	}
+}

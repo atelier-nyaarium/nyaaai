@@ -42,6 +42,9 @@ export const OPTIONS = {
 
 export const PATH_A = '{"path":"a"}';
 
+/** An agent mode with a notice of two lines. */
+export const CODING = { name: "coding", lines: ["Run the gate.", "Ask before a push."] };
+
 const ASK = {
 	name: "ask",
 	description: "Asks the person.",
@@ -156,6 +159,10 @@ export const hook = (when: Json, does: Json): Json => ({ when, do: does });
 export const fault = (when: Json, does: "throw" | "reject" | "hang"): Json => ({ when, fault: does });
 export const interrupt = { kind: "interrupt", reason: "person" };
 export const steer = (message: string): Json => ({ kind: "steer", message: { text: message } });
+export const say = (message: string, id?: string): Json => ({
+	kind: "say",
+	message: { text: message, ...(id === undefined ? {} : { id }) },
+});
 const withdraw = { kind: "withdraw" };
 export const advance = (ms: number): Json => ({ kind: "advance", ms });
 const sendFrom = (message: string): Json => ({ kind: "send", message: { text: message } });
@@ -183,6 +190,9 @@ export const run = (name: string, held: Json): CaseSource =>
 		hooks: [],
 		...held,
 	});
+
+/** A question's tools: `read`, answering these in order. */
+const reads = (...answers: Json[]): Json => ({ listings: [READ], answers: { read: answers } });
 
 const ask = (name: string, held: Json, question: Json): CaseSource =>
 	caseOf("conversation.ask")(name, {
@@ -267,6 +277,39 @@ export const conversationCases: CaseSource[] = [
 		steps: [send("Hello."), send("Go on.")],
 		hooks: [hook(onLive("stepSnapshot"), steer("Waits.")), hook(onTool("read"), interrupt)],
 	}),
+
+	run("say-with-no-run-starts-one", {
+		exchanges: [says("Hi.")],
+		steps: [say("Hello.")],
+	}),
+	run("say-during-a-call-joins-the-run", {
+		exchanges: [calls(["read", PATH_A]), says("Also noted.")],
+		host: { answers: { read: [ok("one")] }, states: [] },
+		hooks: [hook(onTool("read"), say("And b too."))],
+	}),
+	run("say-after-a-stop-waits-for-the-run-and-starts-the-next", {
+		exchanges: [calls(["read", PATH_A]), says("Fresh start.")],
+		host: { answers: { read: [ok("one")] }, states: [] },
+		hooks: [hook(onTool("read"), interrupt), hook(onTool("read"), say("Start over."))],
+	}),
+	run("say-with-an-id-the-record-holds-answers-already", {
+		exchanges: [says("Hi.")],
+		steps: [say("Hello.", "m-1"), say("Hello.", "m-1")],
+	}),
+	run("say-while-a-run-is-worked-elsewhere-is-busy", {
+		thread: {
+			id: "t1",
+			model: LUNA,
+			events: [
+				{ kind: "message", id: "m-0", at: START, text: "Earlier." },
+				{ kind: "runStarted", id: "r-0", at: START },
+				{ kind: "messageBound", message: "m-0", runId: "r-0", startsRun: true },
+				{ kind: "runLive", runId: "r-0", at: START },
+			],
+		},
+		steps: [say("Hello.")],
+	}),
+
 	run("run-an-interrupt-while-a-step-streams", {
 		exchanges: [says("Never seen.")],
 		hooks: [hook(onLive("stepSnapshot"), interrupt)],
@@ -319,6 +362,26 @@ export const conversationCases: CaseSource[] = [
 			sections: [{ title: "Role", body: "You edit files." }],
 			rules: [{ title: "House rules", body: "Answer briefly." }],
 		},
+	}),
+	run("run-a-modes-notice-opens-every-requests-state", {
+		exchanges: [calls(["read", PATH_A]), says("Done.")],
+		host: { answers: { read: [ok("one")] }, states: [] },
+		options: { ...OPTIONS, mode: CODING },
+	}),
+	run("run-a-modes-notice-comes-before-the-hosts-reminders", {
+		exchanges: [calls(["read", PATH_A]), says("Done.")],
+		host: {
+			answers: { read: [ok("one")] },
+			states: [
+				[{ lines: ["The cursor is on line 3."] }],
+				[{ act: true, next: "read b.md", lines: ["b.md changed outside the conversation."] }],
+			],
+		},
+		options: { ...OPTIONS, mode: CODING },
+	}),
+	run("run-a-mode-with-no-lines-sends-no-state", {
+		exchanges: [says("Hi there.")],
+		options: { ...OPTIONS, mode: { name: "coding", lines: [] } },
 	}),
 	run("run-a-new-run-carries-the-finished-runs-turns", {
 		exchanges: [says("Again.")],
@@ -491,5 +554,31 @@ export const conversationCases: CaseSource[] = [
 			},
 			{},
 		),
+	),
+
+	ask(
+		"ask-with-a-tool-reads-its-answer-and-replies",
+		{ exchanges: [calls(["read", PATH_A]), says("It holds one.")] },
+		{ tools: reads(ok("one")), runId: "r-1", slots: { host: { review: 1 } } },
+	),
+	ask("ask-engine-puts-the-engines-own-sections-first", { exchanges: [says("Yes.")] }, { engine: true }),
+	ask(
+		"ask-a-call-to-a-tool-not-listed-is-answered-unknown-tool",
+		{ exchanges: [calls(["write", '{"path":"a","text":"b"}']), says("No such tool.")] },
+		{ tools: reads() },
+	),
+	ask(
+		"ask-a-step-cap-stops-the-run",
+		{ exchanges: [calls(["read", PATH_A])] },
+		{ tools: reads(ok("one")), stepCap: 1 },
+	),
+	ask(
+		"ask-a-mode-and-pinned-items-reach-every-request",
+		{ exchanges: [calls(["read", PATH_A]), says("Yes.")] },
+		{
+			mode: CODING,
+			pinned: [{ key: "skill:style", lines: ["Style: short lines."] }],
+			tools: reads(ok("one")),
+		},
 	),
 ];

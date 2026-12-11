@@ -1,5 +1,8 @@
 // Generated from prompts/contract by scripts/contract.ts. Do not edit.
 
+/** prompts/contract/agent-mode.md */
+export const agentMode = (slots: { mode: string }): string => `You are in ${slots.mode} mode:`;
+
 /** prompts/contract/handoff-assistant.md */
 export const handoffAssistant = (slots: { text: string }): string =>
 	`## Assistant

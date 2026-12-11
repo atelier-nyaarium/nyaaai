@@ -36,6 +36,16 @@ pub fn blocks(input: ReminderBlocksInput) -> Outcome<ReminderBlocksResult> {
     })
 }
 
+pub fn modes(input: ReminderModesInput) -> Outcome<ReminderModesResult> {
+    Ok(ReminderModesResult {
+        blocks: input
+            .modes
+            .iter()
+            .map(|held| reminder::mode_block(held).as_str().to_string())
+            .collect(),
+    })
+}
+
 pub fn capped(input: ReminderCappedInput) -> Outcome<ReminderCappedResult> {
     Ok(ReminderCappedResult {
         blocks: input

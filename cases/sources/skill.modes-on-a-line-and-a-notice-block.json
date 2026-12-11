@@ -1,0 +1,25 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skill",
+	"name": "modes-on-a-line-and-a-notice-block",
+	"input": {
+		"text": "---\nname: style\nagent-mode: coding, explore\nsticky-notice: |\n  Run the gate.\n\n   \n  Ask   before a push.\n---\n\nBody.\n"
+	},
+	"expected": {
+		"skill": {
+			"header": {
+				"name": "style",
+				"modes": [
+					"coding",
+					"explore"
+				],
+				"notice": [
+					"Run the gate.",
+					"Ask before a push."
+				]
+			},
+			"body": "\nBody.\n"
+		}
+	}
+}

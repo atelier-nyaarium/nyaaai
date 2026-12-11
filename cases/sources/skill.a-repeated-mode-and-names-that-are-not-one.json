@@ -1,0 +1,21 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skill",
+	"name": "a-repeated-mode-and-names-that-are-not-one",
+	"input": {
+		"text": "---\nagent-mode: explore, code review, v1.2, coding, explore, , möde, a_b-9\n---\n"
+	},
+	"expected": {
+		"skill": {
+			"header": {
+				"modes": [
+					"explore",
+					"coding",
+					"a_b-9"
+				]
+			},
+			"body": ""
+		}
+	}
+}

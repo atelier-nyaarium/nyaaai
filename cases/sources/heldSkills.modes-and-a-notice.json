@@ -1,0 +1,48 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.heldSkills",
+	"name": "modes-and-a-notice",
+	"input": {
+		"sources": [
+			{
+				"name": "tools",
+				"what": "plugin",
+				"files": [
+					{
+						"path": "skills/style/SKILL.md",
+						"text": "---\nname: style\nagent-mode: coding, explore\nsticky-notice: |\n  Run the gate.\n  Ask before a push.\n---\n\nThe style skill.\n"
+					},
+					{
+						"path": "skills/debug/SKILL.md",
+						"text": "---\nname: debug\n---\n\nThe debug skill.\n"
+					}
+				]
+			}
+		]
+	},
+	"expected": {
+		"skills": [
+			{
+				"name": "debug",
+				"hash": "02b29e0f11fa1950d79db9bc0dc67d8507f0681b05b5459c824c4060c4bbf4c0",
+				"under": "skills/debug/",
+				"files": []
+			},
+			{
+				"name": "style",
+				"modes": [
+					"coding",
+					"explore"
+				],
+				"notice": [
+					"Run the gate.",
+					"Ask before a push."
+				],
+				"hash": "02b29e0f11fa1950d79db9bc0dc67d8507f0681b05b5459c824c4060c4bbf4c0",
+				"under": "skills/style/",
+				"files": []
+			}
+		]
+	}
+}

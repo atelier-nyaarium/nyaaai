@@ -1,0 +1,184 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "conversation.ask",
+	"name": "ask-engine-puts-the-engines-own-sections-first",
+	"input": {
+		"startMs": 1794052800000,
+		"entries": [
+			{
+				"id": "a",
+				"kind": "openrouter",
+				"label": "Alpha"
+			}
+		],
+		"keys": {
+			"a": {
+				"kind": "key",
+				"key": "fake-key-one"
+			}
+		},
+		"rows": [
+			"openai/gpt-6-luna"
+		],
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Yes.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"idPrefix": "x",
+		"question": {
+			"model": "openai/gpt-6-luna",
+			"use": {
+				"name": "chat",
+				"requires": [],
+				"hides": true
+			},
+			"tag": {
+				"feature": "chat"
+			},
+			"system": [
+				{
+					"title": "Role",
+					"body": "You judge files."
+				}
+			],
+			"text": "Is it good?",
+			"engine": true
+		}
+	},
+	"expected": {
+		"requests": [
+			{
+				"model": "openai/gpt-6-luna",
+				"messages": [
+					{
+						"role": "system",
+						"content": "# Response Prose\n\n- Short replies. Lead with the answer or outcome.\n- Between tool calls, write no text.\n- Write text only to ask the owner something, or as the final reply.\n- No filler or closing offers.\n- Name files and symbols as the tools report them.\n- Regular quotes, never smart quotes."
+					},
+					{
+						"role": "system",
+						"content": "# Tool Use\n\n**No Dummy Parameters:** Never invent parameters, especially ids and paths. Read them from tool results first.\n\n**Fix and Run:** A refused or failed call returns `message` and `fix`. Follow `fix`, then call again.\n\n**Error Handling:** When a fix needs the owner, stop and ask. Never repeat a refused call unchanged."
+					},
+					{
+						"role": "system",
+						"content": "# Role\n\nYou judge files."
+					},
+					{
+						"role": "user",
+						"content": "Is it good?"
+					}
+				],
+				"stream": true,
+				"session_id": "x1",
+				"provider": {
+					"zdr": true,
+					"data_collection": "deny",
+					"require_parameters": true
+				},
+				"max_tokens": 32000
+			}
+		],
+		"result": {
+			"runId": "x2",
+			"outcome": "done",
+			"finish": "stop"
+		},
+		"thread": {
+			"version": 2,
+			"id": "x1",
+			"title": "",
+			"model": "openai/gpt-6-luna",
+			"createdAt": 1794052800000,
+			"lastActivity": 1794052800000,
+			"runs": [
+				{
+					"id": "x2",
+					"model": "openai/gpt-6-luna",
+					"startedAt": 1794052800000,
+					"liveAt": 1794052800000,
+					"settledAt": 1794052800000,
+					"end": "done"
+				}
+			],
+			"entries": [
+				{
+					"kind": "message",
+					"id": "x3",
+					"at": 1794052800000,
+					"runId": "x2",
+					"text": "Is it good?",
+					"startsRun": true
+				},
+				{
+					"kind": "frontSent",
+					"id": "x4",
+					"at": 1794052800000,
+					"runId": "x2",
+					"front": "af6a0af9bf5ee8c2",
+					"fixed": "5c41c53a4f5a6f4f",
+					"history": "1f4ab69024a92fff",
+					"lifetimeMs": 3600000
+				},
+				{
+					"kind": "step",
+					"id": "x2.1",
+					"at": 1794052800000,
+					"runId": "x2",
+					"producer": {
+						"entry": "a",
+						"label": "Alpha",
+						"kind": "openrouter",
+						"model": "openai/gpt-6-luna",
+						"host": "Azure"
+					},
+					"parts": [
+						{
+							"kind": "text",
+							"text": "Yes."
+						}
+					],
+					"finish": "stop",
+					"tokens": {
+						"input": 100,
+						"output": 10
+					},
+					"cost": {
+						"usd": 0.001,
+						"estimated": false
+					},
+					"generation": "gen-1"
+				},
+				{
+					"kind": "turnEnd",
+					"id": "x5",
+					"at": 1794052800000,
+					"runId": "x2",
+					"outcome": "done"
+				}
+			]
+		},
+		"text": "Yes.",
+		"spent": {
+			"tokens": {
+				"input": 100,
+				"output": 10
+			},
+			"cost": {
+				"usd": 0.001,
+				"estimated": false
+			}
+		}
+	}
+}

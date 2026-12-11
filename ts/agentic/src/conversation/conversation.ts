@@ -18,12 +18,12 @@ import type { VisibleFile } from "@nyaaai/contract/shapes/history";
 import type { Reminder } from "@nyaaai/contract/shapes/reminder";
 import type { Slots, Thread, TurnOutcome } from "@nyaaai/contract/shapes/thread";
 import type { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
-import { deadline, type Scheduler } from "@nyaaai/contract/time";
+import { type Deadline, deadline, type Scheduler } from "@nyaaai/contract/time";
 import type { RequestLifecycle } from "../lifecycle/lifecycle";
 import type { Plan } from "../provider/resolver";
 import { applyEvent, applyEvents } from "../thread/apply";
 import { branchOf } from "../thread/branch";
-import { clearable, NO_COVER, redoable, rewindable, uncompactable, workingRun } from "../thread/entries";
+import { clearable, knownEntries, NO_COVER, redoable, rewindable, uncompactable, workingRun } from "../thread/entries";
 import { answerProblems } from "./answer";
 import { RequestSizer } from "./budget";
 import { summaryThrough } from "./compaction";
@@ -90,15 +90,30 @@ export type Sent = { ok: true; result: TurnResult } | Refused;
 
 export type Steered = { ok: true; message: string } | Refused;
 
+/**
+ * Where a said message went, once stored. `ended` is its run's end: it rejects with what a host request threw, and is
+ * absent for a run this conversation is not working.
+ */
+export type Said =
+	| { ok: true; delivery: "joined" | "started"; message: string; runId: string; ended: Promise<TurnResult> }
+	| { ok: true; delivery: "already"; message: string; runId?: string; ended?: Promise<TurnResult> }
+	| Refused;
+
 export type HostApplied = { ok: true } | { ok: false; refusal: "busy" | ThreadRefusal };
 
 interface Working {
 	id: string;
+	/** The message that starts it. */
+	message: string;
+	at: number;
 	/** As they were when it was sent. */
 	options: ConversationOptions;
 	stop: AbortController;
+	limit: Deadline | undefined;
 	/** Ends at a stop or the deadline. */
 	signal: AbortSignal;
+	/** Set once it works. */
+	ended?: Promise<TurnResult>;
 	stopped?: StopReason;
 	/** Joined messages no step has taken, oldest first. */
 	waiting: string[];
@@ -139,6 +154,8 @@ export class Conversation {
 	private live: Front | undefined;
 	private reloads = 0;
 	private reloadsTaken = 0;
+	/** Calls that wait for the run or compaction to be let go. */
+	private readonly resting: Array<() => void> = [];
 
 	constructor(private readonly d: ConversationDeps) {
 		this.thread = d.thread;
@@ -183,34 +200,136 @@ export class Conversation {
 	async send(input: MessageInput, options: SendOptions = {}): Promise<Sent> {
 		this.unbroken();
 		if (this.busy()) return { ok: false, refusal: "busy" };
-		const problems = options.answer === undefined ? [] : answerProblems(options.answer);
-		if (problems.length > 0) throw new Error(`The answer schema cannot be checked. ${problems.join(" ")}`);
+		checkable(options.answer);
+		const run = this.reserved(input, options);
+		// One item: a command made while it lands finds the run.
+		const begun = await this.queued(() => this.begun(run, input, options));
+		if (typeof begun === "string") return { ok: false, refusal: begun };
+		return { ok: true, result: await begun.ended };
+	}
+
+	/**
+	 * Says one message: it joins the working run, or starts a run. One that is ending, or a compaction between runs, is
+	 * waited out first. Answers once the message is stored.
+	 */
+	async say(input: MessageInput, options: SendOptions = {}): Promise<Said> {
+		checkable(options.answer);
+		for (;;) {
+			const decided = await this.queued(() => this.placed(input, options));
+			if (!("rest" in decided)) return decided;
+			await decided.rest;
+		}
+	}
+
+	/** One queue item: nothing lands between the look and the choice. */
+	private async placed(input: MessageInput, options: SendOptions): Promise<Said | { rest: Promise<void> }> {
+		this.unbroken();
+		const run = this.working;
+		const held = knownEntries(this.thread).find((entry) => entry.kind === "message" && entry.id === input.id);
+		if (held?.kind === "message") {
+			const mine = run !== undefined && run.id === held.runId;
+			return {
+				ok: true,
+				delivery: "already",
+				message: held.id,
+				...(held.runId === undefined ? {} : { runId: held.runId }),
+				...(mine && run.ended !== undefined ? { ended: run.ended } : {}),
+			};
+		}
+		if (run?.ended !== undefined && run.taking && !run.signal.aborted) {
+			const message = input.id ?? this.d.ids.newId();
+			const at = this.d.scheduler.nowMs();
+			await this.planned(
+				() => [
+					{ ...input, kind: "message", id: message, at },
+					{ kind: "messageBound", message, runId: run.id, startsRun: false },
+				],
+				() => run.waiting.push(message),
+			);
+			return { ok: true, delivery: "joined", message, runId: run.id, ended: run.ended };
+		}
+		if (run !== undefined || this.compacting !== undefined) return { rest: this.rest() };
+		if (workingRun(this.thread) !== undefined) return { ok: false, refusal: "busy" };
+		const next = this.reserved(input, options);
+		const begun = await this.begun(next, input, options);
+		if (typeof begun === "string") return { ok: false, refusal: begun };
+		return { ok: true, delivery: "started", message: next.message, runId: next.id, ended: begun.ended };
+	}
+
+	/** A run not yet in the record; the conversation is busy from here. */
+	private reserved(input: MessageInput, options: SendOptions): Working {
 		const { ids, scheduler } = this.d;
-		const runId = options.runId ?? ids.newId();
+		const id = options.runId ?? ids.newId();
 		const message = input.id ?? ids.newId();
 		const at = scheduler.nowMs();
 		const stop = new AbortController();
 		const limit =
 			options.deadlineMs === undefined ? undefined : deadline(scheduler, options.deadlineMs, stop.signal);
-		const signal = limit?.signal ?? stop.signal;
 		const run: Working = {
-			id: runId,
+			id,
+			message,
+			at,
 			options: this.options,
 			stop,
-			signal,
+			limit,
+			signal: limit?.signal ?? stop.signal,
 			waiting: [],
 			taking: true,
 			begun: false,
 			closed: false,
 		};
 		this.working = run;
+		return run;
+	}
+
+	/** Lands a reserved run's start and sets it working, inside one queue item. Refused, the reservation is gone. */
+	private async begun(
+		run: Working,
+		input: MessageInput,
+		{ slots, answer }: SendOptions,
+	): Promise<{ ended: Promise<TurnResult> } | ConversationRefusal> {
+		const { id, message, at } = run;
+		try {
+			const refused = await this.planned(() => {
+				if (workingRun(this.thread) !== undefined) return "busy";
+				const { model, effort } = this.thread;
+				return [
+					{ ...input, kind: "message", id: message, at },
+					{
+						kind: "runStarted",
+						id,
+						at,
+						...(model === undefined ? {} : { model }),
+						...(effort === undefined ? {} : { effort }),
+						...(slots === undefined ? {} : { slots }),
+					},
+					{ kind: "messageBound", message, runId: id, startsRun: true },
+					{ kind: "runLive", runId: id, at },
+				];
+			});
+			if (refused !== undefined) return refused;
+			run.begun = true;
+			// Held in an object: an async return would wait for the run.
+			return { ended: this.worked(run, answer) };
+		} finally {
+			if (!run.begun) {
+				run.limit?.clear();
+				this.rested(run);
+			}
+		}
+	}
+
+	/** Works a begun run to its end. Rejects with what a host request threw, the run ended failed. */
+	private worked(run: Working, answer: AnswerSpec | undefined): Promise<TurnResult> {
+		const { ids, scheduler } = this.d;
+		const { signal, limit } = run;
 		const closed = (outcome: TurnOutcome, held: RunEnded["held"] = {}) => {
 			run.taking = false;
 			run.closed = true;
 			const now = scheduler.nowMs();
 			return this.fromRun(() =>
 				this.queued(async () => {
-					this.working = undefined;
+					this.rested(run);
 					await this.landed([
 						{ kind: "turnEnd", id: ids.newId(), runId: run.id, at: now, outcome, ...held },
 						{ kind: "runSettled", runId: run.id, at: now, end: outcome },
@@ -218,39 +337,10 @@ export class Conversation {
 				}),
 			);
 		};
-		const start = (): ThreadEvent[] | ConversationRefusal => {
-			if (workingRun(this.thread) !== undefined) return "busy";
-			const { model, effort } = this.thread;
-			return [
-				{ ...input, kind: "message", id: message, at },
-				{
-					kind: "runStarted",
-					id: run.id,
-					at,
-					...(model === undefined ? {} : { model }),
-					...(effort === undefined ? {} : { effort }),
-					...(options.slots === undefined ? {} : { slots: options.slots }),
-				},
-				{ kind: "messageBound", message, runId: run.id, startsRun: true },
-				{ kind: "runLive", runId: run.id, at },
-			];
-		};
-		try {
-			// One item: a command made while it lands finds the run.
-			const refusal = await this.queued(async () => {
-				try {
-					const refused = await this.planned(start);
-					run.begun = refused === undefined;
-					return refused;
-				} finally {
-					if (!run.begun) this.working = undefined;
-				}
-			});
-			if (refusal !== undefined) return { ok: false, refusal };
-
+		const work = async (): Promise<TurnResult> => {
 			let ended: RunEnded;
 			try {
-				ended = await workRun(this.port(run, signal, () => limit?.ended(), options.answer));
+				ended = await workRun(this.port(run, signal, () => limit?.ended(), answer));
 			} catch (error) {
 				if (this.broken === undefined) await closed("failed");
 				throw error;
@@ -261,18 +351,36 @@ export class Conversation {
 			const held = stopped === undefined ? ended.held : undefined;
 			await closed(outcome, held);
 			return {
-				ok: true,
-				result: {
-					runId: run.id,
-					outcome,
-					...(outcome === "done" && ended.finish !== undefined ? { finish: ended.finish } : {}),
-					...(stopped === undefined ? {} : { stopped }),
-					...held,
-				},
+				runId: run.id,
+				outcome,
+				...(outcome === "done" && ended.finish !== undefined ? { finish: ended.finish } : {}),
+				...(stopped === undefined ? {} : { stopped }),
+				...held,
 			};
-		} finally {
-			limit?.clear();
-		}
+		};
+		const ended = work().finally(() => limit?.clear());
+		// Whoever holds it gets the throw; nobody holding it is no fault.
+		ended.catch(() => {});
+		run.ended = ended;
+		// A say that waited for this run's start can join it now.
+		this.wake();
+		return ended;
+	}
+
+	/** This run is no longer the working one. */
+	private rested(run: Working): void {
+		if (this.working === run) this.working = undefined;
+		this.wake();
+	}
+
+	/** Tells whoever waits that a run or a compaction was let go. */
+	private wake(): void {
+		for (const tell of this.resting.splice(0)) tell();
+	}
+
+	/** Resolves at the next `wake`. */
+	private rest(): Promise<void> {
+		return new Promise((resolve) => this.resting.push(resolve));
 	}
 
 	/** Adds a message to the working run; the step after the current one sees it. */
@@ -355,6 +463,7 @@ export class Conversation {
 		const made = await this.atRest(() => {
 			if (workingRun(this.thread) !== undefined) {
 				this.compacting = undefined;
+				this.wake();
 				return null;
 			}
 			compacting.begun = true;
@@ -379,6 +488,7 @@ export class Conversation {
 		}
 		await this.queued(async () => {
 			this.compacting = undefined;
+			this.wake();
 			for (const event of landed) await this.landed([event]);
 		});
 		if (made.ok) return { ok: true, summary };
@@ -565,6 +675,7 @@ export class Conversation {
 				this.working?.stop.abort();
 				this.working = undefined;
 				if (this.compacting?.begun === false) this.compacting = undefined;
+				this.wake();
 				throw error;
 			}
 		}
@@ -628,6 +739,11 @@ export class Conversation {
 
 ////////////////////////////////
 //  Functions & Helpers
+
+function checkable(answer: AnswerSpec | undefined): void {
+	const problems = answer === undefined ? [] : answerProblems(answer);
+	if (problems.length > 0) throw new Error(`The answer schema cannot be checked. ${problems.join(" ")}`);
+}
 
 /** A conversation over a record a host stores. */
 export function open(deps: ConversationDeps): Conversation {

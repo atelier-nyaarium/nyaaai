@@ -1,7 +1,7 @@
 // One run of a conversation: request, step, calls, until an answer with nothing left to do.
 
 import { stringifyJson } from "@nyaaai/contract/json";
-import { cappedReminderBlocks } from "@nyaaai/contract/reminder";
+import { cappedReminderBlocks, modeBlock } from "@nyaaai/contract/reminder";
 import type { ToolAnswer } from "@nyaaai/contract/shapes/conversation";
 import type {
 	CanonicalRequest,
@@ -79,6 +79,9 @@ const NOT_RUN: ToolAnswer = { status: "cancelled", result: { text: notRun, isErr
 
 /** Corrections a run may spend on its answer. */
 const MAX_CORRECTIONS = 2;
+
+/** Between a mode's notice and the reminders after it. */
+const STATE_GAP = "\n\n";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -503,10 +506,13 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		if (noted === undefined) return STOPPED;
 		const now = p.fronts.live().listed;
 		const changed = driftReminder(listed, now, driftOf(listed, now));
-		const state = cappedReminderBlocks(
+		const mode = options.mode === undefined ? "" : modeBlock(options.mode);
+		// The mode's notice comes first and is never left out.
+		const floated = cappedReminderBlocks(
 			changed === undefined ? noted.value : [changed, ...noted.value],
-			floatingChars,
+			Math.max(0, floatingChars - (mode === "" ? 0 : mode.length + STATE_GAP.length)),
 		);
+		const state = [mode, floated].filter((block) => block !== "").join(STATE_GAP);
 
 		const shared = {
 			system: [...system],

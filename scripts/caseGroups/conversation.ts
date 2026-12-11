@@ -1,5 +1,11 @@
-import { ask } from "@nyaaai/agentic/conversation/ask";
-import { type Conversation, open, type Sent } from "@nyaaai/agentic/conversation/conversation";
+import { ask, type QuestionTools } from "@nyaaai/agentic/conversation/ask";
+import {
+	type Conversation,
+	type ConversationHost,
+	open,
+	type Said,
+	type Sent,
+} from "@nyaaai/agentic/conversation/conversation";
 import { answersItself } from "@nyaaai/agentic/conversation/tools";
 import { composeEngine } from "@nyaaai/agentic/engine";
 import { applyEvents } from "@nyaaai/agentic/thread/apply";
@@ -12,6 +18,7 @@ import { parseJson } from "@nyaaai/contract/json";
 import type { Json } from "@nyaaai/contract/schemaExport";
 import { z } from "@nyaaai/contract/shape";
 import {
+	AgentMode,
 	AnswerSpec,
 	CompactionModel,
 	ConversationOptions,
@@ -20,15 +27,15 @@ import {
 	MessageInput,
 	PromptSection,
 	ToolCall,
-	type ToolListing,
+	ToolListing,
 	TurnResult,
 } from "@nyaaai/contract/shapes/conversation";
 import { VisibleFile } from "@nyaaai/contract/shapes/history";
 import { ModelUse } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
-import { Reminder } from "@nyaaai/contract/shapes/reminder";
+import { PinnedItem, Reminder } from "@nyaaai/contract/shapes/reminder";
 import { ApiFamily, Effort, HeaderList } from "@nyaaai/contract/shapes/step";
-import { CallEffect, Slots, Thread } from "@nyaaai/contract/shapes/thread";
+import { CallEffect, Slots, Spend, Thread } from "@nyaaai/contract/shapes/thread";
 import { ThreadEvent, ThreadRefusal } from "@nyaaai/contract/shapes/threadEvent";
 import { ToolFailure } from "@nyaaai/contract/shapes/tool";
 import { CallTag } from "@nyaaai/contract/shapes/usage";
@@ -104,6 +111,7 @@ const ConversationAction = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("reopen"), options: ConversationOptions }),
 	z.object({ kind: z.literal("interrupt"), reason: z.enum(["person", "deadline"]) }),
 	z.object({ kind: z.literal("steer"), message: MessageInput }),
+	z.object({ kind: z.literal("say"), message: MessageInput }),
 	/** Last steered message. */
 	z.object({ kind: z.literal("withdraw") }),
 	z.object({ kind: z.literal("advance"), ms: z.int().min(0) }),
@@ -165,6 +173,7 @@ const ConversationAnswer = z.object({
 		"reopen",
 		"interrupt",
 		"steer",
+		"say",
 		"withdraw",
 		"advance",
 		"rewind",
@@ -175,8 +184,11 @@ const ConversationAnswer = z.object({
 		"branch",
 	]),
 	result: TurnResult.exactOptional(),
-	/** Steered message id. */
+	/** Steered or said message id. */
 	message: z.string().exactOptional(),
+	delivery: z.enum(["joined", "started", "already"]).exactOptional(),
+	/** The run a said message went to. */
+	runId: z.string().exactOptional(),
 	/** A rewind's or a summary's id. */
 	id: z.string().exactOptional(),
 	branch: Thread.exactOptional(),
@@ -240,6 +252,38 @@ function declared(listing: ToolListing): Declared {
 	return { ...listing, outputSchema: {}, ...(again ? { readOnly: true as const } : {}) };
 }
 
+/** A tool host whose tools answer what `answers` holds for each, in order. */
+function scriptedTools(answers: Record<string, ScriptedAnswer[]>) {
+	const scripts = new Map(Object.entries(answers).map(([name, each]) => [name, each.map(scriptedOf)]));
+	const scriptOf = (name: string): ScriptedRan[] => {
+		const held = scripts.get(name) ?? [];
+		scripts.set(name, held);
+		return held;
+	};
+	const tools = new ToolHost<string, undefined>({
+		resolve: async () => ({ ok: true, bound: { context: undefined } }),
+	});
+	let unmount = () => {};
+	/** The host holds what `listings` names; a script outlives its mount. */
+	const mount = (listings: readonly ToolListing[]): void => {
+		unmount();
+		const made = tools.mount({
+			source: "case",
+			tools: listings
+				.filter((listing) => !answersItself(listing))
+				.map((listing) => scriptedTool(declared(listing), scriptOf(listing.name))),
+			answered: listings.filter(answersItself),
+		});
+		if (!made.ok)
+			throw new Error(
+				`The case's tools do not mount: ${made.problems.map(({ tool, code }) => `${tool} ${code}`).join(", ")}.`,
+			);
+		unmount = made.unmount;
+	};
+	const call: ConversationHost["call"] = (held, signal) => tools.answer(held.runId, held, signal);
+	return { mount, call };
+}
+
 function exchangeOf(held: z.infer<typeof ConversationReply>): ScriptedExchange {
 	return {
 		status: held.status,
@@ -286,6 +330,19 @@ export function scriptedEngine(
 
 const threwOf = (error: unknown): NonNullable<Answer["threw"]> => (error instanceof HostFault ? error.at : "other");
 
+/** A started run's end is part of the answer. */
+async function saidOf(said: Said): Promise<Answer> {
+	if (!said.ok) return { action: "say", refusal: said.refusal };
+	const { delivery, message, runId } = said;
+	return {
+		action: "say",
+		delivery,
+		message,
+		...(runId === undefined ? {} : { runId }),
+		...(delivery === "started" ? { result: await said.ended } : {}),
+	};
+}
+
 function sentOf(sent: Sent): Answer {
 	return sent.ok ? { action: "send", result: sent.result } : { action: "send", refusal: sent.refusal };
 }
@@ -328,6 +385,7 @@ export const conversation = caseGroup("conversation", {
 		ConversationWhen,
 		ConversationAction,
 		ConversationHook,
+		ConversationScripted: ScriptedAnswer,
 		ConversationFault,
 		ConversationCrossing,
 		ConversationAnswer,
@@ -465,6 +523,9 @@ export const conversation = caseGroup("conversation", {
 								if (minted > before) steered = last;
 								break;
 							}
+							case "say":
+								made = talk().say(action.message).then(saidOf);
+								break;
 							case "withdraw":
 								made = talk()
 									.withdraw(steered ?? "")
@@ -567,33 +628,10 @@ export const conversation = caseGroup("conversation", {
 					return faults.find(({ when }) => when.nth === nth && thingWhen(when) === thing)?.fault;
 				};
 
-				const scripts = new Map(
-					Object.entries(input.host.answers).map(([name, each]) => [name, each.map(scriptedOf)]),
-				);
-				const scriptOf = (name: string): ScriptedRan[] => {
-					const held = scripts.get(name) ?? [];
-					scripts.set(name, held);
-					return held;
-				};
-				const tools = new ToolHost<string, undefined>({
-					resolve: async () => ({ ok: true, bound: { context: undefined } }),
-				});
-				let unmount = () => {};
+				const tools = scriptedTools(input.host.answers);
 				/** The host holds what the options list. */
 				const mounted = (options: ConversationOptions): ConversationOptions => {
-					unmount();
-					const made = tools.mount({
-						source: "case",
-						tools: options.tools
-							.filter((listing) => !answersItself(listing))
-							.map((listing) => scriptedTool(declared(listing), scriptOf(listing.name))),
-						answered: options.tools.filter(answersItself),
-					});
-					if (!made.ok)
-						throw new Error(
-							`The case's tools do not mount: ${made.problems.map(({ tool, code }) => `${tool} ${code}`).join(", ")}.`,
-						);
-					unmount = made.unmount;
+					tools.mount(options.tools);
 					return options;
 				};
 				const states = [...input.host.states];
@@ -611,7 +649,7 @@ export const conversation = caseGroup("conversation", {
 								answered("state", cross({ kind: "state", runId }), async () => states.shift() ?? []),
 							call: (call, signal) =>
 								answered("tool", cross({ kind: "tool", call }), () =>
-									tools.answer(call.runId, call, signal).then((answer) => {
+									tools.call(call, signal).then((answer) => {
 										heard(`answered ${call.tool}`);
 										return answer;
 									}),
@@ -654,7 +692,20 @@ export const conversation = caseGroup("conversation", {
 					use: ModelUse,
 					tag: CallTag,
 					system: z.array(PromptSection),
+					engine: z.literal(true).exactOptional(),
+					mode: AgentMode.exactOptional(),
+					pinned: z.array(PinnedItem).exactOptional(),
 					text: z.string(),
+					/** Its run's tools, and what each one's handler answers, in order. */
+					tools: z
+						.object({
+							listings: z.array(ToolListing),
+							answers: z.record(z.string(), z.array(ScriptedAnswer)),
+						})
+						.exactOptional(),
+					stepCap: z.int().min(1).exactOptional(),
+					runId: z.string().exactOptional(),
+					slots: Slots.exactOptional(),
 					answer: AnswerSpec.exactOptional(),
 					deadlineMs: z.int().min(0).exactOptional(),
 				}),
@@ -663,12 +714,24 @@ export const conversation = caseGroup("conversation", {
 				requests: z.array(z.unknown()),
 				result: TurnResult,
 				thread: Thread,
+				text: z.string(),
+				spent: Spend.exactOptional(),
 			}),
 			async (input) => {
 				const scheduler = fakeScheduler(new TimerWheel(input.startMs));
 				const requests: unknown[] = [];
 				const { engine, close } = scriptedEngine(input, scheduler, (_url, body) => requests.push(body));
-				const asked = await ask({ engine, scheduler, ids: countedIds(input.idPrefix) }, input.question);
+				const { tools: scripted, ...question } = input.question;
+				let tools: QuestionTools | undefined;
+				if (scripted !== undefined) {
+					const host = scriptedTools(scripted.answers);
+					host.mount(scripted.listings);
+					tools = { listings: scripted.listings, call: host.call };
+				}
+				const asked = await ask(
+					{ engine, scheduler, ids: countedIds(input.idPrefix) },
+					{ ...question, ...(tools === undefined ? {} : { tools }) },
+				);
 				close();
 				return { requests, ...asked };
 			},

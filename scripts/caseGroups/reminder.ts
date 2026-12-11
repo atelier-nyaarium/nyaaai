@@ -4,11 +4,13 @@ import {
 	cappedReminderBlocks,
 	collapsedLine,
 	composeModelMessage,
+	modeBlock,
 	neutralizeMarkup,
 	reminderBlock,
 	reminderBlocks,
 } from "@nyaaai/contract/reminder";
 import { z } from "@nyaaai/contract/shape";
+import { AgentMode } from "@nyaaai/contract/shapes/conversation";
 import { Reminder } from "@nyaaai/contract/shapes/reminder";
 import { caseGroup, casesFor, kind } from "@nyaaai/testkit/caseGroup";
 import { reminderCases } from "../caseSources/reminder";
@@ -47,6 +49,10 @@ export const reminder = caseGroup("reminder", {
 			z.object({ each: z.array(z.string()), joined: z.string() }),
 			(input) => ({ each: input.reminders.map(reminderBlock), joined: reminderBlocks(input.reminders) }),
 		),
+		/** Each mode's notice, empty for none. */
+		modes: kind(z.object({ modes: z.array(AgentMode) }), z.object({ blocks: z.array(z.string()) }), (input) => ({
+			blocks: input.modes.map(modeBlock),
+		})),
 		capped: kind(
 			z.object({ reminders: z.array(Reminder), caps: z.array(z.int().min(0)) }),
 			z.object({ blocks: z.array(z.string()) }),

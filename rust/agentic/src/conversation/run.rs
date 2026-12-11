@@ -10,7 +10,7 @@ use std::task::{Context, Poll};
 use nyaaai_contract::cancel::CancelToken;
 use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::{Value, stringify_json};
-use nyaaai_contract::reminder::capped_reminder_blocks;
+use nyaaai_contract::reminder::{capped_reminder_blocks, mode_block};
 use nyaaai_contract::shapes::conversation::{
     LiveFrame, LiveFrameAttemptReset, LiveFrameHeld, LiveFrameReleased, LiveFrameRetry,
     LiveFrameStepSnapshot, LiveFrameStepStarted, LiveFrameToolCancelled, ToolAnswer,
@@ -115,6 +115,9 @@ struct Refit {
 
 /// Corrections one run may ask for.
 const MAX_CORRECTIONS: u32 = 2;
+
+/// Between a mode's notice and the reminders after it.
+const STATE_GAP: &str = "\n\n";
 
 ////////////////////////////////
 //  Functions & Helpers
@@ -992,6 +995,18 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             &drift_of(&front.listed, &now.listed),
         );
         let state: Vec<_> = changed.into_iter().chain(noted).collect();
+        let mode = options.mode.as_ref().map(mode_block).unwrap_or_default();
+        // The mode's notice comes first and is never left out.
+        let mode_chars = if mode.is_empty() {
+            0
+        } else {
+            text_length(mode.as_str()) + text_length(STATE_GAP)
+        };
+        let floated = capped_reminder_blocks(&state, floating_chars.saturating_sub(mode_chars));
+        let state: Vec<&str> = [mode.as_str(), floated.as_str()]
+            .into_iter()
+            .filter(|block| !block.is_empty())
+            .collect();
 
         let shared = Shared {
             system: front.system.clone(),
@@ -1001,9 +1016,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                 .filter(|held| !held.text.is_empty())
                 .map(|held| history_summary(&held.text)),
             history: turns,
-            state: Some(capped_reminder_blocks(&state, floating_chars))
-                .filter(|held| !held.is_empty())
-                .map(|held| held.as_str().to_owned()),
+            state: (!state.is_empty()).then(|| state.join(STATE_GAP)),
             tools: (!front.tools.is_empty()).then(|| front.tools.clone()),
             schema: schema.clone(),
             session: session.clone(),

@@ -1,0 +1,49 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.review",
+	"name": "skill-names-modes-and-a-notice",
+	"input": {
+		"at": {
+			"kind": "github",
+			"owner": "acme",
+			"repo": "tools"
+		},
+		"name": "fallback",
+		"what": "skill",
+		"files": [
+			{
+				"path": "SKILL.md",
+				"text": "---\nname: style\nagent-mode: coding, explore\nsticky-notice:\n  - Run the gate.\n  - Ask before a push.\n---\n# Style\n"
+			}
+		]
+	},
+	"expected": {
+		"reviewed": {
+			"ok": true,
+			"review": {
+				"what": "skill",
+				"hash": "2a44993434622162e731c4153d3224480a17400d1a0315774673b56a0db63815",
+				"skills": [
+					{
+						"folder": "",
+						"name": "style",
+						"modes": [
+							"coding",
+							"explore"
+						],
+						"notice": [
+							"Run the gate.",
+							"Ask before a push."
+						],
+						"files": [
+							"SKILL.md"
+						],
+						"commands": []
+					}
+				],
+				"notLoaded": []
+			}
+		}
+	}
+}

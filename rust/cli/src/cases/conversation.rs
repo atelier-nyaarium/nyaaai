@@ -7,10 +7,10 @@ use std::future::poll_fn;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::Poll;
 
-use nyaaai_agentic::conversation::ask::{AskDeps, Question, ask as ask_model};
+use nyaaai_agentic::conversation::ask::{AskDeps, Call, Question, QuestionTools, ask as ask_model};
 use nyaaai_agentic::conversation::conversation::{
     Answered, Conversation, ConversationDeps, ConversationEngine, ConversationError,
-    ConversationHost, HostRefusal, SendOptions, SharedError, open,
+    ConversationHost, HostRefusal, Said, SendOptions, SharedError, open,
 };
 use nyaaai_agentic::conversation::tools::answers_itself;
 use nyaaai_agentic::engine::{Engine, EngineDeps, KindDeps, compose_engine};
@@ -96,13 +96,18 @@ struct Harness {
     talk: Mutex<Option<Conversation>>,
     opener: Mutex<Option<Opener>>,
     wheel: Arc<TimerWheel>,
-    tools: ToolHost<String, ()>,
-    /// What each tool's handler answers, in order; kept across mounts.
-    scripts: Mutex<HashMap<String, ToolScript>>,
-    unmount: Mutex<Option<Unmount>>,
+    tools: Tools,
     states: Mutex<VecDeque<Vec<Reminder>>>,
     /// None omits the host method.
     compactor: Option<Option<CompactionModel>>,
+}
+
+/// A tool host whose tools answer what their scripts hold.
+struct Tools {
+    host: ToolHost<String, ()>,
+    /// What each tool's handler answers, in order; kept across mounts.
+    scripts: Mutex<HashMap<String, ToolScript>>,
+    unmount: Mutex<Option<Unmount>>,
 }
 
 struct Host(Arc<Harness>);
@@ -218,17 +223,17 @@ fn answered_later<T: Send + 'static>(
     }
 }
 
-fn scripted_of(answer: &ConversationRunInputHostAnswersValueItem) -> ScriptedRan {
+fn scripted_of(answer: &ConversationScripted) -> ScriptedRan {
     let ran = match answer.clone() {
-        ConversationRunInputHostAnswersValueItem::Throw(held) => {
+        ConversationScripted::Throw(held) => {
             return ScriptedRan::Throws(held.message);
         }
-        ConversationRunInputHostAnswersValueItem::Failure(held) => Ran::Failure {
+        ConversationScripted::Failure(held) => Ran::Failure {
             error: held.error,
             effect: held.effect,
             slots: held.slots,
         },
-        ConversationRunInputHostAnswersValueItem::Value(held) => Ran::Value {
+        ConversationScripted::Value(held) => Ran::Value {
             value: held.value,
             effect: held.effect,
             note: held.note,
@@ -282,6 +287,7 @@ fn action_of(action: &ConversationAction) -> ConversationAnswerAction {
         ConversationAction::Reopen(_) => ConversationAnswerAction::Reopen,
         ConversationAction::Interrupt(_) => ConversationAnswerAction::Interrupt,
         ConversationAction::Steer(_) => ConversationAnswerAction::Steer,
+        ConversationAction::Say(_) => ConversationAnswerAction::Say,
         ConversationAction::Withdraw(_) => ConversationAnswerAction::Withdraw,
         ConversationAction::Advance(_) => ConversationAnswerAction::Advance,
         ConversationAction::Rewind(_) => ConversationAnswerAction::Rewind,
@@ -298,6 +304,8 @@ fn answer(action: ConversationAnswerAction) -> ConversationAnswer {
         action,
         result: None,
         message: None,
+        delivery: None,
+        run_id: None,
         id: None,
         branch: None,
         refusal: None,
@@ -329,29 +337,92 @@ fn settled<T: Send + 'static>(
     })
 }
 
-impl Harness {
-    fn talk(&self) -> Option<Conversation> {
-        locked(&self.talk).clone()
+/// A started run's end is part of the answer.
+fn said_of(out: BoxFuture<'static, Answered<Said>>) -> Made {
+    let kind = ConversationAnswerAction::Say;
+    Box::pin(async move {
+        let said = match out.await.map_err(|error| threw_of(&error))? {
+            Ok(said) => said,
+            Err(refusal) => {
+                return Ok(ConversationAnswer {
+                    refusal: Some(refusal),
+                    ..answer(kind)
+                });
+            }
+        };
+        let (delivery, message, run_id, ended) = match said {
+            Said::Joined {
+                message, run_id, ..
+            } => (
+                ConversationAnswerDelivery::Joined,
+                message,
+                Some(run_id),
+                None,
+            ),
+            Said::Started {
+                message,
+                run_id,
+                ended,
+            } => (
+                ConversationAnswerDelivery::Started,
+                message,
+                Some(run_id),
+                Some(ended),
+            ),
+            Said::Already {
+                message, run_id, ..
+            } => (ConversationAnswerDelivery::Already, message, run_id, None),
+        };
+        let result = match ended {
+            Some(ended) => Some(ended.await.map_err(|error| threw_of(&error))?),
+            None => None,
+        };
+        Ok(ConversationAnswer {
+            result,
+            message: Some(message),
+            delivery: Some(delivery),
+            run_id,
+            ..answer(kind)
+        })
+    })
+}
+
+impl Tools {
+    fn new(answers: &Record<Vec<ConversationScripted>>) -> Self {
+        let scripts = answers
+            .iter()
+            .map(|(name, each)| {
+                let script: VecDeque<ScriptedRan> = each.iter().map(scripted_of).collect();
+                (name.to_owned(), Arc::new(Mutex::new(script)))
+            })
+            .collect();
+        Self {
+            host: ToolHost::new(HostOptions {
+                ports: Arc::new(Bind),
+                max_input_bytes: None,
+                on_change: None,
+            }),
+            scripts: Mutex::new(scripts),
+            unmount: Mutex::default(),
+        }
     }
 
     fn script_of(&self, name: &str) -> ToolScript {
         Arc::clone(locked(&self.scripts).entry(name.to_owned()).or_default())
     }
 
-    /// The tool host holds what the options list.
-    fn mounted(&self, options: &ConversationOptions) -> Outcome<()> {
+    /// The host holds what `listings` names.
+    fn mount(&self, listings: &[ToolListing]) -> Outcome<()> {
         if let Some(unmount) = locked(&self.unmount).take() {
             unmount.unmount();
         }
-        let (answered, handled): (Vec<&ToolListing>, Vec<&ToolListing>) = options
-            .tools
-            .iter()
-            .partition(|listing| answers_itself(listing));
+        let (answered, handled): (Vec<&ToolListing>, Vec<&ToolListing>) =
+            listings.iter().partition(|listing| answers_itself(listing));
         let tools = handled
             .into_iter()
             .map(|listing| scripted_tool(declared(listing), self.script_of(&listing.name), None))
             .collect();
-        let made = self.tools.mount(Mount {
+        let made = self.host.mount(Mount {
             source: "case".to_owned(),
             tools,
             answered: answered.into_iter().cloned().collect(),
@@ -373,6 +444,12 @@ impl Harness {
                 ))
             }
         }
+    }
+}
+
+impl Harness {
+    fn talk(&self) -> Option<Conversation> {
+        locked(&self.talk).clone()
     }
 
     fn begin(self: &Arc<Self>, action: ConversationAction) -> usize {
@@ -435,7 +512,7 @@ impl Harness {
                 })
             }
             ConversationAction::Use(held) => {
-                if self.mounted(&held.options).is_err() {
+                if self.tools.mount(&held.options.tools).is_err() {
                     return Box::pin(async { Err(ConversationAnswerThrew::Other) });
                 }
                 talk.use_options(held.options);
@@ -467,6 +544,9 @@ impl Harness {
                     message: Some(message),
                     ..done
                 })
+            }
+            ConversationAction::Say(held) => {
+                said_of(talk.say(held.message, SendOptions::default()))
             }
             ConversationAction::Withdraw(_) => {
                 let steered = locked(&self.steered).clone().unwrap_or_default();
@@ -625,7 +705,7 @@ impl ConversationHost for Host {
                 call: call.clone(),
             }));
         answered_later(ConversationAnswerThrew::Tool, fault, || {
-            let answering = self.0.tools.answer(call.run_id.clone(), call, cancel);
+            let answering = self.0.tools.host.answer(call.run_id.clone(), call, cancel);
             let harness = Arc::clone(&self.0);
             let thing = format!("answered {}", call.tool);
             Box::pin(async move {
@@ -772,6 +852,23 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
         Box::new(move |_, body| locked(&told).push(body)),
     )?;
     let question = input.question;
+    let tools = match question.tools {
+        None => None,
+        Some(held) => {
+            let host = Tools::new(&held.answers);
+            host.mount(&held.listings)?;
+            let call: Call = Arc::new(move |call, cancel| {
+                let answering = host.host.answer(call.run_id.clone(), call, cancel);
+                Box::pin(async move { Ok(answering.await) })
+            });
+            Some(QuestionTools {
+                listings: held.listings,
+                call,
+                state: None,
+                seen: None,
+            })
+        }
+    };
     let asked = ask_model(
         AskDeps {
             engine: Arc::clone(&scripted.engine) as Arc<dyn ConversationEngine>,
@@ -785,7 +882,14 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
             use_: question.use_,
             tag: question.tag,
             system: question.system,
+            engine: question.engine.is_some(),
+            mode: question.mode,
+            pinned: question.pinned,
             text: question.text,
+            tools,
+            step_cap: question.step_cap,
+            run_id: question.run_id,
+            slots: question.slots,
             answer: question.answer,
             deadline_ms: question.deadline_ms.map(|ms| ms as i64),
             signal: None,
@@ -801,6 +905,8 @@ async fn asked(input: ConversationAskInput) -> Outcome<ConversationAskResult> {
         requests,
         result: asked.result,
         thread: asked.thread,
+        text: asked.text,
+        spent: asked.spent,
     })
 }
 
@@ -840,23 +946,7 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         talk: Mutex::default(),
         opener: Mutex::default(),
         wheel: Arc::clone(&wheel),
-        tools: ToolHost::new(HostOptions {
-            ports: Arc::new(Bind),
-            max_input_bytes: None,
-            on_change: None,
-        }),
-        scripts: Mutex::new(
-            input
-                .host
-                .answers
-                .iter()
-                .map(|(name, each)| {
-                    let script: VecDeque<ScriptedRan> = each.iter().map(scripted_of).collect();
-                    (name.to_owned(), Arc::new(Mutex::new(script)))
-                })
-                .collect(),
-        ),
-        unmount: Mutex::default(),
+        tools: Tools::new(&input.host.answers),
         states: Mutex::new(input.host.states.iter().cloned().collect()),
         compactor: input.host.compactor.clone(),
     });
@@ -886,7 +976,7 @@ async fn play(input: ConversationRunInput) -> Outcome<ConversationRunResult> {
         let engine = Arc::clone(&scripted.engine);
         let harness = Arc::clone(&harness);
         Box::new(move |thread, options| {
-            harness.mounted(&options)?;
+            harness.tools.mount(&options.tools)?;
             Ok(open(ConversationDeps {
                 engine: Arc::clone(&engine) as Arc<dyn ConversationEngine>,
                 host: Arc::new(Host(Arc::clone(&harness))),

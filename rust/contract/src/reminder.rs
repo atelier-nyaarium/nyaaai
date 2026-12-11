@@ -1,6 +1,7 @@
 //! The sole builder of the reminder tag, and the guard for text that shares a message with one.
 
-use crate::prompts::reminders_left_out;
+use crate::prompts::{agent_mode, reminders_left_out};
+use crate::shapes::conversation::AgentMode;
 use crate::shapes::reminder::{Reminder, StoredReminder};
 use crate::text::text_length;
 
@@ -233,6 +234,33 @@ pub fn reminder_blocks(reminders: &[Reminder]) -> ReminderBlock {
             .collect::<Vec<_>>()
             .join("\n\n"),
     )
+}
+
+/// A mode's name: ASCII letters, digits, `-` and `_`.
+pub fn is_mode_name(name: &str) -> bool {
+    !name.is_empty() && name.bytes().all(is_name_byte)
+}
+
+/// A mode's notice. Empty without a line, or with a name that is not one.
+pub fn mode_block(mode: &AgentMode) -> ReminderBlock {
+    if !is_mode_name(&mode.name) {
+        return ReminderBlock::default();
+    }
+    let data: Vec<String> = mode
+        .lines
+        .iter()
+        .map(|line| data_line(line, false))
+        .filter(|line| !line.is_empty())
+        .collect();
+    if data.is_empty() {
+        return ReminderBlock::default();
+    }
+    ReminderBlock(format!(
+        "<{REMINDER_TAG} Agent mode=\"{}\">\n{}\n{}\n</{REMINDER_TAG}>",
+        mode.name,
+        agent_mode(&mode.name),
+        data.join("\n")
+    ))
 }
 
 /// Whole reminders from the start within `cap`, then a count of the rest. No text is cut.

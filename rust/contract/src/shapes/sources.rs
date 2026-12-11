@@ -474,6 +474,8 @@ impl Shape for PluginManifest {
 pub struct SkillHeader {
     pub name: Option<String>,
     pub description: Option<String>,
+    pub modes: Option<Vec<String>>,
+    pub notice: Option<Vec<String>>,
 }
 
 impl Shape for SkillHeader {
@@ -481,7 +483,18 @@ impl Shape for SkillHeader {
         let object = shape::object(value, at)?;
         let name = shape::optional(object, "name", at, shape::text)?;
         let description = shape::optional(object, "description", at, shape::text)?;
-        Ok(Self { name, description })
+        let modes = shape::optional(object, "modes", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let notice = shape::optional(object, "notice", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self {
+            name,
+            description,
+            modes,
+            notice,
+        })
     }
 
     fn encode(&self) -> Value {
@@ -491,6 +504,18 @@ impl Shape for SkillHeader {
         }
         if let Some(held) = &self.description {
             object.insert("description", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.modes {
+            object.insert(
+                "modes",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.notice {
+            object.insert(
+                "notice",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
         Value::Object(object)
     }
@@ -1084,6 +1109,8 @@ pub struct SkillReview {
     pub folder: String,
     pub name: String,
     pub description: Option<String>,
+    pub modes: Option<Vec<String>>,
+    pub notice: Option<Vec<String>>,
     pub files: Vec<String>,
     pub commands: Vec<String>,
     pub unreadable: Option<()>,
@@ -1095,6 +1122,12 @@ impl Shape for SkillReview {
         let folder = shape::required(object, "folder", at, shape::text)?;
         let name = shape::required(object, "name", at, shape::text)?;
         let description = shape::optional(object, "description", at, shape::text)?;
+        let modes = shape::optional(object, "modes", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let notice = shape::optional(object, "notice", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
         let files = shape::required(object, "files", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
@@ -1108,6 +1141,8 @@ impl Shape for SkillReview {
             folder,
             name,
             description,
+            modes,
+            notice,
             files,
             commands,
             unreadable,
@@ -1120,6 +1155,18 @@ impl Shape for SkillReview {
         object.insert("name", Value::from(self.name.as_str()));
         if let Some(held) = &self.description {
             object.insert("description", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.modes {
+            object.insert(
+                "modes",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.notice {
+            object.insert(
+                "notice",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
         object.insert(
             "files",
@@ -1246,6 +1293,8 @@ impl Shape for ReviewRefusal {
 pub struct HeldSkill {
     pub name: String,
     pub description: Option<String>,
+    pub modes: Option<Vec<String>>,
+    pub notice: Option<Vec<String>>,
     pub hash: String,
     pub under: String,
     pub files: Vec<String>,
@@ -1258,6 +1307,12 @@ impl Shape for HeldSkill {
             shape::text_within(value, at, Some(1), None)
         })?;
         let description = shape::optional(object, "description", at, shape::text)?;
+        let modes = shape::optional(object, "modes", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let notice = shape::optional(object, "notice", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
         let hash = shape::required(object, "hash", at, |value, at| {
             shape::text_within(value, at, Some(1), None)
         })?;
@@ -1268,6 +1323,8 @@ impl Shape for HeldSkill {
         Ok(Self {
             name,
             description,
+            modes,
+            notice,
             hash,
             under,
             files,
@@ -1279,6 +1336,18 @@ impl Shape for HeldSkill {
         object.insert("name", Value::from(self.name.as_str()));
         if let Some(held) = &self.description {
             object.insert("description", Value::from(held.as_str()));
+        }
+        if let Some(held) = &self.modes {
+            object.insert(
+                "modes",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
+        }
+        if let Some(held) = &self.notice {
+            object.insert(
+                "notice",
+                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
+            );
         }
         object.insert("hash", Value::from(self.hash.as_str()));
         object.insert("under", Value::from(self.under.as_str()));

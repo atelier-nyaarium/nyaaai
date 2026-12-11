@@ -7113,6 +7113,12 @@
 						"additionalProperties": false
 					}
 				},
+				"kept": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
 				"calls": {
 					"type": "array",
 					"items": {
@@ -7220,6 +7226,90 @@
 			"required": [
 				"loaded",
 				"items"
+			],
+			"additionalProperties": false
+		},
+		"SourcesAgentModeInput": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"$ref": "sources.output.json#/$defs/HeldSkill"
+					}
+				},
+				"texts": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"at": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"at",
+							"text"
+						],
+						"additionalProperties": false
+					}
+				},
+				"loaded": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.output.json#/$defs/PinnedItem"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"skills"
+			],
+			"additionalProperties": false
+		},
+		"SourcesAgentModeResult": {
+			"type": "object",
+			"properties": {
+				"modes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"mode": {
+					"$ref": "conversation.output.json#/$defs/AgentMode"
+				},
+				"kept": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.output.json#/$defs/PinnedItem"
+					}
+				},
+				"skills": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"top": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.output.json#/$defs/PinnedItem"
+					}
+				}
+			},
+			"required": [
+				"modes",
+				"mode",
+				"kept",
+				"skills",
+				"top"
 			],
 			"additionalProperties": false
 		},
@@ -10221,6 +10311,36 @@
 			"required": [
 				"each",
 				"joined"
+			],
+			"additionalProperties": false
+		},
+		"ReminderModesInput": {
+			"type": "object",
+			"properties": {
+				"modes": {
+					"type": "array",
+					"items": {
+						"$ref": "conversation.output.json#/$defs/AgentMode"
+					}
+				}
+			},
+			"required": [
+				"modes"
+			],
+			"additionalProperties": false
+		},
+		"ReminderModesResult": {
+			"type": "object",
+			"properties": {
+				"blocks": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"blocks"
 			],
 			"additionalProperties": false
 		},
@@ -31957,6 +32077,23 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"const": "say"
+						},
+						"message": {
+							"$ref": "conversation.output.json#/$defs/MessageInput"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
 							"const": "withdraw"
 						}
 					},
@@ -32095,6 +32232,75 @@
 				"do"
 			],
 			"additionalProperties": false
+		},
+		"ConversationScripted": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "value"
+						},
+						"value": {},
+						"effect": {
+							"$ref": "thread.output.json#/$defs/CallEffect"
+						},
+						"note": {
+							"type": "string"
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"value"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "failure"
+						},
+						"error": {
+							"$ref": "tool.output.json#/$defs/ToolFailure"
+						},
+						"effect": {
+							"$ref": "thread.output.json#/$defs/CallEffect"
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
+						}
+					},
+					"required": [
+						"kind",
+						"error"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "throw"
+						},
+						"message": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					],
+					"additionalProperties": false
+				}
+			],
+			"x-tag": "kind"
 		},
 		"ConversationFault": {
 			"type": "object",
@@ -32259,6 +32465,7 @@
 						"reopen",
 						"interrupt",
 						"steer",
+						"say",
 						"withdraw",
 						"advance",
 						"rewind",
@@ -32273,6 +32480,17 @@
 					"$ref": "conversation.output.json#/$defs/TurnResult"
 				},
 				"message": {
+					"type": "string"
+				},
+				"delivery": {
+					"type": "string",
+					"enum": [
+						"joined",
+						"started",
+						"already"
+					]
+				},
+				"runId": {
 					"type": "string"
 				},
 				"id": {
@@ -32495,73 +32713,7 @@
 							"additionalProperties": {
 								"type": "array",
 								"items": {
-									"oneOf": [
-										{
-											"type": "object",
-											"properties": {
-												"kind": {
-													"type": "string",
-													"const": "value"
-												},
-												"value": {},
-												"effect": {
-													"$ref": "thread.output.json#/$defs/CallEffect"
-												},
-												"note": {
-													"type": "string"
-												},
-												"slots": {
-													"$ref": "thread.output.json#/$defs/Slots"
-												}
-											},
-											"required": [
-												"kind",
-												"value"
-											],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"kind": {
-													"type": "string",
-													"const": "failure"
-												},
-												"error": {
-													"$ref": "tool.output.json#/$defs/ToolFailure"
-												},
-												"effect": {
-													"$ref": "thread.output.json#/$defs/CallEffect"
-												},
-												"slots": {
-													"$ref": "thread.output.json#/$defs/Slots"
-												}
-											},
-											"required": [
-												"kind",
-												"error"
-											],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"kind": {
-													"type": "string",
-													"const": "throw"
-												},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"kind",
-												"message"
-											],
-											"additionalProperties": false
-										}
-									],
-									"x-tag": "kind"
+									"$ref": "#/$defs/ConversationScripted"
 								}
 							}
 						},
@@ -32817,8 +32969,60 @@
 								"$ref": "conversation.output.json#/$defs/PromptSection"
 							}
 						},
+						"engine": {
+							"type": "boolean",
+							"const": true
+						},
+						"mode": {
+							"$ref": "conversation.output.json#/$defs/AgentMode"
+						},
+						"pinned": {
+							"type": "array",
+							"items": {
+								"$ref": "reminder.output.json#/$defs/PinnedItem"
+							}
+						},
 						"text": {
 							"type": "string"
+						},
+						"tools": {
+							"type": "object",
+							"properties": {
+								"listings": {
+									"type": "array",
+									"items": {
+										"$ref": "conversation.output.json#/$defs/ToolListing"
+									}
+								},
+								"answers": {
+									"type": "object",
+									"propertyNames": {
+										"type": "string"
+									},
+									"additionalProperties": {
+										"type": "array",
+										"items": {
+											"$ref": "#/$defs/ConversationScripted"
+										}
+									}
+								}
+							},
+							"required": [
+								"listings",
+								"answers"
+							],
+							"additionalProperties": false
+						},
+						"stepCap": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						},
+						"runId": {
+							"type": "string"
+						},
+						"slots": {
+							"$ref": "thread.output.json#/$defs/Slots"
 						},
 						"answer": {
 							"$ref": "conversation.output.json#/$defs/AnswerSpec"
@@ -32862,12 +33066,19 @@
 				},
 				"thread": {
 					"$ref": "thread.output.json#/$defs/Thread"
+				},
+				"text": {
+					"type": "string"
+				},
+				"spent": {
+					"$ref": "thread.output.json#/$defs/Spend"
 				}
 			},
 			"required": [
 				"requests",
 				"result",
-				"thread"
+				"thread",
+				"text"
 			],
 			"additionalProperties": false
 		},

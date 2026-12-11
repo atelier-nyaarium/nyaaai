@@ -2,6 +2,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { loadedSkills, skillSeen } from "@nyaaai/agentic/skills/loaded";
+import { agentModes, modeOf, modeTop } from "@nyaaai/agentic/skills/modes";
 import { heldSkills, heldText, loadedItems, skillsPack, skillsSection } from "@nyaaai/agentic/skills/pack";
 import {
 	addPasted,
@@ -25,7 +26,7 @@ import { base64Decode } from "@nyaaai/contract/base64";
 import { countedIds } from "@nyaaai/contract/id";
 import { compareText } from "@nyaaai/contract/order";
 import { z } from "@nyaaai/contract/shape";
-import { PromptSection } from "@nyaaai/contract/shapes/conversation";
+import { AgentMode, PromptSection } from "@nyaaai/contract/shapes/conversation";
 import { PinnedItem } from "@nyaaai/contract/shapes/reminder";
 import {
 	Author,
@@ -468,6 +469,8 @@ export const storeKinds = {
 			/** By `<hash>/<file>`. */
 			texts: z.array(z.object({ at: z.string(), text: z.string() })),
 			loaded: z.array(z.object({ name: z.string(), seen: SkillSeen })).exactOptional(),
+			/** The skills the caller's agent mode keeps. */
+			kept: z.array(z.string()).exactOptional(),
 			calls: z.array(LoadSkillInput),
 		}),
 		z.object({
@@ -483,10 +486,12 @@ export const storeKinds = {
 		async (input) => {
 			const loaded = new Map((input.loaded ?? []).map(({ name, seen }) => [name, seen]));
 			const pinned: PinnedItem[] = [];
+			const { kept } = input;
 			const [tool] = skillsPack<string>({
 				skills: () => input.skills,
 				text: async (hash, file) => input.texts.find(({ at }) => at === `${hash}/${file}`)?.text,
 				loaded: (name) => loaded.get(name),
+				...(kept === undefined ? {} : { kept: () => kept }),
 				pin: (item) => {
 					pinned.push(item);
 					if (item.skill !== undefined) loaded.set(item.skill, { after: 0, window: PINNED_WINDOW });
@@ -524,6 +529,28 @@ export const storeKinds = {
 			if (typeof thread === "string") throw new Error(`the case's events are refused: ${thread}`);
 			const text = async (hash: string, file: string) => texts.find(({ at }) => at === `${hash}/${file}`)?.text;
 			return { loaded: loadedSkills(thread), items: await loadedItems(thread, skills, text) };
+		},
+	),
+	/** The modes given skills name, one mode's parts over given texts, and its top with given loaded items. */
+	agentMode: kind(
+		z.object({
+			name: z.string(),
+			skills: z.array(HeldSkill),
+			/** By `<hash>/<file>`. */
+			texts: z.array(z.object({ at: z.string(), text: z.string() })).exactOptional(),
+			loaded: z.array(PinnedItem).exactOptional(),
+		}),
+		z.object({
+			modes: z.array(z.string()),
+			mode: AgentMode,
+			kept: z.array(PinnedItem),
+			skills: z.array(z.string()),
+			top: z.array(PinnedItem),
+		}),
+		async ({ name, skills, texts = [], loaded = [] }) => {
+			const text = async (hash: string, file: string) => texts.find(({ at }) => at === `${hash}/${file}`)?.text;
+			const parts = await modeOf(name, skills, text);
+			return { modes: agentModes(skills), ...parts, top: modeTop(parts.kept, loaded) };
 		},
 	),
 	/** The tokens since a skill's text last appeared, over events on an empty thread. */

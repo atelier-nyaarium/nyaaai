@@ -39,6 +39,14 @@ export type ToolListing = z.infer<typeof ToolListing>;
 export const PromptSection = z.object({ title: z.string(), body: z.string() });
 export type PromptSection = z.infer<typeof PromptSection>;
 
+/** What an agent works as for its thread's life. */
+export const AgentMode = z.object({
+	name: z.string(),
+	/** Its notice, sent with every request. None sends no notice. */
+	lines: z.array(z.string()),
+});
+export type AgentMode = z.infer<typeof AgentMode>;
+
 export const ConversationOptions = z.object({
 	use: ModelUse,
 	tag: CallTag,
@@ -50,6 +58,7 @@ export const ConversationOptions = z.object({
 	pinned: z.array(PinnedItem).exactOptional(),
 	/** Engine pins the legend for host reminders. */
 	reminders: z.literal(true).exactOptional(),
+	mode: AgentMode.exactOptional(),
 	tools: z.array(ToolListing),
 	/** Steps a run may take; none when absent. */
 	stepCap: z.int().min(1).exactOptional(),
@@ -197,6 +206,7 @@ export type ConversationRefusal = z.infer<typeof ConversationRefusal>;
 export const conversationSet = shapeSet("conversation", {
 	ToolListing,
 	PromptSection,
+	AgentMode,
 	ConversationOptions,
 	AnswerSpec,
 	MessageInput,

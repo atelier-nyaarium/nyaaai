@@ -30,7 +30,7 @@ import {
 	skillsUnreadable,
 	skillsUnreadableFix,
 } from "../prompts";
-import { readSkill, SKILL_FILE } from "../sources/parse";
+import { moded, readSkill, SKILL_FILE } from "../sources/parse";
 import { review } from "../sources/review";
 import { heldNow, STORE_CAPS } from "../sources/store";
 import { declared } from "../tools/declare";
@@ -52,6 +52,8 @@ export interface SkillsPorts<C> {
 	loaded(name: string, context: C): SkillSeen | undefined;
 	/** Takes a loaded skill's item for the caller's top. */
 	pin(item: PinnedItem, context: C): void;
+	/** The skills the caller's agent mode keeps at its top. None when absent. */
+	kept?(context: C): readonly string[];
 }
 
 ////////////////////////////////
@@ -141,6 +143,7 @@ export async function heldSkills(store: Folder, lock: Lock, caps: StoreCaps = ST
 			skills.set(name, {
 				name,
 				...(skill.description === undefined ? {} : { description: skill.description }),
+				...moded(skill),
 				hash: current,
 				under: skill.folder === "" ? "" : `skills/${skill.folder}/`,
 				files: skill.files.filter((file) => file !== SKILL_FILE),
@@ -154,7 +157,7 @@ export async function heldSkills(store: Folder, lock: Lock, caps: StoreCaps = ST
  * A held skill's text as a model reads it: below its header, trimmed, a forged block tag rewritten.
  * Undefined: gone, or its header does not read.
  */
-async function skillText(text: HeldTextPort, skill: HeldSkill): Promise<string | undefined> {
+export async function skillText(text: HeldTextPort, skill: HeldSkill): Promise<string | undefined> {
 	const whole = await text(skill.hash, `${skill.under}${SKILL_FILE}`);
 	const read = whole === undefined ? undefined : readSkill(whole);
 	return read === undefined ? undefined : neutralizeMarkup(trimText(read.body));
@@ -191,6 +194,8 @@ export function skillsPack<C>(ports: SkillsPorts<C>): Tool<C>[] {
 				? { ok: false, error: SKILL_REFUSALS.unreadable(name) }
 				: { ok: true, value: text };
 		}
+		if (ports.kept?.(call.context).includes(name) === true)
+			return { ok: false, error: SKILL_REFUSALS.loaded(name) };
 		const seen = ports.loaded(name, call.context);
 		// A model weighs a skill's text less the further back it sits.
 		if (seen !== undefined && seen.after * RECENT_PARTS < seen.window)

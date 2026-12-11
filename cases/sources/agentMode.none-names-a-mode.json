@@ -1,0 +1,37 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.agentMode",
+	"name": "none-names-a-mode",
+	"input": {
+		"name": "coding",
+		"skills": [
+			{
+				"name": "debug",
+				"description": "How to find a cause.",
+				"hash": "h1",
+				"under": "skills/debug/",
+				"files": []
+			},
+			{
+				"name": "notes",
+				"hash": "h2",
+				"under": "",
+				"files": [
+					"reference.md",
+					"scripts/trace.sh"
+				]
+			}
+		]
+	},
+	"expected": {
+		"modes": [],
+		"mode": {
+			"name": "coding",
+			"lines": []
+		},
+		"kept": [],
+		"skills": [],
+		"top": []
+	}
+}

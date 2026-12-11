@@ -52,6 +52,12 @@ const held = (name: string, sources: object[]): CaseSource => ({
 	input: { sources },
 });
 
+const moded = (name: string, mode: string, skills: object[], more: object = {}): CaseSource => ({
+	kind: "sources.agentMode",
+	name,
+	input: { name: mode, skills, ...more },
+});
+
 const loads = (name: string, calls: object[], more: object = {}): CaseSource => ({
 	kind: "sources.loadSkill",
 	name,
@@ -142,6 +148,61 @@ export const skillCases: CaseSource[] = [
 		{ name: "headless", what: "skill", files: [file("SKILL.md", "No header.\n")] },
 	]),
 
+	held("modes-and-a-notice", [
+		{
+			name: "tools",
+			what: "plugin",
+			files: [
+				file(
+					"skills/style/SKILL.md",
+					"---\nname: style\nagent-mode: coding, explore\nsticky-notice: |\n  Run the gate.\n  Ask before a push.\n---\n\nThe style skill.\n",
+				),
+				file("skills/debug/SKILL.md", skillFile("debug")),
+			],
+		},
+	]),
+
+	moded("none-names-a-mode", "coding", [debug, notes]),
+	moded("modes-sorted-and-distinct", "review", [
+		{ ...debug, modes: ["explore", "coding"] },
+		{ ...notes, modes: ["coding", "Coding", "a-1"] },
+	]),
+	moded(
+		"skills-in-name-order-with-their-lines",
+		"coding",
+		[
+			{ ...notes, modes: ["coding"], notice: ["Keep notes.", "Date each one."] },
+			{ ...debug, modes: ["explore", "coding"], notice: ["Trace first."] },
+			{ name: "tests", hash: "h3", under: "", files: [], modes: ["explore"], notice: ["Never seen."] },
+			{ name: "plain", hash: "h4", under: "", files: [], modes: ["coding"] },
+		],
+		{
+			texts: [
+				...texts,
+				{ at: "h3/SKILL.md", text: "Test by behavior.\n" },
+				{ at: "h4/SKILL.md", text: "Plain.\n" },
+			],
+		},
+	),
+	moded(
+		"a-skill-whose-text-no-longer-reads",
+		"coding",
+		[
+			{ ...debug, modes: ["coding"], notice: ["Trace first."] },
+			{ ...notes, modes: ["coding"], notice: ["Keep notes."] },
+			{ name: "broken", hash: "h5", under: "", files: [], modes: ["coding"], notice: ["Never seen."] },
+		],
+		{ texts: [...texts.slice(1, 2), { at: "h5/SKILL.md", text: '---\nname: "broken\n---\n' }] },
+	),
+	moded("a-loaded-item-the-mode-keeps-appears-once", "coding", [{ ...notes, modes: ["coding"] }], {
+		texts,
+		loaded: [
+			{ key: "skill:debug", lines: ["Loaded debug."], skill: "debug" },
+			{ key: "skill:notes", lines: ["Loaded notes."], skill: "notes" },
+			{ key: "workspace", lines: ["Folder: /home/a"] },
+		],
+	}),
+
 	{
 		kind: "sources.heldText",
 		name: "a-file",
@@ -185,6 +246,11 @@ export const skillCases: CaseSource[] = [
 		{ name: "notes", file: "scripts/trace.sh" },
 	]),
 	loads("text-gone", [{ name: "debug" }], { texts: [] }),
+	loads(
+		"a-skill-the-mode-keeps-is-refused-and-its-file-still-reads",
+		[{ name: "notes" }, { name: "notes", file: "reference.md" }, { name: "debug" }],
+		{ kept: ["notes"] },
+	),
 
 	loaded("none", [...opened(1, 1), step("r1", "s1", 2), settled("r1", 3)]),
 	loaded("in-load-order", [...loading(1, 1, "debug", "prose"), ...loading(2, 5, "tests")]),

@@ -165,6 +165,17 @@
 					"outcome": "done"
 				}
 			]
+		},
+		"text": "Yes.",
+		"spent": {
+			"tokens": {
+				"input": 100,
+				"output": 10
+			},
+			"cost": {
+				"usd": 0.001,
+				"estimated": false
+			}
 		}
 	}
 }

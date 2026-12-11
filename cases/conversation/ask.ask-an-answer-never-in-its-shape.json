@@ -432,6 +432,17 @@
 					"last": "{\"good\":\"yes\"}"
 				}
 			]
+		},
+		"text": "{\"good\":\"yes\"}",
+		"spent": {
+			"tokens": {
+				"input": 300,
+				"output": 30
+			},
+			"cost": {
+				"usd": 0.003,
+				"estimated": false
+			}
 		}
 	}
 }

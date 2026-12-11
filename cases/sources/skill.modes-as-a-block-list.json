@@ -1,0 +1,20 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skill",
+	"name": "modes-as-a-block-list",
+	"input": {
+		"text": "---\nagent-mode:\n  - coding\n  - explore\n---\n"
+	},
+	"expected": {
+		"skill": {
+			"header": {
+				"modes": [
+					"coding",
+					"explore"
+				]
+			},
+			"body": ""
+		}
+	}
+}

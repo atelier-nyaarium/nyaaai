@@ -222,6 +222,35 @@ export const sourcesCases: CaseSource[] = [
 	{ kind: "sources.skill", name: "no-header", input: { text: "# Notes\n" } },
 	{ kind: "sources.skill", name: "list-for-a-name", input: { text: "---\nname: [a]\ndescription: Kept.\n---\n" } },
 	{ kind: "sources.skill", name: "unreadable", input: { text: '---\nname: "notes\n---\n' } },
+	{
+		kind: "sources.skill",
+		name: "modes-on-a-line-and-a-notice-block",
+		input: {
+			text: "---\nname: style\nagent-mode: coding, explore\nsticky-notice: |\n  Run the gate.\n\n   \n  Ask   before a push.\n---\n\nBody.\n",
+		},
+	},
+	{
+		kind: "sources.skill",
+		name: "modes-as-a-flow-list-and-a-notice-list",
+		input: {
+			text: '---\nagent-mode: [coding, "explore"]\nsticky-notice:\n  - Run the gate.\n  - ""\n  - Ask before a push.\n---\n',
+		},
+	},
+	{
+		kind: "sources.skill",
+		name: "modes-as-a-block-list",
+		input: { text: "---\nagent-mode:\n  - coding\n  - explore\n---\n" },
+	},
+	{
+		kind: "sources.skill",
+		name: "a-repeated-mode-and-names-that-are-not-one",
+		input: { text: "---\nagent-mode: explore, code review, v1.2, coding, explore, , m\u{f6}de, a_b-9\n---\n" },
+	},
+	{
+		kind: "sources.skill",
+		name: "no-mode-that-is-a-name-and-a-blank-notice",
+		input: { text: '---\nname: style\nagent-mode: [code review, v1.2]\nsticky-notice: "  "\n---\n' },
+	},
 
 	{
 		kind: "sources.kind",

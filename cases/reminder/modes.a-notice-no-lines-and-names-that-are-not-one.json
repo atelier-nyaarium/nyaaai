@@ -1,0 +1,77 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "reminder.modes",
+	"name": "a-notice-no-lines-and-names-that-are-not-one",
+	"input": {
+		"modes": [
+			{
+				"name": "coding",
+				"lines": [
+					"Run the gate.",
+					"Ask   before\na push."
+				]
+			},
+			{
+				"name": "a_b-9",
+				"lines": [
+					"One."
+				]
+			},
+			{
+				"name": "coding",
+				"lines": []
+			},
+			{
+				"name": "coding",
+				"lines": [
+					"",
+					"  \n "
+				]
+			},
+			{
+				"name": "",
+				"lines": [
+					"One."
+				]
+			},
+			{
+				"name": "code review",
+				"lines": [
+					"One."
+				]
+			},
+			{
+				"name": "x\">",
+				"lines": [
+					"One."
+				]
+			},
+			{
+				"name": "v1.2",
+				"lines": [
+					"One."
+				]
+			},
+			{
+				"name": "möde",
+				"lines": [
+					"One."
+				]
+			}
+		]
+	},
+	"expected": {
+		"blocks": [
+			"<system-reminder Agent mode=\"coding\">\nYou are in coding mode:\nRun the gate.\nAsk before a push.\n</system-reminder>",
+			"<system-reminder Agent mode=\"a_b-9\">\nYou are in a_b-9 mode:\nOne.\n</system-reminder>",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			""
+		]
+	}
+}

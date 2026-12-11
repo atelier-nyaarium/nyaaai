@@ -26,7 +26,7 @@ use nyaaai_contract::shapes::health::Notice;
 use nyaaai_contract::shapes::history::VisibleFile;
 use nyaaai_contract::shapes::model::ModelUse;
 use nyaaai_contract::shapes::reminder::{PinnedItem, Reminder};
-use nyaaai_contract::shapes::thread::{Coverage, RunEnd, Slots, Thread, TurnOutcome};
+use nyaaai_contract::shapes::thread::{Coverage, KnownEntry, RunEnd, Slots, Thread, TurnOutcome};
 use nyaaai_contract::shapes::thread_event::{
     ThreadEvent, ThreadEventClear, ThreadEventMessage, ThreadEventMessageBound,
     ThreadEventMessageTaken, ThreadEventMessageWithdrawn, ThreadEventRedo, ThreadEventRewind,
@@ -35,6 +35,7 @@ use nyaaai_contract::shapes::thread_event::{
 };
 use nyaaai_contract::shapes::usage::CallTag;
 use nyaaai_contract::time::{Deadline, Ended as LimitEnd, Scheduler, deadline};
+use nyaaai_process::threads::{Answer, Answered as Awaited};
 
 use super::answer::answer_problems;
 use super::ask::AskDeps;
@@ -50,7 +51,7 @@ use crate::provider::resolver::Planned;
 use crate::thread::apply::apply_event;
 use crate::thread::branch::{BranchInit, branch_of};
 use crate::thread::entries::{
-    NO_COVER, clearable, redoable, rewindable, uncompactable, working_run,
+    NO_COVER, clearable, known_entries, redoable, rewindable, uncompactable, working_run,
 };
 
 ////////////////////////////////
@@ -90,8 +91,12 @@ impl SharedError {
 }
 
 impl From<ConversationError> for SharedError {
+    /// One already shared stays as it is.
     fn from(error: ConversationError) -> Self {
-        Self(Arc::from(error))
+        match error.downcast::<Self>() {
+            Ok(shared) => *shared,
+            Err(error) => Self(Arc::from(error)),
+        }
     }
 }
 
@@ -147,6 +152,9 @@ pub trait ConversationEngine: Send + Sync {
     fn routes<'a>(&'a self, model: &'a str, use_: &'a ModelUse) -> BoxFuture<'a, Planned>;
 
     fn begin(&self) -> RunRoute;
+
+    /// Runs work that outlives its caller.
+    fn spawn(&self, work: BoxFuture<'static, ()>);
 }
 
 impl ConversationEngine for Engine {
@@ -156,6 +164,10 @@ impl ConversationEngine for Engine {
 
     fn begin(&self) -> RunRoute {
         self.lifecycle.begin()
+    }
+
+    fn spawn(&self, work: BoxFuture<'static, ()>) {
+        self.runtime().spawn(work);
     }
 }
 
@@ -185,6 +197,56 @@ pub struct SendOptions {
     pub run_id: Option<String>,
     /// The run's.
     pub slots: Option<Slots>,
+}
+
+type RunEnded = Result<TurnResult, SharedError>;
+
+/// A run's end, apart from its message's acceptance. Every clone awaits the same end.
+#[derive(Clone)]
+pub struct Ending(Arc<Answer<RunEnded>>);
+
+impl Future for Ending {
+    type Output = Result<TurnResult, ConversationError>;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        let mut held = Awaited(Arc::clone(&self.0));
+        Pin::new(&mut held)
+            .poll(cx)
+            .map(|ended| ended.map_err(Into::into))
+    }
+}
+
+/// Where a said message went, once stored. `ended` errs with what a host request threw.
+#[derive(Clone)]
+pub enum Said {
+    /// The working run takes it.
+    Joined {
+        message: String,
+        run_id: String,
+        ended: Ending,
+    },
+    /// It started a run, which works whether or not `ended` is awaited.
+    Started {
+        message: String,
+        run_id: String,
+        ended: Ending,
+    },
+    /// The record held the message. `ended` is absent for a run this conversation is not working.
+    Already {
+        message: String,
+        run_id: Option<String>,
+        ended: Option<Ending>,
+    },
+}
+
+/// What a `say` is answered.
+type Placed = Result<Result<Said, ConversationRefusal>, SharedError>;
+
+/// A said message until it is placed.
+struct Saying {
+    input: MessageInput,
+    options: SendOptions,
+    placed: Arc<Answer<Placed>>,
 }
 
 /// Why a host's own events did not land.
@@ -239,17 +301,29 @@ struct WorkingState {
 
 struct Working {
     id: String,
+    /// The message that starts it.
+    message: String,
+    at: f64,
     /// As they were when it was sent.
     options: Arc<ConversationOptions>,
     stop: CancelToken,
+    limit: Option<Deadline>,
     /// Ends at a stop or the deadline.
     signal: CancelToken,
+    /// Set once its work ended or was dropped.
+    ended: Arc<Answer<RunEnded>>,
     state: Mutex<WorkingState>,
 }
 
 impl Working {
     fn state(&self) -> MutexGuard<'_, WorkingState> {
         locked(&self.state)
+    }
+
+    /// Takes messages: begun, taking and not stopped.
+    fn joinable(&self) -> bool {
+        let state = self.state();
+        state.begun && state.taking && !self.signal.is_cancelled()
     }
 
     fn begun(&self) -> Result<(), ConversationRefusal> {
@@ -285,8 +359,32 @@ impl Activity {
     }
 }
 
+/// Hears how an item's events landed.
+type Told = Box<dyn FnOnce(&Arc<Inner>, Result<(), ConversationError>) + Send>;
+
+/// An item's events, and who hears how they landed in place of its waiter.
+#[derive(Default)]
+struct Lands {
+    events: Vec<ThreadEvent>,
+    told: Option<Told>,
+}
+
+impl From<Vec<ThreadEvent>> for Lands {
+    fn from(events: Vec<ThreadEvent>) -> Self {
+        Self { events, told: None }
+    }
+}
+
+impl Saying {
+    /// Answered with nothing to land.
+    fn answered(self, placed: Placed) -> Lands {
+        self.placed.set(placed);
+        Lands::default()
+    }
+}
+
 /// An item's events, made at its turn.
-type Plan = Box<dyn FnOnce(&Inner) -> Result<Vec<ThreadEvent>, ConversationError> + Send>;
+type Plan = Box<dyn FnOnce(&Arc<Inner>) -> Result<Lands, ConversationError> + Send>;
 
 /// What the host is sent with no answer owed.
 enum Item {
@@ -301,6 +399,7 @@ struct Queued {
     item: Item,
     /// What lets go as the item begins.
     ends: Option<Activity>,
+    told: Option<Told>,
 }
 
 /// The one queue of events and frames, worked one at a time.
@@ -392,6 +491,8 @@ struct Inner {
     sizer: Mutex<RequestSizer>,
     /// Let go as the item that ends it begins: a host that sees the end can act on it.
     activity: Mutex<Option<Activity>>,
+    /// Says that wait for the run or compaction to be let go.
+    resting: Mutex<Vec<Saying>>,
     outbox: Mutex<Outbox>,
     waiters: Arc<Waiters>,
     /// Frozen at the last cold point.
@@ -500,8 +601,40 @@ fn landing(events: Vec<ThreadEvent>) -> Item {
     Item::Plan(Box::new(move |inner| {
         inner.unbroken()?;
         inner.check(&events)?;
-        Ok(events)
+        Ok(events.into())
     }))
+}
+
+/// A reserved run's start, as the record takes it.
+fn start_events(
+    thread: &Thread,
+    run: &Working,
+    input: MessageInput,
+    slots: Option<Slots>,
+) -> Vec<ThreadEvent> {
+    let (id, at) = (run.id.clone(), run.at);
+    vec![
+        message_event(&run.message, at, input),
+        ThreadEvent::RunStarted(ThreadEventRunStarted {
+            id: id.clone(),
+            at,
+            model: thread.model.clone(),
+            effort: thread.effort.clone(),
+            source: None,
+            slots,
+        }),
+        bound(&run.message, &id, true),
+        ThreadEvent::RunLive(ThreadEventRunLive { run_id: id, at }),
+    ]
+}
+
+fn checkable(answer: Option<&AnswerSpec>) -> Result<(), ConversationError> {
+    let problems = answer.map_or_else(Vec::new, answer_problems);
+    if problems.is_empty() {
+        return Ok(());
+    }
+    let listed = problems.join(" ");
+    Err(format!("The answer schema cannot be checked. {listed}").into())
 }
 
 impl Inner {
@@ -547,9 +680,167 @@ impl Inner {
         free
     }
 
-    /// Leaves another's hold.
-    fn let_go(&self, activity: &Activity) {
-        locked(&self.activity).take_if(|held| held.is(activity));
+    /// Leaves another's hold; the says that waited for it are placed again.
+    fn let_go(self: &Arc<Self>, activity: &Activity) {
+        let left = locked(&self.activity).take_if(|held| held.is(activity));
+        if left.is_some() {
+            self.wake();
+        }
+    }
+
+    /// Queues again every say that waited for a run or compaction to be let go.
+    fn wake(self: &Arc<Self>) {
+        let resting = std::mem::take(&mut *locked(&self.resting));
+        for saying in resting {
+            self.say(saying);
+        }
+    }
+
+    /// Queues a say's placing; its answer is its own.
+    fn say(self: &Arc<Self>, saying: Saying) {
+        let item = Item::Plan(Box::new(move |inner| Ok(inner.placed(saying))));
+        drop(self.queue(item, None));
+    }
+
+    /// A run not yet in the record, with its ids made: the run's, then its message's.
+    fn reserve(&self, input: &MessageInput, options: &SendOptions) -> Arc<Working> {
+        let id = options.run_id.clone().unwrap_or_else(|| self.ids.new_id());
+        let message = input.id.clone().unwrap_or_else(|| self.ids.new_id());
+        let at = self.now();
+        let stop = CancelToken::new();
+        let limit = options
+            .deadline_ms
+            .map(|ms| deadline(&*self.scheduler, ms, &stop));
+        let signal = limit
+            .as_ref()
+            .map_or_else(|| stop.clone(), |limit| limit.token().clone());
+        Arc::new(Working {
+            id,
+            message,
+            at,
+            options: self.options(),
+            stop,
+            limit,
+            signal,
+            ended: Answer::new(),
+            state: Mutex::new(WorkingState {
+                stopped: None,
+                waiting: Vec::new(),
+                taking: true,
+                begun: false,
+                closed: false,
+            }),
+        })
+    }
+
+    /// One queue item: nothing lands between the look and the choice.
+    fn placed(self: &Arc<Self>, saying: Saying) -> Lands {
+        if let Some(error) = self.broken() {
+            return saying.answered(Err(error));
+        }
+        let thread = Arc::clone(&self.thread());
+        let run = self.working();
+        let held = known_entries(&thread).find_map(|entry| match entry {
+            KnownEntry::Message(held) if Some(&held.id) == saying.input.id.as_ref() => Some(held),
+            _ => None,
+        });
+        if let Some(held) = held {
+            let mine = run.filter(|run| held.run_id.as_ref() == Some(&run.id) && run.state().begun);
+            return saying.answered(Ok(Ok(Said::Already {
+                message: held.id.clone(),
+                run_id: held.run_id.clone(),
+                ended: mine.map(|run| Ending(Arc::clone(&run.ended))),
+            })));
+        }
+        if let Some(run) = run.filter(|run| run.joinable()) {
+            return self.joined(saying, run);
+        }
+        let elsewhere = working_run(&thread).is_some();
+        let run = {
+            let mut holds = locked(&self.activity);
+            if holds.is_some() {
+                // Under the hold's lock, so its letting go finds this say.
+                locked(&self.resting).push(saying);
+                return Lands::default();
+            }
+            if elsewhere {
+                None
+            } else {
+                let run = self.reserve(&saying.input, &saying.options);
+                *holds = Some(Activity::Run(Arc::clone(&run)));
+                Some(run)
+            }
+        };
+        match run {
+            Some(run) => self.started(saying, &thread, run),
+            None => saying.answered(Ok(Err(ConversationRefusal::Busy))),
+        }
+    }
+
+    /// The message and its binding land; the run's next step takes it.
+    fn joined(&self, saying: Saying, run: Arc<Working>) -> Lands {
+        let Saying { input, placed, .. } = saying;
+        let message = input.id.clone().unwrap_or_else(|| self.ids.new_id());
+        let events = vec![
+            message_event(&message, self.now(), input),
+            bound(&message, &run.id, false),
+        ];
+        if let Err(error) = self.check(&events) {
+            placed.set(Err(error.into()));
+            return Lands::default();
+        }
+        run.state().waiting.push(message.clone());
+        let told: Told = Box::new(move |_, landed| {
+            let said = Said::Joined {
+                message,
+                run_id: run.id.clone(),
+                ended: Ending(Arc::clone(&run.ended)),
+            };
+            placed.set(landed.map(|()| Ok(said)).map_err(SharedError::from));
+        });
+        Lands {
+            events,
+            told: Some(told),
+        }
+    }
+
+    /// A reserved run's start lands; once stored, its work is started. Refused, the hold is let go.
+    fn started(self: &Arc<Self>, saying: Saying, thread: &Thread, run: Arc<Working>) -> Lands {
+        let Saying {
+            input,
+            options,
+            placed,
+        } = saying;
+        let events = start_events(thread, &run, input, options.slots);
+        let clearing = |inner: &Arc<Self>, run: &Arc<Working>| Clearing {
+            inner: Arc::clone(inner),
+            run: Arc::clone(run),
+        };
+        if let Err(error) = self.check(&events) {
+            drop(clearing(self, &run));
+            placed.set(Err(error.into()));
+            return Lands::default();
+        }
+        run.state().begun = true;
+        let answer = options.answer;
+        let told: Told = Box::new(move |inner, landed| {
+            let clearing = clearing(inner, &run);
+            placed.set(landed.map_err(SharedError::from).map(|()| {
+                let said = Said::Started {
+                    message: run.message.clone(),
+                    run_id: run.id.clone(),
+                    ended: Ending(Arc::clone(&run.ended)),
+                };
+                inner.engine.spawn(Box::pin(async move {
+                    drop(worked(clearing, answer).await);
+                }));
+                Ok(said)
+            }));
+        });
+        Lands {
+            events,
+            told: Some(told),
+        }
     }
 
     /// What a summary is asked with.
@@ -607,11 +898,11 @@ impl Inner {
     fn command<R: Send + 'static>(
         self: &Arc<Self>,
         plan: impl FnOnce(&Inner) -> Result<Vec<ThreadEvent>, R> + Send + 'static,
-        decided: impl FnOnce(&Inner, bool) + Send + 'static,
+        decided: impl FnOnce(&Arc<Inner>, bool) + Send + 'static,
     ) -> BoxFuture<'static, Answered<(), R>> {
         let refused = Arc::new(Mutex::new(None));
         let slot = Arc::clone(&refused);
-        let planned = move |inner: &Inner| {
+        let planned = move |inner: &Arc<Inner>| {
             let made = inner.unbroken().and_then(|()| match plan(inner) {
                 Ok(events) => inner.check(&events).map(|()| Some(events)),
                 Err(refusal) => {
@@ -620,7 +911,7 @@ impl Inner {
                 }
             });
             decided(inner, matches!(made, Ok(Some(_))));
-            made.map(Option::unwrap_or_default)
+            made.map(|events| events.unwrap_or_default().into())
         };
         let worked = self.queue(Item::Plan(Box::new(planned)), None);
         Box::pin(async move {
@@ -652,7 +943,12 @@ impl Inner {
     fn queue(self: &Arc<Self>, item: Item, ends: Option<Activity>) -> Waiter {
         let mut outbox = self.outbox();
         let ticket = outbox.ticket();
-        outbox.queue.push_back(Queued { ticket, item, ends });
+        outbox.queue.push_back(Queued {
+            ticket,
+            item,
+            ends,
+            told: None,
+        });
         self.waiter(ticket)
     }
 
@@ -660,7 +956,12 @@ impl Inner {
     fn from_run(self: &Arc<Self>, item: Item, ends: Option<Activity>) -> Waiter {
         let mut outbox = self.outbox();
         let ticket = outbox.ticket();
-        outbox.run_side.push_back(Queued { ticket, item, ends });
+        outbox.run_side.push_back(Queued {
+            ticket,
+            item,
+            ends,
+            told: None,
+        });
         self.waiter(ticket)
     }
 
@@ -673,7 +974,7 @@ impl Inner {
     }
 
     /// The front item's next move; at rest, the run's next item joins the queue.
-    fn next_move(&self) -> Move {
+    fn next_move(self: &Arc<Self>) -> Move {
         let ends = self
             .outbox()
             .queue
@@ -712,15 +1013,24 @@ impl Inner {
     }
 
     /// Ends the front item; the rest of its events are dropped.
-    fn end_front(&self, result: Result<(), ConversationError>) {
-        let mut outbox = self.outbox();
-        if let Some(front) = outbox.queue.pop_front() {
-            outbox.finish(front.ticket, result);
-        }
+    fn end_front(self: &Arc<Self>, result: Result<(), ConversationError>) {
+        let told = {
+            let mut outbox = self.outbox();
+            let Some(front) = outbox.queue.pop_front() else {
+                return;
+            };
+            let Some(told) = front.told else {
+                outbox.finish(front.ticket, result);
+                return;
+            };
+            outbox.detached.remove(&front.ticket);
+            told
+        };
+        told(self, result);
     }
 
     /// A store failed: nothing more is recorded.
-    fn break_off(&self, error: ConversationError) {
+    fn break_off(self: &Arc<Self>, error: ConversationError) {
         let shared = SharedError::from(error);
         self.outbox().broken = Some(shared.clone());
         let held = locked(&self.activity).take_if(|held| match held {
@@ -730,11 +1040,12 @@ impl Inner {
         if let Some(Activity::Run(run)) = held {
             run.stop.cancel();
         }
+        self.wake();
         self.end_front(Err(shared.into()));
     }
 
     /// Works the outbox until it is empty or a store is out; a nested call leaves it to the outer one.
-    fn work(&self) {
+    fn work(self: &Arc<Self>) {
         {
             let mut outbox = self.outbox();
             if outbox.working {
@@ -770,9 +1081,10 @@ impl Inner {
                     self.end_front(Ok(()));
                 }
                 Move::Plan(plan) => match plan(self) {
-                    Ok(events) => {
+                    Ok(lands) => {
                         if let Some(front) = self.outbox().queue.front_mut() {
-                            front.item = Item::Land(events.into());
+                            front.item = Item::Land(lands.events.into());
+                            front.told = lands.told;
                         }
                     }
                     Err(error) => {
@@ -807,7 +1119,7 @@ impl Inner {
     }
 
     /// At rest: nothing queued and nothing the run made waits; a failed store's error once broken.
-    fn rest(&self, cx: &Context<'_>) -> Option<Result<(), ConversationError>> {
+    fn rest(self: &Arc<Self>, cx: &Context<'_>) -> Option<Result<(), ConversationError>> {
         self.waiters.add(cx.waker());
         self.work();
         let outbox = self.outbox();
@@ -821,7 +1133,7 @@ impl Inner {
     }
 
     /// As `rest`, whoever asks this conversation included.
-    fn all_rest(&self, cx: &mut Context<'_>) -> Poll<Result<(), ConversationError>> {
+    fn all_rest(self: &Arc<Self>, cx: &mut Context<'_>) -> Poll<Result<(), ConversationError>> {
         loop {
             match self.rest(cx) {
                 None => return Poll::Pending,
@@ -896,6 +1208,25 @@ impl Drop for Waiter {
     }
 }
 
+/// A say, until it is placed. Dropped, its placing waits for the conversation's next call.
+struct Placing {
+    inner: Arc<Inner>,
+    placed: Arc<Answer<Placed>>,
+}
+
+impl Future for Placing {
+    type Output = Answered<Said>;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        self.inner.waiters.add(cx.waker());
+        self.inner.work();
+        match self.placed.get() {
+            Some(placed) => Poll::Ready(placed.map_err(Into::into)),
+            None => Poll::Pending,
+        }
+    }
+}
+
 ////////////////////////////////
 //  The run's port
 
@@ -904,7 +1235,6 @@ impl Drop for Waiter {
 pub struct RunPort {
     inner: Arc<Inner>,
     run: Arc<Working>,
-    limit: Option<Arc<Deadline>>,
     answer: Option<AnswerSpec>,
 }
 
@@ -1007,9 +1337,10 @@ impl RunPort {
         if self.run.state().stopped == Some(StopReason::Deadline) {
             return Some(CallEnd::Deadline);
         }
-        self.limit
+        self.run
+            .limit
             .as_ref()
-            .and_then(|limit| limit.ended())
+            .and_then(Deadline::ended)
             .map(|ended| match ended {
                 LimitEnd::Deadline => CallEnd::Deadline,
                 LimitEnd::Caller => CallEnd::Caller,
@@ -1166,20 +1497,91 @@ impl RunPort {
 ////////////////////////////////
 //  Conversation
 
-/// Ends the run's deadline, and the hold of a send dropped early.
+/// Ends the run's deadline, and the hold and the wait of a run whose work was dropped early.
 struct Clearing {
     inner: Arc<Inner>,
     run: Arc<Working>,
-    limit: Option<Arc<Deadline>>,
 }
 
 impl Drop for Clearing {
     fn drop(&mut self) {
-        if let Some(limit) = &self.limit {
+        if let Some(limit) = &self.run.limit {
             limit.clear();
         }
+        let dropped: ConversationError = "The run's work was dropped before its end.".into();
+        self.run.ended.set(Err(dropped.into()));
         self.inner.let_go(&Activity::Run(Arc::clone(&self.run)));
     }
+}
+
+/// Works a begun run to its end, for whoever holds that end too.
+async fn worked(
+    clearing: Clearing,
+    answer: Option<AnswerSpec>,
+) -> Result<TurnResult, ConversationError> {
+    let Clearing { inner, run } = &clearing;
+    let ended = work_to_end(inner, run, answer)
+        .await
+        .map_err(SharedError::from);
+    run.ended.set(ended.clone());
+    ended.map_err(Into::into)
+}
+
+/// Errs with what a host request threw, the run ended failed.
+async fn work_to_end(
+    inner: &Arc<Inner>,
+    run: &Arc<Working>,
+    answer: Option<AnswerSpec>,
+) -> Result<TurnResult, ConversationError> {
+    let port = RunPort {
+        inner: Arc::clone(inner),
+        run: Arc::clone(run),
+        answer,
+    };
+    let ended = match work_run(&port).await {
+        Ok(ended) => ended,
+        Err(error) => {
+            if inner.broken().is_none() {
+                closed(inner, run, TurnOutcome::Failed, Held::default()).await?;
+            }
+            return Err(error);
+        }
+    };
+    let stopped = {
+        let mut state = run.state();
+        if run.signal.is_cancelled() {
+            let by_deadline = run
+                .limit
+                .as_ref()
+                .is_some_and(|limit| limit.ended() == Some(LimitEnd::Deadline));
+            state.stopped.get_or_insert(if by_deadline {
+                StopReason::Deadline
+            } else {
+                StopReason::Person
+            });
+        }
+        state.stopped
+    };
+    let (outcome, held) = if stopped.is_some() {
+        (TurnOutcome::Stopped, Held::default())
+    } else {
+        (ended.outcome, ended.held)
+    };
+    closed(inner, run, outcome, held.clone()).await?;
+    Ok(TurnResult {
+        run_id: run.id.clone(),
+        outcome,
+        finish: if outcome == TurnOutcome::Done {
+            ended.finish
+        } else {
+            None
+        },
+        stopped,
+        answer: held.answer,
+        question: held.question,
+        issues: held.issues,
+        last: held.last,
+    })
 }
 
 /// Ends the hold of a compaction dropped early or never begun.
@@ -1218,6 +1620,7 @@ pub fn open_sized(deps: ConversationDeps, sizer: RequestSizer) -> Conversation {
             thread: Mutex::new(Arc::new(deps.thread)),
             sizer: Mutex::new(sizer),
             activity: Mutex::new(None),
+            resting: Mutex::new(Vec::new()),
             outbox: Mutex::new(Outbox::default()),
             waiters: Arc::new(Waiters::default()),
             front: Mutex::new(None),
@@ -1290,48 +1693,18 @@ impl Conversation {
         if inner.busy() {
             return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
         }
-        let problems = options
-            .answer
-            .as_ref()
-            .map_or_else(Vec::new, answer_problems);
-        if !problems.is_empty() {
-            let listed = problems.join(" ");
-            return Box::pin(async move {
-                Err(format!("The answer schema cannot be checked. {listed}").into())
-            });
+        if let Err(error) = checkable(options.answer.as_ref()) {
+            return Box::pin(async move { Err(error) });
         }
-        let run_id = options.run_id.unwrap_or_else(|| inner.ids.new_id());
-        let message = input.id.clone().unwrap_or_else(|| inner.ids.new_id());
-        let at = inner.now();
-        let stop = CancelToken::new();
-        let limit = options
-            .deadline_ms
-            .map(|ms| Arc::new(deadline(&*inner.scheduler, ms, &stop)));
-        let signal = limit
-            .as_ref()
-            .map_or_else(|| stop.clone(), |limit| limit.token().clone());
-        let run = Arc::new(Working {
-            id: run_id,
-            options: inner.options(),
-            stop,
-            signal: signal.clone(),
-            state: Mutex::new(WorkingState {
-                stopped: None,
-                waiting: Vec::new(),
-                taking: true,
-                begun: false,
-                closed: false,
-            }),
-        });
+        let run = inner.reserve(&input, &options);
         let clearing = Clearing {
             inner: Arc::clone(&inner),
             run: Arc::clone(&run),
-            limit: limit.clone(),
         };
         if !inner.claim(Activity::Run(Arc::clone(&run))) {
             return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
         }
-        let (id, slots, starting) = (run.id.clone(), options.slots, Arc::clone(&run));
+        let (slots, starting) = (options.slots, Arc::clone(&run));
         // One item: a command made while it lands finds the run.
         let first = inner.command(
             move |inner| {
@@ -1339,82 +1712,44 @@ impl Conversation {
                 if working_run(&thread).is_some() {
                     return Err(ConversationRefusal::Busy);
                 }
-                Ok(vec![
-                    message_event(&message, at, input),
-                    ThreadEvent::RunStarted(ThreadEventRunStarted {
-                        id: id.clone(),
-                        at,
-                        model: thread.model.clone(),
-                        effort: thread.effort.clone(),
-                        source: None,
-                        slots,
-                    }),
-                    bound(&message, &id, true),
-                    ThreadEvent::RunLive(ThreadEventRunLive { run_id: id, at }),
-                ])
+                Ok(start_events(&thread, &run, input, slots))
             },
             move |inner, lands| {
                 starting.state().begun = lands;
-                if !lands {
+                if lands {
+                    // A say that waited for this run's start can join it now.
+                    inner.wake();
+                } else {
                     inner.let_go(&Activity::Run(starting));
                 }
             },
         );
         Box::pin(async move {
-            let _clearing = clearing;
             if let Err(refusal) = first.await? {
                 return Ok(Err(refusal));
             }
+            worked(clearing, options.answer).await.map(Ok)
+        })
+    }
 
-            let port = RunPort {
-                inner: Arc::clone(&inner),
-                run: Arc::clone(&run),
-                limit: limit.clone(),
-                answer: options.answer,
-            };
-            let ended = match work_run(&port).await {
-                Ok(ended) => ended,
-                Err(error) => {
-                    if inner.broken().is_none() {
-                        closed(&inner, &run, TurnOutcome::Failed, Held::default()).await?;
-                    }
-                    return Err(error);
-                }
-            };
-            let stopped = {
-                let mut state = run.state();
-                if signal.is_cancelled() {
-                    let by_deadline = limit
-                        .as_ref()
-                        .is_some_and(|limit| limit.ended() == Some(LimitEnd::Deadline));
-                    state.stopped.get_or_insert(if by_deadline {
-                        StopReason::Deadline
-                    } else {
-                        StopReason::Person
-                    });
-                }
-                state.stopped
-            };
-            let (outcome, held) = if stopped.is_some() {
-                (TurnOutcome::Stopped, Held::default())
-            } else {
-                (ended.outcome, ended.held)
-            };
-            closed(&inner, &run, outcome, held.clone()).await?;
-            Ok(Ok(TurnResult {
-                run_id: run.id.clone(),
-                outcome,
-                finish: if outcome == TurnOutcome::Done {
-                    ended.finish
-                } else {
-                    None
-                },
-                stopped,
-                answer: held.answer,
-                question: held.question,
-                issues: held.issues,
-                last: held.last,
-            }))
+    /// Says one message: it joins the working run or starts one. Answers once it is stored.
+    pub fn say(
+        &self,
+        input: MessageInput,
+        options: SendOptions,
+    ) -> BoxFuture<'static, Answered<Said>> {
+        if let Err(error) = checkable(options.answer.as_ref()) {
+            return Box::pin(async move { Err(error) });
+        }
+        let placed = Answer::new();
+        self.inner.say(Saying {
+            input,
+            options,
+            placed: Arc::clone(&placed),
+        });
+        Box::pin(Placing {
+            inner: Arc::clone(&self.inner),
+            placed,
         })
     }
 

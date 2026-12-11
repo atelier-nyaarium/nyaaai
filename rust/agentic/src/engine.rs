@@ -213,6 +213,11 @@ pub struct Engine {
 }
 
 impl Engine {
+    /// Where everything the engine starts runs.
+    pub(crate) fn runtime(&self) -> &Handle {
+        &self.core.runtime
+    }
+
     /// Runs the start-up effects once; answers at once.
     pub fn start(&self) {
         let core = &self.core;

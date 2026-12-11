@@ -8,6 +8,7 @@ import type { Folder } from "@nyaaai/process/folder";
 import { fieldOf, fieldsOf } from "../kinds/readers";
 import {
 	MARKETPLACE_FILE,
+	moded,
 	PLUGIN_FILE,
 	readMarketplace,
 	readPlugin,
@@ -93,6 +94,7 @@ function skillOf(folder: string, name: string, files: readonly string[], text: s
 		folder,
 		name: read.header.name ?? name,
 		...(read.header.description === undefined ? {} : { description: read.header.description }),
+		...moded(read.header),
 		files: own,
 		commands: skillCommands(read.body),
 	};

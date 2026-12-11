@@ -114,6 +114,38 @@ impl Shape for PromptSection {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct AgentMode {
+    pub name: String,
+    pub lines: Vec<String>,
+}
+
+impl Shape for AgentMode {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let name = shape::required(object, "name", at, shape::text)?;
+        let lines = shape::required(object, "lines", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        Ok(Self { name, lines })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("name", Value::from(self.name.as_str()));
+        object.insert(
+            "lines",
+            Value::Array(
+                self.lines
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ConversationOptions {
     pub use_: crate::shapes::model::ModelUse,
     pub tag: crate::shapes::usage::CallTag,
@@ -121,6 +153,7 @@ pub struct ConversationOptions {
     pub rules: Vec<PromptSection>,
     pub pinned: Option<Vec<crate::shapes::reminder::PinnedItem>>,
     pub reminders: Option<()>,
+    pub mode: Option<AgentMode>,
     pub tools: Vec<ToolListing>,
     pub step_cap: Option<u64>,
     pub uncached: Option<()>,
@@ -143,6 +176,7 @@ impl Shape for ConversationOptions {
         let reminders = shape::optional(object, "reminders", at, |value, at| {
             shape::is_flag(value, at, true)
         })?;
+        let mode = shape::optional(object, "mode", at, AgentMode::decode_at)?;
         let tools = shape::required(object, "tools", at, |value, at| {
             shape::list(value, at, ToolListing::decode_at)
         })?;
@@ -159,6 +193,7 @@ impl Shape for ConversationOptions {
             rules,
             pinned,
             reminders,
+            mode,
             tools,
             step_cap,
             uncached,
@@ -187,6 +222,9 @@ impl Shape for ConversationOptions {
         }
         if self.reminders.is_some() {
             object.insert("reminders", Value::Bool(true));
+        }
+        if let Some(held) = &self.mode {
+            object.insert("mode", held.encode());
         }
         object.insert(
             "tools",
@@ -1089,6 +1127,7 @@ pub fn normalize(shape: &str, value: &Value) -> Option<Result<Value, Refused>> {
     Some(match shape {
         "ToolListing" => ToolListing::decode_at(value, at).map(|held| held.encode()),
         "PromptSection" => PromptSection::decode_at(value, at).map(|held| held.encode()),
+        "AgentMode" => AgentMode::decode_at(value, at).map(|held| held.encode()),
         "ConversationOptions" => {
             ConversationOptions::decode_at(value, at).map(|held| held.encode())
         }

@@ -1,0 +1,17 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.skill",
+	"name": "no-mode-that-is-a-name-and-a-blank-notice",
+	"input": {
+		"text": "---\nname: style\nagent-mode: [code review, v1.2]\nsticky-notice: \"  \"\n---\n"
+	},
+	"expected": {
+		"skill": {
+			"header": {
+				"name": "style"
+			},
+			"body": ""
+		}
+	}
+}

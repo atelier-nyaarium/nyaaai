@@ -65,6 +65,24 @@
 				"body"
 			]
 		},
+		"AgentMode": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"lines": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"lines"
+			]
+		},
 		"ConversationOptions": {
 			"type": "object",
 			"properties": {
@@ -95,6 +113,9 @@
 				"reminders": {
 					"type": "boolean",
 					"const": true
+				},
+				"mode": {
+					"$ref": "#/$defs/AgentMode"
 				},
 				"tools": {
 					"type": "array",

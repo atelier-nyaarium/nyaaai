@@ -2,6 +2,7 @@
 
 import { parseJson } from "@nyaaai/contract/json";
 import { sortedTexts } from "@nyaaai/contract/order";
+import { collapsedLine, isModeName } from "@nyaaai/contract/reminder";
 import type {
 	MarketPlugin,
 	Marketplace,
@@ -26,6 +27,12 @@ export type Placed = Place | PlaceRefusal;
 
 ////////////////////////////////
 //  Constants & Init
+
+/** The front matter key that names a skill's agent modes: `a, b` or a list. */
+const MODE_KEY = "agent-mode";
+
+/** The front matter key that holds a skill's notice lines: a block or a list. */
+const NOTICE_KEY = "sticky-notice";
 
 export const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";
 
@@ -340,9 +347,32 @@ export function readSkill(text: string): { header: SkillHeader; body: string } |
 		const value = Object.hasOwn(matter.fields, key) ? matter.fields[key] : undefined;
 		return typeof value === "string" && value !== "" ? value : undefined;
 	};
+	const listed = (key: string, split: string): string[] => {
+		const value = Object.hasOwn(matter.fields, key) ? matter.fields[key] : undefined;
+		const items = typeof value === "string" ? value.split(split) : (value ?? []);
+		return items.map(collapsedLine).filter((item) => item !== "");
+	};
+	const modes = [...new Set(listed(MODE_KEY, ",").filter(isModeName))];
+	const notice = listed(NOTICE_KEY, "\n");
 	return {
-		header: { ...optional("name", field("name")), ...optional("description", field("description")) },
+		header: {
+			...optional("name", field("name")),
+			...optional("description", field("description")),
+			...moded({ modes, notice }),
+		},
 		body: matter.body,
+	};
+}
+
+/** A skill's modes and notice, each left out when empty. */
+export function moded(skill: { modes?: readonly string[]; notice?: readonly string[] }): {
+	modes?: string[];
+	notice?: string[];
+} {
+	const { modes = [], notice = [] } = skill;
+	return {
+		...(modes.length === 0 ? {} : { modes: [...modes] }),
+		...(notice.length === 0 ? {} : { notice: [...notice] }),
 	};
 }
 

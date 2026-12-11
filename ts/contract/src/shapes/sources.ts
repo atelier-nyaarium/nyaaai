@@ -82,10 +82,17 @@ export const PluginManifest = z.object({
 });
 export type PluginManifest = z.infer<typeof PluginManifest>;
 
+/** The agent modes a skill joins, and its lines of each one's notice. Each absent when empty. */
+const moded = {
+	modes: z.array(z.string()).exactOptional(),
+	notice: z.array(z.string()).exactOptional(),
+};
+
 /** A skill's front matter. */
 export const SkillHeader = z.object({
 	name: z.string().exactOptional(),
 	description: z.string().exactOptional(),
+	...moded,
 });
 export type SkillHeader = z.infer<typeof SkillHeader>;
 
@@ -204,6 +211,7 @@ export const SkillReview = z.object({
 	/** Its header's name, or its folder's. */
 	name: z.string(),
 	description: z.string().exactOptional(),
+	...moded,
 	/** Under the skill's folder, sorted. */
 	files: z.array(z.string()),
 	/** Each command its text asks to be run as it loads. Shown, never run. */
@@ -233,6 +241,7 @@ export type ReviewRefusal = z.infer<typeof ReviewRefusal>;
 export const HeldSkill = z.object({
 	name,
 	description: z.string().exactOptional(),
+	...moded,
 	/** The held folder. */
 	hash: name,
 	/** Its own folder in the held one, ending in `/`; empty for a source that is one skill. */

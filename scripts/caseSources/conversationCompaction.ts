@@ -6,6 +6,7 @@ import type { CaseSource } from "../caseAdapter";
 import type { Json } from "./codecFixtures";
 import {
 	advance,
+	CODING,
 	clearAbove,
 	fault,
 	hook,
@@ -318,6 +319,14 @@ export const compactionCases: CaseSource[] = [
 	}),
 	compacts("run-a-summary-that-names-no-skill-drops-them-all", {
 		options: SKILLED,
+		exchanges: [keeps("## Goal\nShip it."), says("Done.")],
+	}),
+	compacts("run-a-summary-is-offered-no-skill-the-mode-keeps", {
+		options: {
+			...OPTIONS,
+			mode: CODING,
+			pinned: [{ key: "skill:style", lines: ["Style: short lines."] }, skill("debug", "Debug: trace first.")],
+		},
 		exchanges: [keeps("## Goal\nShip it."), says("Done.")],
 	}),
 	compacts("run-a-summary-with-no-skills-list-keeps-the-newest-that-fit", {

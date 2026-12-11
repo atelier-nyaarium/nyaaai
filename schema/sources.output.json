@@ -240,6 +240,18 @@
 				},
 				"description": {
 					"type": "string"
+				},
+				"modes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"notice": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
 				}
 			},
 			"additionalProperties": false
@@ -557,6 +569,18 @@
 				"description": {
 					"type": "string"
 				},
+				"modes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"notice": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
 				"files": {
 					"type": "array",
 					"items": {
@@ -635,6 +659,18 @@
 				},
 				"description": {
 					"type": "string"
+				},
+				"modes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"notice": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
 				},
 				"hash": {
 					"type": "string",

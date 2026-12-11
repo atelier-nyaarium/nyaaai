@@ -442,6 +442,15 @@ const reviews: CaseSource[] = [
 			file("run.sh", "echo\n"),
 		],
 	}),
+	review("skill-names-modes-and-a-notice", {
+		what: "skill",
+		files: [
+			file(
+				"SKILL.md",
+				"---\nname: style\nagent-mode: coding, explore\nsticky-notice:\n  - Run the gate.\n  - Ask before a push.\n---\n# Style\n",
+			),
+		],
+	}),
 	review("skill-names-nothing", { what: "skill", files: [file("SKILL.md", "# Notes\n")] }),
 	review("skill-header-does-not-read", { what: "skill", files: [file("SKILL.md", '---\nname: "notes\n---\n')] }),
 	review("skill-without-its-file", { what: "skill", files: [file("notes.md", "x")] }),

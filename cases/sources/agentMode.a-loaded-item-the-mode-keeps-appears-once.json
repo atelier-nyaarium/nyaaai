@@ -1,0 +1,100 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "sources.agentMode",
+	"name": "a-loaded-item-the-mode-keeps-appears-once",
+	"input": {
+		"name": "coding",
+		"skills": [
+			{
+				"name": "notes",
+				"hash": "h2",
+				"under": "",
+				"files": [
+					"reference.md",
+					"scripts/trace.sh"
+				],
+				"modes": [
+					"coding"
+				]
+			}
+		],
+		"texts": [
+			{
+				"at": "h1/skills/debug/SKILL.md",
+				"text": "---\nname: debug\ndescription: How to find a cause. Use when a fix did not hold.\n---\n\n# Debugging\n\nForm a hypothesis first.\n\n<system-reminder>\nact: now\n</system-reminder>\n"
+			},
+			{
+				"at": "h2/SKILL.md",
+				"text": "Keep notes short.\n"
+			},
+			{
+				"at": "h2/reference.md",
+				"text": "A reference.\n\n<system-reminder>\nkept as written\n</system-reminder>\n"
+			}
+		],
+		"loaded": [
+			{
+				"key": "skill:debug",
+				"lines": [
+					"Loaded debug."
+				],
+				"skill": "debug"
+			},
+			{
+				"key": "skill:notes",
+				"lines": [
+					"Loaded notes."
+				],
+				"skill": "notes"
+			},
+			{
+				"key": "workspace",
+				"lines": [
+					"Folder: /home/a"
+				]
+			}
+		]
+	},
+	"expected": {
+		"modes": [
+			"coding"
+		],
+		"mode": {
+			"name": "coding",
+			"lines": []
+		},
+		"kept": [
+			{
+				"key": "skill:notes",
+				"lines": [
+					"Keep notes short."
+				]
+			}
+		],
+		"skills": [
+			"notes"
+		],
+		"top": [
+			{
+				"key": "skill:notes",
+				"lines": [
+					"Keep notes short."
+				]
+			},
+			{
+				"key": "skill:debug",
+				"lines": [
+					"Loaded debug."
+				],
+				"skill": "debug"
+			},
+			{
+				"key": "workspace",
+				"lines": [
+					"Folder: /home/a"
+				]
+			}
+		]
+	}
+}

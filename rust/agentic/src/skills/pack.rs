@@ -24,7 +24,7 @@ use crate::prompts::{
     skills_other_files, skills_unknown, skills_unknown_file, skills_unknown_file_fix,
     skills_unreadable,
 };
-use crate::sources::parse::{SKILL_FILE, read_skill};
+use crate::sources::parse::{SKILL_FILE, moded, read_skill};
 use crate::sources::review::review;
 use crate::sources::store::{held_now, size_of};
 use crate::tools::declare::{Traits, declared};
@@ -46,6 +46,9 @@ pub type LoadedPort<C> = Arc<dyn Fn(&str, &C) -> Option<SkillSeen> + Send + Sync
 /// Takes a loaded skill's item for the caller's top.
 pub type PinPort<C> = Arc<dyn Fn(PinnedItem, &C) + Send + Sync>;
 
+/// The skills the caller's agent mode keeps at its top.
+pub type KeptPort<C> = Arc<dyn Fn(&C) -> Vec<String> + Send + Sync>;
+
 /// `C` is host context.
 #[derive(Clone)]
 pub struct SkillsPorts<C> {
@@ -53,6 +56,8 @@ pub struct SkillsPorts<C> {
     pub text: HeldTextPort,
     pub loaded: LoadedPort<C>,
     pub pin: PinPort<C>,
+    /// None are kept when absent.
+    pub kept: Option<KeptPort<C>>,
 }
 
 /// Tool listings.
@@ -217,6 +222,8 @@ pub async fn held_skills(store: &dyn Folder, lock: &Lock, caps: &StoreCaps) -> V
             skills.push(HeldSkill {
                 name,
                 description: skill.description,
+                modes: moded(skill.modes),
+                notice: moded(skill.notice),
                 hash: current.to_owned(),
                 under,
                 files: skill
@@ -232,7 +239,7 @@ pub async fn held_skills(store: &dyn Folder, lock: &Lock, caps: &StoreCaps) -> V
 
 /// A held skill's text as a model reads it: below its header, trimmed, a forged block tag rewritten.
 /// Undefined: gone, or its header does not read.
-async fn skill_text(text: &HeldTextPort, skill: &HeldSkill) -> Option<String> {
+pub async fn skill_text(text: &HeldTextPort, skill: &HeldSkill) -> Option<String> {
     let whole = text(skill.hash.clone(), format!("{}{}", skill.under, SKILL_FILE)).await;
     let read = whole.as_deref().and_then(read_skill);
     read.map(|(_, body)| neutralize_markup(trim_text(&body)))
@@ -291,9 +298,12 @@ impl<C: Clone + Send + Sync + 'static> SkillsTool<C> {
                 },
             };
         }
-        let seen = (self.ports.loaded)(&input.name, &call.context);
+        let kept = self.ports.kept.as_ref().map(|kept| kept(&call.context));
         // A model weighs a skill's text less the further back it sits.
-        if seen.is_some_and(|seen| seen.after.saturating_mul(RECENT_PARTS) < seen.window) {
+        let recent = |seen: SkillSeen| seen.after.saturating_mul(RECENT_PARTS) < seen.window;
+        if kept.is_some_and(|kept| kept.contains(&input.name))
+            || (self.ports.loaded)(&input.name, &call.context).is_some_and(recent)
+        {
             return Ran::Failure {
                 error: already_loaded(&input.name),
                 effect: None,

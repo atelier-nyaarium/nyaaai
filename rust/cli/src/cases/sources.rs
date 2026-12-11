@@ -7,9 +7,10 @@ use std::sync::{Arc, Mutex};
 
 use nyaaai_agentic::skills::loaded::loaded_skills as loaded_of;
 use nyaaai_agentic::skills::loaded::skill_seen as seen_of;
+use nyaaai_agentic::skills::modes::{agent_modes, mode_of, mode_top};
 use nyaaai_agentic::skills::pack::{
-    HeldTextPort, SkillsPorts, held_skills as skills_of, held_text as read_held, loaded_items,
-    skills_pack, skills_section,
+    HeldTextPort, KeptPort, SkillsPorts, held_skills as skills_of, held_text as read_held,
+    loaded_items, skills_pack, skills_section,
 };
 use nyaaai_agentic::sources::fetch::{LocalPorts, OpenFolder, StorePorts};
 use nyaaai_agentic::sources::front_matter::front_matter as read_front_matter;
@@ -586,6 +587,7 @@ pub fn skills_listing(input: SourcesSkillsListingInput) -> Outcome<SourcesSkills
         text: Arc::new(|_, _| Box::pin(async { None })),
         loaded: Arc::new(|_, _| None),
         pin: Arc::new(|_, _| {}),
+        kept: None,
     });
     Ok(SourcesSkillsListingResult {
         section,
@@ -678,9 +680,25 @@ pub fn held_text(
     })
 }
 
+/// A held file's text among those a case gives, each by `<hash>/<file>`.
+fn text_port(texts: Vec<(String, String)>) -> HeldTextPort {
+    let texts = Arc::new(texts);
+    Arc::new(move |hash, file| -> BoxFuture<'static, Option<String>> {
+        let texts = Arc::clone(&texts);
+        Box::pin(async move {
+            let at = format!("{hash}/{file}");
+            texts
+                .iter()
+                .find(|held| held.0 == at)
+                .map(|held| held.1.clone())
+        })
+    })
+}
+
 pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResult> {
     let skills = Arc::new(input.skills);
-    let texts = Arc::new(input.texts);
+    let texts = input.texts.into_iter().map(|held| (held.at, held.text));
+    let kept = input.kept;
     let loaded: Arc<Mutex<Vec<SourcesLoadSkillInputLoadedItem>>> =
         Arc::new(Mutex::new(input.loaded.unwrap_or_default()));
     let pinned: Arc<Mutex<Vec<nyaaai_contract::shapes::reminder::PinnedItem>>> =
@@ -690,21 +708,8 @@ pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResul
             let skills = Arc::clone(&skills);
             Arc::new(move |_: &String| (*skills).clone())
         },
-        text: {
-            let texts = Arc::clone(&texts);
-            Arc::new(
-                move |hash: String, file: String| -> BoxFuture<'static, Option<String>> {
-                    let texts = Arc::clone(&texts);
-                    Box::pin(async move {
-                        let at = format!("{hash}/{file}");
-                        texts
-                            .iter()
-                            .find(|held| held.at == at)
-                            .map(|held| held.text.clone())
-                    })
-                },
-            ) as HeldTextPort
-        },
+        text: text_port(texts.collect()),
+        kept: kept.map(|kept| Arc::new(move |_: &String| kept.clone()) as KeptPort<String>),
         loaded: {
             let loaded = Arc::clone(&loaded);
             Arc::new(move |name: &str, _: &String| {
@@ -773,20 +778,24 @@ pub fn loaded_skills(input: SourcesLoadedSkillsInput) -> Outcome<SourcesLoadedSk
     apply_events(&mut thread, input.events)
         .map_err(|refusal| format!("the case's events are refused: {}", refusal.as_str()))?;
     let skills = input.skills.unwrap_or_default();
-    let texts = Arc::new(input.texts.unwrap_or_default());
-    let text: HeldTextPort = Arc::new(move |hash, file| -> BoxFuture<'static, Option<String>> {
-        let texts = Arc::clone(&texts);
-        Box::pin(async move {
-            let at = format!("{hash}/{file}");
-            texts
-                .iter()
-                .find(|held| held.at == at)
-                .map(|held| held.text.clone())
-        })
-    });
+    let texts = input.texts.unwrap_or_default().into_iter();
+    let text = text_port(texts.map(|held| (held.at, held.text)).collect());
     let loaded = loaded_of(&thread);
     let items = block_on(loaded_items(&thread, &skills, &text))?;
     Ok(SourcesLoadedSkillsResult { loaded, items })
+}
+
+pub fn agent_mode(input: SourcesAgentModeInput) -> Outcome<SourcesAgentModeResult> {
+    let texts = input.texts.unwrap_or_default().into_iter();
+    let text = text_port(texts.map(|held| (held.at, held.text)).collect());
+    let parts = block_on(mode_of(&input.name, &input.skills, &text))?;
+    Ok(SourcesAgentModeResult {
+        modes: agent_modes(&input.skills),
+        top: mode_top(&parts.kept, &input.loaded.unwrap_or_default()),
+        mode: parts.mode,
+        kept: parts.kept,
+        skills: parts.skills,
+    })
 }
 
 pub fn skill_seen(input: SourcesSkillSeenInput) -> Outcome<SourcesSkillSeenResult> {

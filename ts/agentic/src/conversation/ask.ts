@@ -1,19 +1,23 @@
-// One question to a model, with no record kept and no tools.
+// One question to a model, with no record kept: a prompt in, an answer out, and what it spent.
 
 import type { Ids } from "@nyaaai/contract/id";
 import type {
+	AgentMode,
 	AnswerSpec,
 	ConversationOptions,
 	LiveFrame,
 	PromptSection,
+	ToolListing,
 	TurnResult,
 } from "@nyaaai/contract/shapes/conversation";
 import type { ModelUse } from "@nyaaai/contract/shapes/model";
+import type { PinnedItem } from "@nyaaai/contract/shapes/reminder";
 import type { Effort } from "@nyaaai/contract/shapes/step";
-import type { Thread } from "@nyaaai/contract/shapes/thread";
+import type { Slots, Spend, Thread } from "@nyaaai/contract/shapes/thread";
 import type { CallTag } from "@nyaaai/contract/shapes/usage";
 import type { Scheduler } from "@nyaaai/contract/time";
-import { emptyThread } from "../thread/entries";
+import { emptyThread, knownEntries } from "../thread/entries";
+import { added, spendOf } from "../thread/prune";
 import { answerSchema } from "./answer";
 import type { PromptParts, RequestSizer } from "./budget";
 import { type ConversationEngine, type ConversationHost, open } from "./conversation";
@@ -30,14 +34,37 @@ export interface AskDeps {
 	sizer?: RequestSizer;
 }
 
+/** What a question's run may call, as its asker's tool host answers it. */
+export interface QuestionTools {
+	listings: readonly ToolListing[];
+	call: ConversationHost["call"];
+	/** None float when absent. */
+	state?: ConversationHost["state"];
+	seen?: ConversationHost["seen"];
+}
+
 export interface Question {
 	model: string;
 	effort?: Effort;
 	use: ModelUse;
 	tag: CallTag;
-	/** The whole system prompt. */
+	/** The whole system prompt, or what follows the engine's own sections. */
 	system: PromptSection[];
+	/** The engine's own sections come first. */
+	engine?: true;
+	/** Its agent mode: the notice every request carries. */
+	mode?: AgentMode;
+	/** Held at the top, after the system. A mode's kept skills go here. */
+	pinned?: readonly PinnedItem[];
 	text: string;
+	/** None when absent. */
+	tools?: QuestionTools;
+	/** Steps its run may take. */
+	stepCap?: number;
+	/** Names its run. */
+	runId?: string;
+	/** Its run's. */
+	slots?: Slots;
 	answer?: AnswerSpec;
 	deadlineMs?: number;
 	signal?: AbortSignal;
@@ -46,6 +73,18 @@ export interface Question {
 	/** Shown while it works. */
 	live?: (frame: LiveFrame) => void;
 }
+
+export interface Asked {
+	result: TurnResult;
+	/** Holds what every attempt cost. */
+	thread: Thread;
+	/** The last step's text; empty when the run made no step. */
+	text: string;
+	/** Every request of it, failed ones included. Absent when none was billed. */
+	spent?: Spend;
+}
+
+type Shaped = Pick<Question, "use" | "tag" | "system" | "engine" | "mode" | "pinned" | "tools" | "stepCap">;
 
 ////////////////////////////////
 //  Constants
@@ -62,17 +101,40 @@ const NO_HOST: ConversationHost = {
 ////////////////////////////////
 //  Functions & Helpers
 
-const optionsOf = ({ use, tag, system }: Pick<Question, "use" | "tag" | "system">): ConversationOptions => ({
+/** A question with no tools is one request, so it writes no cache. */
+const optionsOf = ({ use, tag, system, engine, mode, pinned, tools, stepCap }: Shaped): ConversationOptions => ({
 	use,
 	tag,
-	sections: [],
+	...(engine === true ? {} : { sections: [] }),
 	rules: system,
-	tools: [],
-	uncached: true,
+	...(pinned === undefined ? {} : { pinned: [...pinned] }),
+	...(mode === undefined ? {} : { mode }),
+	tools: [...(tools?.listings ?? [])],
+	...(stepCap === undefined ? {} : { stepCap }),
+	...(tools === undefined ? { uncached: true as const } : {}),
 });
 
+function hostOf({ tools, live }: Pick<Question, "tools" | "live">): ConversationHost {
+	return {
+		...NO_HOST,
+		...(tools === undefined ? {} : { call: tools.call }),
+		...(tools?.state === undefined ? {} : { state: tools.state }),
+		...(tools?.seen === undefined ? {} : { seen: tools.seen }),
+		...(live === undefined ? {} : { live }),
+	};
+}
+
+/** The final answer of the thread's last step. */
+function lastText(thread: Thread): string {
+	const step = knownEntries(thread).findLast((entry) => entry.kind === "step");
+	if (step?.kind !== "step") return "";
+	const texts = step.parts.flatMap((part) => (part.kind === "text" ? [part] : []));
+	const final = texts.filter((part) => part.phase === "final_answer");
+	return (final.length > 0 ? final : texts).map((part) => part.text).join("");
+}
+
 /** What a question's first request holds, as its run builds it. */
-export function questionParts(question: Pick<Question, "use" | "tag" | "system" | "text" | "answer">): PromptParts {
+export function questionParts(question: Shaped & Pick<Question, "text" | "answer">): PromptParts {
 	return {
 		system: systemOf(optionsOf(question)),
 		history: [{ role: "user", text: question.text }],
@@ -80,15 +142,15 @@ export function questionParts(question: Pick<Question, "use" | "tag" | "system" 
 	};
 }
 
-/** How it ended, and the record, which holds what every attempt cost. */
-export async function ask(deps: AskDeps, question: Question): Promise<{ result: TurnResult; thread: Thread }> {
-	const { model, effort, use, tag, system, text, answer, deadlineMs, signal, ready, live } = question;
+/** Runs it to its end. Throws what a tool call threw, the run ended failed. */
+export async function ask(deps: AskDeps, question: Question): Promise<Asked> {
+	const { model, effort, text, answer, deadlineMs, signal, ready, runId, slots } = question;
 	const thread = emptyThread({ id: deps.ids.newId(), at: deps.scheduler.nowMs(), model, ...(effort && { effort }) });
 	const talk = open({
 		...deps,
-		host: live === undefined ? NO_HOST : { ...NO_HOST, live },
+		host: hostOf(question),
 		thread,
-		options: optionsOf({ use, tag, system }),
+		options: optionsOf(question),
 		...(ready === undefined ? {} : { ready }),
 	});
 	const stop = () => talk.interrupt();
@@ -96,12 +158,24 @@ export async function ask(deps: AskDeps, question: Question): Promise<{ result: 
 	try {
 		const sending = talk.send(
 			{ text },
-			{ ...(answer === undefined ? {} : { answer }), ...(deadlineMs === undefined ? {} : { deadlineMs }) },
+			{
+				...(answer === undefined ? {} : { answer }),
+				...(deadlineMs === undefined ? {} : { deadlineMs }),
+				...(runId === undefined ? {} : { runId }),
+				...(slots === undefined ? {} : { slots }),
+			},
 		);
 		if (signal?.aborted) stop();
 		const sent = await sending;
 		if (!sent.ok) throw new Error(`The question was refused: ${sent.refusal}.`);
-		return { result: sent.result, thread: talk.current() };
+		const record = talk.current();
+		const spent = record.entries.reduce((total, entry) => added(total, spendOf(entry)), record.pruned);
+		return {
+			result: sent.result,
+			thread: record,
+			text: lastText(record),
+			...(spent === undefined ? {} : { spent }),
+		};
 	} finally {
 		signal?.removeEventListener("abort", stop);
 	}
