@@ -76,6 +76,7 @@ export const sourcesCases: CaseSource[] = [
 	parse("listed", "linter@tools"),
 	parse("listed-bad", "lin!ter@tools"),
 	parse("https", "https://github.com/Acme/Market"),
+	parse("https-bare", "github.com/acme/market"),
 	parse("https-git", "https://github.com/acme/market.git"),
 	parse("https-www-query", "https://www.github.com/acme/market?tab=readme#top"),
 	parse("https-tree", "https://github.com/acme/market/tree/main/plugins/linter"),

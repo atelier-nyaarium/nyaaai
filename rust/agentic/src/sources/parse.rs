@@ -312,6 +312,11 @@ pub fn parse_source(pasted: &str) -> Pasted {
     if text.starts_with("git@") && text.contains(':') {
         return placed(from_remote(text));
     }
+    let head = text.split('/').next().unwrap_or("");
+    let named = ascii_lower(head);
+    if named == GITHUB || named == format!("www.{GITHUB}") {
+        return placed(from_url(&format!("https://{text}")));
+    }
     if !text.contains('/')
         && let Some(at) = text.find('@')
         && at > 0

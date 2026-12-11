@@ -6330,6 +6330,7 @@
 		"cases/sources/marketplace.plugins-made-of-skills.json",
 		"cases/sources/marketplace.unnamed-plugin.json",
 		"cases/sources/parse.empty.json",
+		"cases/sources/parse.https-bare.json",
 		"cases/sources/parse.https-blob-manifest.json",
 		"cases/sources/parse.https-blob-skill.json",
 		"cases/sources/parse.https-climbs.json",

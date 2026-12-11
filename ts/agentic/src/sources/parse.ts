@@ -203,6 +203,8 @@ export function parseSource(pasted: string): Pasted {
 		return CLONED_OVER.includes(scheme) ? placed(fromUrl(text)) : refused("otherHost");
 	}
 	if (text.startsWith("git@") && text.includes(":")) return placed(fromRemote(text));
+	const host = asciiLower(text.split("/")[0] ?? "");
+	if (host === GITHUB || host === `www.${GITHUB}`) return placed(fromUrl(`https://${text}`));
 	const at = text.indexOf("@");
 	if (!text.includes("/") && at > 0) {
 		const [plugin, marketplace] = [text.slice(0, at), text.slice(at + 1)];
