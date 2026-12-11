@@ -201,7 +201,7 @@ pub fn reminder_block(reminder: &Reminder) -> ReminderBlock {
     ))
 }
 
-/// Plain reminders share one block. One that acts or names a call keeps its own, after it.
+/// Plain reminders share one block. One that acts, names a call or is verbatim keeps its own, after it.
 pub fn reminder_blocks(reminders: &[Reminder]) -> ReminderBlock {
     let kept = newest_by_key(reminders, |reminder| reminder.key.as_deref());
     let pointed = |reminder: &Reminder| {

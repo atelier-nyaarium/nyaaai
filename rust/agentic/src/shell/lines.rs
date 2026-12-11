@@ -74,7 +74,7 @@ fn cut_line(line: &str, at: usize) -> String {
 ////////////////////////////////
 //  Functions
 
-/// One window from `start`; a finder hides the lines it misses, and `hide` lines a mute takes out.
+/// One window from `start`. `find` drops the lines it misses, `hide` the lines it matches.
 pub fn cursor_rows(
     text: &str,
     first: u64,

@@ -68,9 +68,9 @@ export interface ShellCaps {
 	remindersSeconds?: number;
 	/** Least `reminders` above 0. */
 	minRemindersSeconds?: number;
-	/** Unended jobs with reminders on. */
+	/** Most unended jobs with reminders on, per owner. */
 	reminderJobs?: number;
-	/** Characters of output one reminder carries. */
+	/** Most characters of one rendered reminder. */
 	reminderChars?: number;
 }
 
@@ -86,12 +86,12 @@ export interface ShellPorts<C> {
 	/** A command's whole environment. */
 	env(context: C): Readonly<Record<string, string>>;
 	shell: Shell;
-	/** Runs the waits and reminder timers. Reads the times a status tells. */
+	/** Runs the waits and reminder timers, and is the clock of each status. */
 	scheduler?: Pick<Scheduler, "schedule" | "nowMs">;
 	caps?: ShellCaps;
 	/** Called before a command; its answer after. */
 	drift?(context: C): Promise<() => Promise<DriftSeen>>;
-	/** Posts a reminder. */
+	/** Posts a job's progress or end reminder. */
 	remind?(job: Job, reminder: Reminder): void;
 }
 
@@ -135,7 +135,7 @@ const RUNS_ALONE = {} as const;
 
 const CONCURRENT = { concurrent: true } as const;
 
-/** Tags output must not open inside a reminder. */
+/** Tags escaped in a reminder's output. */
 const OUTPUT_TAGS = ["output", "job"];
 
 ////////////////////////////////
@@ -247,7 +247,7 @@ const nextLine = (output: JobOutput): number =>
 const escaped = (value: string): string =>
 	value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
-/** A command in a reminder, one line and cut past 60 characters. */
+/** A command in a reminder: one line, cut to 40 characters when over 60. */
 function commandText(command: string): string {
 	const flat = collapsedLine(command);
 	if (textLength(flat) <= 60) return flat;
@@ -343,7 +343,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		watch.timer?.();
 		watch.timer = undefined;
 	};
-	/** A job whose record went keeps no cursor, watch or early end. */
+	/** Drops the cursor, watch and early end of each job gone from `jobs`. */
 	const forget = (): void => {
 		for (const id of cursors.keys()) if (jobs.get(id) === undefined) cursors.delete(id);
 		for (const id of early) if (jobs.get(id) === undefined) early.delete(id);
@@ -370,7 +370,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			return cursorRows(output.text, first, start, caps.lines);
 		};
 
-	/** Moves a cursor past the window, or past the last row kept when fitting cut it. */
+	/** Moves a job's cursor to `nextAfter`. */
 	const moved = (id: string, job: Job, output: JobOutput, page: CursorRead, kept: readonly Row[]): void => {
 		cursors.set(id, nextAfter(job, output, page, kept));
 	};
@@ -379,7 +379,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 	function nextAfter(job: Job, output: JobOutput, page: CursorRead, kept: readonly Row[]): number {
 		const last = kept[kept.length - 1];
 		let next = last !== undefined && kept.length < page.rows.length ? last.number + 1 : page.next;
-		// A last line with no line feed shows again next time.
+		// An unfinished last line shows again while the job runs.
 		if (job.state !== "ended") next = Math.min(next, nextLine(output));
 		return next;
 	}
@@ -411,7 +411,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		};
 	}
 
-	/** Posts the job's next reminder, moving its cursor once the port returned. */
+	/** Posts the job's next reminder and moves its cursor, back again if the port throws. */
 	function post(job: Job): void {
 		const remind = ports.remind;
 		if (remind === undefined) return;
@@ -445,12 +445,12 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			textLength(reminderBlock(build(kept).reminder)) <= caps.reminderChars;
 		const rows = fittedRows(page.rows, true, fits);
 		const made = build(rows);
-		// The cursor moves before the port call; the port runs outside any state.
+		// The cursor moves before the port call.
 		cursors.set(job.id, made.next);
 		try {
 			remind(job, made.reminder);
 		} catch {
-			// Only the write this post made is the one to undo.
+			// Undo only if nothing moved the cursor since.
 			if (cursors.get(job.id) === made.next) cursors.set(job.id, before);
 		}
 	}
@@ -473,9 +473,9 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			watches.delete(id);
 			return;
 		}
-		// An ended job's reminder is the end's to post. Keep the watch for its mute.
+		// The end posts an ended job's reminder. The watch stays for its mute.
 		if (job.state === "ended") return;
-		// A call waiting answers the end.
+		// A waiting call answers with this output.
 		if ((waiters.get(id)?.size ?? 0) > 0) {
 			arm(id);
 			return;
@@ -552,7 +552,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		return seen === undefined ? {} : driftFields(seen);
 	};
 
-	/** A job's status with the first rows of its unread window that fit. */
+	/** A job's status with the first rows of its unread window that fit. Moves the cursor past them. */
 	const unreadAnswer = (
 		id: string,
 		read: (output: JobOutput) => CursorRead,

@@ -146,7 +146,7 @@ ${lines.join("\n")}
 	`.trim() as ReminderBlock;
 }
 
-/** Plain reminders share one block. One that acts or names a call keeps its own, after it. */
+/** Plain reminders share one block. One that acts, names a call or is verbatim keeps its own, after it. */
 export function reminderBlocks(reminders: readonly Reminder[]): ReminderBlock | "" {
 	const kept = newestByKey(reminders);
 	const pointed = (reminder: Reminder) =>

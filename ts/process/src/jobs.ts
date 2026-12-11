@@ -339,7 +339,7 @@ export class Jobs {
 			held.graceMs = graceMs;
 			void stop(held.child, graceMs);
 		} else if (held.job.state === "stopping" && graceMs < (held.graceMs ?? Number.POSITIVE_INFINITY)) {
-			// A shorter grace begins a second stop; a second TERM is harmless.
+			// A shorter grace begins a second stop. Its second `term` is harmless.
 			held.graceMs = graceMs;
 			void stop(held.child, graceMs);
 		}

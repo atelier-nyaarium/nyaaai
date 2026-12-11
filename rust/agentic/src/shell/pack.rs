@@ -62,9 +62,9 @@ pub struct ShellCaps {
     pub reminders_seconds: Option<u64>,
     /// Least `reminders` above 0.
     pub min_reminders_seconds: Option<u64>,
-    /// Unended jobs with reminders on.
+    /// Most unended jobs with reminders on, per owner.
     pub reminder_jobs: Option<u64>,
-    /// Characters of output one reminder carries.
+    /// Most characters of one rendered reminder.
     pub reminder_chars: Option<u64>,
 }
 
@@ -82,7 +82,7 @@ pub type DriftAfter = Arc<dyn Fn() -> BoxFuture<'static, Result<DriftSeen, Throw
 pub type DriftBegin<C> =
     Arc<dyn Fn(&C) -> BoxFuture<'static, Result<DriftAfter, Thrown>> + Send + Sync>;
 
-/// Posts a reminder.
+/// Posts a job's progress or end reminder.
 pub type Remind = Arc<dyn Fn(&Job, &Reminder) + Send + Sync>;
 
 /// `C` is host application context.
@@ -95,12 +95,12 @@ pub struct ShellPorts<C> {
     /// A command's whole environment.
     pub env: Arc<dyn Fn(&C) -> Env + Send + Sync>,
     pub shell: Shell,
-    /// Runs the waits and reminder timers. Reads the times a status tells.
+    /// Runs the waits and reminder timers, and is the clock of each status.
     pub scheduler: Arc<dyn Scheduler>,
     pub caps: ShellCaps,
     /// Called before a command; its answer after.
     pub drift: Option<DriftBegin<C>>,
-    /// Posts a reminder.
+    /// Posts a job's progress or end reminder.
     pub remind: Option<Remind>,
 }
 
@@ -270,7 +270,7 @@ const CONCURRENT: Traits = Traits {
     restores: false,
 };
 
-/// Tags output must not open inside a reminder.
+/// Tags escaped in a reminder's output.
 const OUTPUT_TAGS: [&str; 2] = ["output", "job"];
 
 ////////////////////////////////
@@ -484,7 +484,7 @@ fn next_after(job: &Job, output: &JobOutput, page: &CursorRead, kept: &[Row]) ->
         Some(row) if kept.len() < page.rows.len() => row.number + 1,
         _ => page.next,
     };
-    // A last line with no line feed shows again next time.
+    // An unfinished last line shows again while the job runs.
     if job.state != JobState::Ended {
         next = next.min(next_line(output));
     }
@@ -553,7 +553,7 @@ fn escaped(value: &str) -> String {
         .replace('<', "&lt;")
 }
 
-/// A command in a reminder, one line and cut past 60 characters.
+/// A command in a reminder: one line, cut to 40 characters when over 60.
 fn command_text(command: &str) -> String {
     let flat = collapsed_line(command);
     if text_length(&flat) <= 60 {
@@ -711,7 +711,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         out
     }
 
-    /// A job whose record went keeps no cursor, watch or early end.
+    /// Drops the cursor, watch and early end of each job gone from `jobs`.
     fn forget(&self) {
         lock(&self.cursors).retain(|id, _| self.ports.jobs.get(id).is_some());
         lock(&self.early).retain(|id| self.ports.jobs.get(id).is_some());
@@ -784,11 +784,11 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             lock(&self.watches).remove(id);
             return;
         };
-        // An ended job's reminder is the end's to post. Keep the watch for its mute.
+        // The end posts an ended job's reminder. The watch stays for its mute.
         if job.state == JobState::Ended {
             return;
         }
-        // A call waiting answers the end.
+        // A waiting call answers with this output.
         if lock(&self.waits).waiting.get(id).copied().unwrap_or(0) > 0 {
             self.arm(id);
             return;
@@ -804,7 +804,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// Unended jobs of the owner with reminders on.
+    /// Most unended jobs with reminders on, per owner.
     fn on_reminders(&self, owner: &str, except: Option<&str>) -> usize {
         let watches = lock(&self.watches);
         self.ports
@@ -819,7 +819,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             .count()
     }
 
-    /// Posts the job's next reminder. The cursor moves before the port call, outside the lock.
+    /// Posts the job's next reminder. The cursor moves first, and the port is called outside the lock.
     /// `running_only` skips a job that ended before this fire took the cursor.
     fn post(&self, job: &Job, running_only: bool) {
         let Some(remind) = self.ports.remind.clone() else {
@@ -832,7 +832,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             return;
         };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| remind(job, &made))).is_err() {
-            // Only the write this post made is the one to undo.
+            // Undo only if nothing moved the cursor since.
             let mut cursors = lock(&self.cursors);
             if cursors.get(&job.id).copied() == Some(next) {
                 cursors.insert(job.id.clone(), before);
@@ -840,8 +840,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// Reads the job's cursor, renders the next reminder and stores the new cursor,
-    /// one lock, so a reminder and an answer never take the same window.
+    /// Reads the job's cursor, renders the next reminder and stores the new cursor under one lock,
+    /// so a reminder and an answer never take the same window.
     fn take_reminder(
         &self,
         job: &Job,
@@ -986,7 +986,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         }
     }
 
-    /// A job's status with the first rows of its unread window that fit.
+    /// A job's status with the first rows of its unread window that fit. Moves the cursor past them.
     fn unread_answer(&self, id: &str, drift: Drift, room: Option<u64>) -> Ran {
         let (Some(job), Some(output)) = (self.ports.jobs.get(id), self.ports.jobs.output(id))
         else {
@@ -1116,14 +1116,14 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             .get(&id)
             .is_some_and(|now| now.state == JobState::Ended);
         let seconds = self.wait_of(input.wait, self.caps.wait_seconds);
-        if early || ended_now {
-            // The end came before the watch. A call that will not wait posts it now.
+        // The end came before the watch: a call that will not wait posts it now.
+        if early {
             if seconds == 0
                 && let Some(now) = self.ports.jobs.get(&id)
             {
                 self.post(&now, false);
             }
-        } else {
+        } else if !ended_now {
             self.arm(&id);
         }
         let open = self.open(&id, true);

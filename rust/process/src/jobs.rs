@@ -21,9 +21,9 @@ pub struct JobCaps {
     pub output_bytes: Option<usize>,
     /// Ended jobs kept per owner.
     pub ended: Option<usize>,
-    /// `stop`'s grace period.
+    /// `stop` and `request_stop`'s grace period.
     pub grace_ms: Option<u64>,
-    /// `stopWhere` and `dispose`'s grace period.
+    /// `stop_where` and `dispose`'s grace period.
     pub shutdown_grace_ms: Option<u64>,
 }
 
@@ -206,7 +206,7 @@ impl<'a> Starting<'a> {
         Ok(())
     }
 
-    /// Its settle thread owns the end now.
+    /// Hands the end to its settle thread.
     fn keep(&mut self) {
         self.marker = None;
         self.held = None;
@@ -399,7 +399,7 @@ impl Inner {
     }
 
     /// Starts the stop on its own thread; the end comes through `settle`.
-    /// A stop already running takes a shorter grace; a second TERM is harmless.
+    /// A stop with a shorter grace than the running one begins a second stop. Its second `Term` is harmless.
     fn begin_stop(&self, held: &Arc<Held>, grace: Duration) {
         let mut job = lock(&held.job);
         match job.state {

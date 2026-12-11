@@ -52,7 +52,7 @@ function cutLine(line: string, at: number): string {
 ////////////////////////////////
 //  Functions
 
-/** One window from `start`; a finder hides the lines it misses, and `hide` lines a mute takes out. */
+/** One window from `start`. `find` drops the lines it misses, `hide` the lines it matches. */
 export function cursorRows(
 	text: string,
 	first: number,
