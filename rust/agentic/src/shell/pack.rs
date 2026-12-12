@@ -1,4 +1,4 @@
-//! Commands as jobs over one root.
+//! Commands as jobs over each caller's root.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -86,10 +86,13 @@ pub type DriftBegin<C> =
 /// Posts a job's progress or end reminder.
 pub type Remind = Arc<dyn Fn(&Job, &Reminder) + Send + Sync>;
 
+/// The caller's root.
+pub type RootOf<C> = Arc<dyn Fn(&C) -> Arc<dyn Folder> + Send + Sync>;
+
 /// `C` is host application context.
 #[derive(Clone)]
 pub struct ShellPorts<C> {
-    pub folder: Arc<dyn Folder>,
+    pub folder: RootOf<C>,
     pub jobs: Arc<Jobs>,
     /// Its `owner` alone decides whose job is whose.
     pub owner: Arc<dyn Fn(&C) -> JobOwner + Send + Sync>,
@@ -265,10 +268,6 @@ struct Pack<C> {
     records: Mutex<BTreeMap<String, Held>>,
     /// Starts in flight that want reminders, per owner.
     starts: Mutex<BTreeMap<String, usize>>,
-    /// The folder's root.
-    root: String,
-    /// A folder in the root starts with it.
-    under: String,
     /// This pack, for timer callbacks.
     me: OnceLock<Weak<Pack<C>>>,
 }
@@ -685,18 +684,28 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         self.ports.scheduler.now_ms()
     }
 
-    fn placed(&self, raw: Option<&str>) -> Result<String, ToolFailure> {
+    fn root_of(&self, context: &C) -> String {
+        (self.ports.folder)(context)
+            .root()
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    fn placed(&self, folder: &dyn Folder, raw: Option<&str>) -> Result<String, ToolFailure> {
         let asked = raw.unwrap_or(".");
-        let path = match self.ports.folder.resolve(asked) {
+        let path = match folder.resolve(asked) {
             Ok(path) => path,
             Err(why) => return Err(unresolved_refusal(asked, why)),
         };
-        match self.ports.folder.list(&path, 0) {
-            Ok(_) => Ok(if path == "." {
-                self.root.clone()
-            } else {
-                format!("{}{}", self.under, path)
-            }),
+        match folder.list(&path, 0) {
+            Ok(_) => {
+                let root = folder.root().to_string_lossy().into_owned();
+                Ok(if path == "." {
+                    root
+                } else {
+                    format!("{}{}", under_of(&root), path)
+                })
+            }
             Err(FolderFault::NotFolder | FolderFault::NotFile) => Err(not_folder(asked)),
             Err(FolderFault::Failed { code }) => Err(io_failed(asked, &code)),
             Err(_) => Err(missing(asked)),
@@ -713,13 +722,13 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
         (job.who.owner == self.owner(&call.context).owner).then_some(job)
     }
 
-    fn cwd_of(&self, job: &Job) -> String {
-        if job.folder == self.root {
+    fn cwd_of(job: &Job, root: &str) -> String {
+        if job.folder == root {
             return ".".to_owned();
         }
         // Another root's job keeps its folder.
         job.folder
-            .strip_prefix(&self.under)
+            .strip_prefix(&under_of(root))
             .unwrap_or(&job.folder)
             .to_owned()
     }
@@ -1152,7 +1161,8 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
             },
         };
         self.forget();
-        let place = match self.placed(input.cwd.as_deref()) {
+        let folder = (self.ports.folder)(&call.context);
+        let place = match self.placed(folder.as_ref(), input.cwd.as_deref()) {
             Ok(folder) => folder,
             Err(error) => return Ok(refused(error)),
         };
@@ -1355,6 +1365,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
 
     async fn list_jobs(&self, _input: ListJobsInput, call: &Invocation<C>) -> Ran {
         let now_ms = self.now_ms();
+        let root = self.root_of(&call.context);
         let listed: Vec<ListedJob> = self
             .ports
             .jobs
@@ -1375,7 +1386,7 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
                     lines: status.lines,
                     bytes: status.bytes,
                     command: job.command.clone(),
-                    cwd: self.cwd_of(job),
+                    cwd: Self::cwd_of(job, &root),
                     reminders: running.then_some(interval),
                     mute: mute.filter(|_| running),
                 }
@@ -1477,23 +1488,24 @@ impl<C: Clone + Send + Sync + 'static> Pack<C> {
 ////////////////////////////////
 //  Functions
 
+/// A folder in the root starts with it.
+fn under_of(root: &str) -> String {
+    if root.ends_with('/') {
+        root.to_owned()
+    } else {
+        format!("{root}/")
+    }
+}
+
 pub fn shell_pack<C: Clone + Send + Sync + 'static>(ports: ShellPorts<C>) -> ShellPack<C> {
     let caps = Caps::of(ports.caps);
     let descriptors = shell_descriptors(&ports.shell.name, ports.caps);
-    let root = ports.folder.root().to_string_lossy().into_owned();
-    let under = if root.ends_with('/') {
-        root.clone()
-    } else {
-        format!("{root}/")
-    };
     let pack = Arc::new(Pack {
         ports,
         caps,
         descriptors,
         records: Mutex::new(BTreeMap::new()),
         starts: Mutex::new(BTreeMap::new()),
-        root,
-        under,
         me: OnceLock::new(),
     });
     let _ = pack.me.set(Arc::downgrade(&pack));

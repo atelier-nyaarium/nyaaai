@@ -130,6 +130,23 @@ export const shellCases: CaseSource[] = [
 	},
 	{
 		kind: "shell.pack",
+		name: "two-folders",
+		input: {
+			tree: [
+				{ path: "a/one.txt", text: "1" },
+				{ path: "b/two.txt", text: "2" },
+			],
+			folders: { a: "a", b: "b" },
+			calls: [
+				start("ls", "a"),
+				start("ls", "b"),
+				{ tool: "run_command", input: { command: "ls", cwd: "../b" }, caller: "a" },
+				{ tool: "list_jobs", input: {}, caller: "b" },
+			],
+		},
+	},
+	{
+		kind: "shell.pack",
 		name: "small-room",
 		input: { tree: [], calls: [{ ...start(LINES), room: 100 }] },
 	},

@@ -1,4 +1,4 @@
-// Commands as jobs over one root.
+// Commands as jobs over each caller's root.
 
 import { numberText } from "@nyaaai/contract/number";
 import { collapsedLine, neutralizeTags, reminderBlock } from "@nyaaai/contract/reminder";
@@ -79,7 +79,8 @@ export type DriftSeen = { changed: readonly string[] } | { unread: true };
 
 /** `C` is host application context. */
 export interface ShellPorts<C> {
-	folder: Folder;
+	/** The caller's root. */
+	folder(context: C): Folder;
 	jobs: Jobs;
 	/** Its `owner` alone decides whose job is whose. */
 	owner(context: C): JobOwner;
@@ -302,12 +303,11 @@ function jobTag(
 //  Functions
 
 export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
-	const { folder, jobs, shell } = ports;
-	const root = folder.root;
+	const { jobs, shell } = ports;
 	const caps = cappedBy(ports.caps);
 	const scheduler = ports.scheduler ?? systemScheduler;
 	/** A folder in the root starts with it. */
-	const under = root.endsWith("/") ? root : `${root}/`;
+	const underOf = (root: string): string => (root.endsWith("/") ? root : `${root}/`);
 	const descriptors = shellDescriptors(shell.name, caps);
 	const tool = (descriptor: Declared, run: Tool<C>["run"]): Tool<C> => ({ descriptor, run });
 	/** Per job id. */
@@ -348,7 +348,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		else starting.set(owner, left);
 	};
 	/** `cwd` as a real folder in the root. */
-	const placed = async (raw: string | undefined): Promise<Placed> => {
+	const placed = async (folder: Folder, raw: string | undefined): Promise<Placed> => {
 		const asked = raw ?? ".";
 		const real = await folder.resolve(asked);
 		if (!real.ok) return { ok: false, error: unresolvedRefusal(asked, real.why) };
@@ -359,7 +359,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			if (probe.why === "failed") return { ok: false, error: PATH_REFUSALS.ioFailed(asked, probe.code) };
 			return { ok: false, error: PATH_REFUSALS.missing(asked) };
 		}
-		return { ok: true, path: real.path === "." ? root : `${under}${real.path}` };
+		return { ok: true, path: real.path === "." ? folder.root : `${underOf(folder.root)}${real.path}` };
 	};
 	/** A job this caller owns. */
 	const owned = (id: string, call: Invocation<C>): Job | undefined => {
@@ -367,8 +367,9 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 		return job === undefined || job.owner !== ports.owner(call.context).owner ? undefined : job;
 	};
 	/** Another root's job keeps its folder. */
-	const cwdOf = (job: Job): string => {
+	const cwdOf = (job: Job, root: string): string => {
 		if (job.folder === root) return ".";
+		const under = underOf(root);
 		return job.folder.startsWith(under) ? job.folder.slice(under.length) : job.folder;
 	};
 	const unknown = (id: string): Ran => ({ ok: false, error: SHELL_REFUSALS.unknownJob(id) });
@@ -667,7 +668,7 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 			const made = muted === undefined ? undefined : lineFinder(muted);
 			if (made !== undefined && !made.ok) return made;
 			forget();
-			const place = await placed(cwd);
+			const place = await placed(ports.folder(call.context), cwd);
 			if (!place.ok) return place;
 			const interval = heldReminders(reminders ?? caps.remindersSeconds);
 			const who = ports.owner(call.context);
@@ -813,13 +814,14 @@ export function shellPack<C>(ports: ShellPorts<C>): ShellPack<C> {
 
 		tool(descriptors.list_jobs, async (_input, call): Promise<Ran> => {
 			const nowMs = scheduler.nowMs();
+			const { root } = ports.folder(call.context);
 			const listed: ListedJob[] = jobs.list(ports.owner(call.context).owner).map((job) => {
 				const watch = records.get(job.id)?.watch;
 				const running = job.state === "ended" ? {} : { reminders: watch?.interval ?? 0 };
 				return {
 					...statusOf(job, nowMs),
 					command: job.command,
-					cwd: cwdOf(job),
+					cwd: cwdOf(job, root),
 					...running,
 					...(job.state !== "ended" && watch?.mute !== undefined ? { mute: watch.mute } : {}),
 				};

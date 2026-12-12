@@ -1,4 +1,4 @@
-import { chmodSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { lineFinder } from "@nyaaai/agentic/files/grep";
 import { cursorRows, numberedText, shownSpan } from "@nyaaai/agentic/shell/lines";
@@ -7,7 +7,7 @@ import { z } from "@nyaaai/contract/shape";
 import { Reminder } from "@nyaaai/contract/shapes/reminder";
 import { ToolDescriptor, ToolFailure, ToolOutcome } from "@nyaaai/contract/shapes/tool";
 import { steppedClock } from "@nyaaai/contract/time";
-import { diskFolder } from "@nyaaai/process/folder";
+import { diskFolder, type Folder } from "@nyaaai/process/folder";
 import { Jobs } from "@nyaaai/process/jobs";
 import { findShell, shellLine } from "@nyaaai/process/shell";
 import { CASE_NOW_MS, TMP_MARK } from "@nyaaai/testkit/caseContext";
@@ -109,8 +109,9 @@ export const shell = caseGroup("shell", {
 			async (_input, context) => {
 				const root = context.tmp();
 				const jobs = new Jobs({ clock: steppedClock(CASE_NOW_MS), ids: context.ids });
+				const folder = await diskFolder(root);
 				const pack = shellPack({
-					folder: await diskFolder(root),
+					folder: () => folder,
 					jobs,
 					owner: () => ({ owner: "case" }),
 					env: () => ({ PATH: "" }),
@@ -169,7 +170,7 @@ export const shell = caseGroup("shell", {
 			},
 		),
 
-		/** Calls over one root, with the reminders their ends make. */
+		/** Calls over one `Jobs`, with the reminders their ends make. */
 		pack: kind(
 			z.object({
 				tree: z.array(TreeEntry),
@@ -177,6 +178,8 @@ export const shell = caseGroup("shell", {
 				jobCaps: ShellJobCaps.exactOptional(),
 				/** How many `remind` calls fail first. */
 				refusedReminders: z.int().min(0).exactOptional(),
+				/** A caller's root under the case's. */
+				folders: z.record(z.string(), z.string()).exactOptional(),
 				calls: z.array(ShellCall),
 			}),
 			z.object({
@@ -196,8 +199,15 @@ export const shell = caseGroup("shell", {
 					ended: (job) => pack?.ended(job),
 				});
 				const env = { PATH: process.env["PATH"] ?? "" };
+				const whole = await diskFolder(root);
+				const folders = new Map<string, Folder>();
+				for (const [caller, sub] of Object.entries(input.folders ?? {})) {
+					const at = path.join(root, sub);
+					mkdirSync(at, { recursive: true });
+					folders.set(caller, await diskFolder(at));
+				}
 				pack = shellPack({
-					folder: await diskFolder(root),
+					folder: (caller) => folders.get(caller) ?? whole,
 					jobs,
 					owner: (caller) => ({ owner: caller }),
 					env: () => env,

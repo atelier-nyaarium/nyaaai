@@ -6176,6 +6176,7 @@
 		"cases/shell/pack.stop-and-list.json",
 		"cases/shell/pack.stop-cancelled.json",
 		"cases/shell/pack.too-many-reminders.json",
+		"cases/shell/pack.two-folders.json",
 		"cases/shell/pack.unfinished-line.json",
 		"cases/shell/pack.unknown-id.json",
 		"cases/shell/pack.wait-running.json",

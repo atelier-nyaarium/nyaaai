@@ -73,6 +73,7 @@
 		"./modelTest/context": "./src/modelTest/context.ts",
 		"./modelTest/modelTest": "./src/modelTest/modelTest.ts",
 		"./modelTest/prompts": "./src/modelTest/prompts.ts",
+		"./modelTest/runner": "./src/modelTest/runner.ts",
 		"./modelTest/tools": "./src/modelTest/tools.ts",
 		"./modelTest/types": "./src/modelTest/types.ts",
 		"./native": "./src/native.ts",

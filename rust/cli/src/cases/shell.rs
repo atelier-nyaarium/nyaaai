@@ -1,5 +1,6 @@
 //! Shell cases.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -138,8 +139,9 @@ pub fn descriptors(
         launch: None,
         ended: None,
     }));
+    let folder = Arc::new(disk_folder(root).map_err(failed)?) as Arc<dyn Folder>;
     let pack = shell_pack(ShellPorts {
-        folder: Arc::new(disk_folder(root).map_err(failed)?),
+        folder: Arc::new(move |_: &String| Arc::clone(&folder)),
         jobs: Arc::clone(&jobs),
         owner: Arc::new(|caller: &String| JobOwner {
             owner: caller.clone(),
@@ -217,7 +219,7 @@ pub fn lines(input: ShellLinesInput) -> Outcome<ShellLinesResult> {
 /// The pack's listener, set once the pack stands.
 type EndedSlot = Arc<Mutex<Option<Arc<dyn Fn(&Job) + Send + Sync>>>>;
 
-/// Calls over one root, with the reminders their ends make.
+/// Calls over one `Jobs`, with the reminders their ends make.
 pub fn pack(input: ShellPackInput, context: &CaseContext) -> Outcome<ShellPackResult> {
     let root = context.tmp()?;
     let reminders: Arc<Mutex<Vec<ShellReminder>>> = Arc::default();
@@ -242,9 +244,19 @@ pub fn pack(input: ShellPackInput, context: &CaseContext) -> Outcome<ShellPackRe
     let refusing = Mutex::new(input.refused_reminders.unwrap_or(0));
     let mut env = Env::new();
     env.insert("PATH".to_owned(), std::env::var("PATH").unwrap_or_default());
-    let folder = Arc::new(disk_folder(root).map_err(failed)?) as Arc<dyn Folder>;
+    let whole = Arc::new(disk_folder(root).map_err(failed)?) as Arc<dyn Folder>;
+    let mut folders: BTreeMap<String, Arc<dyn Folder>> = BTreeMap::new();
+    let asked = input.folders.as_ref().map(|held| held.iter());
+    for (caller, sub) in asked.into_iter().flatten() {
+        let at = root.join(sub);
+        std::fs::create_dir_all(&at).map_err(failed)?;
+        folders.insert(
+            caller.to_owned(),
+            Arc::new(disk_folder(&at).map_err(failed)?),
+        );
+    }
     let ShellPack { tools, ended } = shell_pack(ShellPorts {
-        folder,
+        folder: Arc::new(move |caller: &String| Arc::clone(folders.get(caller).unwrap_or(&whole))),
         jobs: Arc::clone(&jobs),
         owner: Arc::new(|caller: &String| JobOwner {
             owner: caller.clone(),

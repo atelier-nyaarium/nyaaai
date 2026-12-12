@@ -9804,6 +9804,7 @@ pub struct ShellPackInput {
     pub shell_caps: Option<ShellCaps>,
     pub job_caps: Option<ShellJobCaps>,
     pub refused_reminders: Option<u64>,
+    pub folders: Option<Record<String>>,
     pub calls: Vec<ShellCall>,
 }
 
@@ -9816,6 +9817,9 @@ impl Shape for ShellPackInput {
         let shell_caps = shape::optional(object, "shellCaps", at, ShellCaps::decode_at)?;
         let job_caps = shape::optional(object, "jobCaps", at, ShellJobCaps::decode_at)?;
         let refused_reminders = shape::optional(object, "refusedReminders", at, shape::natural)?;
+        let folders = shape::optional(object, "folders", at, |value, at| {
+            shape::record(value, at, shape::text)
+        })?;
         let calls = shape::required(object, "calls", at, |value, at| {
             shape::list(value, at, ShellCall::decode_at)
         })?;
@@ -9824,6 +9828,7 @@ impl Shape for ShellPackInput {
             shell_caps,
             job_caps,
             refused_reminders,
+            folders,
             calls,
         })
     }
@@ -9842,6 +9847,12 @@ impl Shape for ShellPackInput {
         }
         if let Some(held) = &self.refused_reminders {
             object.insert("refusedReminders", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.folders {
+            object.insert(
+                "folders",
+                shape::record_value(held, |held| Value::from(held.as_str())),
+            );
         }
         object.insert(
             "calls",

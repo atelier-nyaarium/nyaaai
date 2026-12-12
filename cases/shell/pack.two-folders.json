@@ -1,0 +1,132 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "shell.pack",
+	"name": "two-folders",
+	"input": {
+		"tree": [
+			{
+				"path": "a/one.txt",
+				"text": "1"
+			},
+			{
+				"path": "b/two.txt",
+				"text": "2"
+			}
+		],
+		"folders": {
+			"a": "a",
+			"b": "b"
+		},
+		"calls": [
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "ls"
+				},
+				"caller": "a"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "ls"
+				},
+				"caller": "b"
+			},
+			{
+				"tool": "run_command",
+				"input": {
+					"command": "ls",
+					"cwd": "../b"
+				},
+				"caller": "a"
+			},
+			{
+				"tool": "list_jobs",
+				"input": {},
+				"caller": "b"
+			}
+		]
+	},
+	"expected": {
+		"answers": [
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-1",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 8,
+					"output": "one.txt",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"job": "case-2",
+					"state": "ended",
+					"end": "exited",
+					"code": 0,
+					"seconds": 0,
+					"lines": 1,
+					"bytes": 8,
+					"output": "two.txt",
+					"shown": {
+						"from": 1,
+						"to": 1
+					}
+				}
+			},
+			{
+				"status": "refused",
+				"error": {
+					"code": "outsideRoot",
+					"message": "../b resolves outside the folder.",
+					"fix": "Use a path inside the folder."
+				}
+			},
+			{
+				"status": "ok",
+				"value": {
+					"jobs": [
+						{
+							"job": "case-2",
+							"state": "ended",
+							"end": "exited",
+							"code": 0,
+							"seconds": 0,
+							"lines": 1,
+							"bytes": 8,
+							"command": "ls",
+							"cwd": "."
+						}
+					]
+				}
+			}
+		],
+		"reminders": [],
+		"tree": [
+			{
+				"path": "a"
+			},
+			{
+				"path": "a/one.txt",
+				"text": "1"
+			},
+			{
+				"path": "b"
+			},
+			{
+				"path": "b/two.txt",
+				"text": "2"
+			}
+		]
+	}
+}

@@ -5445,6 +5445,15 @@
 					"minimum": 0,
 					"maximum": 9007199254740991
 				},
+				"folders": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
+				},
 				"calls": {
 					"type": "array",
 					"items": {
