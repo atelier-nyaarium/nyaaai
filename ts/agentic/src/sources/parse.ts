@@ -28,10 +28,10 @@ export type Placed = Place | PlaceRefusal;
 ////////////////////////////////
 //  Constants & Init
 
-/** The front matter key that names a skill's agent modes: `a, b` or a list. */
+/** Mode front-matter key. */
 const MODE_KEY = "agent-mode";
 
-/** The front matter key that holds a skill's notice lines: a block or a list. */
+/** Notice front-matter key. */
 const NOTICE_KEY = "sticky-notice";
 
 export const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";
@@ -364,7 +364,7 @@ export function readSkill(text: string): { header: SkillHeader; body: string } |
 	};
 }
 
-/** A skill's modes and notice, each left out when empty. */
+/** Omits empty skill fields. */
 export function moded(skill: { modes?: readonly string[]; notice?: readonly string[] }): {
 	modes?: string[];
 	notice?: string[];

@@ -1,4 +1,4 @@
-// The model tester's tools, on a tool host.
+// Model tester tools.
 
 import { numberText } from "@nyaaai/contract/number";
 import { z } from "@nyaaai/contract/shape";
@@ -38,7 +38,7 @@ export const TESTER_DESCRIPTORS = {
 	),
 } as const;
 
-/** Refuses a zero denominator. */
+/** Rejects zero denominators. */
 export const DENOMINATOR_ZERO = "Denominator cannot be zero";
 
 const RATIO_TOOL: Tool<undefined> = {
@@ -76,7 +76,7 @@ const NOTE_TOOL: Tool<undefined> = {
 ////////////////////////////////
 //  Functions & Helpers
 
-/** A fresh host per call of `tools`. */
+/** A host per call. */
 export function testerTools(): TesterTools {
 	return {
 		tools: () => {

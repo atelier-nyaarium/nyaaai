@@ -16,10 +16,10 @@ use crate::sources::front_matter::front_matter;
 /// A place, or why there is none.
 pub type Placed = Result<Place, PlaceRefusal>;
 
-/// The front matter key that names a skill's agent modes: `a, b` or a list.
+/// Modes: CSV or list.
 const MODE_KEY: &str = "agent-mode";
 
-/// The front matter key that holds a skill's notice lines: a block or a list.
+/// Notice: block or list.
 const NOTICE_KEY: &str = "sticky-notice";
 
 pub const MARKETPLACE_FILE: &str = ".claude-plugin/marketplace.json";
@@ -590,7 +590,7 @@ pub fn read_skill(text: &str) -> Option<(SkillHeader, String)> {
     Some((header, matter.body))
 }
 
-/// A skill's modes or its notice, left out when empty.
+/// Nonempty modes and notice.
 pub fn moded(items: Option<Vec<String>>) -> Option<Vec<String>> {
     items.filter(|held| !held.is_empty())
 }

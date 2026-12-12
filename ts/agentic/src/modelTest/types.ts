@@ -1,4 +1,4 @@
-// Model test result types.
+// Model test types.
 
 import type { ToolAnswer, ToolCall, ToolListing } from "@nyaaai/contract/shapes/conversation";
 import type { ModelView, TestRecord } from "@nyaaai/contract/shapes/model";
@@ -12,7 +12,7 @@ import type { Meter } from "../usage/meter";
 ////////////////////////////////
 //  Interfaces & Types
 
-/** `estimated`: some cost came from token counts. */
+/** Token-based cost estimate. */
 export type TestState = Pick<TestView, "checks" | "current" | "spent" | "estimated">;
 
 export type ModelTestResult =
@@ -20,28 +20,28 @@ export type ModelTestResult =
 	| { kind: "cancelled" }
 	| { kind: "unavailable"; status: ModelView["status"] };
 
-/** A conversation's tools. */
+/** Conversation tool ports. */
 export interface TalkTools {
 	listings(): ToolListing[];
 	call(call: ToolCall, signal: AbortSignal): Promise<ToolAnswer>;
 }
 
-/** The tester's tools, as production parses and refuses them. */
+/** Production-style test tools. */
 export interface TesterTools {
-	/** Fresh per call; no run or grant. */
+	/** Fresh host; no run or grant. */
 	tools(): TalkTools;
-	/** The note tool's name, as the checks match it. */
+	/** Matched note tool name. */
 	noteTool: string;
-	/** The ratio tool's name, as the Tool+ prompt names it. */
+	/** Tool+ prompt's ratio name. */
 	ratioTool: string;
 }
 
 export interface ModelTestDeps {
-	/** The entry tested on; its steps' producer. */
+	/** Entry under test. */
 	incarnation: Incarnation;
-	/** Its codecs serve the test. */
+	/** Test codecs. */
 	kind: ProviderKind;
-	/** What the entry's route was made with. */
+	/** Entry route dependencies. */
 	deps: KindDeps;
 	transport: Pick<Transport, "stream" | "complete" | "getJson">;
 	tester: Tester;
@@ -49,20 +49,20 @@ export interface ModelTestDeps {
 	now(): number;
 	newId(): string;
 	log?(line: string): void;
-	/** Retry waits and every deadline. */
+	/** Retry and deadline scheduler. */
 	scheduler: Scheduler;
-	/** Deadlines; tests shorten them. */
+	/** Test deadline overrides. */
 	turnMs?: number;
 	schemaMs?: number;
-	/** Records each request for the Usage section. */
+	/** Records billed requests. */
 	meter?: Meter;
 }
 
 export interface ModelTestRun {
-	/** Aborting ends the run as cancelled; nothing is recorded. */
+	/** Abort cancels, records nothing. */
 	signal: AbortSignal;
 	progress?(state: TestState): void;
-	/** Marks partial checks; do not store these records. */
+	/** Partial runs are unsaved. */
 	only?: readonly Check[];
 	/** Runs per check. */
 	runs?: number;

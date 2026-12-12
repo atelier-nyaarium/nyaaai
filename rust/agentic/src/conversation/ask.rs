@@ -1,4 +1,4 @@
-//! One question to a model, with no record kept: a prompt in, an answer out, and what it spent.
+//! One unrecorded model question.
 
 use std::sync::Arc;
 
@@ -43,28 +43,28 @@ pub struct AskDeps {
 /// Shown while a question works.
 pub type Live = Arc<dyn Fn(&LiveFrame) + Send + Sync>;
 
-/// Runs one call. The token ends at a stop.
+/// Uses the run's stop token.
 pub type Call = Arc<
     dyn Fn(&ToolCall, &CancelToken) -> BoxFuture<'static, Result<ToolAnswer, ConversationError>>
         + Send
         + Sync,
 >;
 
-/// Floating reminders for each request.
+/// Per-request reminders.
 pub type State =
     Arc<dyn Fn(&str) -> BoxFuture<'static, Result<Vec<Reminder>, ConversationError>> + Send + Sync>;
 
-/// The files the next request has in view.
+/// Reports visible files.
 pub type Seen = Arc<
     dyn Fn(&str, &[VisibleFile]) -> BoxFuture<'static, Result<(), ConversationError>> + Send + Sync,
 >;
 
-/// What a question's run may call, as its asker's tool host answers it.
+/// Optional question tools.
 #[derive(Clone)]
 pub struct QuestionTools {
     pub listings: Vec<ToolListing>,
     pub call: Call,
-    /// None float when absent.
+    /// None disables reminders.
     pub state: Option<State>,
     pub seen: Option<Seen>,
 }
@@ -74,22 +74,20 @@ pub struct Question {
     pub effort: Option<Effort>,
     pub use_: ModelUse,
     pub tag: CallTag,
-    /// The whole system prompt, or what follows the engine's own sections.
+    /// Full prompt or suffix.
     pub system: Vec<PromptSection>,
-    /// The engine's own sections come first.
+    /// Engine sections first.
     pub engine: bool,
-    /// Its agent mode: the notice every request carries.
+    /// Adds the mode notice.
     pub mode: Option<AgentMode>,
-    /// Held at the top, after the system. A mode's kept skills go here.
+    /// Kept skills follow system.
     pub pinned: Option<Vec<PinnedItem>>,
     pub text: String,
-    /// None when absent.
+    /// No tools means uncached.
     pub tools: Option<QuestionTools>,
-    /// Steps its run may take.
+    /// Run step limit.
     pub step_cap: Option<u64>,
-    /// Names its run.
     pub run_id: Option<String>,
-    /// Its run's.
     pub slots: Option<Slots>,
     pub answer: Option<AnswerSpec>,
     pub deadline_ms: Option<i64>,
@@ -126,9 +124,9 @@ pub struct Asked {
     pub result: TurnResult,
     /// Holds what every attempt cost.
     pub thread: Thread,
-    /// The last step's text; empty when the run made no step.
+    /// Empty without a step.
     pub text: String,
-    /// Every request of it, failed ones included. None when none was billed.
+    /// Billed requests, failures included.
     pub spent: Option<Spend>,
 }
 
@@ -186,7 +184,7 @@ impl ConversationHost for NoHost {
 ////////////////////////////////
 //  Functions & Helpers
 
-/// A question with no tools is one request, so it writes no cache.
+/// Tool-free requests skip cache.
 fn options_of(question: &Question) -> ConversationOptions {
     let listings = question.tools.as_ref().map(|tools| tools.listings.clone());
     ConversationOptions {
@@ -203,7 +201,7 @@ fn options_of(question: &Question) -> ConversationOptions {
     }
 }
 
-/// The final answer of the thread's last step.
+/// Final answer text.
 fn last_text(thread: &Thread) -> String {
     let step = thread
         .entries
@@ -248,7 +246,7 @@ pub fn question_parts(question: &Question) -> QuestionParts {
     }
 }
 
-/// Runs it to its end. Errs with what a tool call threw, the run ended failed.
+/// Host failures return errors.
 pub async fn ask(deps: AskDeps, question: Question) -> Result<Asked, ConversationError> {
     let options = options_of(&question);
     let thread = empty_thread(

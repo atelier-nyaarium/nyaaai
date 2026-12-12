@@ -1,4 +1,4 @@
-//! The one loop every check runs through.
+//! Runs every check.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -18,7 +18,7 @@ pub type Attempt = Box<dyn Fn(CacheMode) -> AttemptFuture + Send + Sync>;
 
 pub struct CheckPlan {
     pub modes: Vec<CacheMode>,
-    /// Passes at the first passing run; later runs and modes never start.
+    /// Stops on first pass.
     pub first: bool,
     pub attempt: Attempt,
 }
@@ -26,17 +26,15 @@ pub struct CheckPlan {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CheckResult {
     pub verdict: CheckVerdict,
-    /// The mode that passed a `first` check.
+    /// Mode of first pass.
     pub mode: Option<CacheMode>,
 }
 
-/// What the loop reads and reports.
 #[derive(Clone)]
 pub struct RunnerContext {
     pub state: Arc<Mutex<TestState>>,
     pub report: Arc<dyn Fn() + Send + Sync>,
     pub cancel: CancelToken,
-    /// Runs per mode.
     pub runs: u64,
 }
 
@@ -49,7 +47,6 @@ pub fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// No check begun.
 pub fn fresh_state() -> TestState {
     let none = || CheckState {
         done: 0,
@@ -80,7 +77,7 @@ pub fn counts_of(checks: &mut TestViewChecks, check: Check) -> &mut CheckState {
     }
 }
 
-/// Errors end the run, never a verdict.
+/// Errors stay separate.
 pub async fn run_check(
     ctx: &RunnerContext,
     check: Check,
@@ -117,7 +114,7 @@ pub async fn run_check(
             }
         }
     }
-    // No cache mode is not a failure.
+    // Missing mode yields NA.
     if plan.first {
         return Ok(settle(CheckVerdict::NA, None));
     }

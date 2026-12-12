@@ -1,4 +1,4 @@
-//! Agent modes: what the held skills name, the skills one keeps at the top, and its notice.
+//! Agent modes.
 
 use nyaaai_contract::order::{compare_text, sorted_texts};
 use nyaaai_contract::shapes::conversation::AgentMode;
@@ -11,21 +11,19 @@ use super::pack::{HeldTextPort, skill_text};
 ////////////////////////////////
 //  Interfaces & Types
 
-/// What an agent in a mode is opened with.
+/// Mode conversation options.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModeParts {
-    /// Its conversation's `mode` option.
     pub mode: AgentMode,
-    /// Its skills' items. No summary is offered one to drop.
+    /// Mode skills stay pinned.
     pub kept: Vec<PinnedItem>,
-    /// Their names, for the skills pack's `kept` port.
     pub skills: Vec<String>,
 }
 
 ////////////////////////////////
 //  Functions
 
-/// Every mode a held skill names, sorted.
+/// Sorted mode names.
 pub fn agent_modes(skills: &[HeldSkill]) -> Vec<String> {
     let mut named: Vec<String> = Vec::new();
     for mode in skills.iter().flat_map(|skill| skill.modes.iter().flatten()) {
@@ -36,8 +34,8 @@ pub fn agent_modes(skills: &[HeldSkill]) -> Vec<String> {
     sorted_texts(&named)
 }
 
-/// A mode's parts, from its skills in name order.
-/// A skill whose text no longer reads gives neither an item nor notice lines.
+/// Builds ordered mode parts.
+/// Unreadable skills add nothing.
 pub async fn mode_of(name: &str, skills: &[HeldSkill], text: &HeldTextPort) -> ModeParts {
     let mut parts = ModeParts {
         mode: AgentMode {
@@ -70,7 +68,7 @@ pub async fn mode_of(name: &str, skills: &[HeldSkill], text: &HeldTextPort) -> M
     parts
 }
 
-/// A top's items: the mode's, then the loaded ones the mode does not keep.
+/// Mode skills come first.
 pub fn mode_top(kept: &[PinnedItem], loaded: &[PinnedItem]) -> Vec<PinnedItem> {
     let free = loaded
         .iter()

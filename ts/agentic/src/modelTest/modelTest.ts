@@ -1,4 +1,4 @@
-// Runs synthetic model checks.
+// Runs model checks.
 
 import { roundHalfUp } from "@nyaaai/contract/number";
 import type { ModelRow, TestRecord } from "@nyaaai/contract/shapes/model";
@@ -16,7 +16,7 @@ import type { ModelTestDeps, ModelTestResult, ModelTestRun } from "./types";
 ////////////////////////////////
 //  Functions & Helpers
 
-/** Only a completed run carries a record. */
+/** Completed runs carry records. */
 export async function testModel(id: string, run: ModelTestRun, d: ModelTestDeps): Promise<ModelTestResult> {
 	const { signal } = run;
 	const log = d.log ?? (() => {});
@@ -43,7 +43,7 @@ export async function testModel(id: string, run: ModelTestRun, d: ModelTestDeps)
 		const view = await d.tester.view(row, CHAT, signal);
 		if (view.status !== "ok") return { kind: "unavailable", status: view.status };
 
-		// Unbilled on failure; any level, high resolves down.
+		// Failures unbilled; high effort downgrades.
 		const reasons = view.efforts.some((effort) => effort !== "none");
 		const pins = d.tester.pins?.();
 		const hop = reasons && pins !== undefined ? await pins.hop(served, view, signal) : [];
@@ -58,7 +58,7 @@ export async function testModel(id: string, run: ModelTestRun, d: ModelTestDeps)
 					? await runCheck(ctx, check, CHECK_PLANS[check](ctx))
 					: { verdict: "n/a" };
 
-		// Only a listed price counts.
+		// Only listed prices count.
 		const priced = typeof view.price === "object" ? view.price : undefined;
 		const date = dayKey(d.now());
 		if (date === undefined) throw new Error("The clock gave no date.");

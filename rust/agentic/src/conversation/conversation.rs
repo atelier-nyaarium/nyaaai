@@ -91,7 +91,7 @@ impl SharedError {
 }
 
 impl From<ConversationError> for SharedError {
-    /// One already shared stays as it is.
+    /// Reuses shared errors.
     fn from(error: ConversationError) -> Self {
         match error.downcast::<Self>() {
             Ok(shared) => *shared,
@@ -153,7 +153,7 @@ pub trait ConversationEngine: Send + Sync {
 
     fn begin(&self) -> RunRoute;
 
-    /// Runs work that outlives its caller.
+    /// Spawns detached work.
     fn spawn(&self, work: BoxFuture<'static, ()>);
 }
 
@@ -201,7 +201,7 @@ pub struct SendOptions {
 
 type RunEnded = Result<TurnResult, SharedError>;
 
-/// A run's end, apart from its message's acceptance. Every clone awaits the same end.
+/// Clones share completion.
 #[derive(Clone)]
 pub struct Ending(Arc<Answer<RunEnded>>);
 
@@ -216,22 +216,22 @@ impl Future for Ending {
     }
 }
 
-/// Where a said message went, once stored. `ended` errs with what a host request threw.
+/// Placement and run outcome.
 #[derive(Clone)]
 pub enum Said {
-    /// The working run takes it.
+    /// Joins a working run.
     Joined {
         message: String,
         run_id: String,
         ended: Ending,
     },
-    /// It started a run, which works whether or not `ended` is awaited.
+    /// Starts detached run work.
     Started {
         message: String,
         run_id: String,
         ended: Ending,
     },
-    /// The record held the message. `ended` is absent for a run this conversation is not working.
+    /// Existing message; optional end.
     Already {
         message: String,
         run_id: Option<String>,
@@ -239,10 +239,10 @@ pub enum Said {
     },
 }
 
-/// What a `say` is answered.
+/// Result of `say`.
 type Placed = Result<Result<Said, ConversationRefusal>, SharedError>;
 
-/// A said message until it is placed.
+/// Pending message placement.
 struct Saying {
     input: MessageInput,
     options: SendOptions,
@@ -301,7 +301,7 @@ struct WorkingState {
 
 struct Working {
     id: String,
-    /// The message that starts it.
+    /// Starting message ID.
     message: String,
     at: f64,
     /// As they were when it was sent.
@@ -310,7 +310,7 @@ struct Working {
     limit: Option<Deadline>,
     /// Ends at a stop or the deadline.
     signal: CancelToken,
-    /// Set once its work ended or was dropped.
+    /// Set when run ends.
     ended: Arc<Answer<RunEnded>>,
     state: Mutex<WorkingState>,
 }
@@ -320,7 +320,7 @@ impl Working {
         locked(&self.state)
     }
 
-    /// Takes messages: begun, taking and not stopped.
+    /// Joins only active runs.
     fn joinable(&self) -> bool {
         let state = self.state();
         state.begun && state.taking && !self.signal.is_cancelled()
@@ -359,10 +359,10 @@ impl Activity {
     }
 }
 
-/// Hears how an item's events landed.
+/// Item settlement callback.
 type Told = Box<dyn FnOnce(&Arc<Inner>, Result<(), ConversationError>) + Send>;
 
-/// An item's events, and who hears how they landed in place of its waiter.
+/// Events plus settlement callback.
 #[derive(Default)]
 struct Lands {
     events: Vec<ThreadEvent>,
@@ -376,7 +376,7 @@ impl From<Vec<ThreadEvent>> for Lands {
 }
 
 impl Saying {
-    /// Answered with nothing to land.
+    /// Answers without events.
     fn answered(self, placed: Placed) -> Lands {
         self.placed.set(placed);
         Lands::default()
@@ -491,7 +491,7 @@ struct Inner {
     sizer: Mutex<RequestSizer>,
     /// Let go as the item that ends it begins: a host that sees the end can act on it.
     activity: Mutex<Option<Activity>>,
-    /// Says that wait for the run or compaction to be let go.
+    /// Deferred says.
     resting: Mutex<Vec<Saying>>,
     outbox: Mutex<Outbox>,
     waiters: Arc<Waiters>,
@@ -605,7 +605,7 @@ fn landing(events: Vec<ThreadEvent>) -> Item {
     }))
 }
 
-/// A reserved run's start, as the record takes it.
+/// Reserved run start events.
 fn start_events(
     thread: &Thread,
     run: &Working,
@@ -680,7 +680,7 @@ impl Inner {
         free
     }
 
-    /// Leaves another's hold; the says that waited for it are placed again.
+    /// Releases hold; requeues says.
     fn let_go(self: &Arc<Self>, activity: &Activity) {
         let left = locked(&self.activity).take_if(|held| held.is(activity));
         if left.is_some() {
@@ -688,7 +688,7 @@ impl Inner {
         }
     }
 
-    /// Queues again every say that waited for a run or compaction to be let go.
+    /// Requeues blocked says.
     fn wake(self: &Arc<Self>) {
         let resting = std::mem::take(&mut *locked(&self.resting));
         for saying in resting {
@@ -696,13 +696,13 @@ impl Inner {
         }
     }
 
-    /// Queues a say's placing; its answer is its own.
+    /// Queues one say.
     fn say(self: &Arc<Self>, saying: Saying) {
         let item = Item::Plan(Box::new(move |inner| Ok(inner.placed(saying))));
         drop(self.queue(item, None));
     }
 
-    /// A run not yet in the record, with its ids made: the run's, then its message's.
+    /// Allocate run ID first.
     fn reserve(&self, input: &MessageInput, options: &SendOptions) -> Arc<Working> {
         let id = options.run_id.clone().unwrap_or_else(|| self.ids.new_id());
         let message = input.id.clone().unwrap_or_else(|| self.ids.new_id());
@@ -733,7 +733,7 @@ impl Inner {
         })
     }
 
-    /// One queue item: nothing lands between the look and the choice.
+    /// Resolve placement atomically.
     fn placed(self: &Arc<Self>, saying: Saying) -> Lands {
         if let Some(error) = self.broken() {
             return saying.answered(Err(error));
@@ -759,7 +759,7 @@ impl Inner {
         let run = {
             let mut holds = locked(&self.activity);
             if holds.is_some() {
-                // Under the hold's lock, so its letting go finds this say.
+                // Enqueue before unlocking.
                 locked(&self.resting).push(saying);
                 return Lands::default();
             }
@@ -777,7 +777,7 @@ impl Inner {
         }
     }
 
-    /// The message and its binding land; the run's next step takes it.
+    /// Binds message to run.
     fn joined(&self, saying: Saying, run: Arc<Working>) -> Lands {
         let Saying { input, placed, .. } = saying;
         let message = input.id.clone().unwrap_or_else(|| self.ids.new_id());
@@ -804,7 +804,7 @@ impl Inner {
         }
     }
 
-    /// A reserved run's start lands; once stored, its work is started. Refused, the hold is let go.
+    /// Store before spawning.
     fn started(self: &Arc<Self>, saying: Saying, thread: &Thread, run: Arc<Working>) -> Lands {
         let Saying {
             input,
@@ -1208,7 +1208,7 @@ impl Drop for Waiter {
     }
 }
 
-/// A say, until it is placed. Dropped, its placing waits for the conversation's next call.
+/// Dropped placement waits for next call.
 struct Placing {
     inner: Arc<Inner>,
     placed: Arc<Answer<Placed>>,
@@ -1497,7 +1497,7 @@ impl RunPort {
 ////////////////////////////////
 //  Conversation
 
-/// Ends the run's deadline, and the hold and the wait of a run whose work was dropped early.
+/// Drop clears deadline, hold and end.
 struct Clearing {
     inner: Arc<Inner>,
     run: Arc<Working>,
@@ -1514,7 +1514,7 @@ impl Drop for Clearing {
     }
 }
 
-/// Works a begun run to its end, for whoever holds that end too.
+/// Completes detached run work.
 async fn worked(
     clearing: Clearing,
     answer: Option<AnswerSpec>,
@@ -1527,7 +1527,7 @@ async fn worked(
     ended.map_err(Into::into)
 }
 
-/// Errs with what a host request threw, the run ended failed.
+/// Host errors fail runs.
 async fn work_to_end(
     inner: &Arc<Inner>,
     run: &Arc<Working>,
@@ -1717,7 +1717,7 @@ impl Conversation {
             move |inner, lands| {
                 starting.state().begun = lands;
                 if lands {
-                    // A say that waited for this run's start can join it now.
+                    // Requeue blocked says.
                     inner.wake();
                 } else {
                     inner.let_go(&Activity::Run(starting));
@@ -1732,7 +1732,7 @@ impl Conversation {
         })
     }
 
-    /// Says one message: it joins the working run or starts one. Answers once it is stored.
+    /// Starts or joins; answers when stored.
     pub fn say(
         &self,
         input: MessageInput,

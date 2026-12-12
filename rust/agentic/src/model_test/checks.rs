@@ -31,7 +31,6 @@ const SCHEMA_MS: i64 = 120_000;
 
 type Ctx = Arc<ModelTestContext>;
 
-/// A kind's refusal ends the run.
 pub fn kind_error(error: KindError) -> TestError {
     TestError::Message(match error {
         KindError::Cancelled => "cancelled".to_owned(),
@@ -100,7 +99,7 @@ fn recovery(ctx: Ctx, _mode: CacheMode) -> AttemptFuture {
     })
 }
 
-// Unpinned: the finished turn proves the replay.
+// Replay works without pins.
 fn reasoning(ctx: Ctx, _mode: CacheMode) -> AttemptFuture {
     Box::pin(async move {
         if !ctx.reasons {
@@ -150,7 +149,7 @@ async fn reasoned_turn(ctx: &Ctx) -> Result<CheckVerdict, TestError> {
 
 fn schema(ctx: Ctx, _mode: CacheMode) -> AttemptFuture {
     Box::pin(async move {
-        // Strict schema needs ZDR.
+        // Schema needs ZDR.
         let view = ctx
             .d
             .tester
@@ -160,7 +159,7 @@ fn schema(ctx: Ctx, _mode: CacheMode) -> AttemptFuture {
         if view.status != ModelStatus::Ok {
             return Ok(CheckVerdict::Fail);
         }
-        // One step: the first answer counts.
+        // First answer counts.
         let ran = ctx
             .talk(TalkOptions {
                 use_: Some(ANALYSIS.clone()),
@@ -309,7 +308,7 @@ fn cache(ctx: Ctx, mode: CacheMode) -> AttemptFuture {
     })
 }
 
-/// Each check's plan over the run's context.
+/// Plans each check.
 pub fn check_plan(check: Check, ctx: &Ctx) -> CheckPlan {
     match check {
         Check::ToolPlus => plan(ctx, tool_plus),

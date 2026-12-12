@@ -80,7 +80,7 @@ const NOT_RUN: ToolAnswer = { status: "cancelled", result: { text: notRun, isErr
 /** Corrections a run may spend on its answer. */
 const MAX_CORRECTIONS = 2;
 
-/** Between a mode's notice and the reminders after it. */
+/** Mode and reminder separator. */
 const STATE_GAP = "\n\n";
 
 ////////////////////////////////
@@ -507,7 +507,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		const now = p.fronts.live().listed;
 		const changed = driftReminder(listed, now, driftOf(listed, now));
 		const mode = options.mode === undefined ? "" : modeBlock(options.mode);
-		// The mode's notice comes first and is never left out.
+		// Mode notices stay first.
 		const floated = cappedReminderBlocks(
 			changed === undefined ? noted.value : [changed, ...noted.value],
 			Math.max(0, floatingChars - (mode === "" ? 0 : mode.length + STATE_GAP.length)),

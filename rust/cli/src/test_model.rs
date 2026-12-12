@@ -1,4 +1,4 @@
-//! One model test on the command line; the key comes on stdin.
+//! CLI model test.
 
 use std::io::{self, BufRead};
 use std::path::PathBuf;
@@ -58,13 +58,13 @@ pub struct Ports {
     pub say: Say,
 }
 
-/// The one entry, as list and key store; no key or record is kept.
+/// No key is stored.
 struct Alone(ProviderEntry);
 
-/// The curated rows; nothing is recorded.
+/// Curated models; no records.
 struct Curated;
 
-/// The line read from stdin; empty is no key.
+/// Empty stdin: no key.
 struct StdinKey(Option<String>);
 
 ////////////////////////////////
@@ -171,7 +171,7 @@ pub fn parse(args: &[String]) -> Result<Asked, String> {
     })
 }
 
-/// One line, its line break dropped.
+/// Trims the line ending.
 pub fn key_of(line: &str) -> Option<String> {
     let key = line.strip_suffix('\n').unwrap_or(line);
     let key = key.strip_suffix('\r').unwrap_or(key);
@@ -297,7 +297,7 @@ fn deps_of(
     })
 }
 
-/// The exit code; the result goes to stdout, the rest to stderr.
+/// Prints results; returns status.
 pub async fn test_entry(
     asked: &Asked,
     entry: &ProviderEntry,
@@ -355,7 +355,7 @@ fn tested(args: &[String]) -> Result<u8, String> {
             Stream::Err => eprintln!("{line}"),
         }),
     };
-    // Safe Rust cannot catch Ctrl-C; the signal ends the process.
+    // Ctrl-C exits directly.
     let cancel = CancelToken::new();
     Ok(runtime.block_on(test_entry(&asked, &entry, key, ports, cancel)))
 }
@@ -456,7 +456,6 @@ mod tests {
         );
     }
 
-    /// The real kind, catalog and tester, over a script that answers nothing.
     #[test]
     fn composes_the_entry_and_never_prints_the_key() {
         let runtime = tokio::runtime::Builder::new_multi_thread()

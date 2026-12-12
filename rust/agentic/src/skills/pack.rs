@@ -46,7 +46,7 @@ pub type LoadedPort<C> = Arc<dyn Fn(&str, &C) -> Option<SkillSeen> + Send + Sync
 /// Takes a loaded skill's item for the caller's top.
 pub type PinPort<C> = Arc<dyn Fn(PinnedItem, &C) + Send + Sync>;
 
-/// The skills the caller's agent mode keeps at its top.
+/// Mode-kept skills.
 pub type KeptPort<C> = Arc<dyn Fn(&C) -> Vec<String> + Send + Sync>;
 
 /// `C` is host context.
@@ -56,7 +56,6 @@ pub struct SkillsPorts<C> {
     pub text: HeldTextPort,
     pub loaded: LoadedPort<C>,
     pub pin: PinPort<C>,
-    /// None are kept when absent.
     pub kept: Option<KeptPort<C>>,
 }
 

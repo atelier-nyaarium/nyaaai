@@ -30,7 +30,7 @@ use super::shapes::*;
 ////////////////////////////////
 //  Interfaces & Types
 
-/// Cancels as the `at`th request reaches the network.
+/// Cancels selected network request.
 struct Counted {
     played: Arc<ScriptedFetch>,
     requests: AtomicU64,
@@ -38,7 +38,7 @@ struct Counted {
     cancel: CancelToken,
 }
 
-/// Answers every use from the case's view.
+/// Scripted tester view.
 struct Stub {
     listed: Option<TesterRunInputListed>,
     view: TesterView,

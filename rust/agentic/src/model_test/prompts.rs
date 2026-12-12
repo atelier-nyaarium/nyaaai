@@ -12,19 +12,19 @@ use crate::prompts::{TESTER_CACHE_SAMPLE, TESTER_SYSTEM, tester_cache_opening};
 ////////////////////////////////
 //  Constants
 
-/// The recovered answer names the 2nd line.
+/// Recovery answer pattern.
 pub static RECOVERED: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compile("\\bbar\\b", "i").expect("a fixed pattern compiles"));
 
-/// A schema answer mentions oceans.
+/// Ocean answer pattern.
 pub static OCEANIC: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compile("ocean", "i").expect("a fixed pattern compiles"));
 
-/// The Cache conversation's follow-ups, one per `FolderSession` method.
+/// Cache follow-up prompts.
 pub const CACHE_QUESTIONS: [&str; 5] =
     ["retry", "lost", "recoverCrash", "scheduleReattach", "quiet"];
 
-/// What the Schema check sends.
+/// Ocean response schema.
 pub static OCEAN: LazyLock<Record<Value>> = LazyLock::new(|| match parse_json(OCEAN_SCHEMA) {
     Some(Value::Object(object)) => object,
     _ => panic!("the ocean schema is a JSON object"),
@@ -33,7 +33,7 @@ pub static OCEAN: LazyLock<Record<Value>> = LazyLock::new(|| match parse_json(OC
 ////////////////////////////////
 //  Functions & Helpers
 
-/// The tester's own system prompt; no host section or rule reaches a test.
+/// Host-free tester system prompt.
 pub fn tester_system() -> Vec<PromptSection> {
     vec![PromptSection {
         title: "Instructions".to_owned(),
@@ -41,12 +41,11 @@ pub fn tester_system() -> Vec<PromptSection> {
     }]
 }
 
-/// A fresh session line keeps a retest off earlier caches.
+/// Session-specific cache isolation.
 pub fn cache_opening(session: &str) -> String {
     tester_cache_opening(session, TESTER_CACHE_SAMPLE)
 }
 
-/// The answer holds the Ocean shape, says 42 and mentions oceans.
 pub fn oceanic(answer: Option<&Value>) -> bool {
     let Some(Value::Object(held)) = answer else {
         return false;

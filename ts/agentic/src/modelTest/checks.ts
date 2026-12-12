@@ -52,7 +52,7 @@ export const CHECK_PLANS: Record<Check, (ctx: ModelTestContext) => CheckPlan> = 
 			return ok ? "pass" : failed("Bad-argument recovery", ran, calls);
 		},
 	}),
-	// Unpinned: the finished turn proves the replay.
+	// Unpinned replay proves completion.
 	reasoning: ({ row, d, reasons, hop, pins, harnessTools, talk, failed }) => ({
 		modes: [row.cache],
 		attempt: async () => {
@@ -75,7 +75,7 @@ export const CHECK_PLANS: Record<Check, (ctx: ModelTestContext) => CheckPlan> = 
 		attempt: async () => {
 			// Strict schema needs ZDR.
 			if ((await d.tester.view(row, ANALYSIS, signal)).status !== "ok") return "fail";
-			// One step: the first answer counts.
+			// First answer counts.
 			const { answer } = await talk({ use: ANALYSIS, stepCap: 1 }).send(testerExampleResponse, {
 				answer: { name: "Response", schema: OCEAN_SCHEMA },
 				deadlineMs: d.schemaMs ?? SCHEMA_MS,
@@ -89,9 +89,9 @@ export const CHECK_PLANS: Record<Check, (ctx: ModelTestContext) => CheckPlan> = 
 	cache: ({ d, view, log, talk, failed }) => ({
 		modes: ["implicit", "explicit"],
 		first: true,
-		// Check reported cache growth.
+		// Check reported growth.
 		attempt: async (mode) => {
-			// Nothing to compare unpriced.
+			// Unpriced usage cannot compare.
 			if (typeof view.price === "string") return "n/a";
 			const held = talk({ cache: mode });
 			const prompts = [cacheOpening(d.newId()), ...CACHE_QUESTIONS.map((name) => testerCacheQuestion({ name }))];
@@ -110,7 +110,7 @@ export const CHECK_PLANS: Record<Check, (ctx: ModelTestContext) => CheckPlan> = 
 					`Cache ${mode}, turn ${at + 1}${hosts.length === 0 ? "" : ` (${hosts.join(", ")})`}: ${cached} of ${sent} prompt tokens cached`,
 				);
 				for (const { tokens, cost } of taken) {
-					// Check uncached host billing.
+					// Check uncached billing.
 					const full = stepCost(
 						tokens === undefined ? undefined : { input: tokens.input, output: tokens.output },
 						view,

@@ -23,7 +23,7 @@ use crate::settings::browser::CHECKS;
 ////////////////////////////////
 //  Functions & Helpers
 
-/// Only a completed run carries a record.
+/// Record completed runs only.
 pub async fn test_model(
     id: &str,
     run: ModelTestRun,
@@ -92,7 +92,7 @@ async fn tested(
         return Ok(ModelTestResult::Unavailable(view.status));
     }
 
-    // Unbilled on failure; any level, high resolves down.
+    // Failures are unbilled; high resolves down.
     let reasons = view.efforts.iter().any(|effort| *effort != Effort::None);
     let pins: Option<Arc<dyn crate::provider::kind::Pins>> = d.tester.pins().map(Arc::from);
     let hop = match (&pins, reasons) {
@@ -150,7 +150,7 @@ async fn tested(
             .map_or(CheckVerdict::NA, |held| held.verdict)
     };
 
-    // Only a listed price counts.
+    // Ignore unlisted prices.
     let date = day_key((ctx.d.now)(), 0)
         .ok_or_else(|| TestError::Message("The clock gave no date.".to_owned()))?;
     let held = locked(&state).clone();

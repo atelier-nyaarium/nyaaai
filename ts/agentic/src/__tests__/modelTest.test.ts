@@ -23,21 +23,21 @@ import { staticKey } from "../transport";
 ////////////////////////////////
 //  Fixtures
 
-/** One scripted reply to a chat request. */
+/** Scripted chat reply. */
 type Step = (request: ChatRequest, usage: Usage) => ScriptedExchange;
 
 interface ModelScript {
-	/** Keyed by text the first user message contains. */
+	/** Matched against opening text. */
 	conversations: Record<string, readonly Step[] | ((at: number) => Step)>;
-	/** A schema reply: its JSON value, or a step. */
+	/** Schema value or step. */
 	json?: Step | Record<string, unknown>;
-	/** Which follow-ups report cached tokens; `stuck` repeats one count. */
+	/** Cache mode; `stuck` repeats. */
 	cache?: "implicit" | "explicit" | "none" | "stuck";
-	/** Serves `/models/<model>/endpoints`. */
+	/** Serves model endpoints. */
 	hosts?: readonly string[];
-	/** Usage carries no cost. */
+	/** Omits usage cost. */
 	unpriced?: true;
-	/** A request carrying reasoning back answers 400. */
+	/** Rejects returned reasoning. */
 	rejectsPassBack?: true;
 }
 
@@ -107,7 +107,7 @@ const calls =
 		return sse([...deltas, data(finish("tool_calls", usage))]);
 	};
 
-/** Reasons first, only when the request asks for reasoning. */
+/** Adds requested reasoning. */
 const thought =
 	(step: Step): Step =>
 	(request, usage) => {
@@ -125,7 +125,7 @@ const status =
 	(code: number, message: string): Step =>
 	() =>
 		json({ error: { code, message } }, code);
-/** Past every deadline. */
+/** Exceeds all deadlines. */
 const stall = (): Step => () => exchange(200, "text/event-stream", [], 10_000_000);
 
 const ratio = (numerator: number, denominator: number) =>
@@ -134,7 +134,7 @@ const read = (path: string) => calls({ name: "read_note", args: { path } });
 const RATIO = [...[ratio(9, 3), ratio(8, 2), ratio(3, 4)].map(thought), say("The ratio is 0.75.")];
 const RECOVERS = [read("notes/todo.md"), read("notes/TODO.md"), say("The 2nd line is bar.")];
 
-/** Default script passes checks. */
+/** Passing default script. */
 function passing(over: Partial<ModelScript> = {}): ModelScript {
 	return {
 		json: OCEAN,
@@ -149,7 +149,7 @@ function passing(over: Partial<ModelScript> = {}): ModelScript {
 	};
 }
 
-/** Each prior assistant turn adds 80 prompt tokens, cached unless `stuck`. */
+/** Usage grows by turn. */
 function usageOf(script: ModelScript, request: ChatRequest, prompt: number, completion: number, cost: number): Usage {
 	const mode = script.cache ?? "implicit";
 	const turns = assistantsIn(request);
@@ -166,7 +166,7 @@ function usageOf(script: ModelScript, request: ChatRequest, prompt: number, comp
 	};
 }
 
-/** Answers like a scripted model; an unscripted request throws, naming it. */
+/** Dispatches scripted model replies. */
 function scriptedModel(script: ModelScript) {
 	return (seen: FetchRequest): ScriptedExchange => {
 		if (seen.url.endsWith("/endpoints"))
@@ -195,15 +195,15 @@ function scriptedModel(script: ModelScript) {
 interface Setup {
 	status?: ModelView["status"];
 	script?: ModelScript;
-	/** Efforts on two zero-retention hosts. */
+	/** Two ZDR host efforts. */
 	efforts?: Effort[];
 	/** Free. */
 	local?: true;
-	/** No zero-retention strict Schema host. */
+	/** No strict-schema ZDR host. */
 	noSchemaHost?: true;
-	/** A kind that does not route across hosts. */
+	/** No cross-host routing. */
 	unpinned?: true;
-	/** Told of each request before it is answered. */
+	/** Observe each request. */
 	onRequest?(index: number, request: FetchRequest): void;
 }
 

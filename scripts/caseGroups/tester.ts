@@ -19,10 +19,10 @@ import { ConversationReply, exchangeOf } from "./conversation";
 ////////////////////////////////
 //  Shapes
 
-/** What the stub tester answers for every use. */
+/** Stub tester view. */
 const TesterView = z.object({
 	status: ModelStatus,
-	/** The Analysis view's status; else `status`. */
+	/** Analysis-specific status. */
 	analysis: ModelStatus.exactOptional(),
 	efforts: z.array(Effort),
 	hosts: z.array(z.string()),
@@ -35,7 +35,7 @@ const TesterResult = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("completed"), record: TestRecord }),
 	z.object({ kind: z.literal("cancelled") }),
 	z.object({ kind: z.literal("unavailable"), status: ModelStatus }),
-	/** A run-ending error's message. */
+	/** Run error message. */
 	z.object({ kind: z.literal("error"), message: z.string() }),
 ]);
 
@@ -50,27 +50,27 @@ const KEY = "fake-tester-key";
 export const tester = caseGroup("tester", {
 	shapes: { TesterView, TesterState: TestState, TesterResult },
 	kinds: {
-		/** A test over scripted replies: its result, progress and log. */
+		/** Scripted tester run. */
 		run: kind(
 			z.object({
 				startMs: z.int(),
 				entry: ProviderEntry,
-				/** The tested row key. */
+				/** Tested row ID. */
 				id: z.string(),
 				listed: z.object({ label: z.string(), reasoning: z.boolean() }).nullable(),
 				view: TesterView,
-				/** Network replies in order. */
+				/** Ordered network replies. */
 				exchanges: z.array(ConversationReply),
 				only: z.array(Check).exactOptional(),
 				runs: z.int().min(1).exactOptional(),
-				/** Cancels as this request, one-based, reaches the network. */
+				/** One-based cancellation request. */
 				cancelAt: z.int().min(1).exactOptional(),
 			}),
 			z.object({
 				result: TesterResult,
 				states: z.array(TestState),
 				log: z.array(z.string()),
-				/** Requests that reached the network. */
+				/** Network request count. */
 				requests: z.int(),
 			}),
 			async (input) => {

@@ -1,4 +1,4 @@
-// One question to a model, with no record kept: a prompt in, an answer out, and what it spent.
+// Unrecorded model question.
 
 import type { Ids } from "@nyaaai/contract/id";
 import type {
@@ -34,11 +34,11 @@ export interface AskDeps {
 	sizer?: RequestSizer;
 }
 
-/** What a question's run may call, as its asker's tool host answers it. */
+/** Question host tools. */
 export interface QuestionTools {
 	listings: readonly ToolListing[];
 	call: ConversationHost["call"];
-	/** None float when absent. */
+	/** Optional run state. */
 	state?: ConversationHost["state"];
 	seen?: ConversationHost["seen"];
 }
@@ -48,22 +48,22 @@ export interface Question {
 	effort?: Effort;
 	use: ModelUse;
 	tag: CallTag;
-	/** The whole system prompt, or what follows the engine's own sections. */
+	/** Sections after engine prompt. */
 	system: PromptSection[];
-	/** The engine's own sections come first. */
+	/** Engine sections precede these. */
 	engine?: true;
-	/** Its agent mode: the notice every request carries. */
+	/** Notice on every request. */
 	mode?: AgentMode;
-	/** Held at the top, after the system. A mode's kept skills go here. */
+	/** Mode skills stay pinned. */
 	pinned?: readonly PinnedItem[];
 	text: string;
-	/** None when absent. */
+	/** Optional tool host. */
 	tools?: QuestionTools;
-	/** Steps its run may take. */
+	/** Run step limit. */
 	stepCap?: number;
-	/** Names its run. */
+	/** Run identifier. */
 	runId?: string;
-	/** Its run's. */
+	/** Run slots. */
 	slots?: Slots;
 	answer?: AnswerSpec;
 	deadlineMs?: number;
@@ -76,11 +76,11 @@ export interface Question {
 
 export interface Asked {
 	result: TurnResult;
-	/** Holds what every attempt cost. */
+	/** Conversation record. */
 	thread: Thread;
-	/** The last step's text; empty when the run made no step. */
+	/** Last step text. */
 	text: string;
-	/** Every request of it, failed ones included. Absent when none was billed. */
+	/** Billed requests, including failures. */
 	spent?: Spend;
 }
 
@@ -101,7 +101,7 @@ const NO_HOST: ConversationHost = {
 ////////////////////////////////
 //  Functions & Helpers
 
-/** A question with no tools is one request, so it writes no cache. */
+/** Tool-free questions skip cache. */
 const optionsOf = ({ use, tag, system, engine, mode, pinned, tools, stepCap }: Shaped): ConversationOptions => ({
 	use,
 	tag,
@@ -124,7 +124,7 @@ function hostOf({ tools, live }: Pick<Question, "tools" | "live">): Conversation
 	};
 }
 
-/** The final answer of the thread's last step. */
+/** Last step answer. */
 function lastText(thread: Thread): string {
 	const step = knownEntries(thread).findLast((entry) => entry.kind === "step");
 	if (step?.kind !== "step") return "";
@@ -142,7 +142,7 @@ export function questionParts(question: Shaped & Pick<Question, "text" | "answer
 	};
 }
 
-/** Runs it to its end. Throws what a tool call threw, the run ended failed. */
+/** Runs; tool errors throw. */
 export async function ask(deps: AskDeps, question: Question): Promise<Asked> {
 	const { model, effort, text, answer, deadlineMs, signal, ready, runId, slots } = question;
 	const thread = emptyThread({ id: deps.ids.newId(), at: deps.scheduler.nowMs(), model, ...(effort && { effort }) });

@@ -20,7 +20,7 @@ use crate::usage::meter::Meter;
 ////////////////////////////////
 //  Interfaces & Types
 
-/// `estimated`: some cost came from token counts.
+/// Token-derived cost estimate.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TestState {
     pub checks: TestViewChecks,
@@ -36,10 +36,8 @@ pub enum ModelTestResult {
     Unavailable(ModelStatus),
 }
 
-/// What ends a run without a result.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TestError {
-    /// A run-owned notice.
     Notice(Box<Notice>),
     Message(String),
 }
@@ -66,22 +64,20 @@ impl From<String> for TestError {
     }
 }
 
-/// A conversation's tools.
+/// Conversation tool interface.
 pub trait TalkTools: Send + Sync {
     fn listings(&self) -> Vec<ToolListing>;
     fn call(&self, call: &ToolCall, cancel: &CancelToken) -> BoxFuture<'static, ToolAnswer>;
 }
 
-/// Fresh per call; no run or grant.
+/// Fresh tools per call.
 pub type MakeTools = Arc<dyn Fn() -> Result<Arc<dyn TalkTools>, TestError> + Send + Sync>;
 
-/// The tester's tools, as production parses and refuses them.
+/// Production-parsed tester tools.
 #[derive(Clone)]
 pub struct TesterTools {
     pub tools: MakeTools,
-    /// The note tool's name, as the checks match it.
     pub note_tool: String,
-    /// The ratio tool's name, as the Tool+ prompt names it.
     pub ratio_tool: String,
 }
 
@@ -91,11 +87,9 @@ pub type Progress = Arc<dyn Fn(&TestState) + Send + Sync>;
 
 #[derive(Clone)]
 pub struct ModelTestDeps {
-    /// The entry tested on; its steps' producer.
+    /// Tested entry incarnation.
     pub incarnation: Arc<Incarnation>,
-    /// Its codecs serve the test.
     pub kind: Arc<dyn ProviderKind>,
-    /// What the entry's route was made with.
     pub deps: KindDeps,
     pub transport: Arc<Transport>,
     pub tester: Arc<dyn Tester>,
@@ -103,22 +97,21 @@ pub struct ModelTestDeps {
     pub now: Arc<dyn Fn() -> i64 + Send + Sync>,
     pub ids: Arc<dyn Ids + Send + Sync>,
     pub log: Option<Log>,
-    /// Retry waits and every deadline.
+    /// Retry and deadline scheduler.
     pub scheduler: Arc<dyn Scheduler>,
-    /// Deadlines; tests shorten them.
+    /// Test deadline overrides.
     pub turn_ms: Option<i64>,
     pub schema_ms: Option<i64>,
-    /// Records each request for the Usage section.
+    /// Usage metering.
     pub meter: Option<Arc<dyn Meter>>,
 }
 
 #[derive(Clone, Default)]
 pub struct ModelTestRun {
-    /// A cancel ends the run as cancelled; nothing is recorded.
+    /// Cancellation records nothing.
     pub cancel: CancelToken,
     pub progress: Option<Progress>,
-    /// Marks partial checks; do not store these records.
+    /// Do not store partial results.
     pub only: Option<Vec<Check>>,
-    /// Runs per check.
     pub runs: Option<u64>,
 }

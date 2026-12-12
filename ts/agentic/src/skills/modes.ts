@@ -1,4 +1,4 @@
-// Agent modes: what the held skills name, the skills one keeps at the top, and its notice.
+// Agent mode skills.
 
 import { compareText, sortedTexts } from "@nyaaai/contract/order";
 import type { AgentMode } from "@nyaaai/contract/shapes/conversation";
@@ -10,27 +10,27 @@ import { type HeldTextPort, skillText } from "./pack";
 ////////////////////////////////
 //  Interfaces & Types
 
-/** What an agent in a mode is opened with. */
+/** Mode-specific conversation parts. */
 export interface ModeParts {
-	/** Its conversation's `mode` option. */
+	/** Conversation mode. */
 	mode: AgentMode;
-	/** Its skills' items. No summary is offered one to drop. */
+	/** Mode skills stay pinned. */
 	kept: PinnedItem[];
-	/** Their names, for the skills pack's `kept` port. */
+	/** Kept skill names. */
 	skills: string[];
 }
 
 ////////////////////////////////
 //  Functions
 
-/** Every mode a held skill names, sorted. */
+/** Sorted held-skill modes. */
 export function agentModes(skills: readonly HeldSkill[]): string[] {
 	return sortedTexts([...new Set(skills.flatMap((skill) => skill.modes ?? []))]);
 }
 
 /**
- * A mode's parts, from its skills in name order.
- * A skill whose text no longer reads gives neither an item nor notice lines.
+ * Name-sorted skill parts.
+ * Unreadable skills add nothing.
  */
 export async function modeOf(name: string, skills: readonly HeldSkill[], text: HeldTextPort): Promise<ModeParts> {
 	const parts: ModeParts = { mode: { name, lines: [] }, kept: [], skills: [] };
@@ -45,7 +45,7 @@ export async function modeOf(name: string, skills: readonly HeldSkill[], text: H
 	return parts;
 }
 
-/** A top's items: the mode's, then the loaded ones the mode does not keep. */
+/** Mode skills first. */
 export function modeTop(kept: readonly PinnedItem[], loaded: readonly PinnedItem[]): PinnedItem[] {
 	const keys = new Set(kept.map((item) => item.key));
 	return [...kept, ...loaded.filter((item) => !keys.has(item.key))];

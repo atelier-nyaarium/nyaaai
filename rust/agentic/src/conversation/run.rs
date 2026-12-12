@@ -116,7 +116,7 @@ struct Refit {
 /// Corrections one run may ask for.
 const MAX_CORRECTIONS: u32 = 2;
 
-/// Between a mode's notice and the reminders after it.
+/// Separates notice and reminders.
 const STATE_GAP: &str = "\n\n";
 
 ////////////////////////////////
@@ -996,7 +996,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         );
         let state: Vec<_> = changed.into_iter().chain(noted).collect();
         let mode = options.mode.as_ref().map(mode_block).unwrap_or_default();
-        // The mode's notice comes first and is never left out.
+        // Always include mode notice.
         let mode_chars = if mode.is_empty() {
             0
         } else {

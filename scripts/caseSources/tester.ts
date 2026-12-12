@@ -1,4 +1,4 @@
-// Model tester cases. Run with bun scripts/cases.ts.
+// Model tester cases.
 
 import type { CaseSource } from "../caseAdapter";
 import { caseOf } from "./catalogKit";
@@ -28,7 +28,7 @@ const ratio = (numerator: number, denominator: number): Json =>
 
 const read = (path: string): Json => calls(["read_note", `{"path":"${path}"}`]);
 
-/** A reasoned call to the ratio tool. */
+/** Reasoning ratio call. */
 const reasonedRatio = (numerator: number, denominator: number): Json =>
 	sse([
 		frame(reasoned({ type: "reasoning.text", text: "Divide.", index: 0 })),
@@ -48,7 +48,7 @@ const RECOVERY = [read("notes/todo.md"), read("notes/TODO.md"), says("The 2nd li
 const REASONING = [reasonedRatio(9, 3), reasonedRatio(8, 2), reasonedRatio(3, 4), says("The ratio is 0.75.")];
 const SCHEMA = [says('{"mood":"happy","response":"The ocean is deep.","favoriteNumber":42}')];
 
-/** Six Cache turns; each follow-up caches `cached(turn)` tokens. */
+/** Six cache turns. */
 const cacheTurns = (cached: (turn: number) => number): Json[] =>
 	Array.from({ length: 6 }, (_, turn) =>
 		says("It keeps a folder's daemon session.", {

@@ -36,7 +36,7 @@ use crate::thread::kind_rules::rules_of_known;
 ////////////////////////////////
 //  Interfaces & Types
 
-/// A turn's end as the model's doing; run-ending ends err instead.
+/// Model outcomes; errors separate.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Ended {
     Done,
@@ -46,9 +46,8 @@ pub enum Ended {
 
 pub struct Turn {
     pub outcome: Ended,
-    /// This turn's steps.
     pub steps: Vec<StepEntry>,
-    /// Checked against the schema sent.
+    /// Schema-validated answer.
     pub answer: Option<Value>,
 }
 
@@ -57,7 +56,7 @@ pub struct TalkOptions {
     pub tools: Option<Arc<dyn TalkTools>>,
     pub effort: Option<Effort>,
     pub cache: Option<CacheMode>,
-    /// Chat by default.
+    /// Defaults to Chat.
     pub use_: Option<ModelUse>,
     pub step_cap: Option<u64>,
 }
@@ -75,7 +74,7 @@ pub struct HarnessCall {
     pub ok: bool,
 }
 
-/// The tools and the calls they saw.
+/// Recorded tool calls.
 pub type Harnessed = (Arc<dyn TalkTools>, Arc<Mutex<Vec<HarnessCall>>>);
 
 /// One unsaved conversation.
@@ -89,19 +88,19 @@ pub struct ModelTestContext {
     pub runner: RunnerContext,
     pub id: String,
     pub row: ModelRow,
-    /// The Chat view.
+    /// Chat capability view.
     pub view: ModelView,
-    /// The model offers high effort.
+    /// Supports high effort.
     pub reasons: bool,
-    /// Two zero-retention hosts to alternate; empty when fewer serve it.
+    /// Alternate zero-retention hosts.
     pub hop: Vec<String>,
     pub d: ModelTestDeps,
-    /// Absent where the kind does not route across hosts.
+    /// Pins codecs across hosts.
     pub pins: Option<Arc<dyn Pins>>,
     lifecycle: RequestLifecycle,
 }
 
-/// The tester's engine: one entry, its codecs pinned when it hops.
+/// Pins codecs on provider hops.
 struct TesterEngine {
     served: ServedByDeps,
     pins: Option<Arc<dyn Pins>>,
@@ -120,7 +119,7 @@ struct TalkHost {
     tools: Option<Arc<dyn TalkTools>>,
 }
 
-/// Counts each call and logs a refused one.
+/// Records tool calls.
 struct Harness {
     held: Arc<dyn TalkTools>,
     calls: Arc<Mutex<Vec<HarnessCall>>>,
@@ -135,13 +134,13 @@ pub const RUNS: u64 = 3;
 
 const TURN_MS: i64 = 300_000;
 
-/// A looping model fails its check.
+/// Fails looping models.
 const MAX_STEPS: u64 = 8;
 
 ////////////////////////////////
 //  Functions & Helpers
 
-/// A wrong record is permanent, so only the model's failures score.
+/// Score model failures only.
 fn model_owns(kind: NoticeKind) -> bool {
     matches!(
         kind,
@@ -149,7 +148,7 @@ fn model_owns(kind: NoticeKind) -> bool {
     )
 }
 
-/// The model's doing: its kind says so, or replies stayed empty.
+/// Model-owned or empty replies.
 pub fn models_notice(notice: &Notice) -> bool {
     model_owns(notice.kind)
         || matches!(&notice.status, Some(ErrorStatus::Text(text)) if text == "empty")
@@ -174,7 +173,7 @@ pub fn reasoned(step: &StepEntry) -> bool {
         .any(|part| matches!(part, StepPart::Thought(_)))
 }
 
-/// UTF-16 units, as a string's length reads.
+/// JavaScript string length.
 fn length_of(text: &str) -> usize {
     text.encode_utf16().count()
 }
@@ -395,7 +394,7 @@ impl ModelTestContext {
             ctx: Arc::clone(self),
         };
         let engine = TesterEngine {
-            // Tests run on zero-retention hosts.
+            // Require zero-retention hosts.
             served: ServedByDeps {
                 incarnation: Arc::clone(&d.incarnation),
                 kind: Arc::clone(&d.kind),
@@ -447,7 +446,7 @@ impl ModelTestContext {
         }
     }
 
-    /// Decides once whose outcome a turn's end is.
+    /// Resolves turn outcome.
     fn ended(&self, result: &TurnResult, entries: &[KnownEntry]) -> Result<Ended, TestError> {
         use nyaaai_contract::shapes::thread::TurnOutcome;
         match result.outcome {
@@ -457,7 +456,7 @@ impl ModelTestContext {
                 if self.runner.cancel.is_cancelled() {
                     return Err(cancelled());
                 }
-                // Host stalls are distinct.
+                // Distinguish host stalls.
                 if result.stopped != Some(StopReason::StepCap) {
                     return Err(TestError::Message(
                         "A turn ran past its deadline.".to_owned(),

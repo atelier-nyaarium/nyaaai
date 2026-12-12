@@ -52,7 +52,7 @@ export interface SkillsPorts<C> {
 	loaded(name: string, context: C): SkillSeen | undefined;
 	/** Takes a loaded skill's item for the caller's top. */
 	pin(item: PinnedItem, context: C): void;
-	/** The skills the caller's agent mode keeps at its top. None when absent. */
+	/** Mode-kept skill names. */
 	kept?(context: C): readonly string[];
 }
 

@@ -13,7 +13,7 @@ function context(signal = new AbortController().signal) {
 	return { ctx, state, reports };
 }
 
-/** Answers verdicts in order, recording each mode asked. */
+/** Ordered verdicts and modes. */
 function plan(verdicts: readonly CheckVerdict[], extra: Partial<CheckPlan> = {}) {
 	const asked: string[] = [];
 	let at = 0;

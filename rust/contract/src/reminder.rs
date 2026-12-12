@@ -236,12 +236,12 @@ pub fn reminder_blocks(reminders: &[Reminder]) -> ReminderBlock {
     )
 }
 
-/// A mode's name: ASCII letters, digits, `-` and `_`.
+/// ASCII alphanumeric, `_`, `-`.
 pub fn is_mode_name(name: &str) -> bool {
     !name.is_empty() && name.bytes().all(is_name_byte)
 }
 
-/// A mode's notice. Empty without a line, or with a name that is not one.
+/// Valid name, nonempty notice.
 pub fn mode_block(mode: &AgentMode) -> ReminderBlock {
     if !is_mode_name(&mode.name) {
         return ReminderBlock::default();

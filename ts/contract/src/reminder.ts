@@ -157,7 +157,7 @@ export function reminderBlocks(reminders: readonly Reminder[]): ReminderBlock | 
 	return blocks.join("\n\n") as ReminderBlock | "";
 }
 
-/** A mode's name: ASCII letters, digits, `-` and `_`. */
+/** ASCII alphanumerics, `-`, `_` only. */
 export function isModeName(name: string): boolean {
 	if (name === "") return false;
 	for (let at = 0; at < name.length; at++) {
@@ -166,7 +166,7 @@ export function isModeName(name: string): boolean {
 	return true;
 }
 
-/** A mode's notice. Empty without a line, or with a name that is not one. */
+/** Empty if invalid or notice-free. */
 export function modeBlock(mode: AgentMode): ReminderBlock | "" {
 	if (!isModeName(mode.name)) return "";
 	const data = mode.lines.map((line) => dataLine(line, false)).filter((line) => line !== "");

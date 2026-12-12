@@ -91,8 +91,7 @@ export type Sent = { ok: true; result: TurnResult } | Refused;
 export type Steered = { ok: true; message: string } | Refused;
 
 /**
- * Where a said message went, once stored. `ended` is its run's end: it rejects with what a host request threw, and is
- * absent for a run this conversation is not working.
+ * Stored delivery; errors reject.
  */
 export type Said =
 	| { ok: true; delivery: "joined" | "started"; message: string; runId: string; ended: Promise<TurnResult> }
@@ -103,7 +102,7 @@ export type HostApplied = { ok: true } | { ok: false; refusal: "busy" | ThreadRe
 
 interface Working {
 	id: string;
-	/** The message that starts it. */
+	/** Starting message. */
 	message: string;
 	at: number;
 	/** As they were when it was sent. */
@@ -112,7 +111,7 @@ interface Working {
 	limit: Deadline | undefined;
 	/** Ends at a stop or the deadline. */
 	signal: AbortSignal;
-	/** Set once it works. */
+	/** Set after start. */
 	ended?: Promise<TurnResult>;
 	stopped?: StopReason;
 	/** Joined messages no step has taken, oldest first. */
@@ -154,7 +153,7 @@ export class Conversation {
 	private live: Front | undefined;
 	private reloads = 0;
 	private reloadsTaken = 0;
-	/** Calls that wait for the run or compaction to be let go. */
+	/** Run and compaction waiters. */
 	private readonly resting: Array<() => void> = [];
 
 	constructor(private readonly d: ConversationDeps) {
@@ -202,15 +201,14 @@ export class Conversation {
 		if (this.busy()) return { ok: false, refusal: "busy" };
 		checkable(options.answer);
 		const run = this.reserved(input, options);
-		// One item: a command made while it lands finds the run.
+		// Placement stays atomic.
 		const begun = await this.queued(() => this.begun(run, input, options));
 		if (typeof begun === "string") return { ok: false, refusal: begun };
 		return { ok: true, result: await begun.ended };
 	}
 
 	/**
-	 * Says one message: it joins the working run, or starts a run. One that is ending, or a compaction between runs, is
-	 * waited out first. Answers once the message is stored.
+	 * Resolves after storage.
 	 */
 	async say(input: MessageInput, options: SendOptions = {}): Promise<Said> {
 		checkable(options.answer);
@@ -221,7 +219,7 @@ export class Conversation {
 		}
 	}
 
-	/** One queue item: nothing lands between the look and the choice. */
+	/** Placement is atomic. */
 	private async placed(input: MessageInput, options: SendOptions): Promise<Said | { rest: Promise<void> }> {
 		this.unbroken();
 		const run = this.working;
@@ -256,7 +254,7 @@ export class Conversation {
 		return { ok: true, delivery: "started", message: next.message, runId: next.id, ended: begun.ended };
 	}
 
-	/** A run not yet in the record; the conversation is busy from here. */
+	/** Reserves a run. */
 	private reserved(input: MessageInput, options: SendOptions): Working {
 		const { ids, scheduler } = this.d;
 		const id = options.runId ?? ids.newId();
@@ -282,7 +280,7 @@ export class Conversation {
 		return run;
 	}
 
-	/** Lands a reserved run's start and sets it working, inside one queue item. Refused, the reservation is gone. */
+	/** Starts a reserved run. */
 	private async begun(
 		run: Working,
 		input: MessageInput,
@@ -309,7 +307,7 @@ export class Conversation {
 			});
 			if (refused !== undefined) return refused;
 			run.begun = true;
-			// Held in an object: an async return would wait for the run.
+			// Object avoids promise assimilation.
 			return { ended: this.worked(run, answer) };
 		} finally {
 			if (!run.begun) {
@@ -319,7 +317,7 @@ export class Conversation {
 		}
 	}
 
-	/** Works a begun run to its end. Rejects with what a host request threw, the run ended failed. */
+	/** Runs; host errors reject. */
 	private worked(run: Working, answer: AnswerSpec | undefined): Promise<TurnResult> {
 		const { ids, scheduler } = this.d;
 		const { signal, limit } = run;
@@ -359,26 +357,26 @@ export class Conversation {
 			};
 		};
 		const ended = work().finally(() => limit?.clear());
-		// Whoever holds it gets the throw; nobody holding it is no fault.
+		// Unheld failures are handled.
 		ended.catch(() => {});
 		run.ended = ended;
-		// A say that waited for this run's start can join it now.
+		// Wake joiners after start.
 		this.wake();
 		return ended;
 	}
 
-	/** This run is no longer the working one. */
+	/** Clears the active run. */
 	private rested(run: Working): void {
 		if (this.working === run) this.working = undefined;
 		this.wake();
 	}
 
-	/** Tells whoever waits that a run or a compaction was let go. */
+	/** Wakes waiting calls. */
 	private wake(): void {
 		for (const tell of this.resting.splice(0)) tell();
 	}
 
-	/** Resolves at the next `wake`. */
+	/** Waits for a wake. */
 	private rest(): Promise<void> {
 		return new Promise((resolve) => this.resting.push(resolve));
 	}

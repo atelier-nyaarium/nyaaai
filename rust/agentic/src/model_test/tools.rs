@@ -1,4 +1,4 @@
-//! The model tester's tools, on a tool host.
+//! Tester tool host.
 
 use std::sync::{Arc, LazyLock};
 
@@ -59,7 +59,7 @@ pub static TESTER_DESCRIPTORS: LazyLock<TesterDescriptors> = LazyLock::new(|| Te
     ),
 });
 
-/// Refuses a zero denominator.
+/// Rejects zero denominator.
 pub const DENOMINATOR_ZERO: &str = "Denominator cannot be zero";
 
 ////////////////////////////////
@@ -194,7 +194,7 @@ fn hosted() -> Result<Arc<dyn TalkTools>, TestError> {
     Ok(Arc::new(Hosted(host)))
 }
 
-/// A fresh host per call of `tools`.
+/// Fresh host per call.
 pub fn tester_tools() -> TesterTools {
     TesterTools {
         tools: Arc::new(hosted),

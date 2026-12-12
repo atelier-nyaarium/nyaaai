@@ -1,4 +1,4 @@
-// Model test run context.
+// Model test context.
 
 import { stringifyJson } from "@nyaaai/contract/json";
 import type { AnswerSpec, TurnResult } from "@nyaaai/contract/shapes/conversation";
@@ -22,7 +22,7 @@ import type { ModelTestDeps, ModelTestRun, TalkTools, TestState } from "./types"
 ////////////////////////////////
 //  Interfaces & Types
 
-/** Ends the run. */
+/** Run-ending failure. */
 export class NoticeError extends Error {
 	constructor(readonly notice: Notice) {
 		super(notice.message ?? notice.kind);
@@ -30,14 +30,14 @@ export class NoticeError extends Error {
 	}
 }
 
-/** A turn's end as the model's doing; run-ending ends throw instead. */
+/** Turn failures score; run failures throw. */
 type Ended = { kind: "done" } | { kind: "capped" } | { kind: "notice"; notice: Notice };
 
 export interface Turn {
 	outcome: Ended;
-	/** This turn's steps. */
+	/** Turn steps. */
 	steps: StepEntry[];
-	/** Checked against the schema sent. */
+	/** Schema validation result. */
 	answer?: unknown;
 }
 
@@ -45,12 +45,12 @@ interface TalkOptions {
 	tools?: TalkTools;
 	effort?: Effort;
 	cache?: CacheMode;
-	/** Chat by default. */
+	/** Defaults to chat. */
 	use?: ModelUse;
 	stepCap?: number;
 }
 
-/** One unsaved conversation. */
+/** Unsaved conversation. */
 export interface Talk {
 	send(prompt: string, o?: { state?: string; answer?: AnswerSpec; deadlineMs?: number }): Promise<Turn>;
 }
@@ -63,16 +63,16 @@ export interface HarnessCall {
 export interface ModelTestContext extends RunnerContext {
 	id: string;
 	row: ModelRow;
-	/** The Chat view. */
+	/** Chat view. */
 	view: ModelView;
-	/** The model offers high effort. */
+	/** Model offers high effort. */
 	reasons: boolean;
-	/** Two zero-retention hosts to alternate; empty when fewer serve it. */
+	/** Alternating available ZDR hosts. */
 	hop: readonly string[];
 	d: ModelTestDeps;
 	tag(): CallTag;
 	log(line: string): void;
-	/** Absent where the kind does not route across hosts. */
+	/** Absent without host routing. */
 	pins?: Pins;
 	harnessTools(): { tools: TalkTools; calls: HarnessCall[] };
 	talk(o?: TalkOptions): Talk;
@@ -87,10 +87,10 @@ export const RUNS = 3;
 
 const TURN_MS = 300_000;
 
-/** A looping model fails its check. */
+/** Loops fail. */
 const MAX_STEPS = 8;
 
-/** A wrong record is permanent, so only the model's failures score. */
+/** Only model failures score. */
 const NOTICE_OWNER: Record<NoticeKind, "model" | "run"> = {
 	refused: "model",
 	badRequest: "model",
@@ -113,7 +113,7 @@ const NOTICE_OWNER: Record<NoticeKind, "model" | "run"> = {
 ////////////////////////////////
 //  Functions & Helpers
 
-/** The model's doing: its kind says so, or replies stayed empty. */
+/** Classifies model-caused endings. */
 export function modelsNotice(notice: Notice): boolean {
 	return NOTICE_OWNER[notice.kind] === "model" || notice.status === "empty";
 }
@@ -176,7 +176,7 @@ export function createContext(i: {
 		const held = open({
 			engine: {
 				resolver: {
-					// Tests run on zero-retention hosts.
+					// Tests use ZDR hosts.
 					routes: servedBy({
 						incarnation: d.incarnation,
 						kind,
@@ -247,13 +247,13 @@ export function createContext(i: {
 			},
 		};
 	};
-	/** Decides once whose outcome a turn's end is. */
+	/** Classifies turn endings. */
 	function ended(result: TurnResult, entries: readonly KnownEntry[]): Ended {
 		if (result.outcome === "done") return { kind: "done" };
 		if (result.outcome === "schemaFailed") return { kind: "capped" };
 		if (result.outcome === "stopped") {
 			signal.throwIfAborted();
-			// Host stalls are distinct.
+			// Host stalls differ.
 			if (result.stopped !== "stepCap") throw new Error("A turn ran past its deadline.");
 			return { kind: "capped" };
 		}

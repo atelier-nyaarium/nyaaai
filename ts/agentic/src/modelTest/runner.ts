@@ -1,4 +1,4 @@
-// The one loop every check runs through.
+// Check runner.
 
 import type { CheckVerdict, ModelRow } from "@nyaaai/contract/shapes/model";
 import type { Check } from "@nyaaai/contract/shapes/settings";
@@ -11,18 +11,18 @@ export type CacheMode = ModelRow["cache"];
 
 export interface CheckPlan {
 	modes: readonly CacheMode[];
-	/** Passes at the first passing run; later runs and modes never start. */
+	/** Stops at first pass. */
 	first?: true;
 	attempt(mode: CacheMode): Promise<CheckVerdict>;
 }
 
 export interface CheckResult {
 	verdict: CheckVerdict;
-	/** The mode that passed a `first` check. */
+	/** Passing mode. */
 	mode?: CacheMode;
 }
 
-/** What the loop reads and reports. */
+/** Runner state and ports. */
 export interface RunnerContext {
 	state: TestState;
 	report(): void;
@@ -34,7 +34,7 @@ export interface RunnerContext {
 ////////////////////////////////
 //  Functions & Helpers
 
-/** No check begun. */
+/** Initial check state. */
 export function freshState(): TestState {
 	const none = () => ({ done: 0, passed: 0 });
 	return {
@@ -44,7 +44,7 @@ export function freshState(): TestState {
 	};
 }
 
-/** Errors end the run, never a verdict. */
+/** Errors end the run. */
 export async function runCheck(ctx: RunnerContext, check: Check, plan: CheckPlan): Promise<CheckResult> {
 	const counts = ctx.state.checks[check];
 	const settle = (verdict: CheckVerdict, mode?: CacheMode): CheckResult => {
@@ -66,7 +66,7 @@ export async function runCheck(ctx: RunnerContext, check: Check, plan: CheckPlan
 			if (plan.first && verdict === "pass") return settle("pass", mode);
 		}
 	}
-	// No cache mode is not a failure.
+	// Missing cache is n/a.
 	if (plan.first) return settle("n/a");
 	return settle(applicable === 0 ? "n/a" : counts.passed === applicable ? "pass" : "fail");
 }
