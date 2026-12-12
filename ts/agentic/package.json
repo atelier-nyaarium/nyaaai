@@ -70,6 +70,7 @@
 		"./models/rowKey": "./src/models/rowKey.ts",
 		"./models/uses": "./src/models/uses.ts",
 		"./models/view": "./src/models/view.ts",
+		"./modelTest/context": "./src/modelTest/context.ts",
 		"./modelTest/modelTest": "./src/modelTest/modelTest.ts",
 		"./modelTest/prompts": "./src/modelTest/prompts.ts",
 		"./modelTest/tools": "./src/modelTest/tools.ts",

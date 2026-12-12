@@ -28,10 +28,9 @@
 		"modes": [],
 		"mode": {
 			"name": "coding",
-			"lines": []
+			"lines": [],
+			"kept": []
 		},
-		"kept": [],
-		"skills": [],
 		"top": []
 	}
 }

@@ -10,54 +10,63 @@
 				"lines": [
 					"Run the gate.",
 					"Ask   before\na push."
-				]
+				],
+				"kept": []
 			},
 			{
 				"name": "a_b-9",
 				"lines": [
 					"One."
-				]
+				],
+				"kept": []
 			},
 			{
 				"name": "coding",
-				"lines": []
+				"lines": [],
+				"kept": []
 			},
 			{
 				"name": "coding",
 				"lines": [
 					"",
 					"  \n "
-				]
+				],
+				"kept": []
 			},
 			{
 				"name": "",
 				"lines": [
 					"One."
-				]
+				],
+				"kept": []
 			},
 			{
 				"name": "code review",
 				"lines": [
 					"One."
-				]
+				],
+				"kept": []
 			},
 			{
 				"name": "x\">",
 				"lines": [
 					"One."
-				]
+				],
+				"kept": []
 			},
 			{
 				"name": "v1.2",
 				"lines": [
 					"One."
-				]
+				],
+				"kept": []
 			},
 			{
 				"name": "möde",
 				"lines": [
 					"One."
-				]
+				],
+				"kept": []
 			}
 		]
 	},

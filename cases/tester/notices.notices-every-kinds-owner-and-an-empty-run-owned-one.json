@@ -1,0 +1,83 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "tester.notices",
+	"name": "notices-every-kinds-owner-and-an-empty-run-owned-one",
+	"input": {
+		"notices": [
+			{
+				"kind": "keyMissing"
+			},
+			{
+				"kind": "keyRejected"
+			},
+			{
+				"kind": "spendLimit"
+			},
+			{
+				"kind": "refused"
+			},
+			{
+				"kind": "noZdrHost"
+			},
+			{
+				"kind": "modelRetired"
+			},
+			{
+				"kind": "modelUnavailable"
+			},
+			{
+				"kind": "unreachable"
+			},
+			{
+				"kind": "badRequest"
+			},
+			{
+				"kind": "retriesExhausted"
+			},
+			{
+				"kind": "providerOverloaded"
+			},
+			{
+				"kind": "streamFailed"
+			},
+			{
+				"kind": "outputCut"
+			},
+			{
+				"kind": "noModel"
+			},
+			{
+				"kind": "historyDropped"
+			},
+			{
+				"kind": "contextLength"
+			},
+			{
+				"kind": "streamFailed",
+				"status": "empty"
+			}
+		]
+	},
+	"expected": {
+		"models": [
+			false,
+			false,
+			false,
+			true,
+			false,
+			false,
+			false,
+			false,
+			true,
+			false,
+			false,
+			false,
+			true,
+			false,
+			false,
+			false,
+			true
+		]
+	}
+}

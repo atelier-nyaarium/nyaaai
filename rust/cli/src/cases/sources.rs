@@ -5,11 +5,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use nyaaai_agentic::conversation::front::top_of;
 use nyaaai_agentic::skills::loaded::loaded_skills as loaded_of;
 use nyaaai_agentic::skills::loaded::skill_seen as seen_of;
-use nyaaai_agentic::skills::modes::{agent_modes, mode_of, mode_top};
+use nyaaai_agentic::skills::modes::{agent_modes, mode_of};
 use nyaaai_agentic::skills::pack::{
-    HeldTextPort, KeptPort, SkillsPorts, held_skills as skills_of, held_text as read_held,
+    HeldTextPort, ModePort, SkillsPorts, held_skills as skills_of, held_text as read_held,
     loaded_items, skills_pack, skills_section,
 };
 use nyaaai_agentic::sources::fetch::{LocalPorts, OpenFolder, StorePorts};
@@ -587,7 +588,7 @@ pub fn skills_listing(input: SourcesSkillsListingInput) -> Outcome<SourcesSkills
         text: Arc::new(|_, _| Box::pin(async { None })),
         loaded: Arc::new(|_, _| None),
         pin: Arc::new(|_, _| {}),
-        kept: None,
+        mode: None,
     });
     Ok(SourcesSkillsListingResult {
         section,
@@ -698,7 +699,7 @@ fn text_port(texts: Vec<(String, String)>) -> HeldTextPort {
 pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResult> {
     let skills = Arc::new(input.skills);
     let texts = input.texts.into_iter().map(|held| (held.at, held.text));
-    let kept = input.kept;
+    let mode = input.mode;
     let loaded: Arc<Mutex<Vec<SourcesLoadSkillInputLoadedItem>>> =
         Arc::new(Mutex::new(input.loaded.unwrap_or_default()));
     let pinned: Arc<Mutex<Vec<nyaaai_contract::shapes::reminder::PinnedItem>>> =
@@ -709,7 +710,7 @@ pub fn load_skill(input: SourcesLoadSkillInput) -> Outcome<SourcesLoadSkillResul
             Arc::new(move |_: &String| (*skills).clone())
         },
         text: text_port(texts.collect()),
-        kept: kept.map(|kept| Arc::new(move |_: &String| kept.clone()) as KeptPort<String>),
+        mode: mode.map(|mode| Arc::new(move |_: &String| Some(mode.clone())) as ModePort<String>),
         loaded: {
             let loaded = Arc::clone(&loaded);
             Arc::new(move |name: &str, _: &String| {
@@ -788,13 +789,11 @@ pub fn loaded_skills(input: SourcesLoadedSkillsInput) -> Outcome<SourcesLoadedSk
 pub fn agent_mode(input: SourcesAgentModeInput) -> Outcome<SourcesAgentModeResult> {
     let texts = input.texts.unwrap_or_default().into_iter();
     let text = text_port(texts.map(|held| (held.at, held.text)).collect());
-    let parts = block_on(mode_of(&input.name, &input.skills, &text))?;
+    let mode = block_on(mode_of(&input.name, &input.skills, &text))?;
     Ok(SourcesAgentModeResult {
         modes: agent_modes(&input.skills),
-        top: mode_top(&parts.kept, &input.loaded.unwrap_or_default()),
-        mode: parts.mode,
-        kept: parts.kept,
-        skills: parts.skills,
+        top: top_of(Some(&mode), &input.loaded.unwrap_or_default()),
+        mode,
     })
 }
 

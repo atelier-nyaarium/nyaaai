@@ -43,7 +43,7 @@ export const OPTIONS = {
 export const PATH_A = '{"path":"a"}';
 
 /** An agent mode with a notice of two lines. */
-export const CODING = { name: "coding", lines: ["Run the gate.", "Ask before a push."] };
+export const CODING = { name: "coding", lines: ["Run the gate.", "Ask before a push."], kept: [] };
 
 const ASK = {
 	name: "ask",
@@ -381,7 +381,7 @@ export const conversationCases: CaseSource[] = [
 	}),
 	run("run-a-mode-with-no-lines-sends-no-state", {
 		exchanges: [says("Hi there.")],
-		options: { ...OPTIONS, mode: { name: "coding", lines: [] } },
+		options: { ...OPTIONS, mode: { name: "coding", lines: [], kept: [] } },
 	}),
 	run("run-a-new-run-carries-the-finished-runs-turns", {
 		exchanges: [says("Again.")],
@@ -433,6 +433,18 @@ export const conversationCases: CaseSource[] = [
 	}),
 	run("run-a-steer-and-an-interrupt-from-the-first-messages-store", {
 		hooks: [hook(onStore("message"), steer("Early.")), hook(onStore("message"), interrupt)],
+	}),
+	run("say-from-a-failing-runs-notice-store-waits-and-starts-the-next", {
+		exchanges: [ends("length"), says("Again.")],
+		hooks: [hook(onStore("notice"), say("Next."))],
+	}),
+	run("run-a-steer-from-a-failing-runs-notice-store-has-no-run", {
+		exchanges: [ends("length")],
+		hooks: [hook(onStore("notice"), steer("Late."))],
+	}),
+	run("run-an-interrupt-from-a-failing-runs-notice-store-ends-it-stopped", {
+		exchanges: [ends("length")],
+		hooks: [hook(onStore("notice"), interrupt)],
 	}),
 	run("run-an-interrupt-from-the-turn-ends-store-does-nothing", {
 		exchanges: [says("Hi there.")],

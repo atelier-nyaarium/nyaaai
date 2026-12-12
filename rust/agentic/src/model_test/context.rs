@@ -31,7 +31,7 @@ use crate::models::uses::CHAT;
 use crate::provider::kind::Pins;
 use crate::provider::resolver::{Catalog, Planned, ServedByDeps, served_by};
 use crate::thread::entries::{empty_thread, entry_run, step_calls};
-use crate::thread::kind_rules::rules_of_known;
+use crate::thread::prune::spend_of;
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -142,10 +142,22 @@ const MAX_STEPS: u64 = 8;
 
 /// Score model failures only.
 fn model_owns(kind: NoticeKind) -> bool {
-    matches!(
-        kind,
-        NoticeKind::Refused | NoticeKind::BadRequest | NoticeKind::OutputCut
-    )
+    match kind {
+        NoticeKind::Refused | NoticeKind::BadRequest | NoticeKind::OutputCut => true,
+        NoticeKind::KeyMissing
+        | NoticeKind::KeyRejected
+        | NoticeKind::SpendLimit
+        | NoticeKind::RetriesExhausted
+        | NoticeKind::ProviderOverloaded
+        | NoticeKind::StreamFailed
+        | NoticeKind::NoZdrHost
+        | NoticeKind::ModelRetired
+        | NoticeKind::ModelUnavailable
+        | NoticeKind::Unreachable
+        | NoticeKind::NoModel
+        | NoticeKind::HistoryDropped
+        | NoticeKind::ContextLength => false,
+    }
 }
 
 /// Model-owned or empty replies.
@@ -180,15 +192,6 @@ fn length_of(text: &str) -> usize {
 
 fn cancelled() -> TestError {
     TestError::Message("cancelled".to_owned())
-}
-
-fn cost_of(entry: &KnownEntry) -> Option<&nyaaai_contract::shapes::usage::Cost> {
-    match entry {
-        KnownEntry::Step(held) => held.cost.as_ref(),
-        KnownEntry::Usage(held) => held.cost.as_ref(),
-        KnownEntry::Summary(held) => held.cost.as_ref(),
-        _ => None,
-    }
 }
 
 impl ConversationEngine for TesterEngine {
@@ -582,25 +585,25 @@ impl Talk {
             Ok(Ok(result)) => result,
         };
         let thread = self.conversation.current();
-        let entries: Vec<KnownEntry> = thread
+        let ran: Vec<&Entry> = thread
             .entries
             .iter()
             .filter(|entry| entry_run(entry) == Some(result.run_id.as_str()))
+            .collect();
+        {
+            let mut state = locked(&ctx.runner.state);
+            for cost in ran.iter().filter_map(|entry| spend_of(entry)?.cost) {
+                state.spent += cost.usd;
+                state.estimated |= cost.estimated;
+            }
+        }
+        let entries: Vec<KnownEntry> = ran
+            .into_iter()
             .filter_map(|entry| match entry {
                 Entry::KnownEntry(known) => Some(known.clone()),
                 Entry::RawEntry(_) => None,
             })
             .collect();
-        {
-            let mut state = locked(&ctx.runner.state);
-            for entry in entries.iter().filter(|entry| rules_of_known(entry).spend) {
-                let Some(cost) = cost_of(entry) else {
-                    continue;
-                };
-                state.spent += cost.usd;
-                state.estimated |= cost.estimated;
-            }
-        }
         (ctx.runner.report)();
         Ok(Turn {
             outcome: ctx.ended(&result, &entries)?,

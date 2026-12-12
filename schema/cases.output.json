@@ -7113,11 +7113,8 @@
 						"additionalProperties": false
 					}
 				},
-				"kept": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
+				"mode": {
+					"$ref": "conversation.output.json#/$defs/AgentMode"
 				},
 				"calls": {
 					"type": "array",
@@ -7285,18 +7282,6 @@
 				"mode": {
 					"$ref": "conversation.output.json#/$defs/AgentMode"
 				},
-				"kept": {
-					"type": "array",
-					"items": {
-						"$ref": "reminder.output.json#/$defs/PinnedItem"
-					}
-				},
-				"skills": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
-				},
 				"top": {
 					"type": "array",
 					"items": {
@@ -7307,8 +7292,6 @@
 			"required": [
 				"modes",
 				"mode",
-				"kept",
-				"skills",
 				"top"
 			],
 			"additionalProperties": false
@@ -34271,6 +34254,36 @@
 				}
 			],
 			"x-tag": "kind"
+		},
+		"TesterNoticesInput": {
+			"type": "object",
+			"properties": {
+				"notices": {
+					"type": "array",
+					"items": {
+						"$ref": "health.output.json#/$defs/Notice"
+					}
+				}
+			},
+			"required": [
+				"notices"
+			],
+			"additionalProperties": false
+		},
+		"TesterNoticesResult": {
+			"type": "object",
+			"properties": {
+				"models": {
+					"type": "array",
+					"items": {
+						"type": "boolean"
+					}
+				}
+			},
+			"required": [
+				"models"
+			],
+			"additionalProperties": false
 		},
 		"TesterRunInput": {
 			"type": "object",

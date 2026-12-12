@@ -604,7 +604,7 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		const ended = await runCalls(p, stepId, calls, listed, share);
 		if (ended.kind === "stopped") return STOPPED;
 		if (ended.kind === "parked") {
-			await p.quiet(() => p.closing());
+			await p.quiet(() => p.seal());
 			return { outcome: "parked", held: { question: ended.question } };
 		}
 		const last = finalText(result);
@@ -613,19 +613,19 @@ export async function workRun(p: RunPort): Promise<RunEnded> {
 		const next = await p.quiet((): RunEnded | (() => Promise<void>) => {
 			if (p.signal.aborted) return STOPPED;
 			const corrects = issues !== undefined && corrections < MAX_CORRECTIONS;
+			const atCap = options.stepCap !== undefined && taken >= options.stepCap;
+			const inbox = p.next(calls.length > 0 || corrects, atCap);
 			// A message the cap leaves untaken trails the run.
-			const more = calls.length > 0 || p.waiting() > 0 || corrects;
-			if (more && options.stepCap !== undefined && taken >= options.stepCap) {
+			if (inbox.kind === "capped") {
 				p.capped();
 				return STOPPED;
 			}
-			const joined = p.take(stepId);
-			if (calls.length > 0 || joined.taken.length > 0) return joined.land;
+			const joined = inbox.kind === "goes" ? inbox.taken : [];
+			if (calls.length > 0 || joined.length > 0) return () => p.takeAll(joined, stepId);
 			if (corrects) {
 				corrections++;
 				return () => p.correct(answerCorrection({ issues: issues.join("\n") }), stepId);
 			}
-			p.closing();
 			if (issues !== undefined) return { outcome: "schemaFailed", held: { issues, last } };
 			const held = checked?.ok === true ? { held: { answer: checked.answer } } : {};
 			return { outcome: "done", finish: result.finish, ...held };

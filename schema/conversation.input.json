@@ -76,11 +76,18 @@
 					"items": {
 						"type": "string"
 					}
+				},
+				"kept": {
+					"type": "array",
+					"items": {
+						"$ref": "reminder.input.json#/$defs/PinnedItem"
+					}
 				}
 			},
 			"required": [
 				"name",
-				"lines"
+				"lines",
+				"kept"
 			]
 		},
 		"ConversationOptions": {

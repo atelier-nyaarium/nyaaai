@@ -6756,11 +6756,8 @@
 						]
 					}
 				},
-				"kept": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
+				"mode": {
+					"$ref": "conversation.input.json#/$defs/AgentMode"
 				},
 				"calls": {
 					"type": "array",
@@ -6920,18 +6917,6 @@
 				"mode": {
 					"$ref": "conversation.input.json#/$defs/AgentMode"
 				},
-				"kept": {
-					"type": "array",
-					"items": {
-						"$ref": "reminder.input.json#/$defs/PinnedItem"
-					}
-				},
-				"skills": {
-					"type": "array",
-					"items": {
-						"type": "string"
-					}
-				},
 				"top": {
 					"type": "array",
 					"items": {
@@ -6942,8 +6927,6 @@
 			"required": [
 				"modes",
 				"mode",
-				"kept",
-				"skills",
 				"top"
 			]
 		},
@@ -32723,6 +32706,34 @@
 				}
 			],
 			"x-tag": "kind"
+		},
+		"TesterNoticesInput": {
+			"type": "object",
+			"properties": {
+				"notices": {
+					"type": "array",
+					"items": {
+						"$ref": "health.input.json#/$defs/Notice"
+					}
+				}
+			},
+			"required": [
+				"notices"
+			]
+		},
+		"TesterNoticesResult": {
+			"type": "object",
+			"properties": {
+				"models": {
+					"type": "array",
+					"items": {
+						"type": "boolean"
+					}
+				}
+			},
+			"required": [
+				"models"
+			]
 		},
 		"TesterRunInput": {
 			"type": "object",

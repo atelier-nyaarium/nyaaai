@@ -249,7 +249,7 @@ export const skillCases: CaseSource[] = [
 	loads(
 		"a-skill-the-mode-keeps-is-refused-and-its-file-still-reads",
 		[{ name: "notes" }, { name: "notes", file: "reference.md" }, { name: "debug" }],
-		{ kept: ["notes"] },
+		{ mode: { name: "coding", lines: [], kept: [{ key: "skill:notes", lines: ["Notes."] }] } },
 	),
 
 	loaded("none", [...opened(1, 1), step("r1", "s1", 2), settled("r1", 3)]),

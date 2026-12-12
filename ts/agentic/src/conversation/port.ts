@@ -12,6 +12,7 @@ import type { Ended } from "../lifecycle/lifecycle";
 import type { RequestSizer } from "./budget";
 import type { ConversationEngine, ConversationHost } from "./conversation";
 import type { Front } from "./front";
+import type { Next } from "./inbox";
 
 ////////////////////////////////
 //  Interfaces & Types
@@ -28,7 +29,7 @@ export interface Fronts {
 	reloading(): number | undefined;
 	/** The next request takes the live front. */
 	reload(): void;
-	/** The loaded skills among the current options' pinned items, oldest first. */
+	/** The loaded skills among the current options' pinned items the mode does not keep, oldest first. */
 	skills(): readonly PinnedItem[];
 	/** Takes those skills' items out of the current options. */
 	drop(skills: readonly string[]): void;
@@ -57,10 +58,10 @@ export interface RunPort {
 	tell(frame: LiveFrame): Promise<void>;
 	/** Acts at the moment nothing waits to be stored or shown. Every read of the record and every request goes through it. */
 	quiet<T>(act: () => T): Promise<Awaited<T>>;
-	/** Joined messages no step has taken. */
-	waiting(): number;
-	/** The joined messages that wait, taken now; `land` records them after that step. */
-	take(after: string): { taken: readonly string[]; land(): Promise<void> };
+	/** Decides the cap, the take and the close at once. */
+	next(more: boolean, atCap: boolean): Next;
+	/** Records the taken messages after that step. */
+	takeAll(messages: readonly string[], after: string): Promise<void>;
 	/** What the final answer must hold. */
 	answer: AnswerSpec | undefined;
 	/** Adds an engine's message the step after that one sees. */
@@ -68,7 +69,7 @@ export interface RunPort {
 	/** The step cap ended the run. */
 	capped(): void;
 	/** The run takes no more messages. */
-	closing(): void;
+	seal(): void;
 }
 
 /** A request's end: undefined when the stop came first. */
@@ -130,7 +131,14 @@ export async function asked<T>(p: RunPort, request: () => Promise<T>): Promise<{
 }
 
 export async function endedAs(p: RunPort, ended: Ended): Promise<RunEnded> {
-	if (ended.kind === "stopped" || (await p.quiet(() => p.signal.aborted))) return STOPPED;
+	if (ended.kind === "stopped") return STOPPED;
+	const stopped = await p.quiet(() => {
+		if (p.signal.aborted) return true;
+		// Sealed before the notice lands.
+		p.seal();
+		return false;
+	});
+	if (stopped) return STOPPED;
 	await p.land({ kind: "notice", id: p.ids.newId(), runId: p.runId, at: p.scheduler.nowMs(), notice: ended.notice });
 	return FAILED;
 }

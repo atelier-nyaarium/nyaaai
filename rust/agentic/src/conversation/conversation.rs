@@ -41,7 +41,8 @@ use super::answer::answer_problems;
 use super::ask::AskDeps;
 use super::budget::{Measured, RequestSizer, SizedView};
 use super::compaction::{SummaryDeps, Through, ThroughEnd, ThroughWork, summary_through};
-use super::front::{Front, front_of};
+use super::front::{Front, front_of, loose_pinned};
+use super::inbox::{Next, RunInbox};
 use super::port::Held;
 use super::results::late_cut;
 use super::run::work_run;
@@ -289,10 +290,6 @@ impl Error for RecordRefused {}
 
 struct WorkingState {
     stopped: Option<StopReason>,
-    /// Joined messages no step has taken, oldest first.
-    waiting: Vec<String>,
-    /// False once the run takes no more messages.
-    taking: bool,
     /// The record holds it; false for good if its send was refused.
     begun: bool,
     /// The run's end is decided; a stop changes nothing.
@@ -313,6 +310,7 @@ struct Working {
     /// Set when run ends.
     ended: Arc<Answer<RunEnded>>,
     state: Mutex<WorkingState>,
+    inbox: RunInbox,
 }
 
 impl Working {
@@ -320,21 +318,9 @@ impl Working {
         locked(&self.state)
     }
 
-    /// Joins only active runs.
+    /// Takes messages now.
     fn joinable(&self) -> bool {
-        let state = self.state();
-        state.begun && state.taking && !self.signal.is_cancelled()
-    }
-
-    /// Joins a message while the run still takes them, in one lock with its close.
-    fn join(&self, message: impl FnOnce() -> String) -> Option<String> {
-        let mut state = self.state();
-        if !(state.begun && state.taking && !self.signal.is_cancelled()) {
-            return None;
-        }
-        let message = message();
-        state.waiting.push(message.clone());
-        Some(message)
+        self.state().begun && self.inbox.open() && !self.signal.is_cancelled()
     }
 
     fn begun(&self) -> Result<(), ConversationRefusal> {
@@ -569,11 +555,8 @@ fn run_end(outcome: TurnOutcome) -> RunEnd {
 
 /// Decides the run's end and queues it as one item, at rest.
 fn closed(inner: &Arc<Inner>, run: &Arc<Working>, outcome: TurnOutcome, held: Held) -> Waiter {
-    {
-        let mut state = run.state();
-        state.taking = false;
-        state.closed = true;
-    }
+    run.inbox.seal();
+    run.state().closed = true;
     let now = inner.now();
     let events = vec![
         ThreadEvent::TurnEnd(ThreadEventTurnEnd {
@@ -736,11 +719,10 @@ impl Inner {
             ended: Answer::new(),
             state: Mutex::new(WorkingState {
                 stopped: None,
-                waiting: Vec::new(),
-                taking: true,
                 begun: false,
                 closed: false,
             }),
+            inbox: RunInbox::default(),
         })
     }
 
@@ -764,7 +746,7 @@ impl Inner {
             })));
         }
         if let Some(run) = run.filter(|run| run.joinable()) {
-            return self.joined(saying, run);
+            return self.joined(saying, &run);
         }
         let elsewhere = working_run(&thread).is_some();
         let run = {
@@ -783,28 +765,26 @@ impl Inner {
             }
         };
         match run {
-            Some(run) => self.started(saying, &thread, run),
+            Some(run) => self.started(saying, run),
             None => saying.answered(Ok(Err(ConversationRefusal::Busy))),
         }
     }
 
-    /// Binds message to run.
-    fn joined(self: &Arc<Self>, saying: Saying, run: Arc<Working>) -> Lands {
-        let wanted = saying.input.id.clone();
-        // The run closed since the look: decide again.
-        let Some(message) = run.join(|| wanted.unwrap_or_else(|| self.ids.new_id())) else {
-            return self.placed(saying);
-        };
-        let Saying { input, placed, .. } = saying;
+    /// Binds message to run; joins last.
+    fn joined(self: &Arc<Self>, saying: Saying, run: &Arc<Working>) -> Lands {
+        let message = saying.input.id.clone().unwrap_or_else(|| self.ids.new_id());
         let events = vec![
-            message_event(&message, self.now(), input),
+            message_event(&message, self.now(), saying.input.clone()),
             bound(&message, &run.id, false),
         ];
         if let Err(error) = self.check(&events) {
-            run.state().waiting.retain(|waiting| waiting != &message);
-            placed.set(Err(error.into()));
-            return Lands::default();
+            return saying.answered(Err(error.into()));
         }
+        // The run sealed since the look: decide again.
+        if !run.inbox.join(message.clone()) {
+            return self.placed(saying);
+        }
+        let (placed, run) = (saying.placed, Arc::clone(run));
         let told: Told = Box::new(move |_, landed| {
             let said = Said::Joined {
                 message,
@@ -819,27 +799,58 @@ impl Inner {
         }
     }
 
+    /// A held run's start events; any refusal releases it.
+    fn begin(
+        self: &Arc<Self>,
+        run: &Arc<Working>,
+        input: MessageInput,
+        slots: Option<Slots>,
+    ) -> Result<Result<Vec<ThreadEvent>, ConversationRefusal>, ConversationError> {
+        let begun = self.unbroken().and_then(|()| {
+            let thread = Arc::clone(&self.thread());
+            if working_run(&thread).is_some() {
+                return Ok(Err(ConversationRefusal::Busy));
+            }
+            let events = start_events(&thread, run, input, slots);
+            self.check(&events).map(|()| Ok(events))
+        });
+        if matches!(begun, Ok(Ok(_))) {
+            run.state().begun = true;
+            // Requeue blocked says.
+            self.wake();
+        } else {
+            drop(Clearing {
+                inner: Arc::clone(self),
+                run: Arc::clone(run),
+            });
+        }
+        begun
+    }
+
     /// Store before spawning.
-    fn started(self: &Arc<Self>, saying: Saying, thread: &Thread, run: Arc<Working>) -> Lands {
+    fn started(self: &Arc<Self>, saying: Saying, run: Arc<Working>) -> Lands {
         let Saying {
             input,
             options,
             placed,
         } = saying;
-        let events = start_events(thread, &run, input, options.slots);
-        let clearing = |inner: &Arc<Self>, run: &Arc<Working>| Clearing {
-            inner: Arc::clone(inner),
-            run: Arc::clone(run),
+        let events = match self.begin(&run, input, options.slots) {
+            Ok(Ok(events)) => events,
+            Ok(Err(refusal)) => {
+                placed.set(Ok(Err(refusal)));
+                return Lands::default();
+            }
+            Err(error) => {
+                placed.set(Err(error.into()));
+                return Lands::default();
+            }
         };
-        if let Err(error) = self.check(&events) {
-            drop(clearing(self, &run));
-            placed.set(Err(error.into()));
-            return Lands::default();
-        }
-        run.state().begun = true;
         let answer = options.answer;
         let told: Told = Box::new(move |inner, landed| {
-            let clearing = clearing(inner, &run);
+            let clearing = Clearing {
+                inner: Arc::clone(inner),
+                run: Arc::clone(&run),
+            };
             placed.set(landed.map_err(SharedError::from).map(|()| {
                 let said = Said::Started {
                     message: run.message.clone(),
@@ -908,25 +919,28 @@ impl Inner {
         Ok(())
     }
 
-    /// Plans its events at its turn, when the record holds everything queued before it. `decided`
-    /// hears whether they land.
+    /// Plans its events at its turn, when the record holds everything queued before it. `admit`
+    /// runs once they pass the check, and may still refuse them.
     fn command<R: Send + 'static>(
         self: &Arc<Self>,
         plan: impl FnOnce(&Inner) -> Result<Vec<ThreadEvent>, R> + Send + 'static,
-        decided: impl FnOnce(&Arc<Inner>, bool) + Send + 'static,
+        admit: impl FnOnce() -> Result<(), R> + Send + 'static,
     ) -> BoxFuture<'static, Answered<(), R>> {
         let refused = Arc::new(Mutex::new(None));
         let slot = Arc::clone(&refused);
         let planned = move |inner: &Arc<Inner>| {
-            let made = inner.unbroken().and_then(|()| match plan(inner) {
-                Ok(events) => inner.check(&events).map(|()| Some(events)),
+            inner.unbroken()?;
+            let admitted = plan(inner).and_then(|events| match inner.check(&events) {
+                Ok(()) => admit().map(|()| Ok(events)),
+                Err(error) => Ok(Err(error)),
+            });
+            match admitted {
+                Ok(made) => made.map(Into::into),
                 Err(refusal) => {
                     *locked(&slot) = Some(refusal);
-                    Ok(None)
+                    Ok(Lands::default())
                 }
-            });
-            decided(inner, matches!(made, Ok(Some(_))));
-            made.map(|events| events.unwrap_or_default().into())
+            }
         };
         let worked = self.queue(Item::Plan(Box::new(planned)), None);
         Box::pin(async move {
@@ -950,7 +964,7 @@ impl Inner {
                     .map(|event| vec![event])
                     .ok_or(ConversationRefusal::Nothing)
             },
-            |_, _| {},
+            || Ok(()),
         )
     }
 
@@ -1296,16 +1310,14 @@ impl RunPort {
         self.inner.reloads.fetch_add(1, Ordering::SeqCst);
     }
 
-    /// The loaded skills among the current options' pinned items, oldest first.
+    /// The loaded skills among the current options' pinned items the mode does not keep, oldest
+    /// first.
     pub fn skills(&self) -> Vec<PinnedItem> {
         let options = locked(&self.inner.options);
-        options
-            .pinned
-            .iter()
-            .flatten()
-            .filter(|item| item.skill.is_some())
-            .cloned()
-            .collect()
+        let pinned = options.pinned.as_deref().unwrap_or(&[]);
+        let mut loose = loose_pinned(options.mode.as_ref(), pinned);
+        loose.retain(|item| item.skill.is_some());
+        loose
     }
 
     /// Takes those skills' items out of the current options.
@@ -1445,14 +1457,9 @@ impl RunPort {
         self.inner.work();
     }
 
-    /// Joined messages no step has taken.
-    pub fn waiting(&self) -> usize {
-        self.run.state().waiting.len()
-    }
-
-    /// The joined messages that wait, taken now; `take_all` records them after that step.
-    pub fn take(&self) -> Vec<String> {
-        std::mem::take(&mut self.run.state().waiting)
+    /// Decides the cap, the take and the close at once.
+    pub fn next(&self, more: bool, at_cap: bool) -> Next {
+        self.run.inbox.next(more, at_cap)
     }
 
     /// Records the taken messages after that step, as one item.
@@ -1498,23 +1505,12 @@ impl RunPort {
 
     /// The step cap ended the run.
     pub fn capped(&self) {
-        let mut state = self.run.state();
-        state.stopped.get_or_insert(StopReason::StepCap);
-        state.taking = false;
+        self.run.state().stopped.get_or_insert(StopReason::StepCap);
     }
 
     /// The run takes no more messages.
-    pub fn closing(&self) {
-        self.run.state().taking = false;
-    }
-
-    /// Closes the run when no message joined since the last take; else hands those back.
-    pub fn close(&self) -> Vec<String> {
-        let mut state = self.run.state();
-        if state.waiting.is_empty() {
-            state.taking = false;
-        }
-        std::mem::take(&mut state.waiting)
+    pub fn seal(&self) {
+        self.run.inbox.seal();
     }
 }
 
@@ -1692,7 +1688,7 @@ impl Conversation {
                     })
                     .collect())
             },
-            |_, _| {},
+            || Ok(()),
         );
         Box::pin(async move {
             match landed.await {
@@ -1728,28 +1724,18 @@ impl Conversation {
         if !inner.claim(Activity::Run(Arc::clone(&run))) {
             return Box::pin(async { Ok(Err(ConversationRefusal::Busy)) });
         }
-        let (slots, starting) = (options.slots, Arc::clone(&run));
+        let refused = Arc::new(Mutex::new(None));
+        let (slot, slots) = (Arc::clone(&refused), options.slots);
         // One item: a command made while it lands finds the run.
-        let first = inner.command(
-            move |inner| {
-                let thread = inner.thread();
-                if working_run(&thread).is_some() {
-                    return Err(ConversationRefusal::Busy);
-                }
-                Ok(start_events(&thread, &run, input, slots))
-            },
-            move |inner, lands| {
-                starting.state().begun = lands;
-                if lands {
-                    // Requeue blocked says.
-                    inner.wake();
-                } else {
-                    inner.let_go(&Activity::Run(starting));
-                }
-            },
-        );
+        let begun = Item::Plan(Box::new(move |inner| {
+            let begun = inner.begin(&run, input, slots)?;
+            *locked(&slot) = begun.as_ref().err().cloned();
+            Ok(begun.unwrap_or_default().into())
+        }));
+        let first = inner.queue(begun, None);
         Box::pin(async move {
-            if let Err(refusal) = first.await? {
+            first.await?;
+            if let Some(refusal) = locked(&refused).take() {
                 return Ok(Err(refusal));
             }
             worked(clearing, options.answer).await.map(Ok)
@@ -1781,25 +1767,29 @@ impl Conversation {
     pub fn steer(&self, input: MessageInput) -> BoxFuture<'static, Answered<String>> {
         let inner = &self.inner;
         let run = inner.working();
-        let Some(run) = run.filter(|run| run.state().taking && !run.signal.is_cancelled()) else {
+        let Some(run) = run.filter(|run| run.inbox.open() && !run.signal.is_cancelled()) else {
             return Box::pin(async { Ok(Err(ConversationRefusal::NoRun)) });
         };
         let message = input.id.clone().unwrap_or_else(|| inner.ids.new_id());
         let at = inner.now();
         let (id, joined) = (message.clone(), message.clone());
-        let waiting = Arc::clone(&run);
+        let joining = Arc::clone(&run);
         let landed = inner.command(
             move |_| {
                 run.begun()?;
+                if !run.inbox.open() {
+                    return Err(ConversationRefusal::NoRun);
+                }
                 Ok(vec![
                     message_event(&id, at, input),
                     bound(&id, &run.id, false),
                 ])
             },
-            move |_, lands| {
-                if lands {
-                    waiting.state().waiting.push(joined);
+            move || {
+                if !joining.inbox.join(joined) {
+                    return Err(ConversationRefusal::NoRun);
                 }
+                Ok(())
             },
         );
         Box::pin(async move { Ok(landed.await?.map(|()| message)) })
@@ -1811,15 +1801,14 @@ impl Conversation {
         let message = message.to_owned();
         self.inner.command(
             move |_| {
-                let run = run.ok_or(ConversationRefusal::Taken)?;
-                let mut state = run.state();
-                let at = state.waiting.iter().position(|each| *each == message);
-                state.waiting.remove(at.ok_or(ConversationRefusal::Taken)?);
+                if !run.is_some_and(|run| run.inbox.withdraw(&message)) {
+                    return Err(ConversationRefusal::Taken);
+                }
                 Ok(vec![ThreadEvent::MessageWithdrawn(
                     ThreadEventMessageWithdrawn { message },
                 )])
             },
-            |_, _| {},
+            || Ok(()),
         )
     }
 
@@ -1835,11 +1824,7 @@ impl Conversation {
         if run.state().closed || run.signal.is_cancelled() {
             return;
         }
-        {
-            let mut state = run.state();
-            state.stopped = Some(reason);
-            state.taking = false;
-        }
+        run.state().stopped = Some(reason);
         run.stop.cancel();
         let at = self.inner.now();
         let stopping = self.inner.command(
@@ -1851,7 +1836,7 @@ impl Conversation {
                     })]
                 })
             },
-            |_, _| {},
+            || Ok(()),
         );
         // The run's next landing reports a failed store.
         drop(stopping);

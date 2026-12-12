@@ -46,6 +46,7 @@ use super::front::{
     ColdInput, ColdReason, Front, cache_lifetime_ms, cold_reason, fixed_fingerprint,
     front_fingerprint, front_record, history_shape,
 };
+use super::inbox::Next as Inbox;
 use super::port::{Held, NOTHING, RunEnded, STOPPED, asked, ended_as, refused};
 use super::results::{cut_answer, shared_rooms, step_share_of};
 use super::tools::{
@@ -622,7 +623,7 @@ enum CallsEnded {
 }
 
 /// What follows a step's calls.
-enum Next {
+enum Then {
     Ended(RunEnded),
     /// The taken messages, or a correction, landing.
     Again(Waiter),
@@ -1144,7 +1145,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             CallsEnded::Ran => {}
             CallsEnded::Stopped => return Ok(STOPPED),
             CallsEnded::Parked(question) => {
-                p.quiet(|| p.closing()).await?;
+                p.quiet(|| p.seal()).await?;
                 return Ok(RunEnded {
                     outcome: TurnOutcome::Parked,
                     finish: None,
@@ -1164,32 +1165,31 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
         let next = p
             .quiet(|| {
                 if p.signal().is_cancelled() {
-                    return Next::Ended(STOPPED);
+                    return Then::Ended(STOPPED);
                 }
                 let corrects = checked.is_err() && corrections < MAX_CORRECTIONS;
-                // A message the cap leaves untaken trails the run.
-                let more = !calls.is_empty() || p.waiting() > 0 || corrects;
-                if more && options.step_cap.is_some_and(|cap| taken >= cap) {
-                    p.capped();
-                    return Next::Ended(STOPPED);
-                }
-                let joined = p.take();
+                let at_cap = options.step_cap.is_some_and(|cap| taken >= cap);
+                let joined = match p.next(!calls.is_empty() || corrects, at_cap) {
+                    // A message the cap leaves untaken trails the run.
+                    Inbox::Capped => {
+                        p.capped();
+                        return Then::Ended(STOPPED);
+                    }
+                    Inbox::Goes(joined) => joined,
+                    Inbox::Ended => Vec::new(),
+                };
                 if !calls.is_empty() || !joined.is_empty() {
-                    return Next::Again(p.take_all(joined, &step_id));
+                    return Then::Again(p.take_all(joined, &step_id));
                 }
                 let answer = match checked {
                     Ok(answer) => answer,
                     Err(issues) if corrects => {
                         corrections += 1;
                         let text = answer_correction(&issues.join("\n"));
-                        return Next::Again(p.correct(text, &step_id));
+                        return Then::Again(p.correct(text, &step_id));
                     }
                     Err(issues) => {
-                        let late = p.close();
-                        if !late.is_empty() {
-                            return Next::Again(p.take_all(late, &step_id));
-                        }
-                        return Next::Ended(RunEnded {
+                        return Then::Ended(RunEnded {
                             outcome: TurnOutcome::SchemaFailed,
                             finish: None,
                             held: Held {
@@ -1200,12 +1200,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                         });
                     }
                 };
-                // A message that joined after the take goes round again.
-                let late = p.close();
-                if !late.is_empty() {
-                    return Next::Again(p.take_all(late, &step_id));
-                }
-                Next::Ended(RunEnded {
+                Then::Ended(RunEnded {
                     outcome: TurnOutcome::Done,
                     finish: Some(result.finish.as_str().to_owned()),
                     held: Held { answer, ..NOTHING },
@@ -1213,8 +1208,8 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
             })
             .await?;
         match next {
-            Next::Ended(ended) => return Ok(ended),
-            Next::Again(landing) => landing.await?,
+            Then::Ended(ended) => return Ok(ended),
+            Then::Again(landing) => landing.await?,
         }
     }
 }

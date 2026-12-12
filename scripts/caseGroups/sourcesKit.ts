@@ -1,8 +1,9 @@
 // Source kinds that hold content: the store, a fetch, a review and an update.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { topOf } from "@nyaaai/agentic/conversation/front";
 import { loadedSkills, skillSeen } from "@nyaaai/agentic/skills/loaded";
-import { agentModes, modeOf, modeTop } from "@nyaaai/agentic/skills/modes";
+import { agentModes, modeOf } from "@nyaaai/agentic/skills/modes";
 import { heldSkills, heldText, loadedItems, skillsPack, skillsSection } from "@nyaaai/agentic/skills/pack";
 import {
 	addPasted,
@@ -469,8 +470,8 @@ export const storeKinds = {
 			/** By `<hash>/<file>`. */
 			texts: z.array(z.object({ at: z.string(), text: z.string() })),
 			loaded: z.array(z.object({ name: z.string(), seen: SkillSeen })).exactOptional(),
-			/** The skills the caller's agent mode keeps. */
-			kept: z.array(z.string()).exactOptional(),
+			/** The caller's agent mode. */
+			mode: AgentMode.exactOptional(),
 			calls: z.array(LoadSkillInput),
 		}),
 		z.object({
@@ -486,12 +487,12 @@ export const storeKinds = {
 		async (input) => {
 			const loaded = new Map((input.loaded ?? []).map(({ name, seen }) => [name, seen]));
 			const pinned: PinnedItem[] = [];
-			const { kept } = input;
+			const { mode } = input;
 			const [tool] = skillsPack<string>({
 				skills: () => input.skills,
 				text: async (hash, file) => input.texts.find(({ at }) => at === `${hash}/${file}`)?.text,
 				loaded: (name) => loaded.get(name),
-				...(kept === undefined ? {} : { kept: () => kept }),
+				...(mode === undefined ? {} : { mode: () => mode }),
 				pin: (item) => {
 					pinned.push(item);
 					if (item.skill !== undefined) loaded.set(item.skill, { after: 0, window: PINNED_WINDOW });
@@ -531,7 +532,7 @@ export const storeKinds = {
 			return { loaded: loadedSkills(thread), items: await loadedItems(thread, skills, text) };
 		},
 	),
-	/** The modes given skills name, one mode's parts over given texts, and its top with given loaded items. */
+	/** The modes given skills name, one mode over given texts, and its top with given loaded items. */
 	agentMode: kind(
 		z.object({
 			name: z.string(),
@@ -543,14 +544,12 @@ export const storeKinds = {
 		z.object({
 			modes: z.array(z.string()),
 			mode: AgentMode,
-			kept: z.array(PinnedItem),
-			skills: z.array(z.string()),
 			top: z.array(PinnedItem),
 		}),
 		async ({ name, skills, texts = [], loaded = [] }) => {
 			const text = async (hash: string, file: string) => texts.find(({ at }) => at === `${hash}/${file}`)?.text;
-			const parts = await modeOf(name, skills, text);
-			return { modes: agentModes(skills), ...parts, top: modeTop(parts.kept, loaded) };
+			const mode = await modeOf(name, skills, text);
+			return { modes: agentModes(skills), mode, top: topOf({ mode, pinned: loaded }) };
 		},
 	),
 	/** The tokens since a skill's text last appeared, over events on an empty thread. */

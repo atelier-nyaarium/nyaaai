@@ -1,3 +1,4 @@
+import { modelsNotice } from "@nyaaai/agentic/modelTest/context";
 import { testModel } from "@nyaaai/agentic/modelTest/modelTest";
 import { testerTools } from "@nyaaai/agentic/modelTest/tools";
 import { EntryRegistry } from "@nyaaai/agentic/provider/incarnation";
@@ -5,6 +6,7 @@ import { KINDS, type KindDeps, type Tester } from "@nyaaai/agentic/provider/kind
 import type { Fetch } from "@nyaaai/contract/fetch";
 import { countedIds } from "@nyaaai/contract/id";
 import { z } from "@nyaaai/contract/shape";
+import { Notice } from "@nyaaai/contract/shapes/health";
 import { ModelStatus, Price, TestRecord } from "@nyaaai/contract/shapes/model";
 import { ProviderEntry } from "@nyaaai/contract/shapes/provider";
 import { Check, TestView } from "@nyaaai/contract/shapes/settings";
@@ -50,6 +52,14 @@ const KEY = "fake-tester-key";
 export const tester = caseGroup("tester", {
 	shapes: { TesterView, TesterState: TestState, TesterResult },
 	kinds: {
+		/** Whether the tester scores each notice against the model. */
+		notices: kind(
+			z.object({ notices: z.array(Notice) }),
+			z.object({ models: z.array(z.boolean()) }),
+			async ({ notices }) => ({
+				models: notices.map(modelsNotice),
+			}),
+		),
 		/** Scripted tester run. */
 		run: kind(
 			z.object({

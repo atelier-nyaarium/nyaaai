@@ -99,7 +99,17 @@ pub async fn ended_as(p: &RunPort, ended: Ended) -> Result<RunEnded, Conversatio
     let Ended::Notice(notice) = ended else {
         return Ok(STOPPED);
     };
-    if p.quiet(|| p.signal().is_cancelled()).await? {
+    let stopped = p
+        .quiet(|| {
+            let stopped = p.signal().is_cancelled();
+            if !stopped {
+                // Sealed before the notice lands.
+                p.seal();
+            }
+            stopped
+        })
+        .await?;
+    if stopped {
         return Ok(STOPPED);
     }
     p.land(ThreadEvent::Notice(ThreadEventNotice {

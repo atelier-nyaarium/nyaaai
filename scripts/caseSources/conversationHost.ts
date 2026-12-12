@@ -15,6 +15,7 @@ import {
 	PATH_A,
 	READ,
 	run,
+	say,
 	says,
 	send,
 	steer,
@@ -121,6 +122,16 @@ export const hostCases: CaseSource[] = [
 	run("run-a-send-under-a-known-run-id-lands-nothing", {
 		thread: { id: "t1", model: LUNA, events: ran(1, START - 1000) },
 		steps: [{ kind: "send", message: { text: "Hello." }, runId: "r1" }],
+	}),
+	run("run-a-send-under-a-known-run-id-lets-the-next-send-start", {
+		exchanges: [says("Hi again.")],
+		thread: { id: "t1", model: LUNA, events: ran(1, START - 1000) },
+		steps: [{ kind: "send", message: { text: "Hello." }, runId: "r1" }, send("Go on.")],
+	}),
+	run("run-a-say-then-a-send-from-a-store-joins-the-sends-run", {
+		exchanges: [says("Hi."), says("Also hi.")],
+		steps: [apply(titled)],
+		hooks: [hook(onStore("titled"), say("Also.")), hook(onStore("titled"), send("Hello."))],
 	}),
 	run("run-a-lost-run-is-settled-then-a-send-starts", {
 		exchanges: [says("Hi again.")],

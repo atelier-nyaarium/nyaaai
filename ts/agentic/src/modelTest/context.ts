@@ -14,7 +14,8 @@ import { RequestLifecycle } from "../lifecycle/lifecycle";
 import { CHAT } from "../models/uses";
 import type { Pins, ProviderKind } from "../provider/kind";
 import { type Catalog, servedBy } from "../provider/resolver";
-import { emptyThread, entryRun, knownEntries, ruled, stepCalls } from "../thread/entries";
+import { emptyThread, entryRun, knownEntries, stepCalls } from "../thread/entries";
+import { spendOf } from "../thread/prune";
 import { TESTER_SYSTEM } from "./prompts";
 import type { CacheMode, RunnerContext } from "./runner";
 import type { ModelTestDeps, ModelTestRun, TalkTools, TestState } from "./types";
@@ -233,10 +234,11 @@ export function createContext(i: {
 				if (!sent.ok) throw new Error(`The turn was refused: ${sent.refusal}.`);
 				const { result } = sent;
 				const entries = knownEntries(held.current()).filter((entry) => entryRun(entry) === result.runId);
-				for (const entry of entries.filter(ruled("spend", true))) {
-					if (entry.cost === undefined) continue;
-					i.state.spent += entry.cost.usd;
-					i.state.estimated ||= entry.cost.estimated;
+				for (const entry of entries) {
+					const cost = spendOf(entry)?.cost;
+					if (cost === undefined) continue;
+					i.state.spent += cost.usd;
+					i.state.estimated ||= cost.estimated;
 				}
 				report();
 				return {

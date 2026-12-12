@@ -48,9 +48,18 @@
 				"name": "debug"
 			}
 		],
-		"kept": [
-			"notes"
-		]
+		"mode": {
+			"name": "coding",
+			"lines": [],
+			"kept": [
+				{
+					"key": "skill:notes",
+					"lines": [
+						"Notes."
+					]
+				}
+			]
+		}
 	},
 	"expected": {
 		"answers": [

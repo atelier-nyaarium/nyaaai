@@ -14,7 +14,8 @@
 					"ACT:later",
 					"next: read b.md",
 					"actor: a"
-				]
+				],
+				"kept": []
 			}
 		]
 	},

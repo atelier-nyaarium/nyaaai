@@ -220,15 +220,17 @@
 				"lines": [
 					"Run the gate.",
 					"Ask before a push."
+				],
+				"kept": [
+					{
+						"key": "skill:style",
+						"lines": [
+							"Style: short lines."
+						]
+					}
 				]
 			},
 			"pinned": [
-				{
-					"key": "skill:style",
-					"lines": [
-						"Style: short lines."
-					]
-				},
 				{
 					"key": "skill:debug",
 					"lines": [

@@ -27,7 +27,8 @@ import { clearable, knownEntries, NO_COVER, redoable, rewindable, uncompactable,
 import { answerProblems } from "./answer";
 import { RequestSizer } from "./budget";
 import { summaryThrough } from "./compaction";
-import { type Front, frontOf } from "./front";
+import { type Front, frontOf, loosePinned } from "./front";
+import { RunInbox } from "./inbox";
 import type { RunEnded, RunPort } from "./port";
 import { lateCut } from "./results";
 import { workRun } from "./run";
@@ -114,10 +115,7 @@ interface Working {
 	/** Set after start. */
 	ended?: Promise<TurnResult>;
 	stopped?: StopReason;
-	/** Joined messages no step has taken, oldest first. */
-	waiting: string[];
-	/** False once the run takes no more messages. */
-	taking: boolean;
+	inbox: RunInbox;
 	/** The record holds it; false for good if its send was refused. */
 	begun: boolean;
 	/** The run's end is decided; a stop changes nothing. */
@@ -234,17 +232,18 @@ export class Conversation {
 				...(mine && run.ended !== undefined ? { ended: run.ended } : {}),
 			};
 		}
-		if (run?.ended !== undefined && run.taking && !run.signal.aborted) {
+		if (run?.ended !== undefined && run.inbox.open() && !run.signal.aborted) {
 			const message = input.id ?? this.d.ids.newId();
 			const at = this.d.scheduler.nowMs();
-			await this.planned(
+			const refused = await this.planned(
 				() => [
 					{ ...input, kind: "message", id: message, at },
 					{ kind: "messageBound", message, runId: run.id, startsRun: false },
 				],
-				() => run.waiting.push(message),
+				() => (run.inbox.join(message) ? undefined : "noRun"),
 			);
-			return { ok: true, delivery: "joined", message, runId: run.id, ended: run.ended };
+			if (refused === undefined)
+				return { ok: true, delivery: "joined", message, runId: run.id, ended: run.ended };
 		}
 		if (run !== undefined || this.compacting !== undefined) return { rest: this.rest() };
 		if (workingRun(this.thread) !== undefined) return { ok: false, refusal: "busy" };
@@ -271,8 +270,7 @@ export class Conversation {
 			stop,
 			limit,
 			signal: limit?.signal ?? stop.signal,
-			waiting: [],
-			taking: true,
+			inbox: new RunInbox(),
 			begun: false,
 			closed: false,
 		};
@@ -322,7 +320,7 @@ export class Conversation {
 		const { ids, scheduler } = this.d;
 		const { signal, limit } = run;
 		const closed = (outcome: TurnOutcome, held: RunEnded["held"] = {}) => {
-			run.taking = false;
+			run.inbox.seal();
 			run.closed = true;
 			const now = scheduler.nowMs();
 			return this.fromRun(() =>
@@ -384,18 +382,18 @@ export class Conversation {
 	/** Adds a message to the working run; the step after the current one sees it. */
 	async steer(input: MessageInput): Promise<Steered> {
 		const run = this.working;
-		if (run === undefined || !run.taking || run.signal.aborted) return { ok: false, refusal: "noRun" };
+		if (run === undefined || !run.inbox.open() || run.signal.aborted) return { ok: false, refusal: "noRun" };
 		const message = input.id ?? this.d.ids.newId();
 		const at = this.d.scheduler.nowMs();
 		const refusal = await this.command(
 			() =>
-				run.begun
+				run.begun && run.inbox.open()
 					? [
 							{ ...input, kind: "message", id: message, at },
 							{ kind: "messageBound", message, runId: run.id, startsRun: false },
 						]
 					: "noRun",
-			() => run.waiting.push(message),
+			() => (run.inbox.join(message) ? undefined : "noRun"),
 		);
 		return refusal === undefined ? { ok: true, message } : { ok: false, refusal };
 	}
@@ -403,12 +401,9 @@ export class Conversation {
 	/** Takes back a steered message no step has taken. */
 	async withdraw(message: string): Promise<{ ok: true } | Refused> {
 		const run = this.working;
-		const refusal = await this.command(() => {
-			const at = run?.waiting.indexOf(message) ?? -1;
-			if (run === undefined || at < 0) return "taken";
-			run.waiting.splice(at, 1);
-			return [{ kind: "messageWithdrawn", message }];
-		});
+		const refusal = await this.command(() =>
+			run?.inbox.withdraw(message) === true ? [{ kind: "messageWithdrawn", message }] : "taken",
+		);
 		return refusal === undefined ? { ok: true } : { ok: false, refusal };
 	}
 
@@ -418,7 +413,6 @@ export class Conversation {
 		this.compacting?.stop.abort();
 		if (run === undefined || run.closed || run.signal.aborted) return;
 		run.stopped = reason;
-		run.taking = false;
 		run.stop.abort();
 		const at = this.d.scheduler.nowMs();
 		// The run's next landing reports a failed store.
@@ -551,7 +545,7 @@ export class Conversation {
 				},
 				reloading: () => (this.reloads === this.reloadsTaken ? undefined : this.reloads),
 				reload: () => this.reload(),
-				skills: () => (this.options.pinned ?? []).filter((item) => item.skill !== undefined),
+				skills: () => loosePinned(this.options).filter((item) => item.skill !== undefined),
 				drop: (skills) => {
 					const { pinned = [], ...rest } = this.options;
 					const gone = new Set(skills);
@@ -571,11 +565,8 @@ export class Conversation {
 			land: (event) => this.fromRun(() => this.land(event)),
 			tell: (frame) => this.fromRun(() => this.tell(frame)),
 			quiet: (act) => this.quiet(act),
-			waiting: () => run.waiting.length,
-			take: (after) => {
-				const taken = run.waiting.splice(0);
-				return { taken, land: () => this.takeAll(taken, after) };
-			},
+			next: (more, atCap) => run.inbox.next(more, atCap),
+			takeAll: (messages, after) => this.takeAll(messages, after),
 			answer,
 			correct: (text, after) => {
 				const message = ids.newId();
@@ -589,11 +580,8 @@ export class Conversation {
 			},
 			capped: () => {
 				run.stopped ??= "stepCap";
-				run.taking = false;
 			},
-			closing: () => {
-				run.taking = false;
-			},
+			seal: () => run.inbox.seal(),
 		};
 	}
 
@@ -606,20 +594,22 @@ export class Conversation {
 	/** Plans its events at its turn, when the record holds everything queued before it. */
 	private command(
 		plan: () => ThreadEvent[] | ConversationRefusal,
-		landing?: () => void,
+		admit?: () => ConversationRefusal | undefined,
 	): Promise<ConversationRefusal | undefined> {
-		return this.queued(() => this.planned(plan, landing));
+		return this.queued(() => this.planned(plan, admit));
 	}
 
+	/** `admit` runs after the check. */
 	private async planned(
 		plan: () => ThreadEvent[] | ConversationRefusal,
-		landing?: () => void,
+		admit?: () => ConversationRefusal | undefined,
 	): Promise<ConversationRefusal | undefined> {
 		this.unbroken();
 		const planned = plan();
 		if (typeof planned === "string") return planned;
 		this.check(planned);
-		landing?.();
+		const refused = admit?.();
+		if (refused !== undefined) return refused;
 		await this.store(planned);
 		return undefined;
 	}

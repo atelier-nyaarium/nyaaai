@@ -66,19 +66,16 @@
 			"name": "coding",
 			"lines": [
 				"Keep notes."
+			],
+			"kept": [
+				{
+					"key": "skill:notes",
+					"lines": [
+						"Keep notes short."
+					]
+				}
 			]
 		},
-		"kept": [
-			{
-				"key": "skill:notes",
-				"lines": [
-					"Keep notes short."
-				]
-			}
-		],
-		"skills": [
-			"notes"
-		],
 		"top": [
 			{
 				"key": "skill:notes",

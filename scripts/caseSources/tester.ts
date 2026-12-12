@@ -1,5 +1,6 @@
 // Model tester cases.
 
+import { NoticeKind } from "@nyaaai/contract/shapes/provider";
 import type { CaseSource } from "../caseAdapter";
 import { caseOf } from "./catalogKit";
 import { call, finish, type Json, reasoned } from "./codecFixtures";
@@ -20,6 +21,8 @@ const PRICED = {
 
 const VIEW = { status: "ok", efforts: [], hosts: [], price: PRICED };
 
+const NOTICE_KINDS = NoticeKind.options;
+
 ////////////////////////////////
 //  Functions & Helpers
 
@@ -27,6 +30,26 @@ const ratio = (numerator: number, denominator: number): Json =>
 	calls(["calculate_ratio", `{"numerator":${numerator},"denominator":${denominator}}`]);
 
 const read = (path: string): Json => calls(["read_note", `{"path":"${path}"}`]);
+
+/** A ratio call billed nothing. */
+const unpriced = (numerator: number, denominator: number): Json =>
+	sse([
+		frame(
+			call(0, {
+				id: "call_0",
+				name: "calculate_ratio",
+				args: `{"numerator":${numerator},"denominator":${denominator}}`,
+			}),
+		),
+		frame(finish("tool_calls")),
+		DONE_TEXT,
+	]);
+
+/** A stream that fails after billing. */
+const billedFailure: Json = sse([
+	frame({ id: "gen-3", error: { code: 402, message: "Out of credit." }, usage: USAGE }),
+	DONE_TEXT,
+]);
 
 /** Reasoning ratio call. */
 const reasonedRatio = (numerator: number, denominator: number): Json =>
@@ -125,4 +148,12 @@ export const testerCases: CaseSource[] = [
 		exchanges: [ratio(9, 3), failing(402)],
 	}),
 	run("run-an-unavailable-view-sends-nothing", { view: { ...VIEW, status: "noZdrHost" } }),
+	run("run-spend-adds-a-paid-step-and-a-billed-failure-and-skips-an-unpriced-step", {
+		only: ["toolPlus"],
+		runs: 1,
+		exchanges: [ratio(9, 3), unpriced(8, 2), billedFailure],
+	}),
+	caseOf("tester.notices")("notices-every-kinds-owner-and-an-empty-run-owned-one", {
+		notices: [...NOTICE_KINDS.map((kind) => ({ kind })), { kind: "streamFailed", status: "empty" }],
+	}),
 ];

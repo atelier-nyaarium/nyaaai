@@ -12916,7 +12916,7 @@ pub struct SourcesLoadSkillInput {
     pub skills: Vec<nyaaai_contract::shapes::sources::HeldSkill>,
     pub texts: Vec<SourcesLoadSkillInputTextsItem>,
     pub loaded: Option<Vec<SourcesLoadSkillInputLoadedItem>>,
-    pub kept: Option<Vec<String>>,
+    pub mode: Option<nyaaai_contract::shapes::conversation::AgentMode>,
     pub calls: Vec<nyaaai_contract::shapes::sources::LoadSkillInput>,
 }
 
@@ -12936,9 +12936,12 @@ impl Shape for SourcesLoadSkillInput {
         let loaded = shape::optional(object, "loaded", at, |value, at| {
             shape::list(value, at, SourcesLoadSkillInputLoadedItem::decode_at)
         })?;
-        let kept = shape::optional(object, "kept", at, |value, at| {
-            shape::list(value, at, shape::text)
-        })?;
+        let mode = shape::optional(
+            object,
+            "mode",
+            at,
+            nyaaai_contract::shapes::conversation::AgentMode::decode_at,
+        )?;
         let calls = shape::required(object, "calls", at, |value, at| {
             shape::list(
                 value,
@@ -12950,7 +12953,7 @@ impl Shape for SourcesLoadSkillInput {
             skills,
             texts,
             loaded,
-            kept,
+            mode,
             calls,
         })
     }
@@ -12971,11 +12974,8 @@ impl Shape for SourcesLoadSkillInput {
                 Value::Array(held.iter().map(|held| held.encode()).collect()),
             );
         }
-        if let Some(held) = &self.kept {
-            object.insert(
-                "kept",
-                Value::Array(held.iter().map(|held| Value::from(held.as_str())).collect()),
-            );
+        if let Some(held) = &self.mode {
+            object.insert("mode", held.encode());
         }
         object.insert(
             "calls",
@@ -13320,8 +13320,6 @@ impl Shape for SourcesAgentModeInputTextsItem {
 pub struct SourcesAgentModeResult {
     pub modes: Vec<String>,
     pub mode: nyaaai_contract::shapes::conversation::AgentMode,
-    pub kept: Vec<nyaaai_contract::shapes::reminder::PinnedItem>,
-    pub skills: Vec<String>,
     pub top: Vec<nyaaai_contract::shapes::reminder::PinnedItem>,
 }
 
@@ -13337,16 +13335,6 @@ impl Shape for SourcesAgentModeResult {
             at,
             nyaaai_contract::shapes::conversation::AgentMode::decode_at,
         )?;
-        let kept = shape::required(object, "kept", at, |value, at| {
-            shape::list(
-                value,
-                at,
-                nyaaai_contract::shapes::reminder::PinnedItem::decode_at,
-            )
-        })?;
-        let skills = shape::required(object, "skills", at, |value, at| {
-            shape::list(value, at, shape::text)
-        })?;
         let top = shape::required(object, "top", at, |value, at| {
             shape::list(
                 value,
@@ -13354,13 +13342,7 @@ impl Shape for SourcesAgentModeResult {
                 nyaaai_contract::shapes::reminder::PinnedItem::decode_at,
             )
         })?;
-        Ok(Self {
-            modes,
-            mode,
-            kept,
-            skills,
-            top,
-        })
+        Ok(Self { modes, mode, top })
     }
 
     fn encode(&self) -> Value {
@@ -13375,19 +13357,6 @@ impl Shape for SourcesAgentModeResult {
             ),
         );
         object.insert("mode", self.mode.encode());
-        object.insert(
-            "kept",
-            Value::Array(self.kept.iter().map(|held| held.encode()).collect()),
-        );
-        object.insert(
-            "skills",
-            Value::Array(
-                self.skills
-                    .iter()
-                    .map(|held| Value::from(held.as_str()))
-                    .collect(),
-            ),
-        );
         object.insert(
             "top",
             Value::Array(self.top.iter().map(|held| held.encode()).collect()),
@@ -63555,6 +63524,58 @@ impl Shape for TesterResultError {
         let mut object = Object::new();
         object.insert("kind", Value::from("error"));
         object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterNoticesInput {
+    pub notices: Vec<nyaaai_contract::shapes::health::Notice>,
+}
+
+impl Shape for TesterNoticesInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let notices = shape::required(object, "notices", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::health::Notice::decode_at,
+            )
+        })?;
+        Ok(Self { notices })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "notices",
+            Value::Array(self.notices.iter().map(|held| held.encode()).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterNoticesResult {
+    pub models: Vec<bool>,
+}
+
+impl Shape for TesterNoticesResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let models = shape::required(object, "models", at, |value, at| {
+            shape::list(value, at, shape::flag)
+        })?;
+        Ok(Self { models })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert(
+            "models",
+            Value::Array(self.models.iter().map(|held| Value::Bool(*held)).collect()),
+        );
         Value::Object(object)
     }
 }

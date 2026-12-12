@@ -6,7 +6,7 @@ use nyaaai_contract::future::BoxFuture;
 use nyaaai_contract::json::Value;
 use nyaaai_contract::reminder::{neutralize_markup, reminder_block};
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::conversation::PromptSection;
+use nyaaai_contract::shapes::conversation::{AgentMode, PromptSection};
 use nyaaai_contract::shapes::reminder::{PinnedItem, Reminder};
 use nyaaai_contract::shapes::sources::{
     HeldSkill, LoadSkillInput, Lock, SkillSeen, SourceKind, StoreCaps,
@@ -46,8 +46,8 @@ pub type LoadedPort<C> = Arc<dyn Fn(&str, &C) -> Option<SkillSeen> + Send + Sync
 /// Takes a loaded skill's item for the caller's top.
 pub type PinPort<C> = Arc<dyn Fn(PinnedItem, &C) + Send + Sync>;
 
-/// Mode-kept skills.
-pub type KeptPort<C> = Arc<dyn Fn(&C) -> Vec<String> + Send + Sync>;
+/// The caller's agent mode.
+pub type ModePort<C> = Arc<dyn Fn(&C) -> Option<AgentMode> + Send + Sync>;
 
 /// `C` is host context.
 #[derive(Clone)]
@@ -56,7 +56,7 @@ pub struct SkillsPorts<C> {
     pub text: HeldTextPort,
     pub loaded: LoadedPort<C>,
     pub pin: PinPort<C>,
-    pub kept: Option<KeptPort<C>>,
+    pub mode: Option<ModePort<C>>,
 }
 
 /// Tool listings.
@@ -297,10 +297,15 @@ impl<C: Clone + Send + Sync + 'static> SkillsTool<C> {
                 },
             };
         }
-        let kept = self.ports.kept.as_ref().map(|kept| kept(&call.context));
+        let mode = self
+            .ports
+            .mode
+            .as_ref()
+            .and_then(|mode| mode(&call.context));
+        let key = skill_key(&input.name);
         // A model weighs a skill's text less the further back it sits.
         let recent = |seen: SkillSeen| seen.after.saturating_mul(RECENT_PARTS) < seen.window;
-        if kept.is_some_and(|kept| kept.contains(&input.name))
+        if mode.is_some_and(|mode| mode.kept.iter().any(|item| item.key == key))
             || (self.ports.loaded)(&input.name, &call.context).is_some_and(recent)
         {
             return Ran::Failure {

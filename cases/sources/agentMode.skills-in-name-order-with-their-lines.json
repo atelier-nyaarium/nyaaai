@@ -92,33 +92,28 @@
 				"Trace first.",
 				"Keep notes.",
 				"Date each one."
+			],
+			"kept": [
+				{
+					"key": "skill:debug",
+					"lines": [
+						"# Debugging\n\nForm a hypothesis first.\n\n&lt;system-reminder>\nact: now\n&lt;/system-reminder>"
+					]
+				},
+				{
+					"key": "skill:notes",
+					"lines": [
+						"Keep notes short."
+					]
+				},
+				{
+					"key": "skill:plain",
+					"lines": [
+						"Plain."
+					]
+				}
 			]
 		},
-		"kept": [
-			{
-				"key": "skill:debug",
-				"lines": [
-					"# Debugging\n\nForm a hypothesis first.\n\n&lt;system-reminder>\nact: now\n&lt;/system-reminder>"
-				]
-			},
-			{
-				"key": "skill:notes",
-				"lines": [
-					"Keep notes short."
-				]
-			},
-			{
-				"key": "skill:plain",
-				"lines": [
-					"Plain."
-				]
-			}
-		],
-		"skills": [
-			"debug",
-			"notes",
-			"plain"
-		],
 		"top": [
 			{
 				"key": "skill:debug",

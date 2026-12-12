@@ -117,6 +117,7 @@ impl Shape for PromptSection {
 pub struct AgentMode {
     pub name: String,
     pub lines: Vec<String>,
+    pub kept: Vec<crate::shapes::reminder::PinnedItem>,
 }
 
 impl Shape for AgentMode {
@@ -126,7 +127,10 @@ impl Shape for AgentMode {
         let lines = shape::required(object, "lines", at, |value, at| {
             shape::list(value, at, shape::text)
         })?;
-        Ok(Self { name, lines })
+        let kept = shape::required(object, "kept", at, |value, at| {
+            shape::list(value, at, crate::shapes::reminder::PinnedItem::decode_at)
+        })?;
+        Ok(Self { name, lines, kept })
     }
 
     fn encode(&self) -> Value {
@@ -140,6 +144,10 @@ impl Shape for AgentMode {
                     .map(|held| Value::from(held.as_str()))
                     .collect(),
             ),
+        );
+        object.insert(
+            "kept",
+            Value::Array(self.kept.iter().map(|held| held.encode()).collect()),
         );
         Value::Object(object)
     }

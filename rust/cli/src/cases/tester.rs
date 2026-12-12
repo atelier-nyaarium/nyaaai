@@ -3,6 +3,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use nyaaai_agentic::model_test::context::models_notice;
 use nyaaai_agentic::model_test::runner::locked;
 use nyaaai_agentic::model_test::test_model::test_model;
 use nyaaai_agentic::model_test::tools::tester_tools;
@@ -145,6 +146,11 @@ fn result_of(ran: Result<ModelTestResult, TestError>) -> TesterResult {
 
 ////////////////////////////////
 //  Cases
+
+pub fn notices(input: TesterNoticesInput) -> Outcome<TesterNoticesResult> {
+    let models = input.notices.iter().map(models_notice).collect();
+    Ok(TesterNoticesResult { models })
+}
 
 pub fn run(input: TesterRunInput) -> Outcome<TesterRunResult> {
     block_on(tested(input))?

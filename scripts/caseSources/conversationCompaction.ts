@@ -324,10 +324,25 @@ export const compactionCases: CaseSource[] = [
 	compacts("run-a-summary-is-offered-no-skill-the-mode-keeps", {
 		options: {
 			...OPTIONS,
-			mode: CODING,
-			pinned: [{ key: "skill:style", lines: ["Style: short lines."] }, skill("debug", "Debug: trace first.")],
+			mode: { ...CODING, kept: [{ key: "skill:style", lines: ["Style: short lines."] }] },
+			pinned: [skill("debug", "Debug: trace first.")],
 		},
 		exchanges: [keeps("## Goal\nShip it."), says("Done.")],
+	}),
+	compacts("run-a-mode-keeps-its-skills-first-through-a-compaction", {
+		options: {
+			...OPTIONS,
+			mode: {
+				...CODING,
+				kept: [
+					{ key: "skill:notes", lines: ["Notes: date each one."] },
+					{ key: "skill:style", lines: ["Style: short lines."] },
+				],
+			},
+			pinned: [skill("debug", "Debug: trace first."), skill("style", "Style: loaded too.")],
+		},
+		exchanges: [keeps("## Goal\nShip it."), says("Done."), says("Done again.")],
+		steps: [send("Go on."), send("Again.")],
 	}),
 	compacts("run-a-summary-with-no-skills-list-keeps-the-newest-that-fit", {
 		options: skilled(8),

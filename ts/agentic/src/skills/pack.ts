@@ -1,7 +1,7 @@
 // The skills a conversation may load, and the tool that loads one.
 
 import { neutralizeMarkup, reminderBlock } from "@nyaaai/contract/reminder";
-import type { PromptSection } from "@nyaaai/contract/shapes/conversation";
+import type { AgentMode, PromptSection } from "@nyaaai/contract/shapes/conversation";
 import type { PinnedItem } from "@nyaaai/contract/shapes/reminder";
 import {
 	type HeldSkill,
@@ -52,8 +52,8 @@ export interface SkillsPorts<C> {
 	loaded(name: string, context: C): SkillSeen | undefined;
 	/** Takes a loaded skill's item for the caller's top. */
 	pin(item: PinnedItem, context: C): void;
-	/** Mode-kept skill names. */
-	kept?(context: C): readonly string[];
+	/** The caller's agent mode. */
+	mode?(context: C): AgentMode | undefined;
 }
 
 ////////////////////////////////
@@ -194,8 +194,8 @@ export function skillsPack<C>(ports: SkillsPorts<C>): Tool<C>[] {
 				? { ok: false, error: SKILL_REFUSALS.unreadable(name) }
 				: { ok: true, value: text };
 		}
-		if (ports.kept?.(call.context).includes(name) === true)
-			return { ok: false, error: SKILL_REFUSALS.loaded(name) };
+		const kept = ports.mode?.(call.context)?.kept ?? [];
+		if (kept.some((item) => item.key === skillKey(name))) return { ok: false, error: SKILL_REFUSALS.loaded(name) };
 		const seen = ports.loaded(name, call.context);
 		// A model weighs a skill's text less the further back it sits.
 		if (seen !== undefined && seen.after * RECENT_PARTS < seen.window)

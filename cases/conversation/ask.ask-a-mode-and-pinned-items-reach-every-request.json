@@ -74,7 +74,8 @@
 				"lines": [
 					"Run the gate.",
 					"Ask before a push."
-				]
+				],
+				"kept": []
 			},
 			"pinned": [
 				{

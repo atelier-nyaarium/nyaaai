@@ -4,7 +4,7 @@ use nyaaai_contract::fingerprint::fingerprint;
 use nyaaai_contract::json::{Value, canonical_json};
 use nyaaai_contract::prompts::REMINDER_RULE;
 use nyaaai_contract::shape::Shape;
-use nyaaai_contract::shapes::conversation::ConversationOptions;
+use nyaaai_contract::shapes::conversation::{AgentMode, ConversationOptions};
 use nyaaai_contract::shapes::reminder::PinnedItem;
 use nyaaai_contract::shapes::step::{
     CanonicalRequestCache, CanonicalRequestCacheKind, CanonicalRequestSchema, ToolSpec,
@@ -100,7 +100,26 @@ pub fn pinned_text(item: &PinnedItem) -> String {
     lines.join("\n")
 }
 
-/// Sections, rules, reminder legend, then pinned items.
+/// The pinned items no mode item shares a key with.
+pub fn loose_pinned(mode: Option<&AgentMode>, pinned: &[PinnedItem]) -> Vec<PinnedItem> {
+    let kept = mode.map_or(&[][..], |mode| mode.kept.as_slice());
+    pinned
+        .iter()
+        .filter(|item| !kept.iter().any(|held| held.key == item.key))
+        .cloned()
+        .collect()
+}
+
+/// Mode items first, then loose pinned items.
+pub fn top_of(mode: Option<&AgentMode>, pinned: &[PinnedItem]) -> Vec<PinnedItem> {
+    let kept = mode.map_or(&[][..], |mode| mode.kept.as_slice());
+    kept.iter()
+        .cloned()
+        .chain(loose_pinned(mode, pinned))
+        .collect()
+}
+
+/// Sections, rules, reminder legend, then the top.
 pub fn system_of(options: &ConversationOptions) -> Vec<String> {
     let own = match &options.sections {
         None => vec![SYSTEM_PROSE.to_owned(), SYSTEM_TOOLS.to_owned()],
@@ -114,11 +133,14 @@ pub fn system_of(options: &ConversationOptions) -> Vec<String> {
         .iter()
         .map(|rule| prompt_section(&rule.title, &rule.body));
     let legend = options.reminders.map(|()| REMINDER_RULE.to_owned());
-    let pinned = options.pinned.iter().flatten().map(pinned_text);
+    let top = top_of(
+        options.mode.as_ref(),
+        options.pinned.as_deref().unwrap_or(&[]),
+    );
     own.into_iter()
         .chain(rules)
         .chain(legend)
-        .chain(pinned.filter(|text| !text.is_empty()))
+        .chain(top.iter().map(pinned_text).filter(|text| !text.is_empty()))
         .collect()
 }
 
