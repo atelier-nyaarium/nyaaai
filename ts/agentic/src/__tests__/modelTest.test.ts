@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { FetchRequest } from "@nyaaai/contract/fetch";
 import { parseJson } from "@nyaaai/contract/json";
 import type { ModelRow, ModelUse, ModelView } from "@nyaaai/contract/shapes/model";
+import type { Check } from "@nyaaai/contract/shapes/settings";
 import type { Effort } from "@nyaaai/contract/shapes/step";
 import { rejection } from "@nyaaai/testkit/rejection";
 import { fakeScheduler, TimerWheel } from "@nyaaai/testkit/scheduler";
@@ -350,7 +351,13 @@ describe("testModel", () => {
 			cache: record.cache,
 			sessions: new Set(turns.map((turn) => turn.session_id)).size,
 			carried: turns.map(assistantsIn),
-		}).toEqual({ cache: "implicit", sessions: 1, carried: Array.from({ length: count }, (_, at) => at) });
+			floating: turns.map((turn) => textOf(turn.messages.at(-1)?.content).startsWith("<system-reminder>")),
+		}).toEqual({
+			cache: "implicit",
+			sessions: 1,
+			carried: Array.from({ length: count }, (_, at) => at),
+			floating: Array(count).fill(true),
+		});
 
 		const cacheOf = async (cache: NonNullable<ModelScript["cache"]>) => {
 			const states: TestState[] = [];
@@ -402,10 +409,8 @@ describe("testModel", () => {
 		const capped = recordOf(await testModel(ROW, { signal: signal(), only: ["toolPlus"], runs: 1 }, looping.deps));
 		expect(capped.checks.toolPlus).toBe("fail");
 
-		const endOf = async (o: Setup) => {
-			const error = await rejection(
-				testModel(ROW, { signal: signal(), only: ["toolPlus"], runs: 1 }, setup(o).deps),
-			);
+		const endOf = async (o: Setup, only: Check[] = ["toolPlus"]) => {
+			const error = await rejection(testModel(ROW, { signal: signal(), only, runs: 1 }, setup(o).deps));
 			return error instanceof Error ? error.name : "thrown";
 		};
 		const last = (step: Step) => passing({ conversations: { calculate_ratio: [...RATIO.slice(0, -1), step] } });
@@ -413,7 +418,8 @@ describe("testModel", () => {
 			await endOf({ script: last(status(402, "Insufficient credits")) }),
 			await endOf({ script: last(status(503, "Unavailable")) }),
 			await endOf({ script: last(stall()) }),
-		]).toEqual(["NoticeError", "NoticeError", "Error"]);
+			await endOf({ script: passing({ json: stall() }) }, ["schema"]),
+		]).toEqual(["NoticeError", "NoticeError", "Error", "Error"]);
 	});
 
 	test("aborting mid-run ends cancelled with no further request", async () => {
