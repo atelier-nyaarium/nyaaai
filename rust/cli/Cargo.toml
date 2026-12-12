@@ -25,7 +25,7 @@ nyaaai-contract.workspace = true
 nyaaai-operator.workspace = true
 nyaaai-process.workspace = true
 nyaaai-testkit = { workspace = true, optional = true }
-tokio = { workspace = true, features = ["rt", "sync"] }
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
 nyaaai-testkit.workspace = true

@@ -1,0 +1,196 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "tester.run",
+	"name": "run-schema-fails-on-a-wrong-number",
+	"input": {
+		"startMs": 1794052800000,
+		"entry": {
+			"id": "a",
+			"kind": "openrouter",
+			"label": "Alpha"
+		},
+		"id": "openrouter:fake/model-1",
+		"listed": {
+			"label": "Fake 1",
+			"reasoning": false
+		},
+		"view": {
+			"status": "ok",
+			"efforts": [],
+			"hosts": [],
+			"price": {
+				"prompt": [
+					1,
+					1
+				],
+				"completion": [
+					2,
+					2
+				],
+				"tiers": [
+					{
+						"minPromptTokens": 0,
+						"prompt": 1,
+						"completion": 2
+					}
+				]
+			}
+		},
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"{\\\"mood\\\":\\\"happy\\\",\\\"response\\\":\\\"The ocean is deep.\\\",\\\"favoriteNumber\\\":41}\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"only": [
+			"schema"
+		],
+		"runs": 1
+	},
+	"expected": {
+		"result": {
+			"kind": "completed",
+			"record": {
+				"label": "Fake 1",
+				"date": "2026-11-07",
+				"cost": 0.001,
+				"checks": {
+					"toolPlus": "n/a",
+					"recovery": "n/a",
+					"reasoning": "n/a",
+					"schema": "fail"
+				},
+				"reasoning": false,
+				"cache": "none",
+				"verifiedPrice": {
+					"prompt": 1,
+					"completion": 2
+				}
+			}
+		},
+		"states": [
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 1,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 1,
+						"passed": 0,
+						"verdict": "fail"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.001,
+				"estimated": false
+			}
+		],
+		"log": [],
+		"requests": 1
+	}
+}

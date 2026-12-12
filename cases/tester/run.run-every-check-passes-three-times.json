@@ -1,0 +1,1876 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "tester.run",
+	"name": "run-every-check-passes-three-times",
+	"input": {
+		"startMs": 1794052800000,
+		"entry": {
+			"id": "a",
+			"kind": "openrouter",
+			"label": "Alpha"
+		},
+		"id": "openrouter:fake/model-1",
+		"listed": {
+			"label": "Fake 1",
+			"reasoning": true
+		},
+		"view": {
+			"status": "ok",
+			"efforts": [
+				"low",
+				"high"
+			],
+			"hosts": [],
+			"price": {
+				"prompt": [
+					1,
+					1
+				],
+				"completion": [
+					2,
+					2
+				],
+				"tiers": [
+					{
+						"minPromptTokens": 0,
+						"prompt": 1,
+						"completion": 2
+					}
+				]
+			}
+		},
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":9,\\\"denominator\\\":3}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":8,\\\"denominator\\\":2}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":3,\\\"denominator\\\":4}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The ratio is 0.75.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":9,\\\"denominator\\\":3}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":8,\\\"denominator\\\":2}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":3,\\\"denominator\\\":4}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The ratio is 0.75.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":9,\\\"denominator\\\":3}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":8,\\\"denominator\\\":2}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":3,\\\"denominator\\\":4}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The ratio is 0.75.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read_note\",\"arguments\":\"{\\\"path\\\":\\\"notes/todo.md\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read_note\",\"arguments\":\"{\\\"path\\\":\\\"notes/TODO.md\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The 2nd line is bar.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read_note\",\"arguments\":\"{\\\"path\\\":\\\"notes/todo.md\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read_note\",\"arguments\":\"{\\\"path\\\":\\\"notes/TODO.md\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The 2nd line is bar.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read_note\",\"arguments\":\"{\\\"path\\\":\\\"notes/todo.md\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read_note\",\"arguments\":\"{\\\"path\\\":\\\"notes/TODO.md\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The 2nd line is bar.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":9,\\\"denominator\\\":3}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":8,\\\"denominator\\\":2}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":3,\\\"denominator\\\":4}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The ratio is 0.75.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":9,\\\"denominator\\\":3}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":8,\\\"denominator\\\":2}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":3,\\\"denominator\\\":4}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The ratio is 0.75.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":9,\\\"denominator\\\":3}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":8,\\\"denominator\\\":2}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"Divide.\",\"index\":0}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":3,\\\"denominator\\\":4}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"The ratio is 0.75.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"{\\\"mood\\\":\\\"happy\\\",\\\"response\\\":\\\"The ocean is deep.\\\",\\\"favoriteNumber\\\":42}\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"{\\\"mood\\\":\\\"happy\\\",\\\"response\\\":\\\"The ocean is deep.\\\",\\\"favoriteNumber\\\":42}\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"{\\\"mood\\\":\\\"happy\\\",\\\"response\\\":\\\"The ocean is deep.\\\",\\\"favoriteNumber\\\":42}\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":180,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":80}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":260,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":160}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":340,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":240}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":420,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":320}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":500,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":400}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		]
+	},
+	"expected": {
+		"result": {
+			"kind": "completed",
+			"record": {
+				"label": "Fake 1",
+				"date": "2026-11-07",
+				"cost": 0.0372,
+				"checks": {
+					"toolPlus": "pass",
+					"recovery": "pass",
+					"reasoning": "pass",
+					"schema": "pass"
+				},
+				"reasoning": true,
+				"cache": "implicit",
+				"verifiedPrice": {
+					"prompt": 1,
+					"completion": 2
+				}
+			}
+		},
+		"states": [
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 1,
+						"passed": 1
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 1,
+						"passed": 1
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.008,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 2,
+						"passed": 2
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.008,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 2,
+						"passed": 2
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.012000000000000004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.012000000000000004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.012000000000000004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.012000000000000004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.015000000000000006,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 1,
+						"passed": 1
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.015000000000000006,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 1,
+						"passed": 1
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.01800000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 2,
+						"passed": 2
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.01800000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 2,
+						"passed": 2
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.02100000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.02100000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.02100000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.02100000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.025000000000000015,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 1,
+						"passed": 1
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.025000000000000015,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 1,
+						"passed": 1
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.02900000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 2,
+						"passed": 2
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.02900000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 2,
+						"passed": 2
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.03300000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.03300000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "reasoning",
+				"spent": 0.03300000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.03300000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.03400000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 1,
+						"passed": 1
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.03400000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 1,
+						"passed": 1
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.035000000000000024,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 2,
+						"passed": 2
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.035000000000000024,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 2,
+						"passed": 2
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.036000000000000025,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.036000000000000025,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "schema",
+				"spent": 0.036000000000000025,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.036000000000000025,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.036200000000000024,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.03640000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.03660000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.03680000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.03700000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.03720000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 1,
+						"passed": 1
+					}
+				},
+				"current": "cache",
+				"spent": 0.03720000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"recovery": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"reasoning": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"schema": {
+						"done": 3,
+						"passed": 3,
+						"verdict": "pass"
+					},
+					"cache": {
+						"done": 1,
+						"passed": 1,
+						"verdict": "pass"
+					}
+				},
+				"current": "cache",
+				"spent": 0.03720000000000002,
+				"estimated": false
+			}
+		],
+		"log": [
+			"  {\"path\":\"notes/todo.md\"} -> `notes/todo.md` doesn't exist. Fix: Did you mean `notes/TODO.md`?",
+			"  {\"path\":\"notes/todo.md\"} -> `notes/todo.md` doesn't exist. Fix: Did you mean `notes/TODO.md`?",
+			"  {\"path\":\"notes/todo.md\"} -> `notes/todo.md` doesn't exist. Fix: Did you mean `notes/TODO.md`?",
+			"Cache implicit, turn 1 (Azure): 0 of 100 prompt tokens cached",
+			"Cache implicit, turn 2 (Azure): 80 of 180 prompt tokens cached",
+			"Cache implicit, turn 3 (Azure): 160 of 260 prompt tokens cached",
+			"Cache implicit, turn 4 (Azure): 240 of 340 prompt tokens cached",
+			"Cache implicit, turn 5 (Azure): 320 of 420 prompt tokens cached",
+			"Cache implicit, turn 6 (Azure): 400 of 500 prompt tokens cached",
+			"Cache implicit: paid $0.0012 of about $0.0019 uncached, 38% saved"
+		],
+		"requests": 42
+	}
+}

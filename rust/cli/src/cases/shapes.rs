@@ -63232,3 +63232,488 @@ impl Shape for RotationRoomsResult {
         Value::Object(object)
     }
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterView {
+    pub status: nyaaai_contract::shapes::model::ModelStatus,
+    pub analysis: Option<nyaaai_contract::shapes::model::ModelStatus>,
+    pub efforts: Vec<nyaaai_contract::shapes::step::Effort>,
+    pub hosts: Vec<String>,
+    pub price: Option<TesterViewPrice>,
+}
+
+impl Shape for TesterView {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let status = shape::required(
+            object,
+            "status",
+            at,
+            nyaaai_contract::shapes::model::ModelStatus::decode_at,
+        )?;
+        let analysis = shape::optional(
+            object,
+            "analysis",
+            at,
+            nyaaai_contract::shapes::model::ModelStatus::decode_at,
+        )?;
+        let efforts = shape::required(object, "efforts", at, |value, at| {
+            shape::list(value, at, nyaaai_contract::shapes::step::Effort::decode_at)
+        })?;
+        let hosts = shape::required(object, "hosts", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let price = shape::optional(object, "price", at, TesterViewPrice::decode_at)?;
+        Ok(Self {
+            status,
+            analysis,
+            efforts,
+            hosts,
+            price,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("status", self.status.encode());
+        if let Some(held) = &self.analysis {
+            object.insert("analysis", held.encode());
+        }
+        object.insert(
+            "efforts",
+            Value::Array(self.efforts.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "hosts",
+            Value::Array(
+                self.hosts
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        if let Some(held) = &self.price {
+            object.insert("price", held.encode());
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum TesterViewPrice {
+    Price(nyaaai_contract::shapes::model::Price),
+    Free,
+    Unknown,
+}
+
+impl Shape for TesterViewPrice {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        if let Ok(held) = nyaaai_contract::shapes::model::Price::decode_at(value, at) {
+            return Ok(Self::Price(held));
+        }
+        if shape::is_text(value, at, "free").is_ok() {
+            return Ok(Self::Free);
+        }
+        if shape::is_text(value, at, "unknown").is_ok() {
+            return Ok(Self::Unknown);
+        }
+        Err(shape::refused(at, "no branch matches"))
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Price(held) => held.encode(),
+            Self::Free => Value::from("free"),
+            Self::Unknown => Value::from("unknown"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterState {
+    pub checks: TesterStateChecks,
+    pub current: Option<nyaaai_contract::shapes::settings::Check>,
+    pub spent: f64,
+    pub estimated: bool,
+}
+
+impl Shape for TesterState {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let checks = shape::required(object, "checks", at, TesterStateChecks::decode_at)?;
+        let current = shape::optional(
+            object,
+            "current",
+            at,
+            nyaaai_contract::shapes::settings::Check::decode_at,
+        )?;
+        let spent = shape::required(object, "spent", at, shape::number)?;
+        let estimated = shape::required(object, "estimated", at, shape::flag)?;
+        Ok(Self {
+            checks,
+            current,
+            spent,
+            estimated,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("checks", self.checks.encode());
+        if let Some(held) = &self.current {
+            object.insert("current", held.encode());
+        }
+        object.insert("spent", Value::Number(self.spent));
+        object.insert("estimated", Value::Bool(self.estimated));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterStateChecks {
+    pub tool_plus: nyaaai_contract::shapes::settings::CheckState,
+    pub recovery: nyaaai_contract::shapes::settings::CheckState,
+    pub reasoning: nyaaai_contract::shapes::settings::CheckState,
+    pub schema: nyaaai_contract::shapes::settings::CheckState,
+    pub cache: nyaaai_contract::shapes::settings::CheckState,
+}
+
+impl Shape for TesterStateChecks {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let tool_plus = shape::required(
+            object,
+            "toolPlus",
+            at,
+            nyaaai_contract::shapes::settings::CheckState::decode_at,
+        )?;
+        let recovery = shape::required(
+            object,
+            "recovery",
+            at,
+            nyaaai_contract::shapes::settings::CheckState::decode_at,
+        )?;
+        let reasoning = shape::required(
+            object,
+            "reasoning",
+            at,
+            nyaaai_contract::shapes::settings::CheckState::decode_at,
+        )?;
+        let schema = shape::required(
+            object,
+            "schema",
+            at,
+            nyaaai_contract::shapes::settings::CheckState::decode_at,
+        )?;
+        let cache = shape::required(
+            object,
+            "cache",
+            at,
+            nyaaai_contract::shapes::settings::CheckState::decode_at,
+        )?;
+        Ok(Self {
+            tool_plus,
+            recovery,
+            reasoning,
+            schema,
+            cache,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("toolPlus", self.tool_plus.encode());
+        object.insert("recovery", self.recovery.encode());
+        object.insert("reasoning", self.reasoning.encode());
+        object.insert("schema", self.schema.encode());
+        object.insert("cache", self.cache.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum TesterResult {
+    Completed(TesterResultCompleted),
+    Cancelled(TesterResultCancelled),
+    Unavailable(TesterResultUnavailable),
+    Error(TesterResultError),
+}
+
+impl Shape for TesterResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        match shape::tag(object, "kind", at)? {
+            "completed" => TesterResultCompleted::decode_at(value, at).map(Self::Completed),
+            "cancelled" => TesterResultCancelled::decode_at(value, at).map(Self::Cancelled),
+            "unavailable" => TesterResultUnavailable::decode_at(value, at).map(Self::Unavailable),
+            "error" => TesterResultError::decode_at(value, at).map(Self::Error),
+            _ => Err(shape::no_branch(at, "kind")),
+        }
+    }
+
+    fn encode(&self) -> Value {
+        match self {
+            Self::Completed(held) => held.encode(),
+            Self::Cancelled(held) => held.encode(),
+            Self::Unavailable(held) => held.encode(),
+            Self::Error(held) => held.encode(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterResultCompleted {
+    pub record: nyaaai_contract::shapes::model::TestRecord,
+}
+
+impl Shape for TesterResultCompleted {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "completed")
+        })?;
+        let record = shape::required(
+            object,
+            "record",
+            at,
+            nyaaai_contract::shapes::model::TestRecord::decode_at,
+        )?;
+        Ok(Self { record })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("completed"));
+        object.insert("record", self.record.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterResultCancelled {}
+
+impl Shape for TesterResultCancelled {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "cancelled")
+        })?;
+        Ok(Self {})
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("cancelled"));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterResultUnavailable {
+    pub status: nyaaai_contract::shapes::model::ModelStatus,
+}
+
+impl Shape for TesterResultUnavailable {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "unavailable")
+        })?;
+        let status = shape::required(
+            object,
+            "status",
+            at,
+            nyaaai_contract::shapes::model::ModelStatus::decode_at,
+        )?;
+        Ok(Self { status })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("unavailable"));
+        object.insert("status", self.status.encode());
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterResultError {
+    pub message: String,
+}
+
+impl Shape for TesterResultError {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        shape::required(object, "kind", at, |value, at| {
+            shape::is_text(value, at, "error")
+        })?;
+        let message = shape::required(object, "message", at, shape::text)?;
+        Ok(Self { message })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("kind", Value::from("error"));
+        object.insert("message", Value::from(self.message.as_str()));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterRunInput {
+    pub start_ms: i64,
+    pub entry: nyaaai_contract::shapes::provider::ProviderEntry,
+    pub id: String,
+    pub listed: Option<TesterRunInputListed>,
+    pub view: TesterView,
+    pub exchanges: Vec<ConversationReply>,
+    pub only: Option<Vec<nyaaai_contract::shapes::settings::Check>>,
+    pub runs: Option<u64>,
+    pub cancel_at: Option<u64>,
+}
+
+impl Shape for TesterRunInput {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let start_ms = shape::required(object, "startMs", at, shape::integer)?;
+        let entry = shape::required(
+            object,
+            "entry",
+            at,
+            nyaaai_contract::shapes::provider::ProviderEntry::decode_at,
+        )?;
+        let id = shape::required(object, "id", at, shape::text)?;
+        let listed = shape::required(object, "listed", at, |value, at| {
+            shape::nullable(value, at, TesterRunInputListed::decode_at)
+        })?;
+        let view = shape::required(object, "view", at, TesterView::decode_at)?;
+        let exchanges = shape::required(object, "exchanges", at, |value, at| {
+            shape::list(value, at, ConversationReply::decode_at)
+        })?;
+        let only = shape::optional(object, "only", at, |value, at| {
+            shape::list(
+                value,
+                at,
+                nyaaai_contract::shapes::settings::Check::decode_at,
+            )
+        })?;
+        let runs = shape::optional(object, "runs", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        let cancel_at = shape::optional(object, "cancelAt", at, |value, at| {
+            shape::natural(value, at).and_then(|held| shape::at_least(held, 1, at))
+        })?;
+        Ok(Self {
+            start_ms,
+            entry,
+            id,
+            listed,
+            view,
+            exchanges,
+            only,
+            runs,
+            cancel_at,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("startMs", Value::Number(self.start_ms as f64));
+        object.insert("entry", self.entry.encode());
+        object.insert("id", Value::from(self.id.as_str()));
+        object.insert(
+            "listed",
+            self.listed
+                .as_ref()
+                .map_or(Value::Null, |held| held.encode()),
+        );
+        object.insert("view", self.view.encode());
+        object.insert(
+            "exchanges",
+            Value::Array(self.exchanges.iter().map(|held| held.encode()).collect()),
+        );
+        if let Some(held) = &self.only {
+            object.insert(
+                "only",
+                Value::Array(held.iter().map(|held| held.encode()).collect()),
+            );
+        }
+        if let Some(held) = &self.runs {
+            object.insert("runs", Value::Number(*held as f64));
+        }
+        if let Some(held) = &self.cancel_at {
+            object.insert("cancelAt", Value::Number(*held as f64));
+        }
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterRunInputListed {
+    pub label: String,
+    pub reasoning: bool,
+}
+
+impl Shape for TesterRunInputListed {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let label = shape::required(object, "label", at, shape::text)?;
+        let reasoning = shape::required(object, "reasoning", at, shape::flag)?;
+        Ok(Self { label, reasoning })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("label", Value::from(self.label.as_str()));
+        object.insert("reasoning", Value::Bool(self.reasoning));
+        Value::Object(object)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TesterRunResult {
+    pub result: TesterResult,
+    pub states: Vec<TesterState>,
+    pub log: Vec<String>,
+    pub requests: i64,
+}
+
+impl Shape for TesterRunResult {
+    fn decode_at(value: &Value, at: &mut Path) -> Result<Self, Refused> {
+        let object = shape::object(value, at)?;
+        let result = shape::required(object, "result", at, TesterResult::decode_at)?;
+        let states = shape::required(object, "states", at, |value, at| {
+            shape::list(value, at, TesterState::decode_at)
+        })?;
+        let log = shape::required(object, "log", at, |value, at| {
+            shape::list(value, at, shape::text)
+        })?;
+        let requests = shape::required(object, "requests", at, shape::integer)?;
+        Ok(Self {
+            result,
+            states,
+            log,
+            requests,
+        })
+    }
+
+    fn encode(&self) -> Value {
+        let mut object = Object::new();
+        object.insert("result", self.result.encode());
+        object.insert(
+            "states",
+            Value::Array(self.states.iter().map(|held| held.encode()).collect()),
+        );
+        object.insert(
+            "log",
+            Value::Array(
+                self.log
+                    .iter()
+                    .map(|held| Value::from(held.as_str()))
+                    .collect(),
+            ),
+        );
+        object.insert("requests", Value::Number(self.requests as f64));
+        Value::Object(object)
+    }
+}

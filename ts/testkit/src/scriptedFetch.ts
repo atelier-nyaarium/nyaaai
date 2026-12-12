@@ -27,6 +27,11 @@ export interface ScriptedExchange {
 	error?: string;
 }
 
+/** A list played in order, or the answer to each request by its place. */
+export type ScriptedExchanges =
+	| readonly ScriptedExchange[]
+	| ((request: FetchRequest, at: number) => ScriptedExchange | undefined);
+
 export interface ScriptedFetch {
 	/** Budgeted on the scheduler's wheel. */
 	fetch: Fetch;
@@ -42,10 +47,12 @@ export interface ScriptedFetch {
 //  Functions & Helpers
 
 /** Plays exchanges in order on one lane; a body neither read nor cancelled holds it. */
-export function scriptedFetch(exchanges: readonly ScriptedExchange[], scheduler: FakeScheduler): ScriptedFetch {
+export function scriptedFetch(exchanges: ScriptedExchanges, scheduler: FakeScheduler): ScriptedFetch {
 	const { wheel } = scheduler;
 	const requests: FetchRequest[] = [];
-	const served = exchanges.map(() => 0);
+	const served = typeof exchanges === "function" ? [] : exchanges.map(() => 0);
+	const exchangeOf = (request: FetchRequest, at: number): ScriptedExchange | undefined =>
+		typeof exchanges === "function" ? exchanges(request, at) : exchanges[at];
 	let next = 0;
 	let busy = false;
 	let waits = 0;
@@ -143,9 +150,10 @@ export function scriptedFetch(exchanges: readonly ScriptedExchange[], scheduler:
 			requests.push(request);
 			if (signal.aborted) throw signal.reason;
 			const at = next;
-			const exchange = exchanges[at];
+			const exchange = exchangeOf(request, at);
 			if (exchange === undefined) throw new Error("the script holds no further exchange");
 			next += 1;
+			served[at] ??= 0;
 			wheel.advance(exchange.headMs ?? 0);
 			if (signal.aborted) throw signal.reason;
 			if (exchange.end === "refused") throw new Error(exchange.error ?? "connection refused");

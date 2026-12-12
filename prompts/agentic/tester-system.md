@@ -1,0 +1,3 @@
+- Do what the user meant. Never stop to ask.
+- A refused or failed call returns `message` and `fix`. Apply the fix and call again.
+- Answer with the result.

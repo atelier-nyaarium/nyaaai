@@ -1,9 +1,12 @@
 // NyaaAI's own parity project.
 
 import * as adapter from "@nyaaai/adapter/runtime";
+import { OCEAN_SCHEMA } from "@nyaaai/agentic/modelTest/prompts";
+import { TESTER_DESCRIPTORS } from "@nyaaai/agentic/modelTest/tools";
 import { COMMANDS } from "@nyaaai/cli/commands";
 import { BUDGET_CEILINGS, BUDGET_NAMES, BUDGETS } from "@nyaaai/contract/fetch";
 import { ISSUE_MESSAGES } from "@nyaaai/contract/issues";
+import { stringifyJson } from "@nyaaai/contract/json";
 import { CONTRACT_VERSION } from "@nyaaai/contract/shape";
 import * as strict from "@nyaaai/contract/strictSchema";
 import * as httpDates from "@nyaaai/contract/time";
@@ -27,7 +30,7 @@ import "@nyaaai/contract/shapes/threadEvent";
 import "@nyaaai/contract/shapes/tool";
 import "@nyaaai/contract/shapes/usage";
 import { NYAAAI_SETS, project } from "@nyaaai/testkit/project";
-import { pascal, quote } from "@nyaaai/testkit/rustNames";
+import { pascal, quote, snake } from "@nyaaai/testkit/rustNames";
 import "@nyaaai/testkit/tortureShapes";
 import "@nyaaai/testkit/trace";
 import { base64 } from "./scripts/caseGroups/base64";
@@ -88,6 +91,7 @@ import { sse } from "./scripts/caseGroups/sse";
 import { stats } from "./scripts/caseGroups/stats";
 import { step } from "./scripts/caseGroups/step";
 import { strictSchema } from "./scripts/caseGroups/strictSchema";
+import { tester } from "./scripts/caseGroups/tester";
 import { testkit } from "./scripts/caseGroups/testkit";
 import { text } from "./scripts/caseGroups/text";
 import { thread } from "./scripts/caseGroups/thread";
@@ -198,6 +202,20 @@ const adapterTextsRust = (): string => {
 		rustText("REJECT_REASON", adapter.REJECT_REASON),
 	]);
 };
+
+/** The model tester's tool listings and Schema check schema. */
+const testerListingsRust = (): string =>
+	rustModule("The model tester's tool listings and answer schema.", [
+		...Object.values(TESTER_DESCRIPTORS).map((descriptor) => {
+			const texts = [
+				rustText("DESCRIPTION", descriptor.description),
+				rustText("INPUT", stringifyJson(descriptor.inputSchema)),
+				rustText("OUTPUT", stringifyJson(descriptor.outputSchema)),
+			];
+			return `pub mod ${snake(descriptor.name)} {\n${texts.join("")}}\n`;
+		}),
+		rustText("OCEAN_SCHEMA", stringifyJson(OCEAN_SCHEMA), "What the Schema check sends."),
+	]);
 
 ////////////////////////////////
 //  Project
@@ -331,6 +349,7 @@ export default project({
 		conversation,
 		toolHost,
 		rotation,
+		tester,
 	],
 	runs: adapterCases,
 	cases: { crate: "nyaaai_cli", module: "cases", dir: "rust/cli/src/cases" },
@@ -372,6 +391,7 @@ export default project({
 				["rust/contract/src/budgets.rs", budgetsRust()],
 				["rust/agentic/src/models/curated_table.rs", curatedTableRust()],
 				["rust/agentic/src/thread/kind_rules.rs", kindRulesRust()],
+				["rust/agentic/src/model_test/listings.rs", testerListingsRust()],
 			]),
 		packListingsRust,
 	],

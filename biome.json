@@ -60,6 +60,12 @@
 			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["**/src/prompts.ts"],
+			"linter": { "rules": { "suspicious": { "noTemplateCurlyInString": "off" } } }
+		}
+	],
 	"assist": {
 		"actions": {
 			"source": {

@@ -1,0 +1,51 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "tester.run",
+	"name": "run-an-unavailable-view-sends-nothing",
+	"input": {
+		"startMs": 1794052800000,
+		"entry": {
+			"id": "a",
+			"kind": "openrouter",
+			"label": "Alpha"
+		},
+		"id": "openrouter:fake/model-1",
+		"listed": {
+			"label": "Fake 1",
+			"reasoning": false
+		},
+		"view": {
+			"status": "noZdrHost",
+			"efforts": [],
+			"hosts": [],
+			"price": {
+				"prompt": [
+					1,
+					1
+				],
+				"completion": [
+					2,
+					2
+				],
+				"tiers": [
+					{
+						"minPromptTokens": 0,
+						"prompt": 1,
+						"completion": 2
+					}
+				]
+			}
+		},
+		"exchanges": []
+	},
+	"expected": {
+		"result": {
+			"kind": "unavailable",
+			"status": "noZdrHost"
+		},
+		"states": [],
+		"log": [],
+		"requests": 0
+	}
+}

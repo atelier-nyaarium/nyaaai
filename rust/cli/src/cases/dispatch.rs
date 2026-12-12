@@ -1279,6 +1279,9 @@ pub fn dispatch(kind: &str, input: &Value, root: &Path) -> Option<Result<Value, 
             input,
             super::rotation::rooms,
         ),
+        "tester.run" => {
+            run::<shapes::TesterRunInput, shapes::TesterRunResult>(input, super::tester::run)
+        }
         _ => return None,
     })
 }

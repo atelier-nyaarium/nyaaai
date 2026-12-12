@@ -32569,6 +32569,262 @@
 			"required": [
 				"rooms"
 			]
+		},
+		"TesterView": {
+			"type": "object",
+			"properties": {
+				"status": {
+					"$ref": "model.input.json#/$defs/ModelStatus"
+				},
+				"analysis": {
+					"$ref": "model.input.json#/$defs/ModelStatus"
+				},
+				"efforts": {
+					"type": "array",
+					"items": {
+						"$ref": "step.input.json#/$defs/Effort"
+					}
+				},
+				"hosts": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"price": {
+					"anyOf": [
+						{
+							"$ref": "model.input.json#/$defs/Price"
+						},
+						{
+							"type": "string",
+							"const": "free"
+						},
+						{
+							"type": "string",
+							"const": "unknown"
+						}
+					]
+				}
+			},
+			"required": [
+				"status",
+				"efforts",
+				"hosts"
+			]
+		},
+		"TesterState": {
+			"type": "object",
+			"properties": {
+				"checks": {
+					"type": "object",
+					"properties": {
+						"toolPlus": {
+							"$ref": "settings.input.json#/$defs/CheckState"
+						},
+						"recovery": {
+							"$ref": "settings.input.json#/$defs/CheckState"
+						},
+						"reasoning": {
+							"$ref": "settings.input.json#/$defs/CheckState"
+						},
+						"schema": {
+							"$ref": "settings.input.json#/$defs/CheckState"
+						},
+						"cache": {
+							"$ref": "settings.input.json#/$defs/CheckState"
+						}
+					},
+					"required": [
+						"toolPlus",
+						"recovery",
+						"reasoning",
+						"schema",
+						"cache"
+					]
+				},
+				"current": {
+					"$ref": "settings.input.json#/$defs/Check"
+				},
+				"spent": {
+					"type": "number"
+				},
+				"estimated": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"checks",
+				"spent",
+				"estimated"
+			]
+		},
+		"TesterResult": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "completed"
+						},
+						"record": {
+							"$ref": "model.input.json#/$defs/TestRecord"
+						}
+					},
+					"required": [
+						"kind",
+						"record"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "cancelled"
+						}
+					},
+					"required": [
+						"kind"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "unavailable"
+						},
+						"status": {
+							"$ref": "model.input.json#/$defs/ModelStatus"
+						}
+					},
+					"required": [
+						"kind",
+						"status"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "error"
+						},
+						"message": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"kind",
+						"message"
+					]
+				}
+			],
+			"x-tag": "kind"
+		},
+		"TesterRunInput": {
+			"type": "object",
+			"properties": {
+				"startMs": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"entry": {
+					"$ref": "provider.input.json#/$defs/ProviderEntry"
+				},
+				"id": {
+					"type": "string"
+				},
+				"listed": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"reasoning": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"label",
+								"reasoning"
+							]
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"view": {
+					"$ref": "#/$defs/TesterView"
+				},
+				"exchanges": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ConversationReply"
+					}
+				},
+				"only": {
+					"type": "array",
+					"items": {
+						"$ref": "settings.input.json#/$defs/Check"
+					}
+				},
+				"runs": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				},
+				"cancelAt": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"startMs",
+				"entry",
+				"id",
+				"listed",
+				"view",
+				"exchanges"
+			]
+		},
+		"TesterRunResult": {
+			"type": "object",
+			"properties": {
+				"result": {
+					"$ref": "#/$defs/TesterResult"
+				},
+				"states": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/TesterState"
+					}
+				},
+				"log": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"requests": {
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				}
+			},
+			"required": [
+				"result",
+				"states",
+				"log",
+				"requests"
+			]
 		}
 	}
 }

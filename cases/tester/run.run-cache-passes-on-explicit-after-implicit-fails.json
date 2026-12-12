@@ -1,0 +1,689 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "tester.run",
+	"name": "run-cache-passes-on-explicit-after-implicit-fails",
+	"input": {
+		"startMs": 1794052800000,
+		"entry": {
+			"id": "a",
+			"kind": "openrouter",
+			"label": "Alpha"
+		},
+		"id": "openrouter:fake/model-1",
+		"listed": {
+			"label": "Fake 1",
+			"reasoning": false
+		},
+		"view": {
+			"status": "ok",
+			"efforts": [],
+			"hosts": [],
+			"price": {
+				"prompt": [
+					1,
+					1
+				],
+				"completion": [
+					2,
+					2
+				],
+				"tiers": [
+					{
+						"minPromptTokens": 0,
+						"prompt": 1,
+						"completion": 2
+					}
+				]
+			}
+		},
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":180,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":260,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":340,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":420,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":500,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":0}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":180,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":80}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":260,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":160}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":340,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":240}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":420,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":320}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"It keeps a folder's daemon session.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":500,\"completion_tokens\":10,\"cost\":0.0002,\"prompt_tokens_details\":{\"cached_tokens\":400}}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"only": [
+			"cache"
+		],
+		"runs": 1
+	},
+	"expected": {
+		"result": {
+			"kind": "completed",
+			"record": {
+				"label": "Fake 1",
+				"date": "2026-11-07",
+				"cost": 0.0024,
+				"checks": {
+					"toolPlus": "n/a",
+					"recovery": "n/a",
+					"reasoning": "n/a",
+					"schema": "n/a"
+				},
+				"reasoning": false,
+				"cache": "explicit",
+				"verifiedPrice": {
+					"prompt": 1,
+					"completion": 2
+				}
+			}
+		},
+		"states": [
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0006000000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0008,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0012000000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 1,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0012000000000000001,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 1,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0014000000000000002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 1,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0016000000000000003,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 1,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0018000000000000004,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 1,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0020000000000000005,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 1,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0022000000000000006,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 1,
+						"passed": 0
+					}
+				},
+				"current": "cache",
+				"spent": 0.0024000000000000007,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 2,
+						"passed": 1
+					}
+				},
+				"current": "cache",
+				"spent": 0.0024000000000000007,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 2,
+						"passed": 1,
+						"verdict": "pass"
+					}
+				},
+				"current": "cache",
+				"spent": 0.0024000000000000007,
+				"estimated": false
+			}
+		],
+		"log": [
+			"Cache implicit, turn 1 (Azure): 0 of 100 prompt tokens cached",
+			"Cache implicit, turn 2 (Azure): 0 of 180 prompt tokens cached",
+			"Cache implicit, turn 3 (Azure): 0 of 260 prompt tokens cached",
+			"Cache implicit, turn 4 (Azure): 0 of 340 prompt tokens cached",
+			"Cache implicit, turn 5 (Azure): 0 of 420 prompt tokens cached",
+			"Cache implicit, turn 6 (Azure): 0 of 500 prompt tokens cached",
+			"Cache implicit: paid $0.0012 of about $0.0019 uncached, 38% saved",
+			"Cache explicit, turn 1 (Azure): 0 of 100 prompt tokens cached",
+			"Cache explicit, turn 2 (Azure): 80 of 180 prompt tokens cached",
+			"Cache explicit, turn 3 (Azure): 160 of 260 prompt tokens cached",
+			"Cache explicit, turn 4 (Azure): 240 of 340 prompt tokens cached",
+			"Cache explicit, turn 5 (Azure): 320 of 420 prompt tokens cached",
+			"Cache explicit, turn 6 (Azure): 400 of 500 prompt tokens cached",
+			"Cache explicit: paid $0.0012 of about $0.0019 uncached, 38% saved"
+		],
+		"requests": 12
+	}
+}

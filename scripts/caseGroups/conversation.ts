@@ -60,7 +60,7 @@ import { plantedAll, storedKey } from "./keyKit";
 ////////////////////////////////
 //  Shapes
 
-const ConversationReply = z.object({ status: z.int(), headers: HeaderList, chunks: z.array(z.string()) });
+export const ConversationReply = z.object({ status: z.int(), headers: HeaderList, chunks: z.array(z.string()) });
 
 const SCRIPTED = {
 	startMs: z.int(),
@@ -284,7 +284,7 @@ function scriptedTools(answers: Record<string, ScriptedAnswer[]>) {
 	return { mount, call };
 }
 
-function exchangeOf(held: z.infer<typeof ConversationReply>): ScriptedExchange {
+export function exchangeOf(held: z.infer<typeof ConversationReply>): ScriptedExchange {
 	return {
 		status: held.status,
 		headers: held.headers,

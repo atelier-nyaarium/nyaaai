@@ -1,0 +1,137 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "tester.run",
+	"name": "run-a-run-owned-notice-ends-the-run-with-an-error",
+	"input": {
+		"startMs": 1794052800000,
+		"entry": {
+			"id": "a",
+			"kind": "openrouter",
+			"label": "Alpha"
+		},
+		"id": "openrouter:fake/model-1",
+		"listed": {
+			"label": "Fake 1",
+			"reasoning": false
+		},
+		"view": {
+			"status": "ok",
+			"efforts": [],
+			"hosts": [],
+			"price": {
+				"prompt": [
+					1,
+					1
+				],
+				"completion": [
+					2,
+					2
+				],
+				"tiers": [
+					{
+						"minPromptTokens": 0,
+						"prompt": 1,
+						"completion": 2
+					}
+				]
+			}
+		},
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"calculate_ratio\",\"arguments\":\"{\\\"numerator\\\":9,\\\"denominator\\\":3}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 402,
+				"headers": [
+					[
+						"content-type",
+						"application/json"
+					]
+				],
+				"chunks": [
+					"{\"error\":{\"code\":402,\"message\":\"Failed with 402\"}}"
+				]
+			}
+		],
+		"only": [
+			"toolPlus"
+		],
+		"runs": 1
+	},
+	"expected": {
+		"result": {
+			"kind": "error",
+			"message": "Failed with 402"
+		},
+		"states": [
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "toolPlus",
+				"spent": 0.001,
+				"estimated": false
+			}
+		],
+		"log": [],
+		"requests": 3
+	}
+}

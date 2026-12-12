@@ -138,7 +138,7 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn exchange_of(held: &ConversationReply) -> ScriptedExchange {
+pub(super) fn exchange_of(held: &ConversationReply) -> ScriptedExchange {
     ScriptedExchange {
         status: held.status as u16,
         headers: held.headers.clone(),

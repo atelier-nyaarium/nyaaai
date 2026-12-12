@@ -62,6 +62,7 @@ pub mod sse;
 pub mod stats;
 pub mod step;
 pub mod strict_schema;
+pub mod tester;
 pub mod testkit;
 pub mod text;
 pub mod thread;

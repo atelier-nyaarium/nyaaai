@@ -15,6 +15,7 @@ pub mod kinds;
 pub mod lifecycle;
 pub mod loose;
 pub mod messages;
+pub mod model_test;
 pub mod models;
 pub mod native;
 pub mod notice_text;

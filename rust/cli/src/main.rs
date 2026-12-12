@@ -7,6 +7,7 @@ mod cut;
 mod sources;
 #[cfg(feature = "cases")]
 mod test_commands;
+mod test_model;
 
 use std::io;
 use std::process::ExitCode;
@@ -55,15 +56,17 @@ fn main() -> ExitCode {
     let outcome = match args.split_first() {
         Some((command, rest)) if command == "cut" => cut::run(rest),
         Some((command, rest)) if command == "sources" => sources::run(rest),
+        Some((command, rest)) if command == "test-model" => Ok(test_model::run(rest)),
         Some((command, [])) if command == "serve" => Ok(ExitCode::from(serve(
             io::stdin().lock(),
             Box::new(io::stdout()),
             run,
         ))),
         _ => Err(format!(
-            "usage:\n  {}\n  {}\n  {SERVE_USAGE}",
+            "usage:\n  {}\n  {}\n  {}\n  {SERVE_USAGE}",
             cut::USAGE,
-            sources::USAGE
+            sources::USAGE,
+            test_model::USAGE
         )),
     };
     match outcome {

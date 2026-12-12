@@ -1,0 +1,213 @@
+{
+	"format": 2,
+	"type": "function",
+	"kind": "tester.run",
+	"name": "run-recovery-fails-when-the-model-never-retries",
+	"input": {
+		"startMs": 1794052800000,
+		"entry": {
+			"id": "a",
+			"kind": "openrouter",
+			"label": "Alpha"
+		},
+		"id": "openrouter:fake/model-1",
+		"listed": {
+			"label": "Fake 1",
+			"reasoning": false
+		},
+		"view": {
+			"status": "ok",
+			"efforts": [],
+			"hosts": [],
+			"price": {
+				"prompt": [
+					1,
+					1
+				],
+				"completion": [
+					2,
+					2
+				],
+				"tiers": [
+					{
+						"minPromptTokens": 0,
+						"prompt": 1,
+						"completion": 2
+					}
+				]
+			}
+		},
+		"exchanges": [
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_0\",\"function\":{\"name\":\"read_note\",\"arguments\":\"{\\\"path\\\":\\\"notes/todo.md\\\"}\"}}]}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			},
+			{
+				"status": 200,
+				"headers": [
+					[
+						"content-type",
+						"text/event-stream"
+					]
+				],
+				"chunks": [
+					"data: {\"id\":\"gen-1\",\"provider\":\"Azure\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"I could not find that note.\"}}]}\n\n",
+					"data: {\"id\":\"gen-1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"cost\":0.001}}\n\n",
+					"data: [DONE]\n\n"
+				]
+			}
+		],
+		"only": [
+			"recovery"
+		],
+		"runs": 1
+	},
+	"expected": {
+		"result": {
+			"kind": "completed",
+			"record": {
+				"label": "Fake 1",
+				"date": "2026-11-07",
+				"cost": 0.002,
+				"checks": {
+					"toolPlus": "n/a",
+					"recovery": "fail",
+					"reasoning": "n/a",
+					"schema": "n/a"
+				},
+				"reasoning": false,
+				"cache": "none",
+				"verifiedPrice": {
+					"prompt": 1,
+					"completion": 2
+				}
+			}
+		},
+		"states": [
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 0,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 1,
+						"passed": 0
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.002,
+				"estimated": false
+			},
+			{
+				"checks": {
+					"toolPlus": {
+						"done": 0,
+						"passed": 0
+					},
+					"recovery": {
+						"done": 1,
+						"passed": 0,
+						"verdict": "fail"
+					},
+					"reasoning": {
+						"done": 0,
+						"passed": 0
+					},
+					"schema": {
+						"done": 0,
+						"passed": 0
+					},
+					"cache": {
+						"done": 0,
+						"passed": 0
+					}
+				},
+				"current": "recovery",
+				"spent": 0.002,
+				"estimated": false
+			}
+		],
+		"log": [
+			"  {\"path\":\"notes/todo.md\"} -> `notes/todo.md` doesn't exist. Fix: Did you mean `notes/TODO.md`?",
+			"Bad-argument recovery: {\"outcome\":{\"kind\":\"done\"},\"calls\":[{\"name\":\"read_note\",\"ok\":false}],\"steps\":[{\"calls\":[\"read_note\"],\"text\":0,\"reasoning\":false},{\"calls\":[],\"text\":27,\"reasoning\":false}],\"said\":\"I could not find that note.\"}"
+		],
+		"requests": 2
+	}
+}
