@@ -326,6 +326,17 @@ impl Working {
         state.begun && state.taking && !self.signal.is_cancelled()
     }
 
+    /// Joins a message while the run still takes them, in one lock with its close.
+    fn join(&self, message: impl FnOnce() -> String) -> Option<String> {
+        let mut state = self.state();
+        if !(state.begun && state.taking && !self.signal.is_cancelled()) {
+            return None;
+        }
+        let message = message();
+        state.waiting.push(message.clone());
+        Some(message)
+    }
+
     fn begun(&self) -> Result<(), ConversationRefusal> {
         if self.state().begun {
             Ok(())
@@ -778,18 +789,22 @@ impl Inner {
     }
 
     /// Binds message to run.
-    fn joined(&self, saying: Saying, run: Arc<Working>) -> Lands {
+    fn joined(self: &Arc<Self>, saying: Saying, run: Arc<Working>) -> Lands {
+        let wanted = saying.input.id.clone();
+        // The run closed since the look: decide again.
+        let Some(message) = run.join(|| wanted.unwrap_or_else(|| self.ids.new_id())) else {
+            return self.placed(saying);
+        };
         let Saying { input, placed, .. } = saying;
-        let message = input.id.clone().unwrap_or_else(|| self.ids.new_id());
         let events = vec![
             message_event(&message, self.now(), input),
             bound(&message, &run.id, false),
         ];
         if let Err(error) = self.check(&events) {
+            run.state().waiting.retain(|waiting| waiting != &message);
             placed.set(Err(error.into()));
             return Lands::default();
         }
-        run.state().waiting.push(message.clone());
         let told: Told = Box::new(move |_, landed| {
             let said = Said::Joined {
                 message,
@@ -1491,6 +1506,15 @@ impl RunPort {
     /// The run takes no more messages.
     pub fn closing(&self) {
         self.run.state().taking = false;
+    }
+
+    /// Closes the run when no message joined since the last take; else hands those back.
+    pub fn close(&self) -> Vec<String> {
+        let mut state = self.run.state();
+        if state.waiting.is_empty() {
+            state.taking = false;
+        }
+        std::mem::take(&mut state.waiting)
     }
 }
 

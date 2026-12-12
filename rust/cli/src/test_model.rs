@@ -1,6 +1,6 @@
 //! CLI model test.
 
-use std::io::{self, BufRead};
+use std::io::{self, BufRead, IsTerminal};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -335,6 +335,10 @@ fn tested(args: &[String]) -> Result<u8, String> {
         .map_err(|error| format!("{}: {error}", asked.entry.display()))?;
     let entry = entry_of(&text)?;
     let mut line = String::new();
+    // A typed key would echo on the screen.
+    if io::stdin().is_terminal() {
+        return Err("Pipe the key on stdin, or give </dev/null for an entry with none.".to_owned());
+    }
     io::stdin()
         .lock()
         .read_line(&mut line)

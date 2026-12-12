@@ -1185,7 +1185,10 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                         return Next::Again(p.correct(text, &step_id));
                     }
                     Err(issues) => {
-                        p.closing();
+                        let late = p.close();
+                        if !late.is_empty() {
+                            return Next::Again(p.take_all(late, &step_id));
+                        }
                         return Next::Ended(RunEnded {
                             outcome: TurnOutcome::SchemaFailed,
                             finish: None,
@@ -1197,7 +1200,11 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                         });
                     }
                 };
-                p.closing();
+                // A message that joined after the take goes round again.
+                let late = p.close();
+                if !late.is_empty() {
+                    return Next::Again(p.take_all(late, &step_id));
+                }
                 Next::Ended(RunEnded {
                     outcome: TurnOutcome::Done,
                     finish: Some(result.finish.as_str().to_owned()),
