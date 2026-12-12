@@ -1,5 +1,3 @@
-//! A steer that looked while its run worked, and was queued after the run settled, has no run.
-
 use std::future::{pending, ready};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, ThreadId};
@@ -26,7 +24,7 @@ use nyaaai_contract::time::Scheduler;
 use nyaaai_process::threads::{Answer, Answered};
 use nyaaai_testkit::scheduler::{FakeScheduler, TimerWheel};
 
-/// Set once, waited on by another thread.
+/// Cross-thread one-shot gate.
 type Gate = Arc<Answer<()>>;
 
 struct Engine(RequestLifecycle);
@@ -43,7 +41,7 @@ impl ConversationEngine for Engine {
     fn spawn(&self, _work: BoxFuture<'static, ()>) {}
 }
 
-/// Holds the store of `runLive` until `go`.
+/// Blocks RunLive storage.
 struct Host {
     reached: Gate,
     go: Gate,
@@ -87,7 +85,7 @@ impl ConversationHost for Host {
     }
 }
 
-/// Blocks the armed thread's id until `go`.
+/// Blocks armed ID generation.
 struct Held {
     counted: CountedIds,
     armed: Mutex<Option<ThreadId>>,
@@ -166,7 +164,7 @@ fn a_steer_queued_after_its_run_settled_has_no_run() {
         reached: Answer::new(),
         go: Answer::new(),
     });
-    // No model: the run fails at once.
+    // No model; immediate failure.
     let conversation = open(ConversationDeps {
         engine: Arc::new(Engine(lifecycle)),
         host: Arc::clone(&host) as Arc<dyn ConversationHost>,

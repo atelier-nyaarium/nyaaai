@@ -1,16 +1,16 @@
-//! A run's joined messages, and whether it takes more.
+//! Run queue state.
 
 use std::sync::{Mutex, MutexGuard};
 
 ////////////////////////////////
 //  Interfaces & Types
 
-/// What a run does after a step.
+/// Post-step run action.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Next {
-    /// The cap ends the run; what waits trails it.
+    /// Cap seals; leftovers trail.
     Capped,
-    /// Another step, after these messages.
+    /// More messages, next step.
     Goes(Vec<String>),
     /// Nothing more; sealed.
     Ended,
@@ -18,12 +18,12 @@ pub enum Next {
 
 #[derive(Default)]
 struct Held {
-    /// Joined messages no step has taken, oldest first.
+    /// Untaken messages, oldest first.
     waiting: Vec<String>,
     sealed: bool,
 }
 
-/// One lock over the list and its seal.
+/// Locks queue and seal.
 #[derive(Default)]
 pub struct RunInbox(Mutex<Held>);
 
@@ -37,12 +37,12 @@ impl RunInbox {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// Takes more messages.
+    /// Accepts more messages.
     pub fn open(&self) -> bool {
         !self.held().sealed
     }
 
-    /// False once sealed.
+    /// False when sealed.
     pub fn join(&self, id: String) -> bool {
         let mut held = self.held();
         if held.sealed {
@@ -52,7 +52,7 @@ impl RunInbox {
         true
     }
 
-    /// False once a step took it.
+    /// False if absent.
     pub fn withdraw(&self, id: &str) -> bool {
         let mut held = self.held();
         let Some(at) = held.waiting.iter().position(|each| each == id) else {
@@ -62,7 +62,7 @@ impl RunInbox {
         true
     }
 
-    /// Decides the cap, the take and the close at once.
+    /// Atomically caps, takes, closes.
     pub fn next(&self, more: bool, at_cap: bool) -> Next {
         let mut held = self.held();
         let waits = !held.waiting.is_empty();

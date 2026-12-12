@@ -100,7 +100,7 @@ pub fn pinned_text(item: &PinnedItem) -> String {
     lines.join("\n")
 }
 
-/// The pinned items no mode item shares a key with.
+/// Loose pins outside the mode.
 pub fn loose_pinned(mode: Option<&AgentMode>, pinned: &[PinnedItem]) -> Vec<PinnedItem> {
     let kept = mode.map_or(&[][..], |mode| mode.kept.as_slice());
     pinned
@@ -110,7 +110,7 @@ pub fn loose_pinned(mode: Option<&AgentMode>, pinned: &[PinnedItem]) -> Vec<Pinn
         .collect()
 }
 
-/// Mode items first, then loose pinned items.
+/// Mode pins before loose.
 pub fn top_of(mode: Option<&AgentMode>, pinned: &[PinnedItem]) -> Vec<PinnedItem> {
     let kept = mode.map_or(&[][..], |mode| mode.kept.as_slice());
     kept.iter()
@@ -119,7 +119,7 @@ pub fn top_of(mode: Option<&AgentMode>, pinned: &[PinnedItem]) -> Vec<PinnedItem
         .collect()
 }
 
-/// Sections, rules, reminder legend, then the top.
+/// Sections, rules, legend, top.
 pub fn system_of(options: &ConversationOptions) -> Vec<String> {
     let own = match &options.sections {
         None => vec![SYSTEM_PROSE.to_owned(), SYSTEM_TOOLS.to_owned()],

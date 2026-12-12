@@ -599,7 +599,7 @@ export class Conversation {
 		return this.queued(() => this.planned(plan, admit));
 	}
 
-	/** `admit` runs after the check. */
+	/** Admission follows the check. */
 	private async planned(
 		plan: () => ThreadEvent[] | ConversationRefusal,
 		admit?: () => ConversationRefusal | undefined,

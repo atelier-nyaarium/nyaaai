@@ -52,7 +52,7 @@ const KEY = "fake-tester-key";
 export const tester = caseGroup("tester", {
 	shapes: { TesterView, TesterState: TestState, TesterResult },
 	kinds: {
-		/** Whether the tester scores each notice against the model. */
+		/** Model relevance of notices. */
 		notices: kind(
 			z.object({ notices: z.array(Notice) }),
 			z.object({ models: z.array(z.boolean()) }),

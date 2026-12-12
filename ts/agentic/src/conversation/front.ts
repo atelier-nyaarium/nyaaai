@@ -73,19 +73,19 @@ export const DEFAULT_CACHE_LIFETIME_MS = LONG_LIFETIME_MS;
 /** A pinned item as the top holds it. */
 export const pinnedText = (item: PinnedItem): string => item.lines.filter((line) => line !== "").join("\n");
 
-/** The pinned items no mode item shares a key with. */
+/** Pinned items not kept. */
 export function loosePinned({ mode, pinned = [] }: Pick<ConversationOptions, "mode" | "pinned">): PinnedItem[] {
 	const keys = new Set(mode?.kept.map((item) => item.key));
 	return pinned.filter((item) => !keys.has(item.key));
 }
 
-/** Mode items first, then loose pinned items. */
+/** Mode items before leftovers. */
 export const topOf = (options: Pick<ConversationOptions, "mode" | "pinned">): PinnedItem[] => [
 	...(options.mode?.kept ?? []),
 	...loosePinned(options),
 ];
 
-/** Sections, rules, reminder legend, then the top. */
+/** Sections, rules, legend, top. */
 export function systemOf(options: ConversationOptions): string[] {
 	const own = options.sections === undefined ? [systemProse, systemTools] : options.sections.map(promptSection);
 	const legend = options.reminders === true ? [reminderRule] : [];

@@ -31,7 +31,7 @@ const ratio = (numerator: number, denominator: number): Json =>
 
 const read = (path: string): Json => calls(["read_note", `{"path":"${path}"}`]);
 
-/** A ratio call billed nothing. */
+/** Unpriced ratio call. */
 const unpriced = (numerator: number, denominator: number): Json =>
 	sse([
 		frame(
@@ -45,7 +45,7 @@ const unpriced = (numerator: number, denominator: number): Json =>
 		DONE_TEXT,
 	]);
 
-/** A stream that fails after billing. */
+/** Failure after billing. */
 const billedFailure: Json = sse([
 	frame({ id: "gen-3", error: { code: 402, message: "Out of credit." }, usage: USAGE }),
 	DONE_TEXT,

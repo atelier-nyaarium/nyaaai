@@ -103,7 +103,7 @@ pub async fn ended_as(p: &RunPort, ended: Ended) -> Result<RunEnded, Conversatio
         .quiet(|| {
             let stopped = p.signal().is_cancelled();
             if !stopped {
-                // Sealed before the notice lands.
+                // Sealed before notice.
                 p.seal();
             }
             stopped

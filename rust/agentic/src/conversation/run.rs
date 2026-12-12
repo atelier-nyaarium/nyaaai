@@ -1170,7 +1170,7 @@ pub async fn work_run(p: &RunPort) -> Result<RunEnded, ConversationError> {
                 let corrects = checked.is_err() && corrections < MAX_CORRECTIONS;
                 let at_cap = options.step_cap.is_some_and(|cap| taken >= cap);
                 let joined = match p.next(!calls.is_empty() || corrects, at_cap) {
-                    // A message the cap leaves untaken trails the run.
+                    // Untaken cap messages trail.
                     Inbox::Capped => {
                         p.capped();
                         return Then::Ended(STOPPED);

@@ -44,7 +44,7 @@ export const AgentMode = z.object({
 	name: z.string(),
 	/** Its notice, sent with every request. None sends no notice. */
 	lines: z.array(z.string()),
-	/** Its skills, first in the top. */
+	/** Mode skills rank first. */
 	kept: z.array(PinnedItem),
 });
 export type AgentMode = z.infer<typeof AgentMode>;

@@ -770,7 +770,7 @@ impl Inner {
         }
     }
 
-    /// Binds message to run; joins last.
+    /// Binds message; joins last.
     fn joined(self: &Arc<Self>, saying: Saying, run: &Arc<Working>) -> Lands {
         let message = saying.input.id.clone().unwrap_or_else(|| self.ids.new_id());
         let events = vec![
@@ -780,7 +780,7 @@ impl Inner {
         if let Err(error) = self.check(&events) {
             return saying.answered(Err(error.into()));
         }
-        // The run sealed since the look: decide again.
+        // Retry if run sealed.
         if !run.inbox.join(message.clone()) {
             return self.placed(saying);
         }
@@ -799,7 +799,7 @@ impl Inner {
         }
     }
 
-    /// A held run's start events; any refusal releases it.
+    /// Refusal releases held run.
     fn begin(
         self: &Arc<Self>,
         run: &Arc<Working>,
@@ -919,8 +919,8 @@ impl Inner {
         Ok(())
     }
 
-    /// Plans its events at its turn, when the record holds everything queued before it. `admit`
-    /// runs once they pass the check, and may still refuse them.
+    /// Plans after queued events.
+    /// Admission may still refuse.
     fn command<R: Send + 'static>(
         self: &Arc<Self>,
         plan: impl FnOnce(&Inner) -> Result<Vec<ThreadEvent>, R> + Send + 'static,
@@ -1310,8 +1310,7 @@ impl RunPort {
         self.inner.reloads.fetch_add(1, Ordering::SeqCst);
     }
 
-    /// The loaded skills among the current options' pinned items the mode does not keep, oldest
-    /// first.
+    /// Oldest loose skills first.
     pub fn skills(&self) -> Vec<PinnedItem> {
         let options = locked(&self.inner.options);
         let pinned = options.pinned.as_deref().unwrap_or(&[]);
@@ -1457,7 +1456,7 @@ impl RunPort {
         self.inner.work();
     }
 
-    /// Decides the cap, the take and the close at once.
+    /// Atomically caps, takes, closes.
     pub fn next(&self, more: bool, at_cap: bool) -> Next {
         self.run.inbox.next(more, at_cap)
     }

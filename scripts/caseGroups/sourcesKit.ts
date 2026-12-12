@@ -532,7 +532,7 @@ export const storeKinds = {
 			return { loaded: loadedSkills(thread), items: await loadedItems(thread, skills, text) };
 		},
 	),
-	/** The modes given skills name, one mode over given texts, and its top with given loaded items. */
+	/** Mode choices and top. */
 	agentMode: kind(
 		z.object({
 			name: z.string(),

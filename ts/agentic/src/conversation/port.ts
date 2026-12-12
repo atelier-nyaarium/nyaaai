@@ -29,7 +29,7 @@ export interface Fronts {
 	reloading(): number | undefined;
 	/** The next request takes the live front. */
 	reload(): void;
-	/** The loaded skills among the current options' pinned items the mode does not keep, oldest first. */
+	/** Skills omitted by mode. */
 	skills(): readonly PinnedItem[];
 	/** Takes those skills' items out of the current options. */
 	drop(skills: readonly string[]): void;
@@ -58,9 +58,9 @@ export interface RunPort {
 	tell(frame: LiveFrame): Promise<void>;
 	/** Acts at the moment nothing waits to be stored or shown. Every read of the record and every request goes through it. */
 	quiet<T>(act: () => T): Promise<Awaited<T>>;
-	/** Decides the cap, the take and the close at once. */
+	/** Resolves cap, take, closure. */
 	next(more: boolean, atCap: boolean): Next;
-	/** Records the taken messages after that step. */
+	/** Records messages after steps. */
 	takeAll(messages: readonly string[], after: string): Promise<void>;
 	/** What the final answer must hold. */
 	answer: AnswerSpec | undefined;
@@ -68,7 +68,7 @@ export interface RunPort {
 	correct(text: string, after: string): Promise<void>;
 	/** The step cap ended the run. */
 	capped(): void;
-	/** The run takes no more messages. */
+	/** Stops accepting messages. */
 	seal(): void;
 }
 
@@ -134,7 +134,7 @@ export async function endedAs(p: RunPort, ended: Ended): Promise<RunEnded> {
 	if (ended.kind === "stopped") return STOPPED;
 	const stopped = await p.quiet(() => {
 		if (p.signal.aborted) return true;
-		// Sealed before the notice lands.
+		// Seal before notice.
 		p.seal();
 		return false;
 	});

@@ -1,13 +1,13 @@
-// A run's joined messages, and whether it takes more.
+// Run messages and openness.
 
 ////////////////////////////////
 //  Interfaces & Types
 
-/** What a run does after a step. */
+/** Next action after step. */
 export type Next =
-	/** The cap ends the run; what waits trails it. */
+	/** Cap reached; waits trail. */
 	| { kind: "capped" }
-	/** Another step, after these messages. */
+	/** Next step after messages. */
 	| { kind: "goes"; taken: readonly string[] }
 	/** Nothing more; sealed. */
 	| { kind: "ended" };
@@ -16,11 +16,11 @@ export type Next =
 //  Classes
 
 export class RunInbox {
-	/** Joined messages no step has taken, oldest first. */
+	/** Untaken messages, oldest first. */
 	private waiting: string[] = [];
 	private sealed = false;
 
-	/** Takes more messages. */
+	/** Join availability. */
 	open(): boolean {
 		return !this.sealed;
 	}
@@ -32,7 +32,7 @@ export class RunInbox {
 		return true;
 	}
 
-	/** False once a step took it. */
+	/** False after taking. */
 	withdraw(id: string): boolean {
 		const at = this.waiting.indexOf(id);
 		if (at < 0) return false;
@@ -40,7 +40,7 @@ export class RunInbox {
 		return true;
 	}
 
-	/** Decides the cap, the take and the close at once. */
+	/** Resolves cap, take, closure. */
 	next(more: boolean, atCap: boolean): Next {
 		const waits = this.waiting.length > 0;
 		if ((more || waits) && atCap) {
